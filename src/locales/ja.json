@@ -25,6 +25,8 @@
       "night": "こんばんは"
     },
     "mostPlayed": "よく再生される曲",
+    "jumpBackIn": "続きから再生",
+    "recentlyAdded": "最近追加した曲",
     "yourPlaylists": "あなたのプレイリスト",
     "nowPlaying": "再生中",
     "dropAlbumArt": "アルバムアートをドロップ",

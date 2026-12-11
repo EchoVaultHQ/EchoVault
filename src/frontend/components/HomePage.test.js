@@ -6,40 +6,32 @@ import { mountWithPlugins, createTestRouter } from "../test-helpers.js"
 import { usePlaylistsStore } from "../store/playlists.js"
 import { useProfileStore } from "../store/profile.js"
 import { usePlayerStore } from "../store/player.js"
+import EntityCard from "./ui/EntityCard.vue"
 import HomePage from "./HomePage.vue"
 
-vi.mock("../utils/coverColor.js", () => ({
-  extractCoverColor: vi.fn(() => Promise.resolve(null)),
-}))
-
-function stubRaf() {
-  const queue = []
-  vi.stubGlobal("requestAnimationFrame", (cb) => {
-    queue.push(cb)
-    return queue.length
-  })
-  return queue
-}
-
-function runAnimationToCompletion(queue) {
-  const cb = queue.shift()
-  cb(performance.now() + 5000) // far past the 1200ms easing duration
-}
+const track = (id, extra = {}) => ({ id, title: `T${id}`, artist: "A", file_path: `/m/${id}.flac`, ...extra })
 
 async function mountHome({
   tracks = [],
   artists = [],
   folders = [{ id: 1, path: "/music" }],
   topPlayed = [],
+  recentlyPlayed = [],
+  recentlyAdded = [],
+  router,
 } = {}) {
   window.api.getTracks.mockResolvedValue(tracks)
   window.api.getArtists.mockResolvedValue(artists)
   window.api.getFolders.mockResolvedValue(folders)
   window.api.getTopPlayedTracks.mockResolvedValue(topPlayed)
-  const wrapper = mountWithPlugins(HomePage)
+  window.api.getRecentlyPlayed.mockResolvedValue(recentlyPlayed)
+  window.api.getRecentTracks.mockResolvedValue(recentlyAdded)
+  const wrapper = mountWithPlugins(HomePage, router ? { router } : {})
   await flushPromises()
   return wrapper
 }
+
+const shelf = (wrapper, name) => wrapper.find(`[data-shelf="${name}"]`)
 
 describe("HomePage.vue", () => {
   beforeEach(() => {
@@ -49,7 +41,6 @@ describe("HomePage.vue", () => {
 
   afterEach(() => {
     vi.useRealTimers()
-    vi.unstubAllGlobals()
   })
 
   describe("greeting", () => {
@@ -58,133 +49,108 @@ describe("HomePage.vue", () => {
       [14, "Good afternoon"],
       [19, "Good evening"],
       [23, "Good night"],
-    ])("shows '%s' at hour %s → expected text %s", async (hour, expected) => {
-      vi.useFakeTimers()
+    ])("at hour %s greets with %s", async (hour, expected) => {
+      vi.useFakeTimers({ toFake: ["Date"] })
       vi.setSystemTime(new Date(2026, 0, 1, hour))
-      const queue = stubRaf()
       const wrapper = await mountHome()
-      runAnimationToCompletion(queue)
       expect(wrapper.find(".greeting-text").text()).toBe(expected)
     })
 
     it("appends the profile username when set", async () => {
-      vi.useFakeTimers()
+      vi.useFakeTimers({ toFake: ["Date"] })
       vi.setSystemTime(new Date(2026, 0, 1, 6))
-      stubRaf()
-      const profile = useProfileStore()
-      profile.username = "royal"
+      useProfileStore().username = "royal"
       const wrapper = await mountHome()
       expect(wrapper.find(".greeting-text").text()).toBe("Good morning, royal")
     })
   })
 
-  it("dedups album counts, excluding tracks with no album", async () => {
-    const queue = stubRaf()
-    const wrapper = await mountHome({
-      tracks: [
-        { id: 1, album: "A" },
-        { id: 2, album: "A" },
-        { id: 3, album: "B" },
-        { id: 4, album: null },
-      ],
-    })
-    runAnimationToCompletion(queue)
-    expect(wrapper.text()).toContain("2") // totalAlbums
+  it("no longer renders the now-playing hero", async () => {
+    const wrapper = await mountHome()
+    expect(wrapper.find(".now-playing-hero").exists()).toBe(false)
   })
 
-  it("converges animated tracks/artists to the final stats after the animation loop completes", async () => {
-    const queue = stubRaf()
+  it("shows the empty-library state and no shelves when there are no folders", async () => {
+    const wrapper = await mountHome({ folders: [], topPlayed: [track(1)] })
+    expect(wrapper.find(".empty-state").exists()).toBe(true)
+    expect(wrapper.find(".shelf").exists()).toBe(false)
+  })
+
+  it("dedups album counts in the stats line, ignoring tracks with no album", async () => {
     const wrapper = await mountHome({
-      tracks: [{ id: 1, album: "A" }, { id: 2, album: "B" }],
+      tracks: [track(1, { album: "A" }), track(2, { album: "A" }), track(3, { album: "B" }), track(4, { album: null })],
       artists: [{ id: 1 }, { id: 2 }, { id: 3 }],
     })
-    runAnimationToCompletion(queue)
-    await wrapper.vm.$nextTick()
-    expect(wrapper.text()).toContain("2") // animatedTracks converged
-    expect(wrapper.text()).toContain("3") // animatedArtists converged
+    const stats = wrapper.find(".library-stats").text()
+    expect(stats).toContain("4 tracks")
+    expect(stats).toContain("3 Artists")
+    expect(stats).toContain("2 Albums")
   })
 
-  it("shows the empty-library state when there are no folders", async () => {
-    const queue = stubRaf()
-    const wrapper = await mountHome({ folders: [] })
-    runAnimationToCompletion(queue)
-    expect(wrapper.find(".empty-state").exists()).toBe(true)
-    expect(wrapper.find(".home-body").exists()).toBe(false)
-  })
+  describe("shelves", () => {
+    it("renders a shelf per data source and hides the empty ones", async () => {
+      const wrapper = await mountHome({
+        recentlyPlayed: [track(1)],
+        recentlyAdded: [],
+        topPlayed: [track(2), track(3)],
+      })
+      expect(shelf(wrapper, "jump-back-in").exists()).toBe(true)
+      expect(shelf(wrapper, "recently-added").exists()).toBe(false)
+      expect(shelf(wrapper, "most-played").findAllComponents(EntityCard)).toHaveLength(2)
+    })
 
-  it("renders the library body when folders exist", async () => {
-    const queue = stubRaf()
-    const wrapper = await mountHome({ folders: [{ id: 1, path: "/music" }] })
-    runAnimationToCompletion(queue)
-    expect(wrapper.find(".empty-state").exists()).toBe(false)
-    expect(wrapper.find(".home-body").exists()).toBe(true)
-  })
+    it("tolerates the IPC returning nothing", async () => {
+      window.api.getRecentlyPlayed.mockResolvedValue(undefined)
+      const wrapper = await mountHome()
+      expect(shelf(wrapper, "jump-back-in").exists()).toBe(false)
+    })
 
-  describe("playTrack", () => {
-    it("rebuilds the queue from top tracks the first time, and does not re-clear it on a second click", async () => {
-      const queue = stubRaf()
-      const t1 = { id: 1, title: "One", file_path: "/one.flac" }
-      const t2 = { id: 2, title: "Two", file_path: "/two.flac" }
+    it("playing a card builds the queue from that shelf, once", async () => {
+      const t1 = track(1)
+      const t2 = track(2)
       const wrapper = await mountHome({ topPlayed: [t1, t2] })
-      runAnimationToCompletion(queue)
-      await wrapper.vm.$nextTick()
-
       const player = usePlayerStore()
       const clearSpy = vi.spyOn(player, "clearQueue")
+      const cards = shelf(wrapper, "most-played").findAllComponents(EntityCard)
 
-      const rows = wrapper.findAll(".track-row")
-      await rows[0].trigger("click")
+      cards[0].vm.$emit("play")
       expect(clearSpy).toHaveBeenCalledOnce()
-      expect(player.queueSource).toBe("home-top-played")
+      expect(player.queueSource).toBe("home-most-played")
+      expect(player.queue.map((q) => q.id)).toEqual([1, 2])
       expect(player.currentIndex).toBe(0)
 
-      await rows[1].trigger("click")
-      expect(clearSpy).toHaveBeenCalledOnce() // not called again — queueSource already matches
+      cards[1].vm.$emit("play")
+      expect(clearSpy).toHaveBeenCalledOnce()
       expect(player.currentIndex).toBe(1)
     })
-  })
 
-  describe("cover tint", () => {
-    it("falls back to the default tint when extractCoverColor resolves null", async () => {
-      const queue = stubRaf()
-      const wrapper = await mountHome()
-      runAnimationToCompletion(queue)
-      const heroArt = wrapper.find(".hero-art")
-      expect(heroArt.attributes("style")).toContain("124, 58, 237")
+    it("opening a track card plays it too", async () => {
+      const wrapper = await mountHome({ recentlyAdded: [track(5)] })
+      const player = usePlayerStore()
+      shelf(wrapper, "recently-added").findComponent(EntityCard).vm.$emit("open")
+      expect(player.queueSource).toBe("home-recently-added")
     })
   })
 
-  describe("navigation", () => {
-    it("clicking the Liked card navigates to /playlists/liked", async () => {
-      const queue = stubRaf()
+  describe("playlists shelf", () => {
+    it("always offers Liked first and routes to /playlists/liked", async () => {
       const router = createTestRouter()
-      const pushSpy = vi.spyOn(router, "push")
-      window.api.getTracks.mockResolvedValue([])
-      window.api.getArtists.mockResolvedValue([])
-      window.api.getFolders.mockResolvedValue([{ id: 1, path: "/music" }])
-      window.api.getTopPlayedTracks.mockResolvedValue([])
-      const wrapper = mountWithPlugins(HomePage, { router })
-      await flushPromises()
-      runAnimationToCompletion(queue)
-
-      await wrapper.find(".playlist-card.liked").trigger("click")
-      expect(pushSpy).toHaveBeenCalledWith("/playlists/liked")
+      const push = vi.spyOn(router, "push")
+      const wrapper = await mountHome({ router })
+      const cards = shelf(wrapper, "playlists").findAllComponents(EntityCard)
+      cards[0].vm.$emit("open")
+      expect(push).toHaveBeenCalledWith("/playlists/liked")
     })
 
-    it("clicking a playlist card navigates to /playlists/:id", async () => {
-      const queue = stubRaf()
+    it("routes a playlist card to /playlists/:id", async () => {
       const router = createTestRouter()
-      const pushSpy = vi.spyOn(router, "push")
-      const wrapper = mountWithPlugins(HomePage, { router })
-      const playlistsStore = usePlaylistsStore()
-      playlistsStore.playlists = [{ id: 42, name: "Roadtrip", track_count: 3 }]
+      const push = vi.spyOn(router, "push")
+      const wrapper = await mountHome({ router })
+      usePlaylistsStore().playlists = [{ id: 42, name: "Roadtrip", track_count: 3 }]
       await flushPromises()
-      runAnimationToCompletion(queue)
-      await wrapper.vm.$nextTick()
-
-      const cards = wrapper.findAll(".playlist-card")
-      await cards[1].trigger("click")
-      expect(pushSpy).toHaveBeenCalledWith("/playlists/42")
+      const cards = shelf(wrapper, "playlists").findAllComponents(EntityCard)
+      cards[1].vm.$emit("open")
+      expect(push).toHaveBeenCalledWith("/playlists/42")
     })
   })
 })
