@@ -99,3 +99,10 @@
 .route-leave-to {
   opacity: 0;
 }
+
+/* Theme switch: the whole window cross-fades (opacity only) instead of snapping. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-slow, 400ms);
+  animation-timing-function: var(--ease-out, ease-out);
+}

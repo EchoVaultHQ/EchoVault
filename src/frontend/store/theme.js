@@ -1,5 +1,6 @@
 import { defineStore } from "pinia"
 import { ref, computed, watch } from "vue"
+import { withViewTransition } from "../utils/motion.js"
 import { DEFAULT_THEME_ID, THEMES, normalizeThemeId, schemeOf } from "../utils/themes.js"
 
 export const useThemeStore = defineStore("theme", () => {
@@ -16,9 +17,12 @@ export const useThemeStore = defineStore("theme", () => {
 
   function setTheme(id) {
     if (!THEMES.some((t) => t.id === id)) return
+    const changed = id !== themeId.value
     themeId.value = id
     localStorage.setItem("theme", id)
-    applyDom(id)
+    // Cross-fade the whole window between themes (no-op under reduced motion).
+    if (changed) withViewTransition(() => applyDom(id))
+    else applyDom(id)
   }
 
   function toggleTheme() {

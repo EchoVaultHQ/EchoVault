@@ -15,8 +15,12 @@
       <p class="signal-title t-caption">{{ t("signal.title") }}</p>
       <ol class="stages">
         <li v-for="s in stages" :key="s.id" class="stage">
+          <span class="stage-node" aria-hidden="true"></span>
           <span class="stage-label">{{ t(s.labelKey) }}</span>
-          <span v-if="s.value" class="stage-value t-mono">{{ s.value }}</span>
+          <span class="stage-value t-mono">
+            {{ s.value }}
+            <small v-if="s.note" class="stage-note">{{ s.note }}</small>
+          </span>
         </li>
       </ol>
     </Popover>
@@ -46,7 +50,9 @@ const outputName = computed(() => {
 const stages = computed(() =>
   buildSignalPath(player.currentTrack, {
     eqEnabled: player.eqEnabled,
+    eqPreset: player.eqPreset === "Custom" ? t("signal.customEq") : player.eqPreset,
     outputName: outputName.value,
+    outputRate: player.outputSampleRate,
   })
 )
 </script>
@@ -95,20 +101,36 @@ const stages = computed(() =>
   text-transform: uppercase;
 }
 
+/* A vertical signal line with a node per stage: source -> (EQ) -> output */
 .stages {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
 }
 
 .stage {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  padding: var(--space-2) 0;
   font-size: var(--font-size-sm);
+}
+
+.stage + .stage {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.stage-node {
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .stage-label {
@@ -118,5 +140,12 @@ const stages = computed(() =>
 .stage-value {
   color: var(--text-primary);
   text-align: right;
+  font-size: 0.78rem;
+}
+
+.stage-note {
+  display: block;
+  color: var(--text-tertiary);
+  font-size: 0.68rem;
 }
 </style>

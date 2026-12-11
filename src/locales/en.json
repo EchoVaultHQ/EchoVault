@@ -437,7 +437,8 @@
     "source": "Source",
     "eq": "Equalizer",
     "output": "Output",
-    "defaultDevice": "System default"
+    "defaultDevice": "System default",
+    "customEq": "Custom"
   },
   "topbar": {
     "back": "Back",

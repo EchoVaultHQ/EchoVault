@@ -79,12 +79,14 @@ onBeforeUnmount(unlisten)
   position: fixed;
   z-index: var(--z-overlay);
   transform: translateX(-50%);
-  min-width: 220px;
+  min-width: 240px;
   padding: var(--space-3);
   border-radius: var(--radius-lg);
-  background: var(--surface-2);
-  border: 1px solid var(--border-strong);
-  box-shadow: var(--elev-3);
+  background: color-mix(in srgb, var(--surface-2) 88%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--elev-3), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent);
   color: var(--text-primary);
 }
 </style>

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest"
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
 import { useThemeStore } from "./theme.js"
 
@@ -73,5 +73,51 @@ describe("useThemeStore", () => {
     store.setTheme("amber")
     store.toggleTheme()
     expect(store.themeId).toBe("paper")
+  })
+})
+
+describe("animated theme switch", () => {
+  beforeEach(() => {
+    localStorage.clear()
+    delete document.startViewTransition
+    delete document.documentElement.dataset.motion
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })))
+    setActivePinia(createPinia())
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("swaps the theme attributes inside a view transition so the change cross-fades", () => {
+    const calls = []
+    document.startViewTransition = vi.fn((cb) => {
+      calls.push(attr("data-theme")) // still the old theme when the snapshot is taken
+      cb()
+      return { finished: Promise.resolve(), updateCallbackDone: Promise.resolve() }
+    })
+    localStorage.setItem("theme", "obsidian")
+    const store = useThemeStore()
+    store.setTheme("paper")
+    expect(document.startViewTransition).toHaveBeenCalledTimes(1)
+    expect(calls[0]).toBe("obsidian")
+    expect(attr("data-theme")).toBe("paper")
+    expect(attr("data-scheme")).toBe("light")
+    expect(store.themeId).toBe("paper")
+    expect(localStorage.getItem("theme")).toBe("paper")
+  })
+
+  it("applies the change directly when reduced motion is on", () => {
+    document.documentElement.dataset.motion = "reduced"
+    document.startViewTransition = vi.fn()
+    const store = useThemeStore()
+    store.setTheme("paper")
+    expect(document.startViewTransition).not.toHaveBeenCalled()
+    expect(attr("data-theme")).toBe("paper")
+  })
+
+  it("does not animate when the theme is unchanged", () => {
+    document.startViewTransition = vi.fn()
+    const store = useThemeStore()
+    store.setTheme(store.themeId)
+    expect(document.startViewTransition).not.toHaveBeenCalled()
   })
 })

@@ -31,3 +31,30 @@ describe("buildSignalPath", () => {
     expect(path[0].value).toBe("FLAC")
   })
 })
+
+describe("buildSignalPath values", () => {
+  it("shows the active EQ preset so the Equalizer row is never blank", () => {
+    const path = buildSignalPath(flac, { eqEnabled: true, eqPreset: "Bass Boost", outputName: "DAC" })
+    expect(path.find((s) => s.id === "eq").value).toBe("Bass Boost")
+  })
+
+  it("falls back to Flat when no preset name is known", () => {
+    const path = buildSignalPath(flac, { eqEnabled: true, outputName: "DAC" })
+    expect(path.find((s) => s.id === "eq").value).toBe("Flat")
+  })
+
+  it("adds the output sample rate as a note on the output stage", () => {
+    const path = buildSignalPath(flac, { eqEnabled: false, outputName: "DAC", outputRate: 48000 })
+    expect(path.find((s) => s.id === "output").note).toBe("48 kHz")
+  })
+
+  it("leaves the note empty when the rate is unknown", () => {
+    const path = buildSignalPath(flac, { eqEnabled: false, outputName: "DAC" })
+    expect(path.find((s) => s.id === "output").note).toBe("")
+  })
+
+  it("never returns a stage with an empty value", () => {
+    const path = buildSignalPath({ file_path: "a.flac" }, { eqEnabled: true, outputName: "" })
+    for (const s of path) expect(s.value, s.id).toBeTruthy()
+  })
+})

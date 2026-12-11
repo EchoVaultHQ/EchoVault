@@ -439,7 +439,8 @@
     "source": "ソース",
     "eq": "イコライザー",
     "output": "出力",
-    "defaultDevice": "システム既定"
+    "defaultDevice": "システム既定",
+    "customEq": "カスタム"
   },
   "topbar": {
     "back": "戻る",
