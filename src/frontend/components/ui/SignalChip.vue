@@ -111,10 +111,11 @@ const stages = computed(() =>
 }
 
 .stage {
+  --stage-line: 1.4rem;
   position: relative;
   display: grid;
   grid-template-columns: auto 1fr auto;
-  align-items: baseline;
+  align-items: start;
   column-gap: var(--space-3);
   padding: var(--space-2) 0;
   font-size: var(--font-size-sm);
@@ -125,7 +126,8 @@ const stages = computed(() =>
 }
 
 .stage-node {
-  align-self: center;
+  /* centre on the first text line, not the whole (possibly taller) row */
+  margin-top: calc((var(--stage-line) - 7px) / 2);
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -135,12 +137,14 @@ const stages = computed(() =>
 
 .stage-label {
   color: var(--text-secondary);
+  line-height: var(--stage-line);
 }
 
 .stage-value {
   color: var(--text-primary);
   text-align: right;
   font-size: 0.78rem;
+  line-height: var(--stage-line);
 }
 
 .stage-note {
