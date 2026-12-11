@@ -20,6 +20,27 @@
 
     <!-- Main content row - search and actions below controls -->
     <div class="main-content">
+      <div class="history-nav">
+        <button
+          class="nav-back"
+          :disabled="!canBack"
+          :aria-label="t('topbar.back')"
+          :title="t('topbar.back')"
+          @click="router.back()"
+        >
+          <ChevronLeft :size="20" />
+        </button>
+        <button
+          class="nav-forward"
+          :disabled="!canForward"
+          :aria-label="t('topbar.forward')"
+          :title="t('topbar.forward')"
+          @click="router.forward()"
+        >
+          <ChevronRight :size="20" />
+        </button>
+      </div>
+
       <div class="search-bar">
         <img
           :src="Search"
@@ -33,8 +54,11 @@
           type="text"
           :placeholder="t('search.placeholder')"
           class="search-input"
+          @focus="searchFocused = true"
+          @blur="searchFocused = false"
           @keyup.esc="clearSearch"
         />
+        <kbd v-if="!localQuery && !searchFocused" class="kbd-hint">{{ shortcutHint }}</kbd>
         <button
           v-if="localQuery"
           class="clear-search-btn"
@@ -87,6 +111,7 @@
 import { ref, watch, onMounted, computed, onBeforeUnmount } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter, useRoute } from "vue-router"
+import { ChevronLeft, ChevronRight } from "@lucide/vue"
 import { debounce } from "../../backend/utils/debounce.js"
 import { useSearchStore } from "../store/search.js"
 import { useThemeStore } from "../store/theme.js"
@@ -108,6 +133,26 @@ const router = useRouter()
 const route = useRoute()
 
 const isMac = window.api.platform === "darwin"
+const shortcutHint = isMac ? "⌘ K" : "Ctrl K"
+const searchFocused = ref(false)
+
+// Back/forward availability comes from the history state vue-router maintains
+// (back/forward hold the neighbouring locations, or null at the ends).
+const canBack = ref(false)
+const canForward = ref(false)
+function syncHistory() {
+  const state = window.history.state
+  canBack.value = state?.back != null
+  canForward.value = state?.forward != null
+}
+const stopAfterEach = router.afterEach(() => syncHistory())
+
+function onShortcut(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault()
+    document.getElementById("global-search-input")?.focus()
+  }
+}
 
 const showDropdown = ref(false)
 const searchStore = useSearchStore()
@@ -177,9 +222,13 @@ onMounted(() => {
   if (savedLang) setLanguage(savedLang)
 
   document.addEventListener("click", handleClickOutside)
+  document.addEventListener("keydown", onShortcut)
+  syncHistory()
 })
 onBeforeUnmount(() => {
   document.removeEventListener("click", handleClickOutside)
+  document.removeEventListener("keydown", onShortcut)
+  stopAfterEach()
 })
 
 const toggleSettingMenuView = () => {
@@ -247,16 +296,64 @@ const toggleSettingMenuView = () => {
 }
 
 /* Search bar */
+.history-nav {
+  display: flex;
+  gap: var(--space-1);
+  margin-right: var(--space-3);
+}
+
+.history-nav button {
+  display: flex;
+  padding: 6px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+.history-nav button:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.history-nav button:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.history-nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .search-bar {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  background-color: var(--search-bar-color);
-  color: var(--text-color);
-  border-radius: var(--radius-xl);
+  background-color: var(--surface-2);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
   padding: 0.5rem 1rem;
   flex: 1;
-  max-width: 500px;
+  max-width: 520px;
+  transition: border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.search-bar:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.kbd-hint {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-tertiary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 1px 6px;
+  white-space: nowrap;
 }
 
 .search-icon {
@@ -351,7 +448,7 @@ const toggleSettingMenuView = () => {
 }
 
 .icon-btn:hover {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: var(--accent-soft);
   transform: scale(1.05);
 }
 

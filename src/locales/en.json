@@ -427,5 +427,9 @@
     "eq": "Equalizer",
     "output": "Output",
     "defaultDevice": "System default"
+  },
+  "topbar": {
+    "back": "Back",
+    "forward": "Forward"
   }
 }

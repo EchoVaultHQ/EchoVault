@@ -429,5 +429,9 @@
     "eq": "イコライザー",
     "output": "出力",
     "defaultDevice": "システム既定"
+  },
+  "topbar": {
+    "back": "戻る",
+    "forward": "進む"
   }
 }
