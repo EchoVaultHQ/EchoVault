@@ -208,7 +208,9 @@
           "pink": "Pink",
           "red": "Red",
           "teal": "Teal",
-          "indigo": "Indigo"
+          "indigo": "Indigo",
+          "amber": "Amber",
+          "cyan": "Cyan"
         }
       }
     },

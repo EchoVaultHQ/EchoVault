@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
 import { useAccentStore, accentColors } from "./accent.js"
 
+const inline = (n) => document.documentElement.style.getPropertyValue(n)
+
 describe("useAccentStore", () => {
   beforeEach(() => {
     localStorage.clear()
@@ -11,34 +13,43 @@ describe("useAccentStore", () => {
     setActivePinia(createPinia())
   })
 
-  it("defaults to blue when nothing is stored", () => {
+  it("follows the theme accent when nothing is stored", () => {
     const store = useAccentStore()
-    expect(store.accentColor).toBe("#3498db")
-    expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#3498db")
+    expect(store.accentColor).toBe("")
+    expect(inline("--accent")).toBe("")
   })
 
   it("initializes from localStorage when a color is stored", () => {
     localStorage.setItem("accentColor", "#e67e22")
     const store = useAccentStore()
     expect(store.accentColor).toBe("#e67e22")
+    expect(inline("--accent")).toBe("#e67e22")
   })
 
-  it("setAccent updates state, localStorage, and CSS custom properties", () => {
+  it("setAccent updates state, localStorage and only --accent", () => {
     const store = useAccentStore()
     store.setAccent("#27ae60")
     expect(store.accentColor).toBe("#27ae60")
     expect(localStorage.getItem("accentColor")).toBe("#27ae60")
-    expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#27ae60")
-    expect(document.documentElement.style.getPropertyValue("--accent-hover")).toBe(
-      "rgb(44, 200, 110)"
-    )
-    expect(document.documentElement.style.getPropertyValue("--hover-bg")).toBe(
-      "rgba(39, 174, 96, 0.2)"
-    )
+    expect(inline("--accent")).toBe("#27ae60")
+    expect(inline("--accent-hover")).toBe("")
+    expect(inline("--hover-bg")).toBe("")
   })
 
-  it("exposes the fixed accentColors palette", () => {
-    expect(accentColors).toHaveLength(8)
-    expect(accentColors.map((c) => c.key)).toContain("teal")
+  it("resetAccent returns to the theme accent", () => {
+    const store = useAccentStore()
+    store.setAccent("#27ae60")
+    store.resetAccent()
+    expect(store.accentColor).toBe("")
+    expect(localStorage.getItem("accentColor")).toBeNull()
+    expect(inline("--accent")).toBe("")
+  })
+
+  it("exposes the fixed accentColors palette of 10", () => {
+    expect(accentColors).toHaveLength(10)
+    const keys = accentColors.map((c) => c.key)
+    expect(keys).toContain("teal")
+    expect(keys).toContain("amber")
+    expect(keys).toContain("cyan")
   })
 })
