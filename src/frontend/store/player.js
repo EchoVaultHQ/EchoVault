@@ -248,6 +248,9 @@ export const usePlayerStore = defineStore("player", {
       try {
         window.api.info("Playing track:", filePath)
 
+        // Drop the previous track's handler so its late events can't act on
+        // this one; the catch below covers failures while this track loads.
+        audioEl.onerror = null
         audioEl.pause()
         audioEl.src = toStreamUrl(filePath)
         audioEl.load()
@@ -267,6 +270,17 @@ export const usePlayerStore = defineStore("player", {
         this.duration = isFinite(audioEl.duration) ? audioEl.duration : 0
         this.startProgressUpdater()
         this.isPlaying = true
+
+        // Fatal decode/IO errors that surface after play() has already
+        // resolved (corrupt data mid-file, file deleted, drive disconnected).
+        audioEl.onerror = () => {
+          if (requestId !== playRequestId) return
+          window.api.info(
+            "Audio element error mid-playback:",
+            audioEl.error?.message || audioEl.error?.code || "unknown"
+          )
+          this.handlePlaybackFailure(requestId)
+        }
 
         // Handle track end
         audioEl.onended = async () => {
@@ -303,19 +317,40 @@ export const usePlayerStore = defineStore("player", {
         if (requestId !== playRequestId || err?.name === "AbortError") return
 
         console.error("Error playing track:", err)
+        await this.handlePlaybackFailure(requestId)
+      }
+    },
 
-        // error toast
-        window.api.showToast?.(
-          `Track "${this.currentTrack?.title || "Unknown"}" can't be played — unsupported or corrupted format.`,
-          "error"
-        )
+    // Shared by the initial-load failure path and the mid-playback error
+    // event: tell the user why, then move on to the next track.
+    async handlePlaybackFailure(requestId) {
+      const filePath = this.currentTrack?.file_path
+      const title = this.currentTrack?.title || "Unknown"
 
-        // next track automatically
-        const hasNext = await this.playNext()
-        if (!hasNext) {
-          this.isPlaying = false
-          window.api.info("No playable tracks left in queue.")
+      // The element reports a missing file the same way as an undecodable
+      // one, so ask the main process whether the file is still readable.
+      let missing = false
+      if (filePath) {
+        try {
+          await window.api.getFileSize(filePath)
+        } catch {
+          missing = true
         }
+      }
+      // The user may have moved on while we were checking.
+      if (requestId !== playRequestId) return
+
+      window.api.showToast?.(
+        missing
+          ? `Track "${title}" can't be played — the file is missing or was moved.`
+          : `Track "${title}" can't be played — unsupported or corrupted format.`,
+        "error"
+      )
+
+      const hasNext = await this.playNext()
+      if (!hasNext) {
+        this.isPlaying = false
+        window.api.info("No playable tracks left in queue.")
       }
     },
 

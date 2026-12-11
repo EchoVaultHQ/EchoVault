@@ -279,6 +279,73 @@ describe("usePlayerStore", () => {
       expect(store.isPlaying).toBe(false)
     })
 
+    describe("failures after playback has started", () => {
+      it("toasts and advances when the audio element reports a fatal error mid-track", async () => {
+        const store = usePlayerStore()
+        await store.playQueue(
+          [track({ file_path: "/music/a.flac" }), track({ file_path: "/music/b.flac" })],
+          0
+        )
+        const el = audioMocks.audioElements[0]
+        expect(el.onerror).toBeTypeOf("function")
+
+        el.onerror()
+
+        await vi.waitFor(() =>
+          expect(store.currentTrack.file_path).toBe("/music/b.flac")
+        )
+        expect(window.api.showToast).toHaveBeenCalledWith(
+          expect.stringContaining("can't be played"),
+          "error"
+        )
+        expect(store.isPlaying).toBe(true)
+      })
+
+      it("stops (not silently 'playing') when the failing track was the last one", async () => {
+        const store = usePlayerStore()
+        await store.playQueue([track({ file_path: "/music/a.flac" })], 0)
+
+        audioMocks.audioElements[0].onerror()
+
+        await vi.waitFor(() => expect(store.isPlaying).toBe(false))
+        expect(window.api.showToast).toHaveBeenCalledOnce()
+      })
+
+      it("ignores an error event that belongs to a track that has since been replaced", async () => {
+        const store = usePlayerStore()
+        await store.playQueue(
+          [track({ file_path: "/music/a.flac" }), track({ file_path: "/music/b.flac" })],
+          0
+        )
+        const staleOnError = audioMocks.audioElements[0].onerror
+
+        await store.playNext()
+        staleOnError()
+        await Promise.resolve()
+
+        expect(window.api.showToast).not.toHaveBeenCalled()
+        expect(store.currentTrack.file_path).toBe("/music/b.flac")
+      })
+    })
+
+    describe("telling a missing file from an unplayable one", () => {
+      it("says the file is missing when playback fails and the file can no longer be read", async () => {
+        const store = usePlayerStore()
+        audioMocks.audioElements[0].play.mockImplementationOnce(() =>
+          Promise.reject(new DOMException("no supported source", "NotSupportedError"))
+        )
+        window.api.getFileSize.mockRejectedValueOnce(new Error("ENOENT"))
+
+        await store.setTrack(track({ title: "Gone" }))
+
+        expect(window.api.getFileSize).toHaveBeenCalledWith("/music/song.flac")
+        expect(window.api.showToast).toHaveBeenCalledWith(
+          expect.stringMatching(/Gone.*missing or was moved/),
+          "error"
+        )
+      })
+    })
+
     describe("interrupted play() calls", () => {
       // First play() stays pending until the test settles it, like a real
       // element mid-load; later play() calls resolve normally.
