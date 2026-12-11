@@ -10,6 +10,7 @@ import { watchFolders } from "./backend/main/watcher.js"
 import { mergeMetadataDuplicates } from "./backend/main/trackDedupe.js"
 import { destroyTray } from "./backend/main/tray.js"
 import { parseRange } from "./backend/utils/httpRange.js"
+import { getSanitizedFlacLayout, readFlacRange } from "./backend/utils/flacHeader.js"
 
 // Packaged builds (esp. AppImage) often run with no attached stdout consumer;
 // writing to a closed pipe throws an uncaught EPIPE that crashes the main
@@ -208,7 +209,14 @@ app.whenReady().then(() => {
       return new Response("Not found", { status: 404 })
     }
 
-    const fileSize = fs.statSync(filePath).size
+    // FLACs with an embedded picture are served minus that block, since
+    // Chromium refuses to open some malformed ones (see flacHeader.js). `flac`
+    // is null for every other file, which are streamed straight from disk.
+    const flac =
+      path.extname(filePath).toLowerCase() === ".flac"
+        ? getSanitizedFlacLayout(filePath)
+        : null
+    const fileSize = flac ? flac.size : fs.statSync(filePath).size
     const contentType =
       AUDIO_MIME_TYPES[path.extname(filePath).toLowerCase()] ||
       "application/octet-stream"
@@ -234,14 +242,22 @@ app.whenReady().then(() => {
     }
 
     if (range.status === 200) {
-      const stream = Readable.toWeb(fs.createReadStream(filePath))
+      const stream = Readable.toWeb(
+        flac
+          ? readFlacRange(flac, filePath, 0, fileSize - 1)
+          : fs.createReadStream(filePath)
+      )
       return new Response(stream, {
         status: 200,
         headers: { ...headers, "Content-Length": String(fileSize) },
       })
     }
 
-    const stream = Readable.toWeb(fs.createReadStream(filePath, { start: range.start, end: range.end }))
+    const stream = Readable.toWeb(
+      flac
+        ? readFlacRange(flac, filePath, range.start, range.end)
+        : fs.createReadStream(filePath, { start: range.start, end: range.end })
+    )
     return new Response(stream, {
       status: 206,
       headers: {
