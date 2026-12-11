@@ -61,4 +61,64 @@ describe("motion utils", () => {
       })
     ).rejects.toThrow("boom")
   })
+
+  it("with an origin, reveals the new view as a circle growing from that point", async () => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })))
+    vi.stubGlobal("innerWidth", 1000)
+    vi.stubGlobal("innerHeight", 600)
+    document.startViewTransition = vi.fn((cb) => {
+      cb()
+      return { ready: Promise.resolve(), finished: Promise.resolve(), updateCallbackDone: Promise.resolve() }
+    })
+    const animate = vi.fn()
+    document.documentElement.animate = animate
+    await withViewTransition(() => {}, { origin: { x: 900, y: 40 } })
+    expect(animate).toHaveBeenCalledTimes(1)
+    const [frames, opts] = animate.mock.calls[0]
+    expect(opts.pseudoElement).toBe("::view-transition-new(root)")
+    expect(frames.clipPath[0]).toBe("circle(0px at 900px 40px)")
+    // radius reaches the farthest corner (bottom-left): hypot(900, 560)
+    expect(frames.clipPath[1]).toBe(`circle(${Math.hypot(900, 560)}px at 900px 40px)`)
+    delete document.documentElement.animate
+  })
+
+  it("without an origin it does not run the reveal animation", async () => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })))
+    document.startViewTransition = vi.fn((cb) => {
+      cb()
+      return { ready: Promise.resolve(), finished: Promise.resolve(), updateCallbackDone: Promise.resolve() }
+    })
+    const animate = vi.fn()
+    document.documentElement.animate = animate
+    await withViewTransition(() => {})
+    expect(animate).not.toHaveBeenCalled()
+    delete document.documentElement.animate
+  })
+
+  it("marks the root data-reveal=circle during a reveal and clears it afterwards", async () => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })))
+    let during
+    document.startViewTransition = vi.fn((cb) => {
+      cb()
+      during = document.documentElement.dataset.reveal
+      return { ready: Promise.resolve(), finished: Promise.resolve(), updateCallbackDone: Promise.resolve() }
+    })
+    document.documentElement.animate = vi.fn()
+    await withViewTransition(() => {}, { origin: { x: 1, y: 1 } })
+    expect(during).toBe("circle")
+    expect(document.documentElement.dataset.reveal).toBeUndefined()
+    delete document.documentElement.animate
+  })
+
+  it("clears data-reveal even when the update throws", async () => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })))
+    document.startViewTransition = vi.fn((cb) => {
+      const done = Promise.resolve().then(cb)
+      return { ready: done.catch(() => {}), finished: done, updateCallbackDone: done }
+    })
+    await expect(
+      withViewTransition(() => { throw new Error("boom") }, { origin: { x: 1, y: 1 } })
+    ).rejects.toThrow("boom")
+    expect(document.documentElement.dataset.reveal).toBeUndefined()
+  })
 })

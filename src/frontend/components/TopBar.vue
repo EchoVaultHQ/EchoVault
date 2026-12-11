@@ -190,7 +190,7 @@ const toggleLanguage = () => {
 
 // THEME: expose computed for UI
 const isDarkMode = computed(() => themeStore.theme === "dark")
-const toggleTheme = () => themeStore.toggleTheme()
+const toggleTheme = (event) => themeStore.toggleTheme(event)
 
 // iconFilter now depends on computed isDarkMode
 const iconFilter = computed(() => ({

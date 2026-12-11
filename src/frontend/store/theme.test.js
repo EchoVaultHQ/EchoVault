@@ -121,3 +121,49 @@ describe("animated theme switch", () => {
     expect(document.startViewTransition).not.toHaveBeenCalled()
   })
 })
+
+describe("theme switch timing", () => {
+  beforeEach(() => {
+    localStorage.clear()
+    delete document.documentElement.dataset.motion
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })))
+    setActivePinia(createPinia())
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    delete document.startViewTransition
+  })
+
+  it("does not flip the DOM before the view transition's update callback runs", async () => {
+    let run
+    document.startViewTransition = vi.fn((cb) => {
+      run = cb // the browser calls it later, after snapshotting the old look
+      return { ready: Promise.resolve(), finished: Promise.resolve(), updateCallbackDone: Promise.resolve() }
+    })
+    localStorage.setItem("theme", "obsidian")
+    const store = useThemeStore()
+    store.setTheme("paper")
+    await Promise.resolve()
+    await new Promise((r) => setTimeout(r, 0)) // let Vue's watchers flush
+    expect(attr("data-theme")).toBe("obsidian")
+    run()
+    expect(attr("data-theme")).toBe("paper")
+  })
+
+  it("toggleTheme forwards the click origin for the reveal", () => {
+    document.startViewTransition = vi.fn((cb) => {
+      cb()
+      return { ready: Promise.resolve(), finished: Promise.resolve(), updateCallbackDone: Promise.resolve() }
+    })
+    const animate = vi.fn()
+    document.documentElement.animate = animate
+    localStorage.setItem("theme", "obsidian")
+    const store = useThemeStore()
+    store.toggleTheme({ clientX: 120, clientY: 30 })
+    return Promise.resolve().then(() => Promise.resolve()).then(() => {
+      expect(animate).toHaveBeenCalled()
+      expect(animate.mock.calls[0][0].clipPath[0]).toBe("circle(0px at 120px 30px)")
+      delete document.documentElement.animate
+    })
+  })
+})

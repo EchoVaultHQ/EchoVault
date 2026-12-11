@@ -15,18 +15,30 @@ export const useThemeStore = defineStore("theme", () => {
     root.setAttribute("data-scheme", schemeOf(id))
   }
 
-  function setTheme(id) {
+  // While a view transition is pending, the transition callback owns the DOM
+  // update; applying it earlier would leave the browser nothing to animate from.
+  let transitioning = false
+
+  function setTheme(id, { origin } = {}) {
     if (!THEMES.some((t) => t.id === id)) return
     const changed = id !== themeId.value
     themeId.value = id
     localStorage.setItem("theme", id)
     // Cross-fade the whole window between themes (no-op under reduced motion).
-    if (changed) withViewTransition(() => applyDom(id))
-    else applyDom(id)
+    if (changed) {
+      transitioning = true
+      withViewTransition(() => applyDom(id), { origin }).finally(() => {
+        transitioning = false
+      })
+    } else {
+      applyDom(id)
+    }
   }
 
-  function toggleTheme() {
-    setTheme(scheme.value === "dark" ? "paper" : "obsidian")
+  function toggleTheme(event) {
+    const origin =
+      event && Number.isFinite(event.clientX) ? { x: event.clientX, y: event.clientY } : undefined
+    setTheme(scheme.value === "dark" ? "paper" : "obsidian", { origin })
   }
 
   const saved = localStorage.getItem("theme")
@@ -38,7 +50,9 @@ export const useThemeStore = defineStore("theme", () => {
   }
   applyDom(themeId.value)
 
-  watch(themeId, applyDom)
+  watch(themeId, (id) => {
+    if (!transitioning) applyDom(id)
+  })
 
   return { themeId, theme, scheme, setTheme, toggleTheme }
 })

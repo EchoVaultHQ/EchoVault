@@ -100,9 +100,22 @@
   opacity: 0;
 }
 
-/* Theme switch: the whole window cross-fades (opacity only) instead of snapping. */
+/* Theme switch: the new theme is revealed as a circle growing from the clicked
+   button (clip-path animated from JS, see withViewTransition). Without an
+   origin (e.g. picked in Settings) the default cross-fade runs instead. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: var(--dur-slow, 400ms);
   animation-timing-function: var(--ease-out, ease-out);
+  mix-blend-mode: normal;
+}
+
+html[data-reveal="circle"]::view-transition-old(root) {
+  animation: none;
+  z-index: 1;
+}
+
+html[data-reveal="circle"]::view-transition-new(root) {
+  animation: none;
+  z-index: 2;
 }
