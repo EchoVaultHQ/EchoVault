@@ -1,5 +1,7 @@
 import { defineStore } from "pinia"
+import { toRaw } from "vue"
 import { EQ_BANDS, EQ_PRESETS } from "../utils/eqPresets.js"
+import { describePlaybackFailure, mediaErrorLabel } from "../utils/playbackErrors.js"
 
 // No forced sampleRate: matches the output device's native rate instead of
 // always resampling to a fixed 48kHz regardless of the device or source file.
@@ -46,6 +48,11 @@ const normalizerAnalyser = audioCtx.createAnalyser()
 normalizerAnalyser.fftSize = 2048
 mediaSource.connect(normalizerAnalyser)
 
+// Identifies the most recent playTrack() call. audioEl.load() aborts any
+// in-flight play() promise, so a rapid skip makes the previous call fail; each
+// call compares its token against this to know it has been superseded.
+let playRequestId = 0
+
 function pushTrayUpdate(track, isPlaying, shuffleEnabled) {
   window.api.updateTrayNowPlaying({
     title: track?.title || "",
@@ -87,6 +94,27 @@ const initialEqBands = readPersistedBands() || EQ_PRESETS.Flat.slice()
 const initialNormalizationEnabled =
   localStorage.getItem("normalizationEnabled") === "true" // default false
 
+// Cubic taper approximates perceived loudness so the slider's range feels
+// even, instead of most change being audible only near the top.
+function volumeToGain(volume) {
+  return volume === 0 ? 0 : Math.pow(volume, 3)
+}
+
+function readPersistedVolume(key, fallback) {
+  const raw = localStorage.getItem(key)
+  if (raw === null) return fallback
+  const parsed = Number(raw)
+  if (!Number.isFinite(parsed)) return fallback
+  return Math.max(0, Math.min(parsed, 1))
+}
+
+const initialVolume = readPersistedVolume("volume", 0.5)
+const initialPreviousVolume = readPersistedVolume("previousVolume", 0.5)
+
+// The gain node starts at 1.0 (full scale); apply the volume the UI shows
+// before first playback, or the slider says 50% while audio plays at 100%.
+gainNode.gain.value = volumeToGain(initialVolume)
+
 // Apply persisted gains to the real nodes before first playback.
 eqFilters.forEach((filter, i) => {
   filter.gain.value = initialEqEnabled ? initialEqBands[i] : 0
@@ -115,7 +143,17 @@ const NORMALIZATION_MEASURE_WINDOW_SEC = 1.5
 let normMeasureSumSquares = 0
 let normMeasureCount = 0
 let normMeasureStartTime = 0
+let normMeasurePeak = 0
 let normSettled = true
+let normTrackKey = null
+// A boost is never allowed to push the measured peak past this (just under
+// full scale), since there is no limiter after the gain stage to catch it.
+const NORMALIZATION_PEAK_CEILING = 0.97
+// Gain already worked out for tracks heard this session, so replaying one
+// (or repeat-one) starts at its right level at once instead of re-measuring
+// for 1.5 s with the previous track's level.
+const NORMALIZATION_CACHE_LIMIT = 500
+const normGainCache = new Map()
 const normSampleBuffer = new Float32Array(normalizerAnalyser.fftSize)
 
 function gainDbFromRms(rms) {
@@ -128,8 +166,30 @@ function gainDbFromRms(rms) {
 function resetNormalizationMeasurement() {
   normMeasureSumSquares = 0
   normMeasureCount = 0
+  normMeasurePeak = 0
   normMeasureStartTime = audioCtx.currentTime
   normSettled = false
+}
+
+// Start (or skip) measuring for the track that is about to play.
+function beginNormalization(filePath, normalizationEnabled) {
+  normTrackKey = filePath
+  const cached = normalizationEnabled ? normGainCache.get(filePath) : undefined
+  if (cached === undefined) {
+    resetNormalizationMeasurement()
+    return
+  }
+  normalizationGain.gain.setTargetAtTime(cached, audioCtx.currentTime, 0.01)
+  normSettled = true
+}
+
+function rememberNormalizationGain(key, linear) {
+  if (!key) return
+  normGainCache.delete(key) // re-insert so the oldest entry is the stalest
+  normGainCache.set(key, linear)
+  if (normGainCache.size > NORMALIZATION_CACHE_LIMIT) {
+    normGainCache.delete(normGainCache.keys().next().value)
+  }
 }
 
 function tickNormalizationMeasurement(normalizationEnabled) {
@@ -139,6 +199,8 @@ function tickNormalizationMeasurement(normalizationEnabled) {
   for (let i = 0; i < normSampleBuffer.length; i++) {
     const s = normSampleBuffer[i]
     normMeasureSumSquares += s * s
+    const abs = Math.abs(s)
+    if (abs > normMeasurePeak) normMeasurePeak = abs
   }
   normMeasureCount += normSampleBuffer.length
 
@@ -146,10 +208,50 @@ function tickNormalizationMeasurement(normalizationEnabled) {
   if (elapsed < NORMALIZATION_MEASURE_WINDOW_SEC || normMeasureCount === 0) return
 
   const rms = Math.sqrt(normMeasureSumSquares / normMeasureCount)
-  const linear = Math.pow(10, gainDbFromRms(rms) / 20)
+  let linear = Math.pow(10, gainDbFromRms(rms) / 20)
+  // Only boosts can clip: keep the loudest sample heard under full scale.
+  if (linear > 1 && normMeasurePeak > 0) {
+    linear = Math.max(1, Math.min(linear, NORMALIZATION_PEAK_CEILING / normMeasurePeak))
+  }
   normalizationGain.gain.setTargetAtTime(linear, audioCtx.currentTime, 0.3)
+  rememberNormalizationGain(normTrackKey, linear)
   normSettled = true
 }
+
+// How long to wait for AudioContext.resume() after the output was interrupted
+// (e.g. a Bluetooth device dropped) before giving up on it.
+const OUTPUT_RESUME_TIMEOUT_MS = 1500
+
+// Uniform (Fisher-Yates) shuffle of queue indices. When `anchorIndex` is a
+// valid index it is pinned to the front, so the track you're on plays first
+// and every other track still comes after it (none are skipped).
+function buildShuffleOrder(length, anchorIndex = -1) {
+  const hasAnchor = anchorIndex >= 0 && anchorIndex < length
+  const rest = []
+  for (let i = 0; i < length; i++) {
+    if (!hasAnchor || i !== anchorIndex) rest.push(i)
+  }
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[rest[i], rest[j]] = [rest[j], rest[i]]
+  }
+  return hasAnchor ? [anchorIndex, ...rest] : rest
+}
+
+function isPermutation(order, length) {
+  if (!Array.isArray(order) || order.length !== length) return false
+  const seen = new Set()
+  for (const i of order) {
+    if (!Number.isInteger(i) || i < 0 || i >= length || seen.has(i)) return false
+    seen.add(i)
+  }
+  return true
+}
+
+// The queue array the current shuffleOrder was built for. Views replace the
+// queue with `player.queue = [...]`, which gives a new array; comparing the
+// raw reference tells us the order no longer belongs to it.
+let shuffledQueue = null
 
 export const usePlayerStore = defineStore("player", {
   state: () => ({
@@ -163,8 +265,8 @@ export const usePlayerStore = defineStore("player", {
     },
     queue: [], // Track queue
     currentIndex: 0, // curr track index in queue
-    volume: 0.5, // 0 - 1 , default 0.5
-    previousVolume: 0.5, // remembered for mute/unmute
+    volume: initialVolume, // 0 - 1 , default 0.5, persisted
+    previousVolume: initialPreviousVolume, // remembered for mute/unmute, persisted
     likedUpdated: 0,
     repeatMode: "off", // 'off', 'all', 'one'
     shuffleEnabled: false,
@@ -214,9 +316,21 @@ export const usePlayerStore = defineStore("player", {
         }
       }
 
-      // Play track
-      await this.playTrack(track.file_path)
+      // The queue may just have changed (a view replaced it, or this track
+      // was appended); make sure shuffle positions still describe it.
+      this.syncShuffleOrder()
 
+      // Play track. Stats below are only for tracks that actually started:
+      // a failed, skipped-past or replaced track must not be counted.
+      const started = await this.playTrack(track.file_path)
+      if (!started) return
+
+      await this.reportPlayStarted(track)
+    },
+
+    // Stats for a track that has actually started playing (first play or a
+    // repeat-one replay): Last.fm now-playing and the play count.
+    async reportPlayStarted(track) {
       // Last.fm now-playing update (fire-and-forget, no-op if not connected)
       if (track.artist && track.title) {
         window.api.lastfmNowPlaying({
@@ -238,21 +352,30 @@ export const usePlayerStore = defineStore("player", {
       }
     },
 
+    // Resolves true only if this call's track actually started playing; false
+    // if it failed or was superseded by a newer track/pause before starting.
     async playTrack(filePath) {
+      const requestId = ++playRequestId
       try {
-        window.api.info("Playing track:", filePath)
+        window.api.info(`player :: playing ${filePath}`)
 
+        // Drop the previous track's handler so its late events can't act on
+        // this one; the catch below covers failures while this track loads.
+        audioEl.onerror = null
+        this.bindAudioOutputEvents()
         audioEl.pause()
         audioEl.src = toStreamUrl(filePath)
         audioEl.load()
 
-        resetNormalizationMeasurement()
+        beginNormalization(filePath, this.normalizationEnabled)
         if (!this.normalizationEnabled) {
           normalizationGain.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.01)
         }
 
         if (audioCtx.state === "suspended") await audioCtx.resume()
+        if (requestId !== playRequestId) return false
         await audioEl.play()
+        if (requestId !== playRequestId) return false
 
         this.currentTime = 0
         this.progress = 0
@@ -260,13 +383,30 @@ export const usePlayerStore = defineStore("player", {
         this.startProgressUpdater()
         this.isPlaying = true
 
+        // Fatal decode/IO errors that surface after play() has already
+        // resolved (corrupt data mid-file, file deleted, drive disconnected).
+        audioEl.onerror = () => {
+          if (requestId !== playRequestId) return
+          this.handlePlaybackFailure(requestId, "mid-playback")
+        }
+
         // Handle track end
         audioEl.onended = async () => {
           window.api.info("Track ended")
 
           if (this.repeatMode === "one") {
             audioEl.currentTime = 0
-            await audioEl.play()
+            try {
+              await audioEl.play()
+            } catch (err) {
+              if (requestId !== playRequestId || err?.name === "AbortError") return
+              await this.handlePlaybackFailure(requestId, "load", err)
+              return
+            }
+            if (requestId !== playRequestId) return
+            // Each replay is a new listen: scrobble it, count it.
+            this.scrobbleSent = false
+            await this.reportPlayStarted(this.currentTrack)
             return
           }
 
@@ -289,25 +429,156 @@ export const usePlayerStore = defineStore("player", {
             window.api.info("Queue finished")
           }
         }
+        return true
       } catch (err) {
-        console.error("Error playing track:", err)
+        // A newer track took over the element, or the user paused while it
+        // was still loading: the interrupted play() is not a playback failure.
+        if (requestId !== playRequestId || err?.name === "AbortError") return false
 
-        // error toast
-        window.api.showToast?.(
-          `Track "${this.currentTrack?.title || "Unknown"}" can't be played — unsupported or corrupted format.`,
-          "error"
-        )
-
-        // next track automatically
-        const hasNext = await this.playNext()
-        if (!hasNext) {
-          this.isPlaying = false
-          window.api.info("No playable tracks left in queue.")
-        }
+        await this.handlePlaybackFailure(requestId, "load", err)
+        return false
       }
     },
 
+    // Output-device problems (Bluetooth drop, unplugged DAC, system audio
+    // suspend) leave the element "playing" into a dead output. Arm the
+    // handlers whenever playback starts or resumes; assigning the same
+    // handlers again is harmless, like onended/onerror above.
+    bindAudioOutputEvents() {
+      audioCtx.onstatechange = () => this.handleContextStateChange()
+      audioCtx.onerror = () => this.handleOutputError()
+      if (navigator.mediaDevices) {
+        navigator.mediaDevices.ondevicechange = () => this.handleDeviceChange()
+      }
+    },
+
+    // The context left "running" while the UI says playing. Try to bring it
+    // back (a device switch often suspends it briefly); if that fails, make
+    // the UI tell the truth instead of showing a silent "playing" state.
+    async handleContextStateChange() {
+      const state = audioCtx.state
+      if (state === "running" || !this.isPlaying) return
+
+      window.api.warn?.(`player :: audio context became ${state} while playing`)
+
+      if (state !== "closed") {
+        let timer
+        const timeout = new Promise((resolve) => {
+          timer = setTimeout(resolve, OUTPUT_RESUME_TIMEOUT_MS)
+        })
+        await Promise.race([audioCtx.resume().catch(() => {}), timeout])
+        clearTimeout(timer)
+        if (audioCtx.state === "running") {
+          window.api.info?.("player :: audio context resumed after interruption")
+          return
+        }
+      }
+
+      audioEl.pause()
+      this.isPlaying = false
+      pushTrayUpdate(this.currentTrack, false, this.shuffleEnabled)
+      window.api.showToast?.(
+        "Audio output was interrupted. Press play to resume.",
+        "error"
+      )
+    },
+
+    // The context reported an output error. With a specific device selected,
+    // that device is the likely culprit; otherwise treat it like a suspend.
+    async handleOutputError() {
+      window.api.warn?.("player :: audio output reported an error")
+      if (this.outputDeviceId) {
+        await this.fallBackToDefaultOutput("output error")
+      } else if (audioCtx.state !== "running") {
+        await this.handleContextStateChange()
+      }
+    },
+
+    // Devices were plugged or unplugged. Only a *selected* device can go
+    // missing: the system default follows the OS on its own.
+    async handleDeviceChange() {
+      await this.refreshOutputDevices()
+      if (!this.outputDeviceId) return
+
+      const ids = this.outputDevices.map((d) => d.deviceId).filter(Boolean)
+      // Ids can be hidden until a media permission is granted; without them
+      // we can't tell "gone" from "unknown", so don't touch the selection.
+      if (ids.length === 0 || ids.includes(this.outputDeviceId)) return
+
+      await this.fallBackToDefaultOutput("selected device removed")
+    },
+
+    async fallBackToDefaultOutput(why) {
+      window.api.warn?.(
+        `player :: output device "${this.outputDeviceId}" unavailable (${why}); switching to the system default`
+      )
+      await this.setOutputDevice("")
+      window.api.showToast?.(
+        "Your output device was disconnected. Switched to the system default.",
+        "info"
+      )
+    },
+
+    // Shared by the initial-load failure path and the mid-playback error
+    // event: tell the user why, then move on to the next track.
+    async handlePlaybackFailure(requestId, source = "load", err = null) {
+      const filePath = this.currentTrack?.file_path
+      const title = this.currentTrack?.title || "Unknown"
+      // Capture now: starting the next track resets audioEl.error.
+      const mediaError = audioEl.error
+        ? { code: audioEl.error.code, message: audioEl.error.message }
+        : null
+
+      // The element reports a missing file the same way as an undecodable
+      // one, so ask the main process whether the file is still readable.
+      let missing = false
+      if (filePath) {
+        try {
+          await window.api.getFileSize(filePath)
+        } catch {
+          missing = true
+        }
+      }
+
+      const { toast, reason } = describePlaybackFailure({ title, missing, mediaError })
+      // The log bridge forwards a single argument, so build one message.
+      const thrown = err ? ` | threw ${err.name || "Error"}: ${err.message || err}` : ""
+      window.api.error?.(
+        `player :: playback failed (${source}, ${reason}) for "${filePath}" | media error ${mediaErrorLabel(mediaError)}${thrown}`
+      )
+
+      // The user may have moved on while we were checking.
+      if (requestId !== playRequestId) return
+
+      window.api.showToast?.(toast, "error")
+
+      const hasNext = await this.playNext()
+      if (!hasNext) {
+        this.isPlaying = false
+        window.api.info("No playable tracks left in queue.")
+      }
+    },
+
+    // In shuffle mode `currentIndex` is a position in `shuffleOrder`, but views
+    // replace `queue` and write `currentIndex` as a plain queue index. Rebuild
+    // the order when it no longer fits the queue, then re-derive the position
+    // from the track that is actually playing.
+    syncShuffleOrder() {
+      if (!this.shuffleEnabled) return
+
+      const length = this.queue.length
+      const anchor = this.queue.findIndex(
+        (t) => t.file_path === this.currentTrack?.file_path
+      )
+      if (toRaw(this.queue) !== shuffledQueue || !isPermutation(this.shuffleOrder, length)) {
+        this.shuffleOrder = buildShuffleOrder(length, anchor)
+        shuffledQueue = toRaw(this.queue)
+      }
+      if (anchor >= 0) this.currentIndex = this.shuffleOrder.indexOf(anchor)
+    },
+
     async playPrevious() {
+      this.syncShuffleOrder()
       if (this.progressTimer) clearInterval(this.progressTimer)
       this.currentTime = 0
       this.progress = 0
@@ -338,6 +609,7 @@ export const usePlayerStore = defineStore("player", {
     },
 
     async playNext() {
+      this.syncShuffleOrder()
       if (this.progressTimer) clearInterval(this.progressTimer)
       this.currentTime = 0
       this.progress = 0
@@ -374,6 +646,8 @@ export const usePlayerStore = defineStore("player", {
 
       this.queue = []
       this.currentIndex = 0
+      this.shuffleOrder = []
+      this.originalOrder = []
     },
 
     // Set currentIndex to point at `track`, in whichever index space
@@ -431,6 +705,7 @@ export const usePlayerStore = defineStore("player", {
         return
       }
 
+      this.bindAudioOutputEvents()
       if (audioCtx.state === "suspended") await audioCtx.resume()
 
       // pause - play (track already loaded) vs play new track
@@ -445,15 +720,18 @@ export const usePlayerStore = defineStore("player", {
 
     setVolume(level) {
       this.volume = Math.max(0, Math.min(level, 1))
-      // Cubic taper approximates perceived loudness so the slider's range
-      // feels even, instead of most change being audible only near the top.
-      const perceptualGain = this.volume === 0 ? 0 : Math.pow(this.volume, 3)
-      gainNode.gain.setTargetAtTime(perceptualGain, audioCtx.currentTime, 0.01)
+      gainNode.gain.setTargetAtTime(
+        volumeToGain(this.volume),
+        audioCtx.currentTime,
+        0.01
+      )
+      localStorage.setItem("volume", String(this.volume))
     },
 
     toggleMute() {
       if (this.volume > 0) {
         this.previousVolume = this.volume
+        localStorage.setItem("previousVolume", String(this.previousVolume))
         this.setVolume(0)
       } else {
         this.setVolume(this.previousVolume || 0.5)
@@ -498,7 +776,7 @@ export const usePlayerStore = defineStore("player", {
       this.normalizationEnabled = enabled
       localStorage.setItem("normalizationEnabled", String(enabled))
       if (enabled) {
-        resetNormalizationMeasurement()
+        beginNormalization(normTrackKey, true)
       } else {
         normalizationGain.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.01)
       }
@@ -594,16 +872,16 @@ export const usePlayerStore = defineStore("player", {
         // Build an array of indices [0, 1, 2, ...]
         this.originalOrder = [...Array(this.queue.length).keys()]
 
-        // Fisher-Yates shuffle for true randomness
-        this.shuffleOrder = this.originalOrder
-          .slice()
-          .sort(() => Math.random() - 0.5)
-
-        // Find current track’s new position
+        // Current track first, everything else in uniformly random order
         const currentFile = this.currentTrack?.file_path
         const currentIndexInOriginal = this.queue.findIndex(
           (t) => t.file_path === currentFile
         )
+        this.shuffleOrder = buildShuffleOrder(
+          this.queue.length,
+          currentIndexInOriginal
+        )
+        shuffledQueue = toRaw(this.queue)
         const newPos = this.shuffleOrder.indexOf(currentIndexInOriginal)
         this.currentIndex = newPos >= 0 ? newPos : 0
       } else {

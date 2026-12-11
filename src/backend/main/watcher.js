@@ -18,6 +18,7 @@ import {
   GET_LOCATION_BY_PATH,
 } from "../db/queries.js"
 import log from "../../logger.js"
+import { isAudioFile } from "../utils/audioFormats.js"
 
 let watcher = null
 
@@ -47,7 +48,7 @@ export function watchFolders(db) {
 
   watcher
     .on("add", async (filePath) => {
-      if (!/\.(mp3|flac|wav|m4a|ogg)$/i.test(path.extname(filePath))) return
+      if (!isAudioFile(filePath)) return
       const folderPath = path.dirname(filePath)
       const folderId = db
         .prepare("SELECT id FROM folders WHERE path=?")
