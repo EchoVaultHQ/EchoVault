@@ -449,5 +449,9 @@
     "upNext": "次に再生",
     "nothingNext": "キューは空です",
     "close": "パネルを閉じる"
+  },
+  "albumPage": {
+    "label": "アルバム",
+    "notFound": "アルバムが見つかりません"
   }
 }

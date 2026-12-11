@@ -447,5 +447,9 @@
     "upNext": "Up next",
     "nothingNext": "Nothing queued",
     "close": "Close panel"
+  },
+  "albumPage": {
+    "label": "Album",
+    "notFound": "Album not found"
   }
 }
