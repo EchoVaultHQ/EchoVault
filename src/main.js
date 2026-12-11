@@ -9,9 +9,7 @@ import { registerAllHandlers } from "./backend/main/ipcHandlers.js"
 import { watchFolders } from "./backend/main/watcher.js"
 import { mergeMetadataDuplicates } from "./backend/main/trackDedupe.js"
 import { destroyTray } from "./backend/main/tray.js"
-import { parseRange } from "./backend/utils/httpRange.js"
-import { getSanitizedFlacLayout, readFlacRange } from "./backend/utils/flacHeader.js"
-import { audioMimeType } from "./backend/utils/audioFormats.js"
+import { buildAudioResponse } from "./backend/utils/audioStream.js"
 
 // Packaged builds (esp. AppImage) often run with no attached stdout consumer;
 // writing to a closed pipe throws an uncaught EPIPE that crashes the main
@@ -189,72 +187,30 @@ app.whenReady().then(() => {
   // about empty hosts on "standard" schemes than the legacy
   // registerBufferProtocol API the echovault:// cover-art protocol above
   // uses, so this avoids relying on that leniency.
-  protocol.handle("echovault-audio", (request) => {
+  protocol.handle("echovault-audio", async (request) => {
     const prefix = "echovault-audio://local/"
     const encoded = request.url.startsWith(prefix)
       ? request.url.slice(prefix.length)
       : request.url.slice("echovault-audio://".length).replace(/^\/?local\//, "")
     const filePath = decodeURIComponent(encoded)
 
-    if (!fs.existsSync(filePath)) {
-      log.error(`main :: [echovault-audio] File not found: ${filePath}`)
-      return new Response("Not found", { status: 404 })
-    }
-
-    // FLACs with an embedded picture are served minus that block, since
-    // Chromium refuses to open some malformed ones (see flacHeader.js). `flac`
-    // is null for every other file, which are streamed straight from disk.
-    const flac =
-      path.extname(filePath).toLowerCase() === ".flac"
-        ? getSanitizedFlacLayout(filePath)
-        : null
-    const fileSize = flac ? flac.size : fs.statSync(filePath).size
-    const contentType = audioMimeType(filePath) || "application/octet-stream"
-
-    // Seeking depends on the browser sending a byte-range Range request and
-    // getting back a real 206 Partial Content response - without explicit
-    // handling here, every seek would just re-fetch (and replay) the whole
-    // file from byte 0.
-    const headers = {
-      "Content-Type": contentType,
-      "Accept-Ranges": "bytes",
-      "Access-Control-Allow-Origin": "*", // <audio> uses crossOrigin="anonymous" so its samples are AnalyserNode-readable
-    }
-
-    const rangeHeader = request.headers.get("range")
-    const range = parseRange(rangeHeader, fileSize)
-
-    if (range.status === 416) {
-      return new Response(null, {
-        status: 416,
-        headers: { ...headers, "Content-Range": `bytes */${fileSize}` },
-      })
-    }
-
-    if (range.status === 200) {
-      const stream = Readable.toWeb(
-        flac
-          ? readFlacRange(flac, filePath, 0, fileSize - 1)
-          : fs.createReadStream(filePath)
-      )
-      return new Response(stream, {
-        status: 200,
-        headers: { ...headers, "Content-Length": String(fileSize) },
-      })
-    }
-
-    const stream = Readable.toWeb(
-      flac
-        ? readFlacRange(flac, filePath, range.start, range.end)
-        : fs.createReadStream(filePath, { start: range.start, end: range.end })
+    const result = await buildAudioResponse(
+      filePath,
+      request.headers.get("range")
     )
-    return new Response(stream, {
-      status: 206,
-      headers: {
-        ...headers,
-        "Content-Range": `bytes ${range.start}-${range.end}/${fileSize}`,
-        "Content-Length": String(range.end - range.start + 1),
-      },
+
+    if (result.error) {
+      log.error(
+        `main :: [echovault-audio] ${result.status} for ${filePath}: ${result.error.message}`
+      )
+      return new Response(result.status === 404 ? "Not found" : null, {
+        status: result.status,
+      })
+    }
+
+    return new Response(result.body ? Readable.toWeb(result.body) : null, {
+      status: result.status,
+      headers: result.headers,
     })
   })
 

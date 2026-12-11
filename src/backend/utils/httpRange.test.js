@@ -10,8 +10,21 @@ describe("parseRange", () => {
     expect(parseRange("bytes=100-199", 1000)).toEqual({ status: 206, start: 100, end: 199 })
   })
 
-  it("defaults start to 0 when omitted", () => {
-    expect(parseRange("bytes=-199", 1000)).toEqual({ status: 206, start: 0, end: 199 })
+  it("treats bytes=-N as a suffix range: the last N bytes, not the first N+1", () => {
+    expect(parseRange("bytes=-199", 1000)).toEqual({ status: 206, start: 801, end: 999 })
+  })
+
+  it("serves the whole file for a suffix range longer than the file", () => {
+    expect(parseRange("bytes=-5000", 1000)).toEqual({ status: 206, start: 0, end: 999 })
+  })
+
+  it("rejects an empty suffix range (bytes=-0) as unsatisfiable", () => {
+    expect(parseRange("bytes=-0", 1000)).toEqual({ status: 416 })
+  })
+
+  it("rejects any range on an empty file as unsatisfiable", () => {
+    expect(parseRange("bytes=-10", 0)).toEqual({ status: 416 })
+    expect(parseRange("bytes=0-", 0)).toEqual({ status: 416 })
   })
 
   it("defaults end to the last byte when omitted", () => {
