@@ -50,7 +50,7 @@ const lightbox = document.getElementById("lightbox")
 const lightboxImg = document.getElementById("lightbox-img")
 const closeBtn = document.querySelector(".lightbox-close")
 
-document.querySelectorAll(".screenshot-gallery img").forEach((img) => {
+document.querySelectorAll(".row-shot img").forEach((img) => {
   img.addEventListener("click", () => {
     lightboxImg.src = img.src
     lightbox.classList.remove("hidden")
@@ -76,23 +76,151 @@ document.addEventListener("keydown", (e) => {
   }
 })
 
-// Scroll-reveal for feature/screenshot cards
-const revealEls = document.querySelectorAll(".reveal")
+// ---- Hero spectrogram background ----
+;(function () {
+  const canvas = document.getElementById("spectrum")
+  if (!canvas) return
+  const ctx = canvas.getContext("2d")
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
+  const CELL = 7
+  let w = 0, h = 0, cols = 0, rows = 0, raf = 0, t = 0
+  const paused = reduce.matches
+  let visible = true
 
-if ("IntersectionObserver" in window) {
-  const revealObserver = new IntersectionObserver(
-    (entries, observer) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible")
-          observer.unobserve(entry.target)
-        }
-      })
-    },
-    { threshold: 0.15 },
-  )
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    w = canvas.clientWidth
+    h = canvas.clientHeight
+    canvas.width = w * dpr
+    canvas.height = h * dpr
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    cols = Math.ceil(w / CELL)
+    rows = Math.ceil(h / CELL)
+    draw()
+  }
 
-  revealEls.forEach((el) => revealObserver.observe(el))
-} else {
-  revealEls.forEach((el) => el.classList.add("is-visible"))
-}
+  // Smooth pseudo-noise from layered sines, cheap and deterministic
+  function energy(x, y, time) {
+    const fy = y / rows // 0 top (high freq) -> 1 bottom (low freq)
+    const beat = 0.55 + 0.45 * Math.sin(x * 0.045 - time * 1.4)
+    const band = Math.sin(x * 0.11 + y * 0.35 - time * 0.9) * Math.sin(x * 0.021 + y * 0.12 + time * 0.4)
+    const body = Math.pow(Math.max(0, 1 - Math.abs(fy - 0.38) * 2.1), 1.6)
+    return Math.max(0, (0.5 + 0.5 * band) * beat * body)
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h)
+    for (let x = 0; x < cols; x++) {
+      for (let y = 0; y < rows; y++) {
+        const e = energy(x, y, t)
+        if (e < 0.08) continue
+        const hue = 190 + e * 30 // cyan to indigo
+        ctx.fillStyle = "hsla(" + hue + ",85%," + (38 + e * 30) + "%," + Math.min(0.4, e * 0.45) + ")"
+        const s = CELL - 2
+        ctx.fillRect(x * CELL, y * CELL, s, s)
+      }
+    }
+  }
+
+  function loop() {
+    if (!paused && visible) {
+      t += 0.012
+      draw()
+    }
+    raf = requestAnimationFrame(loop)
+  }
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((e) => { visible = e[0].isIntersecting }).observe(canvas)
+  }
+  window.addEventListener("resize", resize)
+  resize()
+  loop()
+})()
+
+// ---- Highlight the visitor's OS in the install section ----
+;(function () {
+  const ua = navigator.userAgent
+  const os = /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) ? "linux" : null
+  if (!os) return
+  const link = document.querySelector('[data-os="' + os + '"]')
+  if (link) link.classList.add("is-detected")
+  const names = { windows: "Windows", mac: "macOS", linux: "Linux" }
+  document.querySelectorAll("[data-os-cta]").forEach((cta) => (cta.textContent = "Download for " + names[os]))
+})()
+
+// ---- Scroll-scrubbed story ----
+;(function () {
+  const runway = document.querySelector("[data-story-runway]")
+  if (!runway || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+  runway.classList.add("is-live")
+  const title = runway.querySelector("[data-story-title]")
+  const beats = [...runway.querySelectorAll("[data-beat]")]
+  const objs = [...runway.querySelectorAll("[data-story-object]")].map((el) => ({
+    el, x: +el.dataset.x, y: +el.dataset.y, s: +el.dataset.s, e: +el.dataset.e,
+  }))
+  const mark = runway.querySelector("[data-story-closing]")
+  const rings = [...mark.querySelectorAll(".rings i")]
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+  const ease = (t) => 1 - Math.pow(1 - t, 3)
+  // Window [a,b] with soft fade in over `fi` and out over `fo`
+  const pulse = (p, a, b, fi, fo) => clamp((p - a) / fi) * clamp((b - p) / fo)
+  let ticking = false
+
+  function update() {
+    ticking = false
+    const rect = runway.getBoundingClientRect()
+    const span = runway.offsetHeight - window.innerHeight
+    const p = clamp(-rect.top / span)
+    runway.style.setProperty("--p", p.toFixed(3))
+
+    // Title: blurs in, then lifts away before the closing mark
+    const tIn = clamp(p / 0.06)
+    const tOut = clamp((p - 0.84) / 0.08)
+    title.style.opacity = (tIn * (1 - tOut)).toFixed(3)
+    title.style.filter = "blur(" + ((1 - tIn) * 12 + tOut * 10).toFixed(1) + "px)"
+    title.style.transform = "translateY(" + ((1 - tIn) * 14 - tOut * 24).toFixed(1) + "px)"
+
+    // Beats: three equal slots between 6% and 84%
+    const start = 0.06, end = 0.84, slot = (end - start) / beats.length
+    beats.forEach((b, i) => {
+      const a = start + i * slot
+      const v = pulse(p, a, a + slot, 0.04, 0.04)
+      b.style.opacity = v.toFixed(3)
+      b.style.filter = "blur(" + ((1 - v) * 8).toFixed(1) + "px)"
+      b.style.transform = "translateY(" + ((1 - v) * 12).toFixed(1) + "px)"
+    })
+
+    // Screens fly toward the viewer
+    objs.forEach((o) => {
+      const q = clamp((p - o.s) / (o.e - o.s))
+      const scale = 0.08 + Math.pow(q, 2.1) * 1.55
+      const op = clamp(q / 0.15) * clamp((1 - q) / 0.3) * 0.62
+      const spread = 0.35 + ease(q) * 1.15
+      o.el.style.opacity = op.toFixed(3)
+      o.el.style.transform =
+        "translate(" + (o.x * spread).toFixed(2) + "vw," + (o.y * spread).toFixed(2) + "svh) scale(" + scale.toFixed(3) + ")"
+    })
+
+    // Closing moment: rings expand like an echo, wordmark and button settle in
+    const m = clamp((p - 0.88) / 0.1)
+    mark.style.opacity = clamp(m * 2).toFixed(3)
+    mark.style.pointerEvents = m > 0.6 ? "auto" : "none"
+    mark.style.filter = "blur(" + ((1 - clamp(m * 1.6)) * 10).toFixed(1) + "px)"
+    rings.forEach((r, i) => {
+      const scale = 0.08 + ease(m) * (0.45 + i * 0.3)
+      r.style.transform = "scale(" + scale.toFixed(3) + ")"
+      r.style.opacity = (clamp(m * 3) * (1 - i * 0.2) * (1 - m * 0.55)).toFixed(3)
+    })
+  }
+
+  function onScroll() {
+    if (!ticking) {
+      ticking = true
+      requestAnimationFrame(update)
+    }
+  }
+  window.addEventListener("scroll", onScroll, { passive: true })
+  window.addEventListener("resize", onScroll)
+  update()
+})()
