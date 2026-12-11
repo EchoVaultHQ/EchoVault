@@ -214,40 +214,40 @@ body,
 }
 
 /* Dark theme scrollbar */
-:root[data-theme="dark"] ::-webkit-scrollbar {
+:root[data-scheme="dark"] ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
-:root[data-theme="dark"] ::-webkit-scrollbar-track {
+:root[data-scheme="dark"] ::-webkit-scrollbar-track {
   background: #1a1a1a;
 }
 
-:root[data-theme="dark"] ::-webkit-scrollbar-thumb {
+:root[data-scheme="dark"] ::-webkit-scrollbar-thumb {
   background-color: #444;
   border: 2px solid #1a1a1a;
 }
 
-:root[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+:root[data-scheme="dark"] ::-webkit-scrollbar-thumb:hover {
   background-color: #666;
 }
 
 /* Light theme scrollbar */
-:root[data-theme="light"] ::-webkit-scrollbar {
+:root[data-scheme="light"] ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
-:root[data-theme="light"] ::-webkit-scrollbar-track {
+:root[data-scheme="light"] ::-webkit-scrollbar-track {
   background: #eaeaea;
 }
 
-:root[data-theme="light"] ::-webkit-scrollbar-thumb {
+:root[data-scheme="light"] ::-webkit-scrollbar-thumb {
   background-color: #b5b5b5;
   border: 2px solid #eaeaea;
 }
 
-:root[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+:root[data-scheme="light"] ::-webkit-scrollbar-thumb:hover {
   background-color: #999;
 }
 

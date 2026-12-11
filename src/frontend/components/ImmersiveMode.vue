@@ -301,16 +301,16 @@ const onLikeFromMenu = () => {
   opacity: 0.85;
 }
 
-:root[data-theme="light"] .more-menu {
+:root[data-scheme="light"] .more-menu {
   background: #fff;
   border-color: rgba(0, 0, 0, 0.1);
 }
 
-:root[data-theme="light"] .more-menu-item {
+:root[data-scheme="light"] .more-menu-item {
   color: #1c1c1c;
 }
 
-:root[data-theme="light"] .more-menu-item .playbar-icon-class {
+:root[data-scheme="light"] .more-menu-item .playbar-icon-class {
   filter: invert(0%) brightness(0%);
 }
 
@@ -400,7 +400,7 @@ const onLikeFromMenu = () => {
   filter: invert(100%) brightness(260%);
 }
 
-:root[data-theme="light"] .icon-btn.active img {
+:root[data-scheme="light"] .icon-btn.active img {
   filter: invert(0%) brightness(0%);
 }
 
@@ -416,7 +416,7 @@ const onLikeFromMenu = () => {
   opacity: 1;
 }
 
-:root[data-theme="light"] .toggle-shuffle.active img {
+:root[data-scheme="light"] .toggle-shuffle.active img {
   filter: invert(0%) brightness(0%) drop-shadow(0 0 4px var(--accent-hover));
 }
 
@@ -426,7 +426,7 @@ const onLikeFromMenu = () => {
   transition: opacity 0.2s;
 }
 
-:root[data-theme="light"] .icon-btn .playbar-icon-class {
+:root[data-scheme="light"] .icon-btn .playbar-icon-class {
   filter: invert(0%) brightness(0%);
 }
 
@@ -438,7 +438,7 @@ const onLikeFromMenu = () => {
   filter: invert(100%) brightness(200%) drop-shadow(0 0 4px var(--accent));
 }
 
-:root[data-theme="light"] .icon-btn img.is-liked {
+:root[data-scheme="light"] .icon-btn img.is-liked {
   filter: invert(0%) brightness(0%) drop-shadow(0 0 4px var(--accent));
 }
 
@@ -504,7 +504,7 @@ const onLikeFromMenu = () => {
   transform: scale(1.15);
 }
 
-:root[data-theme="light"] .background-blur-img {
+:root[data-scheme="light"] .background-blur-img {
   filter: blur(4px) brightness(95%);
 }
 
@@ -795,7 +795,7 @@ const onLikeFromMenu = () => {
   overflow: visible;
 }
 
-:root[data-theme="light"] .player-bar.immersive-controls-bar {
+:root[data-scheme="light"] .player-bar.immersive-controls-bar {
   background: rgba(255, 255, 255, 0.4);
   backdrop-filter: blur(10px) brightness(100%);
   box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);

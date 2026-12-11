@@ -1,0 +1,93 @@
+/* Resets, scrollbars, focus ring and the legacy shared button classes. */
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: "Inter", -apple-system, "Segoe UI", sans-serif;
+  background-color: var(--surface-0);
+  color: var(--text-primary);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+button,
+input {
+  color: inherit;
+  background: none;
+  border: none;
+  outline: none;
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--surface-1);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border: 2px solid var(--surface-1);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-tertiary);
+}
+
+/* Reusable icon button */
+.icon-btn {
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.icon-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  transform: scale(1.05);
+}
+
+/* Theme-aware coloring for img-based SVG icon assets only
+   (Lucide icons use currentColor and don't need this) */
+:root[data-scheme="dark"] img.icon,
+:root[data-scheme="dark"] .topbar-icon-class {
+  filter: invert(100%) brightness(200%);
+}
+
+:root[data-scheme="light"] img.icon,
+:root[data-scheme="light"] .topbar-icon-class {
+  filter: invert(0%) brightness(0%);
+}
+
+/* Accent button */
+.accent-btn {
+  background-color: var(--accent);
+  color: var(--accent-contrast);
+  border: none;
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.accent-btn:hover {
+  background-color: var(--accent-hover);
+}
