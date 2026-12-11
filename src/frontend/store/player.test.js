@@ -278,6 +278,74 @@ describe("usePlayerStore", () => {
       )
       expect(store.isPlaying).toBe(false)
     })
+
+    describe("interrupted play() calls", () => {
+      // First play() stays pending until the test settles it, like a real
+      // element mid-load; later play() calls resolve normally.
+      function deferFirstPlay() {
+        let settle
+        const pending = new Promise((resolve, reject) => {
+          settle = { resolve, reject }
+        })
+        audioMocks.audioElements[0].play.mockImplementationOnce(() => pending)
+        return settle
+      }
+
+      it("does not report a play() aborted by a newer track as a failure", async () => {
+        const store = usePlayerStore()
+        const first = deferFirstPlay()
+
+        const p1 = store.setTrack(track({ id: 1, file_path: "/music/a.flac" }))
+        const p2 = store.setTrack(track({ id: 2, file_path: "/music/b.flac" }))
+        first.reject(new DOMException("interrupted by a new load request", "AbortError"))
+        await Promise.all([p1, p2])
+
+        expect(window.api.showToast).not.toHaveBeenCalled()
+        expect(store.currentTrack.file_path).toBe("/music/b.flac")
+        expect(store.isPlaying).toBe(true)
+        expect(audioMocks.audioElements[0].play).toHaveBeenCalledTimes(2)
+      })
+
+      it("ignores any failure from a play() that a newer track has already replaced", async () => {
+        const store = usePlayerStore()
+        store.queue = [
+          track({ file_path: "/music/a.flac" }),
+          track({ file_path: "/music/b.flac" }),
+          track({ file_path: "/music/c.flac" }),
+        ]
+        const first = deferFirstPlay()
+
+        const p1 = store.setTrack(store.queue[0], false)
+        const p2 = store.setTrack(store.queue[1], false)
+        first.reject(new Error("unsupported codec"))
+        await Promise.all([p1, p2])
+
+        // The stale failure must not toast or advance the queue past track b.
+        expect(window.api.showToast).not.toHaveBeenCalled()
+        expect(store.currentTrack.file_path).toBe("/music/b.flac")
+        expect(audioMocks.audioElements[0].src).toBe(
+          `echovault-audio://local/${encodeURIComponent("/music/b.flac")}`
+        )
+        expect(audioMocks.audioElements[0].play).toHaveBeenCalledTimes(2)
+      })
+
+      it("treats an AbortError for the current track (e.g. paused while loading) as neither an error nor a skip", async () => {
+        const store = usePlayerStore()
+        store.queue = [
+          track({ file_path: "/music/a.flac" }),
+          track({ file_path: "/music/b.flac" }),
+        ]
+        const first = deferFirstPlay()
+
+        const p1 = store.setTrack(store.queue[0], false)
+        first.reject(new DOMException("interrupted by a call to pause()", "AbortError"))
+        await p1
+
+        expect(window.api.showToast).not.toHaveBeenCalled()
+        expect(store.currentTrack.file_path).toBe("/music/a.flac")
+        expect(audioMocks.audioElements[0].play).toHaveBeenCalledTimes(1)
+      })
+    })
   })
 
   describe("togglePlay", () => {

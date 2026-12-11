@@ -46,6 +46,11 @@ const normalizerAnalyser = audioCtx.createAnalyser()
 normalizerAnalyser.fftSize = 2048
 mediaSource.connect(normalizerAnalyser)
 
+// Identifies the most recent playTrack() call. audioEl.load() aborts any
+// in-flight play() promise, so a rapid skip makes the previous call fail; each
+// call compares its token against this to know it has been superseded.
+let playRequestId = 0
+
 function pushTrayUpdate(track, isPlaying, shuffleEnabled) {
   window.api.updateTrayNowPlaying({
     title: track?.title || "",
@@ -239,6 +244,7 @@ export const usePlayerStore = defineStore("player", {
     },
 
     async playTrack(filePath) {
+      const requestId = ++playRequestId
       try {
         window.api.info("Playing track:", filePath)
 
@@ -252,7 +258,9 @@ export const usePlayerStore = defineStore("player", {
         }
 
         if (audioCtx.state === "suspended") await audioCtx.resume()
+        if (requestId !== playRequestId) return
         await audioEl.play()
+        if (requestId !== playRequestId) return
 
         this.currentTime = 0
         this.progress = 0
@@ -290,6 +298,10 @@ export const usePlayerStore = defineStore("player", {
           }
         }
       } catch (err) {
+        // A newer track took over the element, or the user paused while it
+        // was still loading: the interrupted play() is not a playback failure.
+        if (requestId !== playRequestId || err?.name === "AbortError") return
+
         console.error("Error playing track:", err)
 
         // error toast
