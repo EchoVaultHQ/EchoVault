@@ -368,6 +368,7 @@
   },
 
   "playlist": {
+    "countPlaylists": "{count} 件のプレイリスト",
     "create": "プレイリストを作成",
     "createNew": "新規プレイリスト",
     "namePlaceholder": "プレイリスト名を入力...",

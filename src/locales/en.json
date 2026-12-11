@@ -366,6 +366,7 @@
   },
 
   "playlist": {
+    "countPlaylists": "{count} playlist | {count} playlists",
     "create": "Create Playlist",
     "createNew": "Create New Playlist",
     "namePlaceholder": "Enter playlist name...",

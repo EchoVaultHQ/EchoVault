@@ -36,6 +36,24 @@ async function mountPlaylists(path = "/playlists") {
 }
 
 describe("Playlists.vue", () => {
+  describe("grid page header", () => {
+    it("titles the grid with the shared PageHeader and counts the user's playlists", async () => {
+      const { wrapper } = await mountPlaylists("/playlists")
+      const playlistsStore = usePlaylistsStore()
+      playlistsStore.playlists = [{ id: 1, name: "A" }, { id: 2, name: "B" }]
+      await wrapper.vm.$nextTick()
+      const header = wrapper.findComponent({ name: "PageHeader" })
+      expect(header.exists()).toBe(true)
+      expect(header.props("title")).toBe("Playlists")
+      expect(header.props("meta")).toBe("2 playlists")
+    })
+
+    it("does not show the grid header inside a playlist", async () => {
+      const { wrapper } = await mountPlaylists("/playlists/liked")
+      expect(wrapper.findComponent({ name: "PageHeader" }).exists()).toBe(false)
+    })
+  })
+
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()

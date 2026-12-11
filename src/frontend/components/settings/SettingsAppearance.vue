@@ -138,7 +138,7 @@ function pickAccent(value) {
 
 .theme-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
   gap: 1rem;
 }
 

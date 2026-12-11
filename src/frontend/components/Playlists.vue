@@ -1,7 +1,9 @@
 <template>
   <div class="playlists-wrapper">
     <!-- Playlists Grid View -->
-    <div v-if="!selectedPlaylist" class="playlists-container">
+    <div v-if="!selectedPlaylist" class="playlists-page">
+    <PageHeader :title="t('nav.playlists')" :meta="t('playlist.countPlaylists', playlists.length)" />
+    <div class="playlists-container">
       <!-- Create New Playlist Card -->
       <div class="playlist-card create-card" @click="showCreateDialog = true">
         <div class="card-content">
@@ -72,6 +74,7 @@
           </p>
         </div>
       </div>
+    </div>
     </div>
 
     <!-- Playlist Tracks View -->
@@ -264,6 +267,7 @@ import { Play, Shuffle, Sparkles, ListMusic, ImagePlus, Ellipsis, PencilLine, Tr
 import { usePlayerStore } from "../store/player.js"
 import { usePlaylistsStore } from "../store/playlists.js"
 import { useEnhanceStore } from "../store/enhance.js"
+import PageHeader from "./ui/PageHeader.vue"
 import TrackList from "./TrackList.vue"
 import TrackSortControls from "./TrackSortControls.vue"
 import { useTrackSort } from "../utils/useTrackSort.js"
@@ -553,34 +557,34 @@ onUnmounted(() => {
 }
 
 .playlists-container {
-  padding: 2rem;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-4);
   max-width: 100%;
 }
 
 .playlist-card {
-  background: var(--side-nav-bg);
-  border-radius: var(--radius-md);
-  padding: 1rem;
+  background: var(--surface-2);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
   cursor: pointer;
-  transition: all 0.2s ease;
-  border: 2px solid transparent;
+  transition: transform var(--dur-base) var(--ease-out), background var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+  border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
 .playlist-card:hover {
-  background: var(--hover-bg);
-  border-color: var(--accent);
+  background: var(--surface-3);
+  border-color: var(--border-strong);
   transform: translateY(-2px);
 }
 
 /* Create Card */
 .create-card {
-  border: 2px dashed var(--border-color);
+  border: 1px dashed var(--border-strong);
   background: transparent;
   display: flex;
   align-items: center;
@@ -590,7 +594,7 @@ onUnmounted(() => {
 
 .create-card:hover {
   border-color: var(--accent);
-  background: var(--hover-bg);
+  background: var(--surface-2);
 }
 
 .card-content {
@@ -655,8 +659,8 @@ onUnmounted(() => {
 .card-cover {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 6px;
-  background-color: var(--topbar-bg);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-3);
   background-size: cover;
   background-position: center;
   overflow: hidden;
@@ -702,15 +706,19 @@ onUnmounted(() => {
 
 /* Playlist View */
 .playlist-view {
+  position: relative;
   width: 100%;
   min-height: 100%;
-  background: var(--content-bg);
 }
 
 .playlist-view-header {
   display: flex;
   align-items: center;
-  padding: 1.75rem 2rem 0.5rem 2rem;
+  /* floats over the hero, a gutter below the card's top edge */
+  position: absolute;
+  top: calc(var(--space-3) - var(--space-5));
+  left: 0;
+  z-index: 1;
 }
 
 .back-button {
@@ -760,12 +768,15 @@ i.fa-plus,
 .playlist-hero {
   display: flex;
   align-items: flex-end;
-  gap: 2rem;
-  padding: 3rem 2rem;
+  gap: var(--space-5);
+  /* bleed to the card edges and tuck under the back button, like the album page */
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
+  padding: calc(var(--space-8) + var(--space-4)) var(--space-5) var(--space-5);
   background: linear-gradient(
-    180deg,
-    var(--side-nav-bg) 0%,
-    var(--content-bg) 100%
+    to bottom,
+    color-mix(in srgb, var(--accent) 26%, transparent),
+    color-mix(in srgb, var(--accent) 6%, transparent) 70%,
+    transparent
   );
 }
 
