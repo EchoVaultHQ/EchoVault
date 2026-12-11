@@ -146,8 +146,7 @@ document.addEventListener("keydown", (e) => {
   const link = document.querySelector('[data-os="' + os + '"]')
   if (link) link.classList.add("is-detected")
   const names = { windows: "Windows", mac: "macOS", linux: "Linux" }
-  const cta = document.querySelector("[data-os-cta]")
-  if (cta) cta.textContent = "Download for " + names[os]
+  document.querySelectorAll("[data-os-cta]").forEach((cta) => (cta.textContent = "Download for " + names[os]))
 })()
 
 // ---- Scroll-scrubbed story ----
@@ -161,6 +160,7 @@ document.addEventListener("keydown", (e) => {
     el, x: +el.dataset.x, y: +el.dataset.y, s: +el.dataset.s, e: +el.dataset.e,
   }))
   const mark = runway.querySelector("[data-story-closing]")
+  const rings = [...mark.querySelectorAll(".rings i")]
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
   const ease = (t) => 1 - Math.pow(1 - t, 3)
   // Window [a,b] with soft fade in over `fi` and out over `fo`
@@ -202,10 +202,16 @@ document.addEventListener("keydown", (e) => {
         "translate(" + (o.x * spread).toFixed(2) + "vw," + (o.y * spread).toFixed(2) + "svh) scale(" + scale.toFixed(3) + ")"
     })
 
-    // Closing mark
-    const m = clamp((p - 0.9) / 0.08)
-    mark.style.opacity = m.toFixed(3)
-    mark.style.transform = "translate(-50%, -50%) scale(" + (0.85 + m * 0.15).toFixed(3) + ")"
+    // Closing moment: rings expand like an echo, wordmark and button settle in
+    const m = clamp((p - 0.88) / 0.1)
+    mark.style.opacity = clamp(m * 2).toFixed(3)
+    mark.style.pointerEvents = m > 0.6 ? "auto" : "none"
+    mark.style.filter = "blur(" + ((1 - clamp(m * 1.6)) * 10).toFixed(1) + "px)"
+    rings.forEach((r, i) => {
+      const scale = 0.08 + ease(m) * (0.45 + i * 0.3)
+      r.style.transform = "scale(" + scale.toFixed(3) + ")"
+      r.style.opacity = (clamp(m * 3) * (1 - i * 0.2) * (1 - m * 0.55)).toFixed(3)
+    })
   }
 
   function onScroll() {

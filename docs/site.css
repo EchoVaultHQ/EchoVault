@@ -191,8 +191,15 @@ html { scroll-behavior: smooth; scroll-padding-top: 88px; }
 .beats { position: relative; height: 7.5em; margin-top: 1.75rem; font-size: 1.15rem; }
 .beat { position: absolute; inset: 0 0 auto 0; margin: 0 auto; max-width: 46ch; line-height: 1.6; color: #d6dae0;
   text-shadow: 0 1px 24px rgba(7, 8, 10, .95); opacity: 0; will-change: opacity, transform, filter; }
-.story-mark { position: absolute; left: 50%; top: 50%; z-index: 2; opacity: 0; transform: translate(-50%, -50%); }
-.story-mark img { display: block; border-radius: 18px; box-shadow: 0 0 80px rgba(37, 180, 210, .5); }
+.story-mark { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center;
+  text-align: center; opacity: 0; pointer-events: none; }
+.story-mark .btn-solid { margin-top: 1.75rem; }
+.rings { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.rings i { position: absolute; left: 0; top: 0; width: 90vmin; height: 90vmin; border-radius: 50%;
+  border: 1px solid rgba(37, 180, 210, .55); translate: -50% -50%; opacity: 0; will-change: transform, opacity; }
+.mark-title { position: relative; font-size: clamp(3rem, 9vw, 7.5rem); line-height: 1; letter-spacing: -.05em; font-weight: 800;
+  text-shadow: 0 2px 40px rgba(7, 8, 10, .9); }
+.mark-sub { position: relative; margin-top: 1rem; color: #b4b9c2; font-size: 1.1rem; }
 
 /* Static layout when JS is off or motion is reduced */
 .story:not(.is-live) { height: auto; }
