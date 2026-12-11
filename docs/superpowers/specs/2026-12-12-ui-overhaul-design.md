@@ -1,6 +1,6 @@
 # EchoVault UI Overhaul: Design
 
-Date: 2026-12-12 · Status: draft, awaiting approval
+Date: 2026-12-12 · Status: approved. Phases 1–3 implemented on `feat/ui-overhaul`; Phases 4–7 pending
 
 ## 1. Intent
 
