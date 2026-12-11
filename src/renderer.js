@@ -5,6 +5,11 @@ const savedTheme = normalizeThemeId(localStorage.getItem("theme") || "dark")
 document.documentElement.setAttribute("data-theme", savedTheme)
 document.documentElement.setAttribute("data-scheme", schemeOf(savedTheme))
 
+// apply reduced-motion preference before first paint
+if (localStorage.getItem("reduceMotion") === "1") {
+  document.documentElement.dataset.motion = "reduced"
+}
+
 // set accent color before Vue app mounts (fixes flash of default accent)
 const savedAccent = localStorage.getItem("accentColor")
 if (savedAccent) {
