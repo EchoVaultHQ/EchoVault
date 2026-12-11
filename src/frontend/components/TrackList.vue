@@ -13,7 +13,8 @@
 
       <tbody>
         <tr v-for="(track, index) in tracks" :key="track.id" class="track-row"
-          :class="{ playing: currentTrack?.file_path === track.file_path }" @click="$emit('select', track)">
+          :class="{ playing: currentTrack?.file_path === track.file_path }" @click="$emit('select', track)"
+          @contextmenu.prevent="openContextMenu(track, $event)">
           <!-- Index / now-playing indicator -->
           <td class="index-col">
             <AudioLines v-if="currentTrack?.file_path === track.file_path" :size="16" class="playing-icon" />
@@ -52,14 +53,6 @@
                 <span v-else class="duration-text">{{ formatDuration(track.duration) }}</span>
               </span>
 
-              <button
-                class="add-btn"
-                :title="t('playlistPicker.title')"
-                :aria-label="t('playlistPicker.title')"
-                @click.stop="openPicker(track)"
-              >
-                <Plus :size="18" />
-              </button>
               <button class="more-btn" @click.stop="toggleMenu(track.id, $event)">
                 <Ellipsis :size="18" />
               </button>
@@ -88,7 +81,7 @@ import { useI18n } from "vue-i18n"
 import { useEnhanceStore } from "../store/enhance.js"
 import { usePlayerStore } from "../store/player.js"
 import { useTrackLike } from "../utils/playerUtils.js"
-import { Ellipsis, Heart, Sparkles, ListPlus, Plus, Trash2, AudioLines, Clock } from "@lucide/vue"
+import { Ellipsis, Heart, Sparkles, ListPlus, Trash2, AudioLines, Clock } from "@lucide/vue"
 import { usePlaylistPickerStore } from "../store/playlistPicker.js"
 
 const { t } = useI18n()
@@ -125,6 +118,16 @@ function toggleMenu(id, event) {
   menuPos.value = {
     x: window.innerWidth - rect.right,
     y: rect.bottom + 6,
+  }
+}
+
+// Right-click anywhere on a row opens the same menu at the cursor.
+function openContextMenu(track, event) {
+  openMenuId.value = track.id
+  menuPos.value = {
+    // menu is positioned by its right edge: put its left edge (~210px wide) at the cursor
+    x: Math.max(8, window.innerWidth - event.clientX - 210),
+    y: Math.min(event.clientY, window.innerHeight - 190),
   }
 }
 
@@ -387,8 +390,7 @@ onUnmounted(() => {
 }
 
 /* === 3 DOTS BUTTON === */
-.more-btn,
-.add-btn {
+.more-btn {
   width: 28px;
   height: 28px;
 
@@ -412,18 +414,7 @@ onUnmounted(() => {
   transition: .2s;
 }
 
-.add-btn {
-  color: var(--accent);
-  opacity: 0;
-}
-
-.track-row:hover .add-btn,
-.add-btn:focus-visible {
-  opacity: 1;
-}
-
-.more-btn:hover,
-.add-btn:hover {
+.more-btn:hover {
   opacity: 1;
   color: var(--accent);
   background-color: var(--hover-bg);

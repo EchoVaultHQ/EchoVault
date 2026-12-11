@@ -173,14 +173,28 @@ describe("TrackList.vue", () => {
     })
   })
 
-  describe("quick add button", () => {
-    it("every row has a + button that opens the picker without playing the track", async () => {
-      const t = track()
-      const wrapper = mountList({ tracks: [t] })
-      await wrapper.find(".add-btn").trigger("click")
-      expect(usePlaylistPickerStore().isOpen).toBe(true)
-      expect(usePlaylistPickerStore().track.id).toBe(t.id)
-      expect(wrapper.emitted("select")).toBeUndefined()
+  describe("right-click menu", () => {
+    it("right-clicking a row opens the same menu for that track, with Add to playlist", async () => {
+      const t1 = track({ id: 1 })
+      const t2 = track({ id: 2, title: "Other", file_path: "/o.flac" })
+      const wrapper = mountList({ tracks: [t1, t2] })
+      await wrapper.findAll(".track-row")[1].trigger("contextmenu", { clientX: 300, clientY: 200 })
+      expect(wrapper.find(".dropdown-menu").exists()).toBe(true)
+      const item = wrapper.findAll(".dropdown-item").find((n) => n.text() === "Add to playlist")
+      await item.trigger("click")
+      expect(usePlaylistPickerStore().track.id).toBe(2)
+    })
+
+    it("right-clicking another row moves the menu instead of stacking two", async () => {
+      const wrapper = mountList({ tracks: [track({ id: 1 }), track({ id: 2, file_path: "/o.flac" })] })
+      await wrapper.findAll(".track-row")[0].trigger("contextmenu", { clientX: 10, clientY: 10 })
+      await wrapper.findAll(".track-row")[1].trigger("contextmenu", { clientX: 20, clientY: 20 })
+      expect(wrapper.findAll(".dropdown-menu")).toHaveLength(1)
+    })
+
+    it("has no separate + button (the ... menu and right-click cover it)", () => {
+      const wrapper = mountList()
+      expect(wrapper.find(".add-btn").exists()).toBe(false)
     })
   })
 })
