@@ -8,7 +8,7 @@ export const THEMES = [
     id: "obsidian",
     labelKey: "settings.appearance.themes.obsidian",
     scheme: "dark",
-    preview: { bg: "#141311", surface: "#1f1d1a", accent: "#3498db", text: "#ece8e1" },
+    preview: { bg: "#000000", surface: "#141414", accent: "#3498db", text: "#f2f2f2" },
   },
   {
     id: "paper",
@@ -32,13 +32,13 @@ export const THEMES = [
     id: "oled",
     labelKey: "settings.appearance.themes.oled",
     scheme: "dark",
-    preview: { bg: "#000000", surface: "#0e0e0e", accent: "#3498db", text: "#f2f2f2" },
+    preview: { bg: "#000000", surface: "#000000", accent: "#3498db", text: "#f2f2f2" },
   },
   {
     id: "album",
     labelKey: "settings.appearance.themes.album",
     scheme: "dark",
-    preview: { bg: "#141311", surface: "#1f1d1a", accent: "#3498db", text: "#ece8e1" },
+    preview: { bg: "#000000", surface: "#141414", accent: "#3498db", text: "#f2f2f2" },
   },
 ]
 

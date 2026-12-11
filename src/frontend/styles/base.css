@@ -1,4 +1,10 @@
 /* Resets, scrollbars, focus ring and the legacy shared button classes. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html,
 body,
 #app {

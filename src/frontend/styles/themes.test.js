@@ -76,3 +76,36 @@ describe("album theme and properties", () => {
     }
   })
 })
+
+describe("pure black", () => {
+  const block = (id) => read("themes.css").match(new RegExp(`:root\\[data-theme="${id}"\\]\\s*\\{([^}]*)\\}`))[1]
+  const val = (css, name) => css.match(new RegExp(`${name}:\\s*([^;]+);`))[1].trim()
+  const neutral = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+    return Math.max(r, g, b) - Math.min(r, g, b) <= 2
+  }
+
+  it("obsidian canvas is #000000 and every surface is neutral grey", () => {
+    const css = block("obsidian")
+    expect(val(css, "--surface-0")).toBe("#000000")
+    for (const n of ["--surface-1", "--surface-2", "--surface-3", "--text-primary", "--border-subtle"]) {
+      expect(neutral(val(css, n)), n).toBe(true)
+    }
+  })
+
+  it("oled is also pure black but separates panels with visible hairlines instead of fills", () => {
+    const css = block("oled")
+    expect(val(css, "--surface-0")).toBe("#000000")
+    expect(val(css, "--surface-1")).toBe("#000000")
+    expect(val(css, "--border-subtle")).not.toBe(val(block("obsidian"), "--border-subtle"))
+  })
+
+  it("album canvas is pure black while its cards stay tinted", () => {
+    const album = read("album.css")
+    expect(album).toMatch(/@property --album-s0[^}]*initial-value:\s*#000000/)
+  })
+
+  it("base.css applies border-box to everything", () => {
+    expect(read("base.css")).toMatch(/\*,\s*\*::before,\s*\*::after\s*\{[^}]*box-sizing:\s*border-box/)
+  })
+})

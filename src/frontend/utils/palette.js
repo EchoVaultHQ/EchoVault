@@ -111,7 +111,9 @@ const NEAR_BLACK = { r: 11, g: 11, b: 11 }
 export function albumColors(palette) {
   const { h, s } = rgbToHsl(palette.vibrant)
   const sat = Math.min(0.22, Math.max(0.02, s * 0.35))
-  const [s0, s1, s2, s3] = [0.075, 0.105, 0.14, 0.18].map((l) => hslToRgb(h, sat, l))
+  // Canvas is pure black; the three card surfaces carry the cover hue.
+  const s0 = rgb(0, 0, 0)
+  const [s1, s2, s3] = [0.05, 0.085, 0.125].map((l) => hslToRgb(h, sat, l))
 
   const accent = ensureContrast(palette.vibrant, s0, 3)
   const accentContrast =

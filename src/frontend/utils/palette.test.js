@@ -76,6 +76,12 @@ describe("paletteFromPixels", () => {
 })
 
 describe("albumColors", () => {
+  it("album canvas (s0) is pure black; cards keep the cover hue", () => {
+    const c = albumColors(paletteFromPixels(solid(200, 40, 40)))
+    expect(c.s0).toEqual({ r: 0, g: 0, b: 0 })
+    expect(c.s2.r).toBeGreaterThan(c.s2.b)
+  })
+
   it("keeps the accent legible and surfaces ascending in lightness", () => {
     const c = albumColors(paletteFromPixels(solid(220, 30, 30)))
     expect(contrastRatio(c.accent, c.s0)).toBeGreaterThanOrEqual(3)
