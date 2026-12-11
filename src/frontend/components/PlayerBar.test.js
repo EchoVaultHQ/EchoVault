@@ -258,6 +258,14 @@ describe("PlayerBar.vue", () => {
       expect(wrapper.find(".signal-chip").exists()).toBe(true)
     })
 
+    it("requests a thumbnail for the cover art", async () => {
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.currentTrack = { file_path: "/a.flac", title: "t", coverDataUrl: "echovault:///a.jpg" }
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find(".song-info img").attributes("src")).toBe("echovault:///a.jpg?w=128")
+    })
+
     it("floats", async () => {
       const wrapper = await mountBar()
       expect(wrapper.find(".player-bar").classes()).toContain("floating")

@@ -27,7 +27,7 @@
         class="up-next-row"
         @click="playSongFromQueue(track)"
       >
-        <Cover :src="track.coverDataUrl || ''" :size="40" radius="sm" />
+        <Cover :src="track.coverDataUrl || ''" :size="40" radius="sm" :thumb-width="96" />
         <span class="row-text">
           <span class="row-title">{{ track.title }}</span>
           <span class="row-artist">{{ track.artist }}</span>

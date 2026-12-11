@@ -4,7 +4,7 @@
 
 **Goal:** Make the UI take its colour from the playing album (the "Album" theme, an optional ambient glow on every theme) and make cover loading fast with on-demand cached thumbnails.
 
-**Architecture:** A pure `palette` util turns 32×32 pixel data into a palette and derives accent/surface colours with enforced contrast. A `dynamicColor` Pinia store watches the current track's cover and writes `--album-*` CSS variables on `<html>`; those variables are registered with `@property` so they tween over `--dur-hero`. The Album theme and an `AmbientBackground` layer consume them. The `echovault://` protocol handler gains a `?w=<px>` query: it resizes with Electron `nativeImage`, caches the JPEG on disk, and serves it; a small frontend `thumbUrl()` adds the query.
+**Architecture:** The main process exposes cover pixels over IPC (`cover:pixels`, 32×32 RGBA via `nativeImage`; canvas readback of `echovault://` images is unreliable because the protocol sends no CORS headers). A pure `palette` util turns 32×32 pixel data into a palette and derives accent/surface colours with enforced contrast. A `dynamicColor` Pinia store watches the current track's cover and writes `--album-*` CSS variables on `<html>`; those variables are registered with `@property` so they tween over `--dur-hero`. The Album theme and an `AmbientBackground` layer consume them. The `echovault://` protocol handler gains a `?w=<px>` query: it resizes with Electron `nativeImage`, caches the JPEG on disk, and serves it; a small frontend `thumbUrl()` adds the query.
 
 **Tech Stack:** Vue 3, Pinia, CSS `@property` + `color-mix`, Electron `nativeImage` (main process), vitest.
 
@@ -100,6 +100,23 @@
 
 ---
 
+### Task 2b: Cover pixels over IPC
+
+**Files:**
+- Create: `src/backend/utils/coverPixels.js`, `src/backend/utils/coverPixels.test.js`, `src/backend/main/covers.js`
+- Modify: `src/backend/main/ipcHandlers.js` (register), `src/backend/test-setup.js` (add `nativeImage` to the electron mock), `src/preload.js` (`getCoverPixels`), `src/frontend/test-setup.js` (`getCoverPixels: vi.fn()`)
+
+**Interfaces:**
+- Produces: `readCoverPixels(coverPath: string, { fs, nativeImage, coversDir: string, size?: number = 32 }): Uint8Array | null` — returns `size*size*4` RGBA bytes (converted from `toBitmap()` BGRA), or `null` when: the path is outside `coversDir` (after `path.resolve`), the file is missing, the image is empty, or anything throws. `registerCoverHandlers()` registers `ipcMain.handle("cover:pixels", (e, coverPath) => readCoverPixels(...))` with `coversDir = path.join(app.getPath("userData"), "covers")`. Preload: `window.api.getCoverPixels(coverPath) => ipcRenderer.invoke("cover:pixels", coverPath)`.
+
+- [ ] **Step 1: Failing tests:** a 2×2 fake bitmap `[b,g,r,a …]` with `size: 2` returns the same pixels as `[r,g,b,a …]`; the fake image's `resize` is called with `{ width: 2, height: 2 }`; a path outside `coversDir` (e.g. `/etc/passwd`, or `coversDir + "/../x.jpg"`) returns `null` without touching `fs`; missing file → `null`; `isEmpty() === true` → `null`; throwing `createFromPath` → `null`.
+- [ ] **Step 2: Run, verify failure** (`npx vitest run --project backend src/backend/utils/coverPixels.test.js`).
+- [ ] **Step 3: Implement** the util, the handler module and the wiring.
+- [ ] **Step 4: Run tests → PASS; frontend suite green; backend project: only the pre-existing better-sqlite3 files fail.**
+- [ ] **Step 5: Commit** `feat(covers): cover pixels IPC for palette extraction`
+
+---
+
 ### Task 3: Palette extraction and contrast
 
 **Files:**
@@ -111,7 +128,7 @@
   - `ensureContrast(fg: RGB, bg: RGB, min: number): RGB` — nudges `fg` toward white if `bg` is dark (toward black if `bg` is light) in steps until `contrastRatio ≥ min` or the extreme is reached
   - `paletteFromPixels(data: Uint8ClampedArray | number[]): { vibrant: RGB, muted: RGB, dark: RGB, avg: RGB } | null` — RGBA input; ignores pixels with alpha < 128; returns `null` for empty/fully transparent input. `vibrant` = weighted mean of the best 12-bucket hue group (pixel weight `saturation × (1 − |2·lightness − 1|)`); falls back to `avg` when total weight < 0.5 (greyscale); `muted` = 50% mix of `vibrant` and `avg`; `dark` = mean of the darkest quarter by luminance.
   - `albumColors(palette): { accent: RGB, accentContrast: RGB, s0: RGB, s1: RGB, s2: RGB, s3: RGB }` — surfaces use the vibrant hue at saturation 0.22 and lightness 0.075/0.105/0.14/0.18 (s0..s3); `accent = ensureContrast(vibrant, s0, 3)`; `accentContrast` = white or near-black (`#0b0b0b`), whichever has the higher contrast with `accent`, and that ratio is ≥ 4.5 (else pick the better one).
-  - `async extractPalette(url: string | null | undefined): Promise<ReturnType<typeof paletteFromPixels>>` — loads the image, draws 32×32, calls `paletteFromPixels`; caches by url (including `null` results); resolves `null` on load error or when `canvas.getContext` returns null (jsdom).
+  - `async extractPalette(coverPath: string | null | undefined): Promise<ReturnType<typeof paletteFromPixels>>` — calls `window.api.getCoverPixels(coverPath)` (Task 2b), passes the RGBA bytes to `paletteFromPixels`; caches by path (including `null` results); resolves `null` when the path is falsy, the IPC returns `null`, or it rejects.
 
 - [ ] **Step 1: Failing tests** (pure functions with synthetic pixel arrays):
   - 1024 solid red pixels `[220,30,30,255]` → `vibrant` red-dominant (`r > g && r > b`), not null
@@ -120,7 +137,7 @@
   - all-transparent / empty array → `null`
   - `contrastRatio({0,0,0},{255,255,255}) ≈ 21`; `ensureContrast` on a dark navy against near-black bg with min 3 returns colour with ratio ≥ 3; on a light bg moves darker
   - `albumColors` for red palette: `contrastRatio(accent, s0) ≥ 3`, `contrastRatio(accentContrast, accent) ≥ 4.5`, `s0` lightness ≪ `s3` (compare luminance `s0 < s1 < s2 < s3`); for pure-white-cover palette the result has no `NaN` and `s3` luminance < 0.1
-  - `extractPalette(null)` → `null`; with `Image` stubbed to fire `onerror` → `null`; two calls with the same URL load the image once (cache)
+  - `extractPalette(null)` → `null`; IPC mock returning `null` → `null`; IPC mock rejecting → `null`; two calls with the same path call the IPC once (cache)
 - [ ] **Step 2: Run, verify failure.**
 - [ ] **Step 3: Implement.** Lightness/saturation via standard RGB↔HSL helpers (private).
 - [ ] **Step 4: Run tests → PASS; full suite green.**
@@ -135,13 +152,13 @@
 - Modify: `src/frontend/styles/themes.css` (album block), `src/frontend/assets/index.css` (import `album.css` after `themes.css`), `src/frontend/styles/themes.test.js` (album assertions), `src/frontend/App.vue` (instantiate the store)
 
 **Interfaces:**
-- Consumes: `extractPalette`, `albumColors` (Task 3); `usePlayerStore().currentTrack?.coverDataUrl`.
-- Produces `useDynamicColorStore()` → `{ palette: Ref<Palette|null>, ambientEnabled: Ref<boolean>, setAmbient(v: boolean): void }`. localStorage `ambient` (`"0"` = off, anything else/absent = on). On every change of `currentTrack?.coverDataUrl` (immediate): extract the palette (stale results discarded via a monotonically increasing token) then write on `document.documentElement.style`: `--album-accent`, `--album-accent-contrast`, `--album-s0`, `--album-s1`, `--album-s2`, `--album-s3` as `rgb(r, g, b)`; when the palette is `null` remove all six.
+- Consumes: `extractPalette`, `albumColors` (Task 3); `usePlayerStore().currentTrack?.cover` (the cover file path).
+- Produces `useDynamicColorStore()` → `{ palette: Ref<Palette|null>, ambientEnabled: Ref<boolean>, setAmbient(v: boolean): void }`. localStorage `ambient` (`"0"` = off, anything else/absent = on). On every change of `currentTrack?.cover` (immediate): extract the palette (stale results discarded via a monotonically increasing token) then write on `document.documentElement.style`: `--album-accent`, `--album-accent-contrast`, `--album-s0`, `--album-s1`, `--album-s2`, `--album-s3` as `rgb(r, g, b)`; when the palette is `null` remove all six.
 - `album.css`: `@property` for the six variables (`syntax: "<color>"`, `inherits: true`, `initial-value` = Obsidian equivalents: accent `#3498db`, contrast `#ffffff`, s0 `#141311`, s1 `#1a1917`, s2 `#22201d`, s3 `#2b2925`), and `:root { transition: --album-accent var(--dur-hero) var(--ease-out), … all six }`.
 - `themes.css` album block: `--surface-0..3: var(--album-s0..s3)`, `--surface-glass: color-mix(in srgb, var(--album-s0) 62%, transparent)`, `--accent: var(--album-accent) !important`, `--accent-contrast: var(--album-accent-contrast)`, other tokens unchanged from the current album block.
 
 - [ ] **Step 1: Failing tests** (`dynamicColor.test.js`, mock `../utils/palette.js` `extractPalette` with a controllable promise; player store with audio mocks):
-  - setting `player.currentTrack = { coverDataUrl: "x" }` with a red palette → after `flushPromises` the root style has all six `--album-*` set (accent string matches `^rgb\(`)
+  - setting `player.currentTrack = { cover: "/c/a.jpg" }` with a red palette → after `flushPromises` the root style has all six `--album-*` set (accent string matches `^rgb\(`)
   - palette `null` → the six properties are removed
   - **stale result:** track A's extraction resolves *after* track B's → final root style reflects B
   - changing track to one without a cover removes the vars

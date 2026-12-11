@@ -56,3 +56,30 @@ describe("Skeleton", () => {
     expect(w.attributes("aria-hidden")).toBe("true")
   })
 })
+
+describe("Cover thumbnails", () => {
+  it("requests a thumbnail when thumbWidth is set", () => {
+    const w = mount(Cover, { props: { src: "echovault:///a.jpg", thumbWidth: 96 } })
+    expect(w.find("img").attributes("src")).toBe("echovault:///a.jpg?w=96")
+  })
+
+  it("falls back to the full image, then the default cover, on errors", async () => {
+    const w = mount(Cover, { props: { src: "echovault:///a.jpg", thumbWidth: 96 } })
+    await w.find("img").trigger("error")
+    expect(w.find("img").attributes("src")).toBe("echovault:///a.jpg")
+    await w.find("img").trigger("error")
+    expect(w.find("img").attributes("src")).toContain("default-cover")
+  })
+
+  it("leaves src unchanged without thumbWidth", () => {
+    const w = mount(Cover, { props: { src: "echovault:///a.jpg" } })
+    expect(w.find("img").attributes("src")).toBe("echovault:///a.jpg")
+  })
+
+  it("restarts the ladder when src changes", async () => {
+    const w = mount(Cover, { props: { src: "echovault:///a.jpg", thumbWidth: 96 } })
+    await w.find("img").trigger("error")
+    await w.setProps({ src: "echovault:///b.jpg" })
+    expect(w.find("img").attributes("src")).toBe("echovault:///b.jpg?w=96")
+  })
+})

@@ -16,6 +16,7 @@
 <script setup>
 import { computed, ref, watch } from "vue"
 import Skeleton from "./Skeleton.vue"
+import { thumbUrl } from "../../utils/thumbUrl.js"
 import fallback from "../../assets/images/default-cover.svg"
 
 const props = defineProps({
@@ -24,23 +25,33 @@ const props = defineProps({
   size: { type: [Number, String], default: null },
   radius: { type: String, default: "md" }, // sm | md | lg | full
   sharedName: { type: String, default: "" },
+  thumbWidth: { type: Number, default: 0 }, // > 0: request a cached thumbnail of this width
 })
 
-const failed = ref(false)
+// Failure ladder: 0 = thumbnail (if requested), 1 = full image, 2 = default cover
+const stage = ref(0)
 const loading = ref(!!props.src)
 
 watch(
   () => props.src,
   (s) => {
-    failed.value = false
+    stage.value = 0
     loading.value = !!s
   }
 )
 
-const displaySrc = computed(() => (props.src && !failed.value ? props.src : fallback))
+const displaySrc = computed(() => {
+  if (!props.src) return fallback
+  const first = props.thumbWidth > 0 ? 0 : 1
+  const stg = Math.max(stage.value, first)
+  if (stg === 0) return thumbUrl(props.src, props.thumbWidth)
+  if (stg === 1) return props.src
+  return fallback
+})
 
 function onError() {
-  failed.value = true
+  const first = props.thumbWidth > 0 ? 0 : 1
+  stage.value = Math.min(2, Math.max(stage.value, first) + 1)
   loading.value = false
 }
 

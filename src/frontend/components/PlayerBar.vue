@@ -31,7 +31,7 @@
       <div class="song-info">
         <img
           v-if="player.currentTrack?.coverDataUrl"
-          :src="player.currentTrack.coverDataUrl"
+          :src="thumbUrl(player.currentTrack.coverDataUrl, 128)"
           alt="Album Art"
         />
         <img v-else src="../assets/images/default-cover.svg" alt="Album Art" />
@@ -178,6 +178,7 @@ import { usePlayerStore } from "../store/player.js"
 import { useRouter } from "vue-router"
 import { extractCoverColor } from "../utils/coverColor.js"
 import SignalChip from "./ui/SignalChip.vue"
+import { thumbUrl } from "../utils/thumbUrl.js"
 import {
   Shuffle,
   SkipBack,
