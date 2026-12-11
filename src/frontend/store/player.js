@@ -1,6 +1,7 @@
 import { defineStore } from "pinia"
 import { toRaw } from "vue"
 import { EQ_BANDS, EQ_PRESETS } from "../utils/eqPresets.js"
+import { describePlaybackFailure, mediaErrorLabel } from "../utils/playbackErrors.js"
 
 // No forced sampleRate: matches the output device's native rate instead of
 // always resampling to a fixed 48kHz regardless of the device or source file.
@@ -307,7 +308,7 @@ export const usePlayerStore = defineStore("player", {
     async playTrack(filePath) {
       const requestId = ++playRequestId
       try {
-        window.api.info("Playing track:", filePath)
+        window.api.info(`player :: playing ${filePath}`)
 
         // Drop the previous track's handler so its late events can't act on
         // this one; the catch below covers failures while this track loads.
@@ -336,11 +337,7 @@ export const usePlayerStore = defineStore("player", {
         // resolved (corrupt data mid-file, file deleted, drive disconnected).
         audioEl.onerror = () => {
           if (requestId !== playRequestId) return
-          window.api.info(
-            "Audio element error mid-playback:",
-            audioEl.error?.message || audioEl.error?.code || "unknown"
-          )
-          this.handlePlaybackFailure(requestId)
+          this.handlePlaybackFailure(requestId, "mid-playback")
         }
 
         // Handle track end
@@ -378,17 +375,20 @@ export const usePlayerStore = defineStore("player", {
         // was still loading: the interrupted play() is not a playback failure.
         if (requestId !== playRequestId || err?.name === "AbortError") return false
 
-        console.error("Error playing track:", err)
-        await this.handlePlaybackFailure(requestId)
+        await this.handlePlaybackFailure(requestId, "load", err)
         return false
       }
     },
 
     // Shared by the initial-load failure path and the mid-playback error
     // event: tell the user why, then move on to the next track.
-    async handlePlaybackFailure(requestId) {
+    async handlePlaybackFailure(requestId, source = "load", err = null) {
       const filePath = this.currentTrack?.file_path
       const title = this.currentTrack?.title || "Unknown"
+      // Capture now: starting the next track resets audioEl.error.
+      const mediaError = audioEl.error
+        ? { code: audioEl.error.code, message: audioEl.error.message }
+        : null
 
       // The element reports a missing file the same way as an undecodable
       // one, so ask the main process whether the file is still readable.
@@ -400,15 +400,18 @@ export const usePlayerStore = defineStore("player", {
           missing = true
         }
       }
+
+      const { toast, reason } = describePlaybackFailure({ title, missing, mediaError })
+      // The log bridge forwards a single argument, so build one message.
+      const thrown = err ? ` | threw ${err.name || "Error"}: ${err.message || err}` : ""
+      window.api.error?.(
+        `player :: playback failed (${source}, ${reason}) for "${filePath}" | media error ${mediaErrorLabel(mediaError)}${thrown}`
+      )
+
       // The user may have moved on while we were checking.
       if (requestId !== playRequestId) return
 
-      window.api.showToast?.(
-        missing
-          ? `Track "${title}" can't be played — the file is missing or was moved.`
-          : `Track "${title}" can't be played — unsupported or corrupted format.`,
-        "error"
-      )
+      window.api.showToast?.(toast, "error")
 
       const hasNext = await this.playNext()
       if (!hasNext) {

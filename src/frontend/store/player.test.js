@@ -27,6 +27,7 @@ describe("usePlayerStore", () => {
     el.duration = NaN
     el.paused = true
     el.onended = null
+    el.error = null
     el.play.mockImplementation(() => {
       el.paused = false
       return Promise.resolve()
@@ -36,6 +37,11 @@ describe("usePlayerStore", () => {
   })
 
   afterEach(() => {
+    // Any test that plays a track starts a real 200ms progress timer on its
+    // store. Left running, it keeps firing against the shared audio element
+    // (e.g. scrobbling) during later tests that yield to the event loop.
+    const store = usePlayerStore()
+    if (store.progressTimer) clearInterval(store.progressTimer)
     vi.useRealTimers()
   })
 
@@ -535,6 +541,65 @@ describe("usePlayerStore", () => {
 
         expect(window.api.showToast).not.toHaveBeenCalled()
         expect(store.currentTrack.file_path).toBe("/music/b.flac")
+      })
+    })
+
+    describe("explaining and logging a failure", () => {
+      const demuxerError = {
+        code: 4,
+        message: "DEMUXER_ERROR_COULD_NOT_OPEN: FFmpegDemuxer: open context failed",
+      }
+
+      it("puts the real media error and the file path in the log, and the specific reason in the toast", async () => {
+        const store = usePlayerStore()
+        const el = audioMocks.audioElements[0]
+        el.play.mockImplementationOnce(() => {
+          el.error = demuxerError
+          return Promise.reject(new DOMException("no supported source", "NotSupportedError"))
+        })
+
+        await store.setTrack(track({ title: "Duende", file_path: "/music/duende.flac" }))
+
+        expect(window.api.showToast).toHaveBeenCalledWith(
+          `Track "Duende" can't be played — the file couldn't be opened and may be damaged.`,
+          "error"
+        )
+        const logged = window.api.error.mock.calls.map((c) => c[0]).join("\n")
+        expect(logged).toContain("/music/duende.flac")
+        expect(logged).toContain("4 (SRC_NOT_SUPPORTED)")
+        expect(logged).toContain("DEMUXER_ERROR_COULD_NOT_OPEN")
+        expect(logged).toContain("demuxer could not open the file")
+        el.error = null
+      })
+
+      it("logs the media error and explains it for failures that happen mid-playback too", async () => {
+        const store = usePlayerStore()
+        await store.playQueue([track({ title: "Solo", file_path: "/music/solo.flac" })], 0)
+        const el = audioMocks.audioElements[0]
+        el.error = { code: 3, message: "PIPELINE_ERROR_DECODE: audio decode failed" }
+
+        el.onerror()
+
+        await vi.waitFor(() => expect(window.api.showToast).toHaveBeenCalled())
+        expect(window.api.showToast).toHaveBeenCalledWith(
+          `Track "Solo" can't be played — the audio data is corrupted.`,
+          "error"
+        )
+        const logged = window.api.error.mock.calls.map((c) => c[0]).join("\n")
+        expect(logged).toContain("/music/solo.flac")
+        expect(logged).toContain("3 (DECODE)")
+        el.error = null
+      })
+
+      it("logs which file is being played in a single message (the log bridge only forwards one argument)", async () => {
+        const store = usePlayerStore()
+
+        await store.setTrack(track({ file_path: "/music/song.flac" }))
+
+        const messages = window.api.info.mock.calls.filter((c) => /player :: playing/.test(c[0]))
+        expect(messages).toHaveLength(1)
+        expect(messages[0]).toHaveLength(1)
+        expect(messages[0][0]).toContain("/music/song.flac")
       })
     })
 
