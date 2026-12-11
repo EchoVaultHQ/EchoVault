@@ -107,3 +107,15 @@ describe("SideNav.vue", () => {
     expect(all.attributes("aria-pressed")).toBe("false")
   })
 })
+
+describe("SideNav playlist thumbnails", () => {
+  it("falls back to the full cover when the thumbnail fails to load", async () => {
+    setActivePinia(createPinia())
+    window.api.getPlaylists.mockResolvedValue([{ id: 1, name: "CHILL", cover: "/x/chill.jpg", track_count: 1 }])
+    const { wrapper } = await mountNav()
+    const img = wrapper.find("img.playlist-thumb")
+    expect(img.attributes("src")).toMatch(/\?w=96$/)
+    await img.trigger("error")
+    expect(img.attributes("src")).not.toContain("?w=")
+  })
+})

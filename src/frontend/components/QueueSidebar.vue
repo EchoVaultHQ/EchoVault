@@ -34,6 +34,7 @@
           <img
             v-if="track.coverDataUrl"
             :src="thumbUrl(track.coverDataUrl, 96)"
+            @error="onThumbError"
             alt="Album Art"
             class="queue-thumb"
           />
@@ -73,7 +74,7 @@ import { ref, onMounted, onBeforeUnmount, watch, nextTick } from "vue"
 import { usePlayerStore } from "../store/player.js"
 import { X, ListMusic } from "@lucide/vue"
 import { formatTime, useQueueManagement } from "../utils/playerUtils.js"
-import { thumbUrl } from "../utils/thumbUrl.js"
+import { thumbUrl, onThumbError } from "../utils/thumbUrl.js"
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()

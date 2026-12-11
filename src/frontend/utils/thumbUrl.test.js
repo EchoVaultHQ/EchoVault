@@ -22,3 +22,32 @@ describe("thumbUrl", () => {
     expect(thumbUrl("", 96)).toBe("")
   })
 })
+
+import { onThumbError } from "./thumbUrl.js"
+
+describe("onThumbError", () => {
+  function fakeImg(src) {
+    const img = document.createElement("img")
+    img.setAttribute("src", src)
+    return img
+  }
+
+  it("retries once with the full image when a thumbnail fails", () => {
+    const img = fakeImg("echovault:///a.jpg?w=96")
+    onThumbError({ target: img })
+    expect(img.getAttribute("src")).toBe("echovault:///a.jpg")
+  })
+
+  it("does not loop if the full image also fails", () => {
+    const img = fakeImg("echovault:///a.jpg?w=96")
+    onThumbError({ target: img })
+    onThumbError({ target: img })
+    expect(img.getAttribute("src")).toBe("echovault:///a.jpg")
+  })
+
+  it("ignores images that were not thumbnails", () => {
+    const img = fakeImg("echovault:///a.jpg")
+    onThumbError({ target: img })
+    expect(img.getAttribute("src")).toBe("echovault:///a.jpg")
+  })
+})
