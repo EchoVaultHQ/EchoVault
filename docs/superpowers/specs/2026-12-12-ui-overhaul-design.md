@@ -1,6 +1,6 @@
 # EchoVault UI Overhaul: Design
 
-Date: 2026-12-12 · Status: approved. Phases 1–4 and 5a/5b (Home, album, Library, Artists, Search, page headers) implemented on `feat/ui-overhaul`; Playlists body restructure, command palette (Phase 6) and Phase 7 pending
+Date: 2026-12-12 · Status: approved. Phases 1–4, 5a/5b and 5c (shell polish: pure black, floating cards, sidebar dock) implemented on `feat/ui-overhaul`; Playlists body restructure, command palette (Phase 6) and Phase 7 pending
 
 ## 1. Intent
 

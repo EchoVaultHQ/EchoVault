@@ -236,6 +236,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: var(--space-5);
+  margin: 0 var(--space-3); /* line up with the greeting and shelf art */
   padding: var(--space-5);
   border-radius: var(--radius-xl);
   background:
