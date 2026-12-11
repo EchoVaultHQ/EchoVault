@@ -1,6 +1,9 @@
+import { normalizeThemeId, schemeOf } from "./frontend/utils/themes.js"
+
 // set theme before Vue app mounts (fixes white scrollbar flash)
-const savedTheme = localStorage.getItem("theme") || "dark"
+const savedTheme = normalizeThemeId(localStorage.getItem("theme") || "dark")
 document.documentElement.setAttribute("data-theme", savedTheme)
+document.documentElement.setAttribute("data-scheme", schemeOf(savedTheme))
 
 // set accent color before Vue app mounts (fixes flash of default accent)
 const savedAccent = localStorage.getItem("accentColor")

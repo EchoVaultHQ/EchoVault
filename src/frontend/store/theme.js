@@ -1,44 +1,40 @@
 import { defineStore } from "pinia"
-import { ref, watch } from "vue"
+import { ref, computed, watch } from "vue"
+import { DEFAULT_THEME_ID, THEMES, normalizeThemeId, schemeOf } from "../utils/themes.js"
 
 export const useThemeStore = defineStore("theme", () => {
-  // 'dark' | 'light'
-  const theme = ref("light")
+  const themeId = ref(DEFAULT_THEME_ID)
+  // 'dark' | 'light': kept so existing consumers (TopBar, Immersive) keep working
+  const scheme = computed(() => schemeOf(themeId.value))
+  const theme = scheme
 
-  function applyDomTheme(val) {
-    document.documentElement.setAttribute("data-theme", val)
+  function applyDom(id) {
+    const root = document.documentElement
+    root.setAttribute("data-theme", id)
+    root.setAttribute("data-scheme", schemeOf(id))
   }
 
-  function setTheme(val) {
-    theme.value = val
-    localStorage.setItem("theme", val)
-    applyDomTheme(val)
+  function setTheme(id) {
+    if (!THEMES.some((t) => t.id === id)) return
+    themeId.value = id
+    localStorage.setItem("theme", id)
+    applyDom(id)
   }
 
   function toggleTheme() {
-    const newTheme = theme.value === "dark" ? "light" : "dark"
-    setTheme(newTheme)
+    setTheme(scheme.value === "dark" ? "paper" : "obsidian")
   }
 
-  // initialize from localStorage or system preference
   const saved = localStorage.getItem("theme")
-  if (saved === "dark" || saved === "light") {
-    theme.value = saved
-    applyDomTheme(saved)
+  if (saved) {
+    themeId.value = normalizeThemeId(saved)
   } else {
-    // fallback to system preference
-    const prefersDark = window.matchMedia?.(
-      "(prefers-color-scheme: dark)"
-    )?.matches
-    const initial = prefersDark ? "dark" : "light"
-    theme.value = initial
-    applyDomTheme(initial)
+    const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)")?.matches
+    themeId.value = prefersDark ? "obsidian" : "paper"
   }
+  applyDom(themeId.value)
 
-  // keep DOM in sync if someone mutates theme externally
-  watch(theme, (val) => {
-    applyDomTheme(val)
-  })
+  watch(themeId, applyDom)
 
-  return { theme, setTheme, toggleTheme }
+  return { themeId, theme, scheme, setTheme, toggleTheme }
 })
