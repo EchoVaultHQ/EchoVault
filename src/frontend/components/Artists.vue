@@ -1,51 +1,40 @@
 <template>
-  <div class="placeholder">
-    <!-- Artists Grid -->
-    <div v-if="isArtistView" class="artists-container">
-      <div
-        v-for="artist in filteredArtists"
-        :key="artist.id"
-        class="track-card"
-        @click="openArtist(artist.id)"
-      >
-        <div class="card-cover">
-          <img
-            v-if="artist.coverDataUrl"
-            :src="artist.coverDataUrl"
-            :alt="artist.name"
-            class="artist-cover-image"
+  <div class="artists-page">
+    <!-- Artist detail (driven by /artists/:id) -->
+    <template v-if="artistId != null">
+      <EmptyState v-if="loaded && !selectedArtist" :title="t('search.noResults')" />
+
+      <template v-else-if="selectedArtist">
+        <section class="artist-hero">
+          <button class="artist-back" type="button" :aria-label="t('common.back')" @click="router.push('/artists')">
+            <ArrowLeft :size="18" />
+          </button>
+          <Cover
+            class="artist-cover"
+            :src="selectedArtist.coverDataUrl"
+            :alt="selectedArtist.name"
+            :size="180"
+            radius="full"
+            :thumb-width="384"
           />
-          <img
-            v-else
-            src="../assets/images/default-cover.svg"
-            :alt="artist.name"
-            class="artist-cover-image"
-          />
-        </div>
-        <div class="card-info">
-          <div class="card-title">{{ artist.name }}</div>
-        </div>
-      </div>
-    </div>
+          <div class="artist-info">
+            <p class="artist-kicker">{{ t("nav.artists") }}</p>
+            <h1 class="artist-name">{{ selectedArtist.name }}</h1>
+            <p class="artist-meta">{{ artistTracks.length }} {{ t("labels.tracks") }}</p>
+            <div class="artist-actions">
+              <button class="artist-play" type="button" :disabled="!artistTracks.length" @click="playFromStart">
+                <Play :size="18" fill="currentColor" />
+                <span>{{ t("playlist.play") }}</span>
+              </button>
+              <button class="artist-shuffle" type="button" :disabled="!artistTracks.length" @click="shuffle">
+                <Shuffle :size="18" />
+                <span>{{ t("playlist.shuffle") }}</span>
+              </button>
+            </div>
+          </div>
+        </section>
 
-    <!-- Songs List for Selected Artist -->
-    <div v-else class="artist-songs-view">
-      <div class="artist-header">
-        <button class="back-btn" @click="isArtistView = true">
-          <i class="fa-solid fa-arrow-left"></i>
-          <span>{{ t("common.back") }}</span>
-        </button>
-      </div>
-
-      <div class="artist-header-title">
-        <h2>
-          {{ selectedArtist?.name }}
-        </h2>
-      </div>
-
-      <div class="playlist-tracks">
         <TrackList
-          v-if="viewMode === 'list'"
           :tracks="artistTracks"
           :currentTrack="player.currentTrack"
           :formatDuration="formatDuration"
@@ -54,133 +43,130 @@
           @select="playCurrentTrack"
           @add-to-playlist="handleAddToPlaylist"
         />
+      </template>
+    </template>
+
+    <!-- Artist grid -->
+    <template v-else>
+      <PageHeader :title="t('nav.artists')" />
+      <EmptyState v-if="loaded && !filteredArtists.length" :title="t('search.noResults')" />
+      <div v-else class="artists-grid">
+        <EntityCard
+          v-for="(artist, i) in filteredArtists"
+          :key="artist.id"
+          :cover="artist.coverDataUrl"
+          :title="artist.name"
+          :round="true"
+          :playable="false"
+          :index="i"
+          @open="router.push(`/artists/${artist.id}`)"
+        />
       </div>
-    </div>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from "vue"
+import { ref, computed, onMounted, watch } from "vue"
+import { useI18n } from "vue-i18n"
+import { useRoute, useRouter } from "vue-router"
+import { ArrowLeft, Play, Shuffle } from "@lucide/vue"
 import { useSearchStore } from "../store/search.js"
 import { usePlayerStore } from "../store/player.js"
 import { usePlaylistsStore } from "../store/playlists.js"
+import { attachCoverUrl } from "../utils/trackFormat.js"
 import TrackList from "./TrackList.vue"
-import { useI18n } from "vue-i18n"
-import { useRoute } from "vue-router"
+import Cover from "./ui/Cover.vue"
+import EntityCard from "./ui/EntityCard.vue"
+import EmptyState from "./ui/EmptyState.vue"
+import PageHeader from "./ui/PageHeader.vue"
 
 const { t } = useI18n()
-const artists = ref([])
-const filteredArtists = ref([])
-const artistTracks = ref([]) // current tracks shown in artist view
-const selectedArtist = ref(null)
-const isArtistView = ref(true)
-const viewMode = ref("list")
-const playlists = ref([])
-
+const route = useRoute()
+const router = useRouter()
 const search = useSearchStore()
 const player = usePlayerStore()
 const playlistsStore = usePlaylistsStore()
-const route = useRoute()
 
-// Patch the liked flag in place so the row's liked icon updates immediately.
+const artists = ref([])
+const filteredArtists = ref([])
+const artistTracks = ref([])
+const playlists = ref([])
+const loaded = ref(false)
+
+const artistId = computed(() => route.params.id ?? null)
+// Route params are strings; artist ids are numbers.
+const selectedArtist = computed(
+  () => artists.value.find((a) => String(a.id) === String(artistId.value)) || null
+)
+
+async function loadArtists() {
+  artists.value = ((await window.api.getArtists()) || []).map(attachCoverUrl)
+  filteredArtists.value = artists.value
+  loaded.value = true
+}
+
+async function loadTracks() {
+  const artist = selectedArtist.value
+  if (!artist) {
+    artistTracks.value = []
+    return
+  }
+  const q = (search.query || "").trim()
+  const rows = q
+    ? await window.api.searchTracks({ query: q, artistId: artist.id })
+    : await window.api.getTracksByArtist(artist.id)
+  artistTracks.value = (rows || []).map(attachCoverUrl)
+}
+
+async function filterArtists() {
+  const q = (search.query || "").trim()
+  if (!q) {
+    filteredArtists.value = artists.value
+    return
+  }
+  filteredArtists.value = ((await window.api.searchArtists(q)) || []).map(attachCoverUrl)
+}
+
+watch([artistId, () => search.query, selectedArtist], () => {
+  if (artistId.value != null) loadTracks()
+  else filterArtists()
+})
+
+// Keep the liked icon in sync without refetching.
 watch(
   () => player.likedUpdated,
   () => {
     const current = player.currentTrack
     if (!current?.id) return
-    const t = artistTracks.value.find((t) => t.id === current.id)
-    if (t) t.isLiked = current.isLiked
+    const row = artistTracks.value.find((x) => x.id === current.id)
+    if (row) row.isLiked = current.isLiked
   }
 )
 
-watch(
-  () => route.params.id,
-  (artistId) => {
-    if (artistId) {
-      openArtist(artistId)
-      isArtistView.value = false
-    } else {
-      isArtistView.value = true
-    }
-  },
-  { immediate: true }
-)
-
-// --- Reusable cover attach helpers ---
-function formatTrack(track) {
-  if (!track) return { ...track }
-  if (!track.cover) return { ...track, coverDataUrl: null }
-
-  const url = track.cover.startsWith("/")
-    ? `echovault://${track.cover}`
-    : `echovault:///${track.cover}`
-  return { ...track, coverDataUrl: url }
-}
-
-async function formatTracks(list) {
-  // keep in Promise.all so parallel processing
-  return Promise.all((list || []).map((t) => Promise.resolve(formatTrack(t))))
-}
-
-// --- Lifecycle ---
 onMounted(async () => {
-  await loadArtists()
-  await loadPlaylists()
+  await Promise.all([loadArtists(), loadPlaylists()])
+  if (artistId.value != null) await loadTracks()
+  else await filterArtists()
 })
 
-// --- Load Artists ---
-async function loadArtists() {
-  const result = await window.api.getArtists()
-  artists.value = await formatTracks(result)
-  filteredArtists.value = artists.value
-}
-
-// --- When Artist Clicked ---
-async function openArtist(artistId) {
-  const artist = artists.value.find((a) => a.id === artistId)
-  selectedArtist.value = artist
-
-  // If there's a current search query, use the DB search constrained to this artist
-  const q = (search.query || "").trim()
-  if (q) {
-    const result = await window.api.searchTracks({ query: q, artistId })
-    artistTracks.value = await formatTracks(result)
-  } else {
-    // No search → load all tracks for artist (existing API)
-    const songs = await window.api.getTracksByArtist(artistId)
-    artistTracks.value = await formatTracks(songs)
-  }
-
-  isArtistView.value = false
-  await nextTick()
-}
-
-// --- Format Duration ---
 function formatDuration(seconds) {
   const mins = Math.floor(seconds / 60)
   const secs = Math.floor(seconds % 60)
-
   const minLabel = mins === 1 ? "min" : "mins"
   const secLabel = secs === 1 ? "sec" : "secs"
-
-  if (mins > 0 && secs > 0) {
-    return `${mins} ${minLabel} ${secs} ${secLabel}`
-  } else if (mins > 0) {
-    return `${mins} ${minLabel}`
-  } else {
-    return `${secs} ${secLabel}`
-  }
+  if (mins > 0 && secs > 0) return `${mins} ${minLabel} ${secs} ${secLabel}`
+  if (mins > 0) return `${mins} ${minLabel}`
+  return `${secs} ${secLabel}`
 }
 
-// --- Playing Track ---
 function playCurrentTrack(track) {
   if (player.queueSource !== "artist") {
     player.clearQueue()
-    player.queue = artistTracks.value.map((t) => ({ ...t }))
+    player.queue = artistTracks.value.map((x) => ({ ...x }))
     player.queueSource = "artist"
   }
-
-  const index = player.queue.findIndex((t) => t.file_path === track.file_path)
+  const index = player.queue.findIndex((x) => x.file_path === track.file_path)
   if (index !== -1) {
     player.currentIndex = index
     player.setTrack(player.queue[index], false)
@@ -189,45 +175,18 @@ function playCurrentTrack(track) {
   }
 }
 
-// artist search watcher
-watch(
-  () => search.query,
-  async (q) => {
-    const query = (q || "").trim()
+function playFromStart() {
+  if (artistTracks.value.length) playCurrentTrack(artistTracks.value[0])
+}
 
-    // Artist list view
-    if (!selectedArtist.value) {
-      if (!query) {
-        filteredArtists.value = artists.value
-        return
-      }
-      const result = await window.api.searchArtists(query)
-      filteredArtists.value = await formatTracks(result)
-      return
-    }
-
-    // Artist detail view (songs)
-    if (isArtistView.value === true) {
-      return // don't update artistTracks in artist list view
-    }
-
-    if (!query) {
-      const songs = await window.api.getTracksByArtist(selectedArtist.value.id)
-      artistTracks.value = await formatTracks(songs)
-      return
-    }
-
-    const result = await window.api.searchTracks({
-      query,
-      artistId: selectedArtist.value.id,
-    })
-    artistTracks.value = await formatTracks(result)
-  },
-  { immediate: true }
-)
+function shuffle() {
+  if (!artistTracks.value.length) return
+  if (!player.shuffleEnabled) player.toggleShuffle()
+  playCurrentTrack(artistTracks.value[Math.floor(Math.random() * artistTracks.value.length)])
+}
 
 async function loadPlaylists() {
-  playlists.value = await window.api.getPlaylists()
+  playlists.value = (await window.api.getPlaylists()) || []
 }
 
 async function handleAddToPlaylist({ track, playlistId }) {
@@ -238,103 +197,122 @@ async function handleAddToPlaylist({ track, playlistId }) {
 </script>
 
 <style scoped>
-/* Artists grid container */
-.artists-container {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 20px;
-}
-
-/* Artist/track card base */
-.track-card {
-  border-radius: 8px;
-  padding: 16px;
-  transition: all 0.3s;
-  cursor: pointer;
-}
-
-.track-card:hover {
-  transform: translateY(-4px);
-  opacity: 1;
-}
-
-/* Circular artist cover */
-.card-cover {
-  position: relative;
-  margin-bottom: 16px;
-  border-radius: 100%;
-  overflow: hidden;
-}
-
-.card-cover img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  display: block;
-}
-
-/* Card info text layout */
-.card-info {
+.artists-page {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-4);
+  min-height: 100%;
 }
 
-.card-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.artists-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: var(--space-1);
+  margin: 0 calc(var(--space-3) * -1);
 }
 
-.card-artist {
-  font-size: 13px;
-  color: var(--muted-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Artist-specific styling */
-.artist-cover-image {
-  border-radius: 100%;
-}
-
-/* Artist header section */
-.artist-header {
-  padding: 1.5rem 2rem;
-  border-bottom: 1px solid var(--border-color);
-  background: var(--topbar-bg);
-}
-
-.artist-header-title {
-  padding: 0.5rem 2rem;
-  border-bottom: 1px solid var(--border-color);
-}
-
-/* Back button styling */
-.back-btn {
+.artist-hero {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: transparent;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  color: var(--text-color);
-  font-size: 0.95rem;
+  align-items: flex-end;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-5) var(--space-4);
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
+  background: linear-gradient(to bottom, var(--accent-soft), transparent);
+  animation: fade-in var(--dur-slow) var(--ease-out) both;
+}
+
+.artist-back {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-5);
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface-glass);
+  color: var(--text-primary);
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
-.back-btn:hover {
-  background: var(--hover-bg);
-  border-color: var(--accent);
+.artist-cover {
+  flex: none;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
 }
 
-.playlist-tracks {
-  padding: 2rem;
+.artist-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.artist-kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.artist-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.artist-meta {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.artist-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.artist-play,
+.artist-shuffle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 44px;
+  padding: 0 var(--space-4);
+  border: none;
+  border-radius: 999px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.artist-play {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.artist-shuffle {
+  background: var(--surface-3);
+  color: var(--text-primary);
+}
+
+.artist-play:hover:not(:disabled),
+.artist-shuffle:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+.artist-play:disabled,
+.artist-shuffle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 </style>
