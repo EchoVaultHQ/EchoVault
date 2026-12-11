@@ -141,11 +141,7 @@ watch(
 .side-nav {
   width: var(--sidebar-w, 248px);
   min-width: 0;
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   color: var(--text-primary);
-  border-right: 1px solid var(--border-subtle);
   padding: var(--space-3);
   display: flex;
   flex-direction: column;

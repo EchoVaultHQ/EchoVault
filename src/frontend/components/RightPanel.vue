@@ -39,10 +39,7 @@ const tabs = computed(() => [
 <style scoped>
 .right-panel {
   min-width: 0;
-  height: 100%;
   overflow: hidden;
-  border-left: 1px solid var(--border-subtle);
-  background: var(--surface-1);
 }
 
 /* Fixed width so the grid column animation reveals the panel without reflowing it */

@@ -241,13 +241,10 @@ const toggleSettingMenuView = () => {
 
 /* Main container - flexible column layout */
 .top-bar {
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  background: transparent;
   color: var(--text-color);
   display: flex;
   flex-direction: column;
-  border-bottom: 1px solid var(--border-color);
   -webkit-app-region: drag; /* make whole topbar draggable */
 }
 

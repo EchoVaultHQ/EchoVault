@@ -109,3 +109,21 @@ describe("pure black", () => {
     expect(read("base.css")).toMatch(/\*,\s*\*::before,\s*\*::after\s*\{[^}]*box-sizing:\s*border-box/)
   })
 })
+
+describe("floating-card shell", () => {
+  const app = () => readFileSync(join(here, "..", "App.vue"), "utf8")
+
+  it("defines one gutter token", () => {
+    expect(read("tokens.css")).toMatch(/--gutter:\s*8px/)
+  })
+
+  it("sidebar, content and right panel are rounded cards separated by the gutter", () => {
+    const css = app().slice(app().indexOf("<style>"))
+    expect(css).toMatch(/\.main-layout\s*>\s*\.side-nav,[\s\S]*?\.content-area,[\s\S]*?\.right-panel\s*\{[^}]*border-radius:\s*var\(--radius-lg\)/)
+    expect(css).toMatch(/margin-bottom:\s*var\(--gutter\)/)
+  })
+
+  it("scrollbar tracks are transparent so cards stay clean", () => {
+    expect(read("base.css")).toMatch(/::-webkit-scrollbar-track\s*\{[^}]*background:\s*transparent/)
+  })
+})

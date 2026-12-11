@@ -142,6 +142,7 @@ const isImmersiveMode = ref(false)
 const shellVars = computed(() => ({
   "--sidebar-w": layout.sidebarExpanded ? "248px" : "72px",
   "--panel-w": layout.panel ? "380px" : "0px",
+  "--panel-gap": layout.panel ? "8px" : "0px",
 }))
 
 const toggleQueue = () => {
@@ -179,7 +180,12 @@ const openEqualizerFromImmersive = () => {
 .main-layout {
   position: relative;
   display: grid;
-  grid-template-columns: var(--sidebar-w, 248px) minmax(0, 1fr) var(--panel-w, 0px);
+  /* Cards float on the --surface-0 canvas; gutters live in the tracks so the
+     column animation moves them with the cards. */
+  grid-template-columns:
+    calc(var(--sidebar-w, 248px) + var(--gutter))
+    minmax(0, 1fr)
+    calc(var(--panel-w, 0px) + var(--panel-gap, 0px));
   flex: 1;
   min-height: 0;
   background-color: var(--surface-0);
@@ -187,20 +193,35 @@ const openEqualizerFromImmersive = () => {
   transition: grid-template-columns var(--dur-slow) var(--ease-out);
 }
 
+/* The three shell cards */
+.main-layout > .side-nav,
+.main-layout > .content-area,
+.main-layout > .right-panel {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  margin-bottom: var(--gutter);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-1) 86%, transparent);
+  overflow: hidden;
+}
+
+.main-layout > .side-nav {
+  margin-left: var(--gutter);
+}
+
+.main-layout > .right-panel {
+  margin-right: var(--gutter);
+}
+
 /* Content area */
 .content-area {
   padding: var(--space-5);
   overflow-y: auto;
-  background-color: transparent;
   color: var(--text-primary);
-  position: relative;
-  z-index: 1;
-}
-
-.main-layout > .side-nav,
-.main-layout > .right-panel {
-  position: relative;
-  z-index: 1;
+  margin-left: var(--gutter);
+  margin-right: var(--gutter);
 }
 
 #app.immersive-active .main-layout {
@@ -222,7 +243,7 @@ const openEqualizerFromImmersive = () => {
 /* Narrow windows: the right panel overlays the content instead of squeezing it */
 @media (max-width: 900px) {
   .main-layout {
-    grid-template-columns: var(--sidebar-w, 248px) minmax(0, 1fr);
+    grid-template-columns: calc(var(--sidebar-w, 248px) + var(--gutter)) minmax(0, 1fr);
   }
 
   .main-layout > .right-panel {

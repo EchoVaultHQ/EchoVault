@@ -22,6 +22,9 @@
   --space-6: 2rem;
   --space-8: 3rem;
 
+  /* Gap between the floating shell cards and the window edge */
+  --gutter: 8px;
+
   /* Corner radius */
   --radius-sm: 6px;
   --radius-md: 10px;
