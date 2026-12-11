@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { buildAudioResponse } from "./audioStream.js"
+import { once } from "node:events"
+import { buildAudioResponse as buildResponse } from "./audioStream.js"
 
 async function readAll(stream) {
   const chunks = []
@@ -12,12 +13,35 @@ async function readAll(stream) {
 
 describe("buildAudioResponse", () => {
   let dir
+  let bodies
+
+  // Streams open their file lazily. A test that never reads the body would
+  // otherwise leave one pending, and removing the temp dir in afterEach turns
+  // that into an uncaught ENOENT that fails the whole run (seen on CI, where
+  // the open is slower than on a dev machine). Close whatever a test leaves.
+  const buildAudioResponse = async (...args) => {
+    const response = await buildResponse(...args)
+    if (response.body) bodies.push(response.body)
+    return response
+  }
   const content = Buffer.from(Array.from({ length: 1000 }, (_, i) => i % 251))
 
   beforeEach(() => {
+    bodies = []
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "echovault-stream-"))
   })
-  afterEach(() => {
+  afterEach(async () => {
+    // Destroying a stream that is still opening doesn't cancel the open, so
+    // wait for it to close, and swallow the ENOENT it may report once the
+    // directory below is gone.
+    for (const body of bodies) {
+      body.on("error", () => {})
+      if (!body.closed) {
+        const closed = once(body, "close")
+        body.destroy()
+        await closed
+      }
+    }
     vi.restoreAllMocks()
     fs.rmSync(dir, { recursive: true, force: true })
   })
