@@ -38,28 +38,16 @@
             </router-link>
           </div>
           <div class="artists-grid">
-            <div
-              v-for="artist in artists"
+            <EntityCard
+              v-for="(artist, i) in artists"
               :key="artist.id"
-              class="result-card result-artist-card"
-              @click="openArtist(artist.id)"
-            >
-              <div class="result-card-cover result-artist-cover">
-                <img
-                  v-if="artist.coverDataUrl"
-                  :src="artist.coverDataUrl"
-                  :alt="artist.name"
-                />
-                <img
-                  v-else
-                  src="../assets/images/default-cover.svg"
-                  :alt="artist.name"
-                />
-              </div>
-              <div class="result-card-info">
-                <div class="result-card-title">{{ artist.name }}</div>
-              </div>
-            </div>
+              :cover="artist.coverDataUrl"
+              :title="artist.name"
+              :round="true"
+              :playable="false"
+              :index="i"
+              @open="openArtist(artist.id)"
+            />
           </div>
         </section>
 
@@ -68,28 +56,16 @@
             <h3>{{ t('search.playlists') }}</h3>
           </div>
           <div class="playlists-grid">
-            <div
-              v-for="playlist in playlists"
+            <EntityCard
+              v-for="(playlist, i) in playlists"
               :key="playlist.id"
-              class="result-card result-playlist-card"
-              @click="openPlaylist"
-            >
-              <div class="result-card-cover result-playlist-cover">
-                <img
-                  v-if="playlist.coverDataUrl"
-                  :src="playlist.coverDataUrl"
-                />
-                <div v-else class="default-cover">
-                  <i class="fa-solid fa-music"></i>
-                </div>
-              </div>
-              <div class="result-card-info">
-                <div class="result-card-title">{{ playlist.name }}</div>
-                <p class="result-card-subtitle">
-                  {{ playlist.track_count }} {{ t('playlist.tracks') }}
-                </p>
-              </div>
-            </div>
+              :cover="playlist.coverDataUrl || playlist.coverUrl"
+              :title="playlist.name"
+              :subtitle="`${playlist.track_count || 0} ${t('playlist.tracks')}`"
+              :playable="false"
+              :index="i"
+              @open="openPlaylist(playlist)"
+            />
           </div>
         </section>
       </template>
@@ -105,6 +81,7 @@ import { useSearchStore } from "../store/search.js"
 import { usePlayerStore } from "../store/player.js"
 import { attachCoverUrl, formatDurationVerbose } from "../utils/trackFormat.js"
 import TrackList from "./TrackList.vue"
+import EntityCard from "./ui/EntityCard.vue"
 
 const { t } = useI18n()
 const router = useRouter()
@@ -130,9 +107,9 @@ async function runSearch(q) {
   }
 
   const result = await window.api.searchAll(trimmed)
-  tracks.value = result.tracks.map(attachCoverUrl)
-  artists.value = result.artists.map(attachCoverUrl)
-  playlists.value = result.playlists.map(attachCoverUrl)
+  tracks.value = (result?.tracks || []).map(attachCoverUrl)
+  artists.value = (result?.artists || []).map(attachCoverUrl)
+  playlists.value = (result?.playlists || []).map(attachCoverUrl)
 }
 
 watch(() => search.query, runSearch, { immediate: true })
@@ -169,10 +146,8 @@ function openArtist(artistId) {
   router.push(`/artists/${artistId}`)
 }
 
-// Playlists.vue selects a playlist via internal state, not a route param,
-// so a specific playlist can't be deep-linked yet — land on the grid.
-function openPlaylist() {
-  router.push("/playlists")
+function openPlaylist(playlist) {
+  router.push(`/playlists/${playlist.id}`)
 }
 </script>
 
@@ -190,7 +165,11 @@ function openPlaylist() {
 
 .results-heading {
   margin: 0 0 1.5rem;
-  color: var(--text-color);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
 
 .results-section {
@@ -224,63 +203,5 @@ function openPlaylist() {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 1rem;
-}
-
-.result-card {
-  border-radius: 8px;
-  padding: 0.75rem;
-  cursor: pointer;
-  transition: transform 0.2s ease, background-color 0.2s ease;
-}
-
-.result-card:hover {
-  background-color: var(--hover-bg);
-  transform: translateY(-2px);
-}
-
-.result-card-cover {
-  margin-bottom: 0.75rem;
-  overflow: hidden;
-}
-
-.result-card-cover img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  display: block;
-}
-
-.result-artist-cover {
-  border-radius: 100%;
-}
-
-.result-playlist-cover {
-  border-radius: 6px;
-  background-color: var(--topbar-bg);
-}
-
-.result-playlist-cover .default-cover {
-  width: 100%;
-  aspect-ratio: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted-text);
-  font-size: 1.5rem;
-}
-
-.result-card-title {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.result-card-subtitle {
-  font-size: 0.8rem;
-  color: var(--muted-text);
-  margin: 0.25rem 0 0;
 }
 </style>
