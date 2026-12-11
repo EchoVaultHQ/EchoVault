@@ -432,6 +432,22 @@
     "download": "Download",
     "dismiss": "Dismiss"
   },
+  "playlistPicker": {
+    "title": "Add to playlist",
+    "search": "Find a playlist",
+    "newPlaylist": "New playlist",
+    "namePlaceholder": "Playlist name",
+    "noMatch": "No playlists match your search",
+    "done": "Done",
+    "added": "Added to \"{name}\"",
+    "removed": "Removed from \"{name}\"",
+    "created": "Created \"{name}\" with this song",
+    "addSongs": "Add songs",
+    "findSongs": "Find songs for this playlist",
+    "searchLibrary": "Search your library",
+    "noSongsMatch": "No songs match your search",
+    "inPlaylist": "In playlist"
+  },
   "signal": {
     "title": "Signal path",
     "source": "Source",

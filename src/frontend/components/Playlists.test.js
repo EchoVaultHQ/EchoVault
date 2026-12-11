@@ -206,7 +206,7 @@ describe("Playlists.vue", () => {
     it("creates the playlist with the trimmed name, then resets/closes the dialog", async () => {
       const { wrapper } = await mountPlaylists()
       const playlistsStore = usePlaylistsStore()
-      const createSpy = vi.spyOn(playlistsStore, "createPlaylist").mockResolvedValue(undefined)
+      const createSpy = vi.spyOn(playlistsStore, "createPlaylist").mockResolvedValue({ id: 12, name: "Roadtrip" })
 
       wrapper.vm.showCreateDialog = true
       wrapper.vm.newPlaylistName = "  Roadtrip  "
@@ -215,6 +215,40 @@ describe("Playlists.vue", () => {
       expect(createSpy).toHaveBeenCalledWith("Roadtrip")
       expect(wrapper.vm.newPlaylistName).toBe("")
       expect(wrapper.vm.showCreateDialog).toBe(false)
+    })
+
+    it("opens the newly created playlist straight away", async () => {
+      const { wrapper, router } = await mountPlaylists()
+      const playlistsStore = usePlaylistsStore()
+      vi.spyOn(playlistsStore, "createPlaylist").mockResolvedValue({ id: 12, name: "Roadtrip" })
+      wrapper.vm.newPlaylistName = "Roadtrip"
+      await wrapper.vm.createPlaylist()
+      await flushPromises()
+      expect(router.currentRoute.value.path).toBe("/playlists/12")
+    })
+  })
+
+  describe("song finder", () => {
+    it("shows the finder in an empty playlist", async () => {
+      window.api.getPlaylistTracks.mockResolvedValue([])
+      const { wrapper } = await mountPlaylists("/playlists/42")
+      expect(wrapper.findComponent({ name: "PlaylistSongFinder" }).exists()).toBe(true)
+    })
+
+    it("hides the finder when there are songs, and toggles it from 'Add songs'", async () => {
+      window.api.getPlaylistTracks.mockResolvedValue([track({ id: 1 })])
+      const { wrapper } = await mountPlaylists("/playlists/42")
+      expect(wrapper.findComponent({ name: "PlaylistSongFinder" }).exists()).toBe(false)
+      await wrapper.find(".add-songs-btn").trigger("click")
+      const finder = wrapper.findComponent({ name: "PlaylistSongFinder" })
+      expect(finder.exists()).toBe(true)
+      expect(finder.props("playlistId")).toBe("42")
+      expect(finder.props("memberIds")).toEqual([1])
+    })
+
+    it("has no 'Add songs' button for Liked Songs or Enhanced", async () => {
+      const { wrapper } = await mountPlaylists("/playlists/liked")
+      expect(wrapper.find(".add-songs-btn").exists()).toBe(false)
     })
   })
 
@@ -279,36 +313,26 @@ describe("Playlists.vue", () => {
   })
 
   describe("handleAddToPlaylist / handleRemoveFromPlaylist", () => {
-    it("reloads playlists and the currently-viewed playlist's tracks after adding", async () => {
+    it("refetches the viewed playlist's tracks when a song is added elsewhere (store version bump)", async () => {
       window.api.getPlaylistTracks.mockResolvedValue([track({ id: 1 })])
       const { wrapper } = await mountPlaylists("/playlists/42")
       const playlistsStore = usePlaylistsStore()
-      const loadSpy = vi.spyOn(playlistsStore, "loadPlaylists").mockResolvedValue(undefined)
+      expect(window.api.getPlaylistTracks).toHaveBeenCalledTimes(1)
 
-      await wrapper.findComponent(TrackList).vm.$emit("add-to-playlist", {
-        track: track({ id: 5 }),
-        playlistId: "42",
-      })
+      playlistsStore.version++
       await flushPromises()
 
-      expect(window.api.addTrackToPlaylist).toHaveBeenCalledWith("42", 5)
-      expect(loadSpy).toHaveBeenCalledWith(true)
-      expect(window.api.getPlaylistTracks).toHaveBeenCalledTimes(2) // initial mount + reload
+      expect(window.api.getPlaylistTracks).toHaveBeenCalledTimes(2)
+      expect(wrapper.exists()).toBe(true)
     })
 
-    it("does not reload the currently-viewed tracks when adding to a different playlist", async () => {
-      window.api.getPlaylistTracks.mockResolvedValue([track({ id: 1 })])
-      const { wrapper } = await mountPlaylists("/playlists/42")
+    it("does not refetch on a version bump while viewing the grid or Liked Songs", async () => {
+      const { wrapper } = await mountPlaylists("/playlists/liked")
       const playlistsStore = usePlaylistsStore()
-      vi.spyOn(playlistsStore, "loadPlaylists").mockResolvedValue(undefined)
-
-      await wrapper.findComponent(TrackList).vm.$emit("add-to-playlist", {
-        track: track({ id: 5 }),
-        playlistId: "77",
-      })
+      playlistsStore.version++
       await flushPromises()
-
-      expect(window.api.getPlaylistTracks).toHaveBeenCalledTimes(1) // only the initial mount load
+      expect(window.api.getPlaylistTracks).not.toHaveBeenCalled()
+      expect(wrapper.exists()).toBe(true)
     })
 
     it("removing always reloads that playlist's tracks and the playlists list", async () => {

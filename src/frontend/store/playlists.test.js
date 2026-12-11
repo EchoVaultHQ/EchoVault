@@ -95,3 +95,54 @@ describe("usePlaylistsStore", () => {
     })
   })
 })
+
+describe("playlist mutations", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    window.api.getPlaylists.mockResolvedValue([])
+    window.api.addTrackToPlaylist.mockResolvedValue({ success: true })
+    window.api.removeTrackFromPlaylist.mockResolvedValue({ success: true })
+  })
+
+  it("createPlaylist returns the created playlist", async () => {
+    window.api.createPlaylist.mockResolvedValue({ id: 7, name: "Late night", track_count: 0 })
+    const store = usePlaylistsStore()
+    const created = await store.createPlaylist("Late night")
+    expect(created).toMatchObject({ id: 7, name: "Late night" })
+  })
+
+  it("addTrack adds, refreshes playlists and bumps version", async () => {
+    const store = usePlaylistsStore()
+    const v = store.version
+    await store.addTrack(3, { id: 11 })
+    expect(window.api.addTrackToPlaylist).toHaveBeenCalledWith(3, 11)
+    expect(window.api.getPlaylists).toHaveBeenCalled()
+    expect(store.version).toBe(v + 1)
+  })
+
+  it("removeTrack removes, refreshes playlists and bumps version", async () => {
+    const store = usePlaylistsStore()
+    const v = store.version
+    await store.removeTrack(3, { id: 11 })
+    expect(window.api.removeTrackFromPlaylist).toHaveBeenCalledWith(3, 11)
+    expect(store.version).toBe(v + 1)
+  })
+
+  it("createAndAdd creates the playlist then adds the track to it", async () => {
+    window.api.createPlaylist.mockResolvedValue({ id: 9, name: "New", track_count: 0 })
+    const store = usePlaylistsStore()
+    const created = await store.createAndAdd("New", { id: 5 })
+    expect(window.api.createPlaylist).toHaveBeenCalledWith("New")
+    expect(window.api.addTrackToPlaylist).toHaveBeenCalledWith(9, 5)
+    expect(created.id).toBe(9)
+  })
+
+  it("membershipFor returns a Set of playlist ids for the track", async () => {
+    window.api.getPlaylistIdsForTrack.mockResolvedValue([1, 4])
+    const store = usePlaylistsStore()
+    const ids = await store.membershipFor({ id: 2 })
+    expect(window.api.getPlaylistIdsForTrack).toHaveBeenCalledWith(2)
+    expect([...ids]).toEqual([1, 4])
+  })
+})

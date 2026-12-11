@@ -52,10 +52,7 @@
       :tracks="sortedTracks"
       :currentTrack="player.currentTrack"
       :formatDuration="formatTime"
-      :playlists="playlists"
-      :currentPlaylistId="null"
       @select="playCurrentTrack"
-      @add-to-playlist="handleAddToPlaylist"
     />
 
     <!-- Grid View -->
@@ -75,7 +72,6 @@ import { useRouter } from "vue-router"
 import { useSearchStore } from "../store/search.js"
 import { usePlayerStore } from "../store/player.js"
 import { useEnhanceStore } from "../store/enhance.js"
-import { usePlaylistsStore } from "../store/playlists.js"
 import { useI18n } from "vue-i18n"
 import { Star, User, ListMusic } from "@lucide/vue"
 import TrackList from "./TrackList.vue"
@@ -98,7 +94,6 @@ const { sortField, sortDirection, sortedTracks } = useTrackSort(
 const search = useSearchStore()
 const player = usePlayerStore()
 const enhance = useEnhanceStore()
-const playlistsStore = usePlaylistsStore()
 
 const likedCount = computed(() => tracks.value.filter((t) => t.isLiked).length)
 const playlistCount = computed(() => playlists.value?.length || 0)
@@ -150,12 +145,6 @@ watch(
 
 async function loadPlaylists() {
   playlists.value = await window.api.getPlaylists()
-}
-
-async function handleAddToPlaylist({ track, playlistId }) {
-  await window.api.addTrackToPlaylist(playlistId, track.id)
-  await loadPlaylists()
-  await playlistsStore.loadPlaylists(true)
 }
 
 async function loadTracks() {

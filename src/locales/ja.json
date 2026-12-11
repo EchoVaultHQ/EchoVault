@@ -434,6 +434,22 @@
     "download": "ダウンロード",
     "dismiss": "閉じる"
   },
+  "playlistPicker": {
+    "title": "プレイリストに追加",
+    "search": "プレイリストを検索",
+    "newPlaylist": "新しいプレイリスト",
+    "namePlaceholder": "プレイリスト名",
+    "noMatch": "一致するプレイリストがありません",
+    "done": "完了",
+    "added": "「{name}」に追加しました",
+    "removed": "「{name}」から削除しました",
+    "created": "「{name}」を作成し、この曲を追加しました",
+    "addSongs": "曲を追加",
+    "findSongs": "このプレイリストに曲を追加",
+    "searchLibrary": "ライブラリを検索",
+    "noSongsMatch": "一致する曲がありません",
+    "inPlaylist": "追加済み"
+  },
   "signal": {
     "title": "シグナルパス",
     "source": "ソース",

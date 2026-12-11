@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
 import { mountWithPlugins } from "../test-helpers.js"
 import { useEnhanceStore } from "../store/enhance.js"
+import { usePlaylistPickerStore } from "../store/playlistPicker.js"
 import TrackList from "./TrackList.vue"
 
 function track(overrides = {}) {
@@ -97,25 +98,17 @@ describe("TrackList.vue", () => {
       expect(wrapper.find(".dropdown-menu").exists()).toBe(false)
     })
 
-    it("lists other playlists in the add-to-playlist submenu, excluding the current one", async () => {
-      const wrapper = mountList({
-        playlists: [
-          { id: 1, name: "Chill" },
-          { id: 2, name: "Workout" },
-        ],
-        currentPlaylistId: 1,
-      })
+    it("'Add to playlist' in the menu opens the playlist picker for that track (no submenu)", async () => {
+      const t = track()
+      const wrapper = mountList({ tracks: [t], playlists: [{ id: 1, name: "Chill" }] })
       await wrapper.find(".more-btn").trigger("click")
-      const labels = wrapper.findAll(".sub-menu .dropdown-label").map((n) => n.text())
-      expect(labels).toEqual(["Workout"])
-    })
-
-    it("shows a disabled 'No playlists found' placeholder when there are none available", async () => {
-      const wrapper = mountList({ playlists: [] })
-      await wrapper.find(".more-btn").trigger("click")
-      const sub = wrapper.find(".sub-menu .dropdown-item")
-      expect(sub.text()).toBe("No playlists found")
-      expect(sub.classes()).toContain("disabled")
+      expect(wrapper.find(".sub-menu").exists()).toBe(false)
+      const item = wrapper.findAll(".dropdown-item").find((n) => n.text() === "Add to playlist")
+      await item.trigger("click")
+      const picker = usePlaylistPickerStore()
+      expect(picker.isOpen).toBe(true)
+      expect(picker.track.id).toBe(t.id)
+      expect(wrapper.find(".dropdown-menu").exists()).toBe(false)
     })
 
     it("only shows 'remove from playlist' when currentPlaylistId is set", async () => {
@@ -142,22 +135,6 @@ describe("TrackList.vue", () => {
         "success"
       )
       expect(wrapper.find(".dropdown-menu").exists()).toBe(false)
-    })
-
-    it("clicking an add-to-playlist submenu entry emits add-to-playlist and toasts", async () => {
-      const t = track()
-      const wrapper = mountList({
-        tracks: [t],
-        playlists: [{ id: 9, name: "Roadtrip" }],
-      })
-      await wrapper.find(".more-btn").trigger("click")
-      await wrapper.find(".sub-menu .dropdown-item").trigger("click")
-
-      expect(wrapper.emitted("add-to-playlist")[0]).toEqual([{ track: t, playlistId: 9 }])
-      expect(window.api.showToast).toHaveBeenCalledWith(
-        '"Song" has been added to the playlist.',
-        "success"
-      )
     })
 
     it("clicking remove-from-playlist emits remove-from-playlist and toasts", async () => {
@@ -193,6 +170,17 @@ describe("TrackList.vue", () => {
     it("returns an empty string when there is no progress entry", () => {
       const wrapper = mountList({ tracks: [track({ id: 42 })] })
       expect(wrapper.vm.enhanceLabel(42)).toBe("")
+    })
+  })
+
+  describe("quick add button", () => {
+    it("every row has a + button that opens the picker without playing the track", async () => {
+      const t = track()
+      const wrapper = mountList({ tracks: [t] })
+      await wrapper.find(".add-btn").trigger("click")
+      expect(usePlaylistPickerStore().isOpen).toBe(true)
+      expect(usePlaylistPickerStore().track.id).toBe(t.id)
+      expect(wrapper.emitted("select")).toBeUndefined()
     })
   })
 })

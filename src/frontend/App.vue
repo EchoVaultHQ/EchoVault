@@ -29,6 +29,7 @@
     />
     <MiniPlayer />
     <Toast />
+    <PlaylistPicker />
     <UpdateBanner />
   </div>
 </template>
@@ -42,6 +43,7 @@ import PlayerBar from "./components/PlayerBar.vue"
 import RightPanel from "./components/RightPanel.vue"
 import AmbientBackground from "./components/AmbientBackground.vue"
 import Toast from "./components/Toast.vue"
+import PlaylistPicker from "./components/PlaylistPicker.vue"
 import MiniPlayer from "./components/MiniPlayer.vue"
 import ImmersiveMode from "./components/ImmersiveMode.vue"
 import UpdateBanner from "./components/UpdateBanner.vue"

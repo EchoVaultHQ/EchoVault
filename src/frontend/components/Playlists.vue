@@ -138,6 +138,15 @@
               <Shuffle :size="18" />
               <span>{{ t("playlist.shuffle") }}</span>
             </button>
+            <button
+              v-if="isRealPlaylist"
+              class="shuffle-btn add-songs-btn"
+              :class="{ active: finderOpen }"
+              @click="finderOpen = !finderOpen"
+            >
+              <Plus :size="18" />
+              <span>{{ t("playlistPicker.addSongs") }}</span>
+            </button>
             <div
               v-if="selectedPlaylist !== 'liked' && selectedPlaylist !== 'enhanced'"
               class="hero-more"
@@ -163,7 +172,7 @@
       </div>
 
       <div class="playlist-tracks">
-        <div v-if="!sortedTracks.length" class="playlist-empty-state">
+        <div v-if="!sortedTracks.length && !isRealPlaylist" class="playlist-empty-state">
           <ListMusic :size="48" class="empty-icon" />
           <h2>{{ t("playlist.emptyTitle") }}</h2>
           <p>{{ t("playlist.emptySubtext") }}</p>
@@ -171,7 +180,7 @@
             {{ t("playlist.browseAllSongs") }}
           </button>
         </div>
-        <template v-else>
+        <template v-else-if="sortedTracks.length">
           <div class="tracks-toolbar">
             <TrackSortControls
               v-model:sortField="sortField"
@@ -182,18 +191,22 @@
             :tracks="sortedTracks"
             :currentTrack="player.currentTrack"
             :formatDuration="formatTime"
-            :playlists="playlists"
             :currentPlaylistId="
               selectedPlaylist !== 'liked' && selectedPlaylist !== 'enhanced'
                 ? selectedPlaylist
                 : null
             "
             @select="playTrack"
-            @add-to-playlist="handleAddToPlaylist"
             @remove-from-playlist="handleRemoveFromPlaylist"
           />
         </template>
       </div>
+
+      <PlaylistSongFinder
+        v-if="isRealPlaylist && (finderOpen || !sortedTracks.length)"
+        :playlist-id="selectedPlaylist"
+        :member-ids="currentTracks.map((tr) => tr.id)"
+      />
     </div>
 
     <!-- Create Dialog -->
@@ -263,11 +276,12 @@
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
-import { Play, Shuffle, Sparkles, ListMusic, ImagePlus, Ellipsis, PencilLine, Trash2, ArrowLeft } from "@lucide/vue"
+import { Play, Shuffle, Sparkles, ListMusic, ImagePlus, Ellipsis, PencilLine, Trash2, ArrowLeft, Plus } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
 import { usePlaylistsStore } from "../store/playlists.js"
 import { useEnhanceStore } from "../store/enhance.js"
 import PageHeader from "./ui/PageHeader.vue"
+import PlaylistSongFinder from "./PlaylistSongFinder.vue"
 import TrackList from "./TrackList.vue"
 import TrackSortControls from "./TrackSortControls.vue"
 import { useTrackSort } from "../utils/useTrackSort.js"
@@ -333,9 +347,11 @@ async function createPlaylist() {
   if (!newPlaylistName.value.trim()) return
 
   try {
-    await playlistsStore.createPlaylist(newPlaylistName.value.trim())
+    const created = await playlistsStore.createPlaylist(newPlaylistName.value.trim())
     newPlaylistName.value = ""
     showCreateDialog.value = false
+    // Land inside the new playlist, where the song finder is waiting.
+    if (created?.id != null) router.push(`/playlists/${created.id}`)
   } catch (error) {
     console.error("Error creating playlist:", error)
   }
@@ -370,22 +386,6 @@ async function loadPlaylistTracks(playlistId) {
 // Select playlist
 function selectPlaylist(playlistId) {
   router.push(playlistId ? `/playlists/${playlistId}` : "/playlists")
-}
-
-// Handle add to playlist
-async function handleAddToPlaylist({ track, playlistId }) {
-  try {
-    await window.api.addTrackToPlaylist(playlistId, track.id)
-    // Reload playlists to update track counts (sidebar + grid)
-    await playlistsStore.loadPlaylists(true)
-    // If currently viewing the playlist, reload its tracks
-    if (String(selectedPlaylist.value) === String(playlistId)) {
-      delete playlistTracks.value[playlistId]
-      await loadPlaylistTracks(playlistId)
-    }
-  } catch (error) {
-    console.error("Error adding track to playlist:", error)
-  }
 }
 
 // Handle remove from playlist
@@ -529,6 +529,21 @@ function closeHeroMenu() {
 }
 
 watch(() => player.likedUpdated, loadLikedTracks)
+
+// Songs added/removed anywhere (picker, finder, track menus): refetch the open playlist.
+const finderOpen = ref(false)
+const isRealPlaylist = computed(
+  () => !!selectedPlaylist.value && !["liked", "enhanced"].includes(String(selectedPlaylist.value))
+)
+watch(
+  () => playlistsStore.version,
+  () => {
+    if (!isRealPlaylist.value) return
+    delete playlistTracks.value[selectedPlaylist.value]
+    loadPlaylistTracks(selectedPlaylist.value)
+  }
+)
+watch(() => route.params.id, () => (finderOpen.value = false))
 watch(() => enhanceStore.completedCount, loadEnhancedTracks)
 
 watch(

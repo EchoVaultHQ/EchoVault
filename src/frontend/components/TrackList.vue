@@ -52,6 +52,14 @@
                 <span v-else class="duration-text">{{ formatDuration(track.duration) }}</span>
               </span>
 
+              <button
+                class="add-btn"
+                :title="t('playlistPicker.title')"
+                :aria-label="t('playlistPicker.title')"
+                @click.stop="openPicker(track)"
+              >
+                <Plus :size="18" />
+              </button>
               <button class="more-btn" @click.stop="toggleMenu(track.id, $event)">
                 <Ellipsis :size="18" />
               </button>
@@ -61,18 +69,10 @@
             <div v-if="openMenuId === track.id" class="dropdown-menu"
               :style="{ top: menuPos.y + 'px', right: menuPos.x + 'px' }">
               <div v-for="item in buildMenuItems(track)" :key="item.key" class="dropdown-item"
-                :class="{ danger: item.danger, disabled: item.disabled, 'has-sub': item.submenu }"
-                @click.stop="!item.disabled && !item.submenu && item.onClick?.()">
+                :class="{ danger: item.danger, disabled: item.disabled }"
+                @click.stop="!item.disabled && item.onClick?.()">
                 <component :is="item.icon" :size="16" v-bind="item.iconProps" />
                 <span class="dropdown-label">{{ item.label }}</span>
-                <ChevronRight v-if="item.submenu" class="chevron" :size="14" />
-
-                <div v-if="item.submenu" class="sub-menu">
-                  <div v-for="sub in item.submenu" :key="sub.key" class="dropdown-item"
-                    :class="{ disabled: sub.disabled }" @click.stop="!sub.disabled && sub.onClick?.()">
-                    <span class="dropdown-label">{{ sub.label }}</span>
-                  </div>
-                </div>
               </div>
             </div>
           </td>
@@ -88,41 +88,31 @@ import { useI18n } from "vue-i18n"
 import { useEnhanceStore } from "../store/enhance.js"
 import { usePlayerStore } from "../store/player.js"
 import { useTrackLike } from "../utils/playerUtils.js"
-import { Ellipsis, Heart, Sparkles, ListPlus, ChevronRight, Trash2, AudioLines, Clock } from "@lucide/vue"
+import { Ellipsis, Heart, Sparkles, ListPlus, Plus, Trash2, AudioLines, Clock } from "@lucide/vue"
+import { usePlaylistPickerStore } from "../store/playlistPicker.js"
 
 const { t } = useI18n()
 const enhanceStore = useEnhanceStore()
 const player = usePlayerStore()
+const picker = usePlaylistPickerStore()
 const { toggleLikedSong } = useTrackLike(player)
 
 const props = defineProps({
   tracks: Array,
   currentTrack: Object,
   formatDuration: Function,
-  playlists: {
-    type: Array,
-    default: () => [],
-  },
   currentPlaylistId: {
     type: [Number, String, null],
     default: null,
   },
 })
 
-const emit = defineEmits(["select", "add-to-playlist", "remove-from-playlist"])
+const emit = defineEmits(["select", "remove-from-playlist"])
 
 /* === 3 DOTS MENU STATE === */
 
 const openMenuId = ref(null)
 const menuPos = ref({ x: 0, y: 0 })
-
-// Only show playlists other than current
-const availablePlaylists = computed(() => {
-  if (!props.currentPlaylistId) return props.playlists
-  return props.playlists.filter(
-    (p) => String(p.id) !== String(props.currentPlaylistId)
-  )
-})
 
 function toggleMenu(id, event) {
   if (openMenuId.value === id) {
@@ -142,14 +132,9 @@ function closeMenu() {
   openMenuId.value = null
 }
 
-function addTrackToPlaylist(track, playlistId) {
-  emit("add-to-playlist", { track, playlistId })
-  // send add track notif
-  window.api.showToast?.(
-    `"${track.title || "Track"}" has been added to the playlist.`,
-    "success"
-  )
+function openPicker(track) {
   closeMenu()
+  picker.show(track)
 }
 
 function enhanceTrack(track) {
@@ -200,16 +185,9 @@ function buildMenuItems(track) {
     },
     {
       key: "add-to-playlist",
-      label: "Add to playlist",
+      label: t("playlistPicker.title"),
       icon: ListPlus,
-      submenu:
-        availablePlaylists.value.length > 0
-          ? availablePlaylists.value.map((p) => ({
-              key: p.id,
-              label: p.name,
-              onClick: () => addTrackToPlaylist(track, p.id),
-            }))
-          : [{ key: "none", label: "No playlists found", disabled: true }],
+      onClick: () => openPicker(track),
     },
   ]
 
@@ -409,7 +387,8 @@ onUnmounted(() => {
 }
 
 /* === 3 DOTS BUTTON === */
-.more-btn {
+.more-btn,
+.add-btn {
   width: 28px;
   height: 28px;
 
@@ -433,7 +412,18 @@ onUnmounted(() => {
   transition: .2s;
 }
 
-.more-btn:hover {
+.add-btn {
+  color: var(--accent);
+  opacity: 0;
+}
+
+.track-row:hover .add-btn,
+.add-btn:focus-visible {
+  opacity: 1;
+}
+
+.more-btn:hover,
+.add-btn:hover {
   opacity: 1;
   color: var(--accent);
   background-color: var(--hover-bg);
@@ -478,38 +468,6 @@ onUnmounted(() => {
 .dropdown-label {
   flex: 1;
   white-space: nowrap;
-}
-
-/* Submenu */
-.has-sub {
-  position: relative;
-}
-
-.chevron {
-  margin-left: auto;
-  opacity: 0.6;
-  flex-shrink: 0;
-}
-
-.sub-menu {
-  display: none;
-  position: absolute;
-  right: 100%;
-  top: 0;
-  min-width: 180px;
-  background: var(--side-nav-bg);
-  padding: 6px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-lg);
-}
-
-.sub-menu .dropdown-item {
-  gap: 0;
-}
-
-.has-sub:hover .sub-menu {
-  display: block;
 }
 
 /* Alternating row backgrounds */

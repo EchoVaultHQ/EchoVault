@@ -42,10 +42,7 @@
         :tracks="albumTracks"
         :currentTrack="player.currentTrack"
         :formatDuration="formatTime"
-        :playlists="playlists"
-        :currentPlaylistId="null"
         @select="playAlbumTrack"
-        @add-to-playlist="handleAddToPlaylist"
       />
     </template>
   </div>
@@ -55,10 +52,8 @@
 import { ref, computed, watch, onMounted } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
-import { storeToRefs } from "pinia"
 import { ArrowLeft, Play, Shuffle } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
-import { usePlaylistsStore } from "../store/playlists.js"
 import { attachCoverUrl } from "../utils/trackFormat.js"
 import { formatTime, formatTotalDuration } from "../utils/playerUtils.js"
 import { extractPalette } from "../utils/palette.js"
@@ -71,8 +66,6 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const player = usePlayerStore()
-const playlistsStore = usePlaylistsStore()
-const { playlists } = storeToRefs(playlistsStore)
 
 const allTracks = ref([])
 const loaded = ref(false)
@@ -127,15 +120,9 @@ function shuffleAlbum() {
   playAlbumTrack(albumTracks.value[Math.floor(Math.random() * albumTracks.value.length)])
 }
 
-async function handleAddToPlaylist({ track, playlistId }) {
-  await window.api.addTrackToPlaylist(playlistId, track.id)
-  await playlistsStore.loadPlaylists(true)
-}
-
 onMounted(async () => {
   allTracks.value = ((await window.api.getTracks()) || []).map(attachCoverUrl)
   loaded.value = true
-  await playlistsStore.loadPlaylists()
 })
 </script>
 

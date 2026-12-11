@@ -38,10 +38,7 @@
           :tracks="artistTracks"
           :currentTrack="player.currentTrack"
           :formatDuration="formatDuration"
-          :playlists="playlists"
-          :currentPlaylistId="null"
           @select="playCurrentTrack"
-          @add-to-playlist="handleAddToPlaylist"
         />
       </template>
     </template>
@@ -73,7 +70,6 @@ import { useRoute, useRouter } from "vue-router"
 import { ArrowLeft, Play, Shuffle } from "@lucide/vue"
 import { useSearchStore } from "../store/search.js"
 import { usePlayerStore } from "../store/player.js"
-import { usePlaylistsStore } from "../store/playlists.js"
 import { attachCoverUrl } from "../utils/trackFormat.js"
 import TrackList from "./TrackList.vue"
 import Cover from "./ui/Cover.vue"
@@ -86,12 +82,10 @@ const route = useRoute()
 const router = useRouter()
 const search = useSearchStore()
 const player = usePlayerStore()
-const playlistsStore = usePlaylistsStore()
 
 const artists = ref([])
 const filteredArtists = ref([])
 const artistTracks = ref([])
-const playlists = ref([])
 const loaded = ref(false)
 
 const artistId = computed(() => route.params.id ?? null)
@@ -145,7 +139,7 @@ watch(
 )
 
 onMounted(async () => {
-  await Promise.all([loadArtists(), loadPlaylists()])
+  await loadArtists()
   if (artistId.value != null) await loadTracks()
   else await filterArtists()
 })
@@ -183,16 +177,6 @@ function shuffle() {
   if (!artistTracks.value.length) return
   if (!player.shuffleEnabled) player.toggleShuffle()
   playCurrentTrack(artistTracks.value[Math.floor(Math.random() * artistTracks.value.length)])
-}
-
-async function loadPlaylists() {
-  playlists.value = (await window.api.getPlaylists()) || []
-}
-
-async function handleAddToPlaylist({ track, playlistId }) {
-  await window.api.addTrackToPlaylist(playlistId, track.id)
-  await loadPlaylists()
-  await playlistsStore.loadPlaylists(true)
 }
 </script>
 

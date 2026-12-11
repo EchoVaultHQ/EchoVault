@@ -23,10 +23,7 @@
             :tracks="tracks"
             :currentTrack="player.currentTrack"
             :formatDuration="formatDurationVerbose"
-            :playlists="addablePlaylists"
-            :currentPlaylistId="null"
             @select="playCurrentTrack"
-            @add-to-playlist="handleAddToPlaylist"
           />
         </section>
 
@@ -74,7 +71,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from "vue"
+import { ref, computed, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
 import { useSearchStore } from "../store/search.js"
@@ -113,18 +110,6 @@ async function runSearch(q) {
 }
 
 watch(() => search.query, runSearch, { immediate: true })
-
-// Reused by TrackList's "add to playlist" menu, same pattern as AllSongs.vue.
-const addablePlaylists = ref([])
-async function loadAddablePlaylists() {
-  addablePlaylists.value = await window.api.getPlaylists()
-}
-onMounted(loadAddablePlaylists)
-
-async function handleAddToPlaylist({ track, playlistId }) {
-  await window.api.addTrackToPlaylist(playlistId, track.id)
-  await loadAddablePlaylists()
-}
 
 function playCurrentTrack(track) {
   if (player.queueSource !== "search") {

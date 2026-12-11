@@ -75,6 +75,7 @@ function buildApiMock() {
     getPlaylists: vi.fn(),
     createPlaylist: vi.fn(),
     getPlaylistTracks: vi.fn(),
+    getPlaylistIdsForTrack: vi.fn(() => Promise.resolve([])),
     addTrackToPlaylist: vi.fn(),
     removeTrackFromPlaylist: vi.fn(),
     deletePlaylist: vi.fn(),
