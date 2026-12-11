@@ -79,13 +79,12 @@ document.addEventListener("keydown", (e) => {
 // ---- Hero spectrogram background ----
 ;(function () {
   const canvas = document.getElementById("spectrum")
-  const toggle = document.getElementById("motion-toggle")
   if (!canvas) return
   const ctx = canvas.getContext("2d")
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
   const CELL = 7
   let w = 0, h = 0, cols = 0, rows = 0, raf = 0, t = 0
-  let paused = reduce.matches
+  const paused = reduce.matches
   let visible = true
 
   function resize() {
@@ -131,23 +130,11 @@ document.addEventListener("keydown", (e) => {
     raf = requestAnimationFrame(loop)
   }
 
-  function setPaused(p) {
-    paused = p
-    if (toggle) {
-      toggle.setAttribute("aria-pressed", String(p))
-      toggle.innerHTML =
-        '<i data-lucide="' + (p ? "play" : "pause") + '"></i><span>' + (p ? "Play animation" : "Pause animation") + "</span>"
-      lucide.createIcons()
-    }
-  }
-
-  if (toggle) toggle.addEventListener("click", () => setPaused(!paused))
   if ("IntersectionObserver" in window) {
     new IntersectionObserver((e) => { visible = e[0].isIntersecting }).observe(canvas)
   }
   window.addEventListener("resize", resize)
   resize()
-  setPaused(paused)
   loop()
 })()
 
