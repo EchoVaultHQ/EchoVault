@@ -1,4 +1,5 @@
 import { defineStore } from "pinia"
+import { toRaw } from "vue"
 import { EQ_BANDS, EQ_PRESETS } from "../utils/eqPresets.js"
 
 // No forced sampleRate: matches the output device's native rate instead of
@@ -177,6 +178,37 @@ function tickNormalizationMeasurement(normalizationEnabled) {
   normSettled = true
 }
 
+// Uniform (Fisher-Yates) shuffle of queue indices. When `anchorIndex` is a
+// valid index it is pinned to the front, so the track you're on plays first
+// and every other track still comes after it (none are skipped).
+function buildShuffleOrder(length, anchorIndex = -1) {
+  const hasAnchor = anchorIndex >= 0 && anchorIndex < length
+  const rest = []
+  for (let i = 0; i < length; i++) {
+    if (!hasAnchor || i !== anchorIndex) rest.push(i)
+  }
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[rest[i], rest[j]] = [rest[j], rest[i]]
+  }
+  return hasAnchor ? [anchorIndex, ...rest] : rest
+}
+
+function isPermutation(order, length) {
+  if (!Array.isArray(order) || order.length !== length) return false
+  const seen = new Set()
+  for (const i of order) {
+    if (!Number.isInteger(i) || i < 0 || i >= length || seen.has(i)) return false
+    seen.add(i)
+  }
+  return true
+}
+
+// The queue array the current shuffleOrder was built for. Views replace the
+// queue with `player.queue = [...]`, which gives a new array; comparing the
+// raw reference tells us the order no longer belongs to it.
+let shuffledQueue = null
+
 export const usePlayerStore = defineStore("player", {
   state: () => ({
     currentTrack: {},
@@ -239,6 +271,10 @@ export const usePlayerStore = defineStore("player", {
           this.currentIndex = existingIndex
         }
       }
+
+      // The queue may just have changed (a view replaced it, or this track
+      // was appended); make sure shuffle positions still describe it.
+      this.syncShuffleOrder()
 
       // Play track. Stats below are only for tracks that actually started:
       // a failed, skipped-past or replaced track must not be counted.
@@ -381,7 +417,26 @@ export const usePlayerStore = defineStore("player", {
       }
     },
 
+    // In shuffle mode `currentIndex` is a position in `shuffleOrder`, but views
+    // replace `queue` and write `currentIndex` as a plain queue index. Rebuild
+    // the order when it no longer fits the queue, then re-derive the position
+    // from the track that is actually playing.
+    syncShuffleOrder() {
+      if (!this.shuffleEnabled) return
+
+      const length = this.queue.length
+      const anchor = this.queue.findIndex(
+        (t) => t.file_path === this.currentTrack?.file_path
+      )
+      if (toRaw(this.queue) !== shuffledQueue || !isPermutation(this.shuffleOrder, length)) {
+        this.shuffleOrder = buildShuffleOrder(length, anchor)
+        shuffledQueue = toRaw(this.queue)
+      }
+      if (anchor >= 0) this.currentIndex = this.shuffleOrder.indexOf(anchor)
+    },
+
     async playPrevious() {
+      this.syncShuffleOrder()
       if (this.progressTimer) clearInterval(this.progressTimer)
       this.currentTime = 0
       this.progress = 0
@@ -412,6 +467,7 @@ export const usePlayerStore = defineStore("player", {
     },
 
     async playNext() {
+      this.syncShuffleOrder()
       if (this.progressTimer) clearInterval(this.progressTimer)
       this.currentTime = 0
       this.progress = 0
@@ -448,6 +504,8 @@ export const usePlayerStore = defineStore("player", {
 
       this.queue = []
       this.currentIndex = 0
+      this.shuffleOrder = []
+      this.originalOrder = []
     },
 
     // Set currentIndex to point at `track`, in whichever index space
@@ -671,16 +729,16 @@ export const usePlayerStore = defineStore("player", {
         // Build an array of indices [0, 1, 2, ...]
         this.originalOrder = [...Array(this.queue.length).keys()]
 
-        // Fisher-Yates shuffle for true randomness
-        this.shuffleOrder = this.originalOrder
-          .slice()
-          .sort(() => Math.random() - 0.5)
-
-        // Find current track’s new position
+        // Current track first, everything else in uniformly random order
         const currentFile = this.currentTrack?.file_path
         const currentIndexInOriginal = this.queue.findIndex(
           (t) => t.file_path === currentFile
         )
+        this.shuffleOrder = buildShuffleOrder(
+          this.queue.length,
+          currentIndexInOriginal
+        )
+        shuffledQueue = toRaw(this.queue)
         const newPos = this.shuffleOrder.indexOf(currentIndexInOriginal)
         this.currentIndex = newPos >= 0 ? newPos : 0
       } else {

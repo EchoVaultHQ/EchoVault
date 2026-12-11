@@ -246,6 +246,122 @@ describe("usePlayerStore", () => {
     })
   })
 
+  describe("shuffle order stays in sync with the queue", () => {
+    const tracks = (n, prefix = "t") =>
+      Array.from({ length: n }, (_, i) =>
+        track({ id: i + 1, title: `${prefix}${i}`, file_path: `/music/${prefix}${i}.flac` })
+      )
+    const currentPath = (store) => store.queue[store.shuffleOrder[store.currentIndex]]?.file_path
+
+    it("toggleShuffle keeps the current track first so every other track still plays", async () => {
+      const store = usePlayerStore()
+      store.queue = tracks(6)
+      await store.setTrack(store.queue[2], false)
+
+      store.toggleShuffle()
+
+      expect(store.shuffleOrder[0]).toBe(2)
+      expect(store.currentIndex).toBe(0)
+      expect([...store.shuffleOrder].sort()).toEqual([0, 1, 2, 3, 4, 5])
+    })
+
+    it("shuffles uniformly (Fisher-Yates), not with a biased sort comparator", () => {
+      const store = usePlayerStore()
+      store.queue = tracks(3)
+      const counts = {}
+      for (let i = 0; i < 6000; i++) {
+        store.toggleShuffle() // on: build a fresh order (no current track, so nothing is anchored)
+        const key = store.shuffleOrder.join("")
+        counts[key] = (counts[key] || 0) + 1
+        store.toggleShuffle() // off
+      }
+
+      expect(Object.keys(counts)).toHaveLength(6)
+      for (const n of Object.values(counts)) {
+        expect(n).toBeGreaterThan(750) // expected 1000 each; a biased sort gives 1500+ / 500-
+        expect(n).toBeLessThan(1250)
+      }
+    })
+
+    it("clearQueue also discards the old shuffle order", async () => {
+      const store = usePlayerStore()
+      store.queue = tracks(4)
+      await store.setTrack(store.queue[0], false)
+      store.toggleShuffle()
+      expect(store.shuffleOrder).toHaveLength(4)
+
+      store.clearQueue()
+
+      expect(store.shuffleOrder).toEqual([])
+    })
+
+    it("plays through a replacement queue the way the views set it up, without using the old order", async () => {
+      const store = usePlayerStore()
+      store.queue = tracks(5, "old")
+      await store.setTrack(store.queue[0], false)
+      store.toggleShuffle()
+
+      // What AllSongs/Artists/Library/... do when you click a track from another list
+      store.clearQueue()
+      store.queue = tracks(2, "new")
+      store.currentIndex = 0
+      await store.setTrack(store.queue[0], false)
+
+      expect(await store.playNext()).toBe(true)
+      expect(store.currentTrack.file_path).toBe("/music/new1.flac")
+      expect(await store.playNext()).toBe(false)
+    })
+
+    it("treats a view's direct currentIndex write as a queue index and keeps shuffle positions consistent", async () => {
+      const store = usePlayerStore()
+      store.queue = tracks(5)
+      await store.setTrack(store.queue[0], false)
+      store.toggleShuffle()
+
+      // A view clicks track 3: it writes the QUEUE index into currentIndex
+      store.currentIndex = 3
+      await store.setTrack(store.queue[3], false)
+
+      expect(currentPath(store)).toBe("/music/t3.flac")
+      // ...and Next moves along the shuffle order from there, never repeating the track
+      const seen = []
+      while (await store.playNext()) seen.push(store.currentTrack.file_path)
+      expect(new Set(seen).size).toBe(seen.length)
+      expect(seen).not.toContain("/music/t3.flac")
+    })
+
+    it("adding a track while shuffling keeps the order valid and lands on the new track", async () => {
+      const store = usePlayerStore()
+      store.queue = tracks(3)
+      await store.setTrack(store.queue[0], false)
+      store.toggleShuffle()
+
+      await store.setTrack(track({ id: 99, file_path: "/music/added.flac" })) // addToQueue defaults to true
+
+      expect(store.queue).toHaveLength(4)
+      expect([...store.shuffleOrder].sort()).toEqual([0, 1, 2, 3])
+      expect(currentPath(store)).toBe("/music/added.flac")
+    })
+
+    it("playPrevious steps back through the shuffle order after a replacement queue", async () => {
+      const store = usePlayerStore()
+      store.queue = tracks(4, "a")
+      await store.setTrack(store.queue[0], false)
+      store.toggleShuffle()
+
+      store.clearQueue()
+      store.queue = tracks(3, "b")
+      store.currentIndex = 1
+      await store.setTrack(store.queue[1], false)
+      await store.playNext()
+      const second = store.currentTrack.file_path
+
+      expect(await store.playPrevious()).toBe(true)
+      expect(store.currentTrack.file_path).not.toBe(second)
+      expect(store.currentTrack.file_path).toBe("/music/b1.flac")
+    })
+  })
+
   describe("clearQueue / playFromQueue / removeFromQueue", () => {
     it("clearQueue empties the queue and resets currentIndex", () => {
       const store = usePlayerStore()
