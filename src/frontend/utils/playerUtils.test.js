@@ -146,6 +146,16 @@ describe("useProgressBar", () => {
     expect(player.seekTo).toHaveBeenLastCalledWith(100)
   })
 
+  it("seek and drag do nothing when duration is 0 or NaN", () => {
+    for (const duration of [0, NaN]) {
+      const player = fakePlayer({ duration })
+      const { seek, startDrag } = useProgressBar(player)
+      seek(fakeBarEvent(100, { left: 0, width: 200 }))
+      startDrag(fakeBarEvent(100, { left: 0, width: 200 }))
+      expect(player.seekTo).not.toHaveBeenCalled()
+    }
+  })
+
   describe("drag-to-seek", () => {
     it("startDrag seeks immediately to the mousedown position and shows the tooltip", () => {
       const player = fakePlayer({ duration: 200 })

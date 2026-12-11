@@ -220,4 +220,47 @@ describe("PlayerBar.vue", () => {
       expect(repeatSpy).toHaveBeenCalledOnce()
     })
   })
+
+  describe("scrubber and chip (shell redesign)", () => {
+    it("drives the fill with a --p variable rather than an inline width", async () => {
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.progress = 0.25
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find(".progress-bar").attributes("style")).toContain("--p: 0.25")
+      expect(wrapper.find(".progress-fill").attributes("style") ?? "").not.toContain("width")
+    })
+
+    it("treats a NaN progress as 0", async () => {
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.progress = NaN
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find(".progress-bar").attributes("style")).toContain("--p: 0")
+    })
+
+    it("does not seek when nothing is loaded (duration 0)", async () => {
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      const seekSpy = vi.spyOn(player, "seekTo")
+      player.duration = 0
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, width: 200 })
+      await wrapper.find(".progress-bar").trigger("mousedown", { clientX: 100 })
+      expect(seekSpy).not.toHaveBeenCalled()
+    })
+
+    it("shows the signal chip only when a track is loaded", async () => {
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      expect(wrapper.find(".signal-chip").exists()).toBe(false)
+      player.currentTrack = { file_path: "/a.flac", title: "t" }
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find(".signal-chip").exists()).toBe(true)
+    })
+
+    it("floats", async () => {
+      const wrapper = await mountBar()
+      expect(wrapper.find(".player-bar").classes()).toContain("floating")
+    })
+  })
 })

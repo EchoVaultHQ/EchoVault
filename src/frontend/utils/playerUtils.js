@@ -71,6 +71,7 @@ export function useProgressBar(player) {
   }
 
   const seek = (event) => {
+    if (!(player.duration > 0)) return
     const bar = event.currentTarget
     const rect = bar.getBoundingClientRect()
     const ratio = (event.clientX - rect.left) / rect.width
@@ -82,6 +83,7 @@ export function useProgressBar(player) {
   // start, since mousemove targets whatever element the cursor is over,
   // not necessarily the bar.
   const seekToClientX = (clientX, rect) => {
+    if (!(player.duration > 0)) return 0
     const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
     player.seekTo(player.duration * ratio)
     return ratio

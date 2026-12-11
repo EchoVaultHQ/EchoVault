@@ -6,17 +6,14 @@
       <div
         class="progress-bar"
         :class="{ dragging: isDragging }"
+        :style="{ '--p': safeProgress }"
         @mousedown="startDrag($event)"
         @mousemove="showHoverTime($event)"
         @mouseleave="hideHoverTime"
       >
         <div class="progress-track">
-          <div
-            class="progress-fill"
-            :style="{ width: `${player.progress * 100}%` }"
-          >
-            <div class="progress-thumb"></div>
-          </div>
+          <div class="progress-fill"></div>
+          <div class="progress-thumb"></div>
         </div>
         <div
           v-if="hoverTimeVisible"
@@ -29,7 +26,7 @@
       <span class="time-label time-remaining">-{{ formatTime(player.duration - player.currentTime) }}</span>
     </div>
 
-    <footer class="player-bar" :style="playerBarStyle">
+    <footer class="player-bar floating" :style="playerBarStyle">
       <!-- LEFT: Song Info -->
       <div class="song-info">
         <img
@@ -45,6 +42,7 @@
             {{ player.currentTrack?.artist || t("labels.unknownArtist") }}
           </small>
         </div>
+        <SignalChip />
       </div>
 
       <!-- CENTER: Playback cluster -->
@@ -179,6 +177,7 @@ import { computed, ref, watch } from "vue"
 import { usePlayerStore } from "../store/player.js"
 import { useRouter } from "vue-router"
 import { extractCoverColor } from "../utils/coverColor.js"
+import SignalChip from "./ui/SignalChip.vue"
 import {
   Shuffle,
   SkipBack,
@@ -285,6 +284,11 @@ watch(
   { immediate: true }
 )
 
+const safeProgress = computed(() => {
+  const p = player.progress
+  return Number.isFinite(p) ? Math.min(1, Math.max(0, p)) : 0
+})
+
 const playerBarStyle = computed(() => {
   const c = coverTint.value
   return {
@@ -311,8 +315,9 @@ const playerBarStyle = computed(() => {
 }
 
 .time-label {
+  font-family: var(--font-mono);
   font-size: 0.7rem;
-  color: var(--muted-text);
+  color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
   min-width: 34px;
   flex-shrink: 0;
@@ -334,10 +339,11 @@ const playerBarStyle = computed(() => {
 .progress-track {
   position: relative;
   width: 100%;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--border-color);
-  transition: height 0.15s ease;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+  container-type: inline-size;
+  transition: height var(--dur-fast) var(--ease-out);
 }
 
 .progress-bar:hover .progress-track,
@@ -345,40 +351,49 @@ const playerBarStyle = computed(() => {
   height: 6px;
 }
 
+/* Fill is scaled, not resized: compositor-only animation. The store ticks at
+   ~5Hz, so a short linear transition turns the steps into smooth motion. */
 .progress-fill {
-  position: relative;
-  height: 100%;
-  border-radius: 3px;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: var(--accent);
-  transition: width 0.1s linear;
-  filter: drop-shadow(0 0 4px var(--accent));
+  transform-origin: left center;
+  transform: scaleX(var(--p, 0));
+  transition: transform 220ms linear;
+  will-change: transform;
+}
+
+.progress-bar.dragging .progress-fill {
+  transition: none;
 }
 
 .progress-thumb {
   position: absolute;
   top: 50%;
-  right: 0;
+  left: 0;
   width: 12px;
   height: 12px;
-  background: var(--accent);
-  border: 2px solid white;
+  margin: -6px 0 0 -6px;
+  background: var(--text-primary);
   border-radius: 50%;
-  transform: translate(50%, -50%) scale(0);
-  transition: transform 0.15s ease;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  transform: translateX(calc(var(--p, 0) * 100cqw)) scale(0);
+  transition: transform var(--dur-fast) var(--ease-spring);
+  box-shadow: var(--shadow-md);
   pointer-events: none;
 }
 
 .progress-bar:hover .progress-thumb,
 .progress-bar.dragging .progress-thumb {
-  transform: translate(50%, -50%) scale(1);
+  transform: translateX(calc(var(--p, 0) * 100cqw)) scale(1);
 }
 
 .hover-time {
   position: absolute;
   bottom: 110%;
-  background: var(--topbar-bg);
-  color: var(--text-color);
+  background: var(--surface-3);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
   font-size: 0.7rem;
   padding: 2px 5px;
   border-radius: 4px;
@@ -388,15 +403,15 @@ const playerBarStyle = computed(() => {
   z-index: 10001;
 }
 
-/* Player bar layout: floating rounded pill */
+/* Player bar layout: floating glass pill */
 .player-bar {
-  height: 76px;
+  height: 80px;
   display: grid;
   grid-template-columns: 1fr auto 1fr; /* Left | Center | Right */
   align-items: center;
   gap: 1rem;
   padding: 0 1.25rem;
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   background-image: radial-gradient(
     120% 180% at 15% 50%,
     rgba(var(--cover-tint), var(--cover-tint-opacity, 0)),
@@ -405,9 +420,9 @@ const playerBarStyle = computed(() => {
   background-color: var(--glass-bg);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--border-color);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
-  color: var(--text-color);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--elev-3);
+  color: var(--text-primary);
   overflow: hidden;
 }
 
@@ -420,16 +435,16 @@ const playerBarStyle = computed(() => {
   max-width: 320px;
   overflow: hidden;
   padding-right: 1rem;
-  border-right: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-subtle);
 }
 
 .song-info img {
   flex-shrink: 0;
   width: 52px;
   height: 52px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   object-fit: cover;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--elev-2);
 }
 
 .song-details {
@@ -443,7 +458,8 @@ const playerBarStyle = computed(() => {
   margin: 0;
   font-weight: 600;
   font-size: 0.95rem;
-  color: var(--text-color);
+  letter-spacing: -0.005em;
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -468,7 +484,7 @@ const playerBarStyle = computed(() => {
 }
 
 .song-details small {
-  color: #aaa;
+  color: var(--text-secondary);
   font-size: 0.8rem;
   white-space: nowrap;
   overflow: hidden;
@@ -484,15 +500,25 @@ const playerBarStyle = computed(() => {
 }
 
 .play-btn {
-  transform: scale(1.15);
-  transition:
-    transform 0.2s ease,
-    filter 0.2s ease;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--text-primary);
+  color: var(--surface-0);
+  opacity: 1;
+  transition: transform var(--dur-fast) var(--ease-spring),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
 .play-btn:hover {
-  transform: scale(1.25);
-  filter: drop-shadow(0 0 8px var(--accent));
+  background: var(--text-primary);
+  transform: scale(1.08);
+  opacity: 1;
+}
+
+.play-btn:active {
+  transform: scale(0.95);
 }
 
 /* Right section: utilities and volume */
@@ -508,7 +534,7 @@ const playerBarStyle = computed(() => {
   align-items: center;
   gap: 6px;
   padding-right: 1rem;
-  border-right: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-subtle);
 }
 
 .volume {
@@ -521,25 +547,26 @@ const playerBarStyle = computed(() => {
 .icon-btn {
   background: transparent;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-full);
   padding: 8px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-color);
-  opacity: 0.75;
-  transition:
-    background-color 0.2s ease,
-    transform 0.1s ease,
-    opacity 0.2s ease,
-    color 0.2s ease;
+  color: var(--text-secondary);
+  transition: background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-spring),
+    color var(--dur-fast) var(--ease-out);
 }
 
 .icon-btn:hover {
-  background-color: rgba(128, 128, 128, 0.15);
-  transform: scale(1.05);
-  opacity: 1;
+  background-color: var(--accent-soft);
+  color: var(--text-primary);
+  transform: scale(1.06);
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
 }
 
 .icon-btn.disabled {
@@ -563,13 +590,13 @@ const playerBarStyle = computed(() => {
   appearance: none;
   width: 110px;
   height: 4px;
-  border-radius: 4px;
+  border-radius: var(--radius-full);
   background: linear-gradient(
     to right,
-    white 0%,
-    white var(--range-progress, 50%),
-    #3a3a3a var(--range-progress, 50%),
-    #3a3a3a 100%
+    var(--accent) 0%,
+    var(--accent) var(--range-progress, 50%),
+    var(--border-strong) var(--range-progress, 50%),
+    var(--border-strong) 100%
   );
   outline: none;
   cursor: pointer;
@@ -579,10 +606,9 @@ const playerBarStyle = computed(() => {
   -webkit-appearance: none;
   width: 12px;
   height: 12px;
-  background: white;
+  background: var(--text-primary);
   border-radius: 50%;
   cursor: pointer;
-  transition: background 0.2s ease;
 }
 
 .artist-name {
