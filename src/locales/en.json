@@ -192,14 +192,28 @@
       "title": "Appearance",
       "description": "Customize the look and feel of your music player",
       "themeMode": {
-        "title": "Theme Mode",
-        "description": "Choose between light and dark mode",
+        "title": "Theme",
+        "description": "Choose a look for the whole app",
         "light": "Light",
         "dark": "Dark"
+      },
+      "themes": {
+        "obsidian": "Obsidian",
+        "paper": "Paper",
+        "amber": "Amber",
+        "midnight": "Midnight",
+        "oled": "OLED",
+        "album": "Album"
+      },
+      "motion": {
+        "title": "Motion",
+        "description": "Control animations and transitions",
+        "reduce": "Reduce motion"
       },
       "accent": {
         "title": "Accent Color",
         "description": "Select your preferred accent color",
+        "reset": "Use theme default",
         "accentNames": {
           "purple": "Purple",
           "blue": "Blue",

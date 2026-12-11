@@ -194,14 +194,28 @@
       "title": "外観",
       "description": "音楽プレーヤーの見た目をカスタマイズします",
       "themeMode": {
-        "title": "テーマモード",
-        "description": "ライトモードとダークモードを切り替えます",
+        "title": "テーマ",
+        "description": "アプリ全体の外観を選択します",
         "light": "ライト",
         "dark": "ダーク"
+      },
+      "themes": {
+        "obsidian": "オブシディアン",
+        "paper": "ペーパー",
+        "amber": "アンバー",
+        "midnight": "ミッドナイト",
+        "oled": "OLED",
+        "album": "アルバム"
+      },
+      "motion": {
+        "title": "モーション",
+        "description": "アニメーションとトランジションを調整します",
+        "reduce": "視覚効果を減らす"
       },
       "accent": {
         "title": "アクセントカラー",
         "description": "好みのアクセントカラーを選択してください",
+        "reset": "テーマの既定色に戻す",
         "accentNames": {
           "purple": "パープル",
           "blue": "ブルー",
