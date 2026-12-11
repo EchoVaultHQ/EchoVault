@@ -35,3 +35,18 @@ describe("LyricsPanel.vue", () => {
     expect(player.showLyricsPanel).toBe(false)
   })
 })
+
+describe("LyricsPanel.vue embedded", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    stubRaf()
+  })
+
+  it("renders its body without showLyricsPanel and drops the header close button", () => {
+    const wrapper = mountWithPlugins(LyricsPanel, { props: { embedded: true } })
+    expect(usePlayerStore().showLyricsPanel).toBe(false)
+    expect(wrapper.find(".lyrics-panel").exists()).toBe(true)
+    expect(wrapper.find(".lyrics-close-btn").exists()).toBe(false)
+  })
+})

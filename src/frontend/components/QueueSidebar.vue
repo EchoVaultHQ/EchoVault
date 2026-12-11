@@ -3,9 +3,10 @@
     <div
       v-if="showQueue"
       class="queue-panel"
-      :style="{ width: panelWidth + 'px' }"
+      :class="{ embedded }"
+      :style="embedded ? undefined : { width: panelWidth + 'px' }"
     >
-      <div class="resize-handle" @mousedown="startResize"></div>
+      <div v-if="!embedded" class="resize-handle" @mousedown="startResize"></div>
       <div class="queue-header">
         <h3>
           {{ t('queue.title') }}
@@ -13,7 +14,7 @@
             >({{ t('queue.shuffled') }})</small
           >
         </h3>
-        <button class="close-btn icon-btn" @click="closeQueue" title="Close">
+        <button v-if="!embedded" class="close-btn icon-btn" @click="closeQueue" title="Close">
           <X :size="18" />
         </button>
       </div>
@@ -80,6 +81,8 @@ const props = defineProps({
     type: Boolean,
     required: true,
   },
+  // Hosted inside RightPanel: fill the container, no resize handle/close button
+  embedded: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(["close"])
@@ -155,6 +158,13 @@ watch(
   flex-direction: column;
   box-shadow: -4px 0 12px rgba(0, 0, 0, 0.5);
   position: relative;
+}
+
+.queue-panel.embedded {
+  width: 100%;
+  border-left: none;
+  box-shadow: none;
+  background: transparent;
 }
 
 /* Resize handle */

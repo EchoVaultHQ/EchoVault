@@ -431,5 +431,13 @@
   "topbar": {
     "back": "Back",
     "forward": "Forward"
+  },
+  "panel": {
+    "nowPlaying": "Now Playing",
+    "queue": "Queue",
+    "lyrics": "Lyrics",
+    "upNext": "Up next",
+    "nothingNext": "Nothing queued",
+    "close": "Close panel"
   }
 }

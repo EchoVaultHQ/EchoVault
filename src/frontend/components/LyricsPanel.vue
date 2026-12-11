@@ -1,7 +1,7 @@
 <template>
   <transition name="slide-fade">
-    <div v-if="player.showLyricsPanel" class="lyrics-panel">
-      <div class="lyrics-panel-header">
+    <div v-if="embedded || player.showLyricsPanel" class="lyrics-panel" :class="{ embedded }">
+      <div v-if="!embedded" class="lyrics-panel-header">
         <span class="lyrics-panel-title">{{ t("labels.showLyrics") }}</span>
         <button
           class="lyrics-close-btn"
@@ -45,6 +45,11 @@ import { X } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
 import { useLyricsSync } from "../utils/playerUtils.js"
 
+defineProps({
+  // Hosted inside RightPanel: the tab decides visibility and the host owns the chrome.
+  embedded: { type: Boolean, default: false },
+})
+
 const { t } = useI18n()
 const player = usePlayerStore()
 // Wider radius than ImmersiveMode's fullscreen view — this panel has no
@@ -64,6 +69,13 @@ const { hasLyrics, plainLyricLines, visibleWindow } = useLyricsSync(player, 9)
   display: flex;
   flex-direction: column;
   box-shadow: -4px 0 12px rgba(0, 0, 0, 0.5);
+}
+
+.lyrics-panel.embedded {
+  width: 100%;
+  border-left: none;
+  box-shadow: none;
+  background: transparent;
 }
 
 .lyrics-panel-header {
