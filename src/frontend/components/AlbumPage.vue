@@ -153,7 +153,7 @@ onMounted(async () => {
   display: flex;
   align-items: flex-end;
   gap: var(--space-5);
-  padding: var(--space-6) var(--space-5) var(--space-5);
+  padding: calc(var(--space-8) + var(--space-4)) var(--space-5) var(--space-5);
   margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
   background: linear-gradient(
     to bottom,

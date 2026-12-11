@@ -8,6 +8,29 @@
       </p>
     </header>
 
+    <section v-if="featured && folders.length" class="featured" :style="featuredStyle">
+      <Cover
+        class="featured-cover"
+        :src="featured.track.coverDataUrl || ''"
+        :alt="featured.track.title"
+        :size="176"
+        radius="lg"
+        :thumb-width="384"
+      />
+      <div class="featured-info">
+        <p class="featured-kicker">{{ t("home.continue") }}</p>
+        <h2 class="featured-title">{{ featured.track.title }}</h2>
+        <p class="featured-artist">{{ featured.track.artist || t("labels.unknownArtist") }}</p>
+        <div class="featured-actions">
+          <button class="featured-play" type="button" @click="playFromShelf(featured.shelf, featured.track)">
+            <Play :size="18" fill="currentColor" />
+            <span>{{ t("playlist.play") }}</span>
+          </button>
+          <FormatBadge :track="featured.track" />
+        </div>
+      </div>
+    </section>
+
     <section v-if="folders.length === 0" class="empty-state">
       <i class="fas fa-music empty-icon"></i>
       <h2>Your library is empty</h2>
@@ -51,7 +74,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue"
+import { ref, computed, onMounted, watch } from "vue"
+import { Play } from "@lucide/vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
@@ -60,6 +84,9 @@ import { usePlaylistsStore } from "../store/playlists.js"
 import { useProfileStore } from "../store/profile.js"
 import { attachCoverUrl } from "../utils/trackFormat.js"
 import Shelf from "./ui/Shelf.vue"
+import Cover from "./ui/Cover.vue"
+import FormatBadge from "./ui/FormatBadge.vue"
+import { extractPalette } from "../utils/palette.js"
 import EntityCard from "./ui/EntityCard.vue"
 
 const { t } = useI18n()
@@ -99,6 +126,28 @@ const trackShelves = computed(() =>
     { id: "most-played", title: t("home.mostPlayed"), tracks: mostPlayed.value },
   ].filter((s) => s.tracks.length)
 )
+
+// The banner features the first track of the first non-empty shelf.
+const featured = computed(() => {
+  const shelf = trackShelves.value[0]
+  return shelf ? { shelf, track: shelf.tracks[0] } : null
+})
+
+const palette = ref(null)
+let paletteToken = 0
+watch(
+  () => featured.value?.track?.cover,
+  async (cover) => {
+    const mine = ++paletteToken
+    const p = cover ? await extractPalette(cover) : null
+    if (mine === paletteToken) palette.value = p
+  },
+  { immediate: true }
+)
+const featuredStyle = computed(() => {
+  const c = palette.value?.vibrant
+  return c ? { "--tint": `${c.r}, ${c.g}, ${c.b}` } : {}
+})
 
 async function safeList(fn, limit = 12) {
   try {
@@ -179,6 +228,89 @@ onMounted(async () => {
   font-size: var(--font-size-xs);
   letter-spacing: 0.04em;
   color: var(--text-tertiary);
+}
+
+.featured {
+  --tint: 120, 120, 120;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(var(--tint), 0.32), transparent 60%),
+    var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
+}
+
+.featured-cover {
+  flex: none;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.featured-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.featured-kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.featured-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 3.4vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.featured-artist {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--text-secondary);
+}
+
+.featured-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.featured-play {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 44px;
+  padding: 0 var(--space-4);
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.featured-play:hover {
+  transform: scale(1.04);
+}
+
+.featured-play:active {
+  transform: scale(0.97);
 }
 
 .home-body {

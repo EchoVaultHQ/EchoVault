@@ -3,7 +3,7 @@
    consumer moves to the new names. */
 :root {
   --bg-color: var(--surface-0);
-  --content-bg: var(--surface-0);
+  --content-bg: var(--surface-1); /* legacy pages now sit inside the surface-1 shell card */
   --side-nav-bg: var(--surface-1);
   --footer-bg: var(--surface-1);
   --topbar-bg: var(--surface-1);
