@@ -4,25 +4,19 @@
       <div class="mini-top">
         <div class="top-hover-bar">
           <div class="window-controls">
-            <button class="win-btn" @click="winMinimize" :title="t('miniPlayer.minimize')">
-              <img :src="Minimize" alt="" class="icon" />
+            <button class="win-btn" :title="t('miniPlayer.minimize')" @click="winMinimize">
+              <Minus :size="16" />
             </button>
-            <button class="win-btn" @click="winClose" :title="t('miniPlayer.closeWindow')">
-              <img :src="X" alt="" class="icon" />
+            <button class="win-btn" :title="t('miniPlayer.closeWindow')" @click="winClose">
+              <X :size="16" />
             </button>
           </div>
         </div>
 
         <img
-          v-if="activeView === 'art' && player.currentTrack?.coverDataUrl"
+          v-if="activeView === 'art'"
           class="mini-art"
-          :src="player.currentTrack.coverDataUrl"
-          alt="Album Art"
-        />
-        <img
-          v-else-if="activeView === 'art'"
-          class="mini-art"
-          :src="defaultCover"
+          :src="player.currentTrack?.coverDataUrl || defaultCover"
           alt="Album Art"
         />
 
@@ -90,41 +84,32 @@
               <span v-if="player.currentTrack?.album"> — {{ player.currentTrack.album }}</span>
             </p>
           </div>
-
+          <FormatBadge class="mini-badge" :track="player.currentTrack" />
           <button
             class="icon-btn expand-btn"
-            @click="exitMiniPlayer"
             :title="t('miniPlayer.close')"
+            :aria-label="t('miniPlayer.close')"
+            @click="exitMiniPlayer"
           >
-            <img :src="FullscreenExit" :alt="t('miniPlayer.close')" class="icon" />
+            <Maximize2 :size="16" />
           </button>
         </div>
 
         <div class="progress-section">
-          <span class="time-elapsed">{{ formatTime(player.currentTime) }}</span>
+          <span class="time-elapsed t-mono">{{ formatTime(player.currentTime) }}</span>
           <div
             class="progress-bar"
+            :style="{ '--p': safeProgress }"
             @click="seek"
             @mousemove="showHoverTime"
             @mouseleave="hideHoverTime"
           >
-            <div
-              class="progress-fill"
-              :style="{ width: `${player.progress * 100}%` }"
-            ></div>
-            <div
-              class="progress-handle"
-              :style="{ left: `${player.progress * 100}%` }"
-            ></div>
-            <div
-              v-if="hoverTimeVisible"
-              class="hover-time"
-              :style="{ left: hoverX + 'px' }"
-            >
+            <div class="progress-fill"></div>
+            <div v-if="hoverTimeVisible" class="hover-time" :style="{ left: hoverX + 'px' }">
               {{ formatTime(hoverTime) }}
             </div>
           </div>
-          <span class="time-remaining">-{{ formatTime(player.duration - player.currentTime) }}</span>
+          <span class="time-remaining t-mono">-{{ formatTime(player.duration - player.currentTime) }}</span>
         </div>
 
         <div class="bottom-controls">
@@ -132,25 +117,24 @@
             <button
               class="control-btn"
               :class="{ 'view-active': showVolumePopup }"
-              @click="showVolumePopup = !showVolumePopup"
               :title="t('miniPlayer.volume')"
+              @click="showVolumePopup = !showVolumePopup"
             >
-              <img :src="volumeIconComponent" alt="" class="icon" />
+              <component :is="volumeIconComponent" :size="18" />
             </button>
-
             <div v-if="showVolumePopup" class="more-menu-backdrop" @click="showVolumePopup = false"></div>
-            <div v-if="showVolumePopup" class="volume-popup">
-              <button class="icon-btn" @click="toggleMute" :title="t('miniPlayer.volume')">
-                <img :src="volumeIconComponent" alt="" class="icon" />
+            <div v-if="showVolumePopup" class="volume-popup anim-rise">
+              <button class="icon-btn" :title="t('miniPlayer.volume')" @click="toggleMute">
+                <component :is="volumeIconComponent" :size="16" />
               </button>
               <input
                 type="range"
                 min="0"
                 max="100"
                 v-model="volume"
-                @input="onVolumeChange"
                 class="volume-slider"
                 :style="{ '--volume-progress': volume + '%' }"
+                @input="onVolumeChange"
               />
             </div>
           </div>
@@ -159,20 +143,20 @@
             <button
               class="control-btn"
               :class="{ 'view-active': showMoreMenu }"
-              @click="showMoreMenu = !showMoreMenu"
               :title="t('miniPlayer.more')"
+              @click="showMoreMenu = !showMoreMenu"
             >
-              <img :src="More" alt="" class="icon" />
+              <Ellipsis :size="18" />
             </button>
 
             <div v-if="showMoreMenu" class="more-menu-backdrop" @click="showMoreMenu = false"></div>
-            <div v-if="showMoreMenu" class="more-menu">
+            <div v-if="showMoreMenu" class="more-menu anim-rise">
               <button class="more-menu-item" @click="onLikeClick">
-                <img :src="player.currentTrack?.isLiked ? HeartSolid : Heart" alt="" class="icon" />
+                <Heart :size="16" :fill="player.currentTrack?.isLiked ? 'currentColor' : 'none'" />
                 <span>{{ player.currentTrack?.isLiked ? t("miniPlayer.unlike") : t("miniPlayer.like") }}</span>
               </button>
               <button class="more-menu-item" @click="onExitFromMenu">
-                <img :src="FullscreenExit" alt="" class="icon" />
+                <Maximize2 :size="16" />
                 <span>{{ t("miniPlayer.close") }}</span>
               </button>
             </div>
@@ -180,72 +164,60 @@
 
           <button
             class="control-btn"
-            @click="player.toggleShuffle"
             :class="{ active: player.shuffleEnabled }"
             :title="player.shuffleEnabled ? t('miniPlayer.shuffleOn') : t('miniPlayer.shuffleOff')"
+            @click="player.toggleShuffle"
           >
-            <img :src="Shuffle" alt="" class="icon" />
+            <Shuffle :size="18" />
           </button>
 
           <button
             class="control-btn"
-            @click="playPreviousTrack"
             :disabled="!player.hasPrevious"
             :title="t('miniPlayer.previous')"
+            @click="playPreviousTrack"
           >
-            <img :src="Previous" :alt="t('miniPlayer.previous')" class="icon" />
+            <SkipBack :size="20" fill="currentColor" />
           </button>
 
-          <button
-            class="control-btn play-btn"
-            @click="togglePlay"
-            :title="t('miniPlayer.playPause')"
-          >
-            <img
-              :src="player.isPlaying ? Pause : Play"
-              :alt="t('miniPlayer.playPause')"
-              class="icon"
-            />
+          <button class="control-btn play-btn" :title="t('miniPlayer.playPause')" @click="togglePlay">
+            <component :is="player.isPlaying ? Pause : Play" :size="22" fill="currentColor" />
           </button>
 
           <button
             class="control-btn"
-            @click="playNextTrack"
             :disabled="!player.hasNext"
             :title="t('miniPlayer.next')"
+            @click="playNextTrack"
           >
-            <img :src="Next" :alt="t('miniPlayer.next')" class="icon" />
+            <SkipForward :size="20" fill="currentColor" />
           </button>
 
           <button
             class="control-btn"
-            @click="player.toggleRepeat"
             :class="{ active: player.repeatMode !== 'off' }"
             :title="t('miniPlayer.repeat')"
+            @click="player.toggleRepeat"
           >
-            <img
-              :src="player.repeatMode === 'one' ? RepeatOne : Repeat"
-              :alt="t('miniPlayer.repeat')"
-              class="icon"
-            />
+            <component :is="player.repeatMode === 'one' ? Repeat1 : Repeat" :size="18" />
           </button>
 
           <button
-            class="control-btn"
+            class="control-btn view-lyrics"
             :class="{ 'view-active': activeView === 'lyrics' }"
-            @click="toggleLyricsView"
             :title="t('miniPlayer.lyrics')"
+            @click="toggleLyricsView"
           >
-            <img :src="DesktopLyrics" alt="" class="icon" />
+            <Mic2 :size="18" />
           </button>
 
           <button
-            class="control-btn"
+            class="control-btn view-queue"
             :class="{ 'view-active': activeView === 'queue' }"
-            @click="toggleQueueView"
             :title="t('miniPlayer.queue')"
+            @click="toggleQueueView"
           >
-            <img :src="Playlist" alt="" class="icon" />
+            <ListMusic :size="18" />
           </button>
         </div>
       </div>
@@ -258,24 +230,24 @@ import { computed, ref, onMounted, onUnmounted, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { usePlayerStore } from "../store/player.js"
 import {
-  Previous,
-  Next,
+  SkipBack,
+  SkipForward,
   Play,
-  Volume,
-  VolumeMute,
   Pause,
   Shuffle,
   Repeat,
-  RepeatOne,
-  Minimize,
-  More,
-  DesktopLyrics,
-  Playlist,
+  Repeat1,
+  Volume2,
+  VolumeX,
+  Ellipsis,
   Heart,
-  HeartSolid,
-  FullscreenExit,
+  ListMusic,
+  Mic2,
+  Maximize2,
+  Minus,
   X,
-} from "../assets/icons/icons"
+} from "@lucide/vue"
+import FormatBadge from "./ui/FormatBadge.vue"
 import {
   formatTime,
   useVolumeControl,
@@ -383,8 +355,13 @@ const { togglePlay, playPreviousTrack, playNextTrack } =
   usePlaybackControls(player)
 
 const volumeIconComponent = computed(() =>
-  getVolumeIcon(volume.value, { Volume, VolumeMute })
+  getVolumeIcon(volume.value, { Volume: Volume2, VolumeMute: VolumeX })
 )
+
+const safeProgress = computed(() => {
+  const p = player.progress
+  return Number.isFinite(p) ? Math.min(1, Math.max(0, p)) : 0
+})
 
 // Auto-activate mini mode when the window gets small, as a fallback to the
 // manual toggle button in PlayerBar.vue. Both paths route through the same
@@ -442,15 +419,13 @@ onUnmounted(() => {
 <style scoped>
 .mini-player-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--bg-color);
+  inset: 0;
   z-index: 10000;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--surface-0);
+  color: var(--text-primary);
 }
 
 .mini-top {
@@ -458,7 +433,7 @@ onUnmounted(() => {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: var(--bg-color);
+  background: var(--surface-0);
 }
 
 .mini-art {
@@ -469,82 +444,96 @@ onUnmounted(() => {
   object-fit: cover;
 }
 
+/* The art fades into the control card instead of ending in a hard edge */
+.mini-top::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 38%;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--surface-0));
+}
+
 /* Window controls overlaid on the top region */
 .top-hover-bar {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  height: 2.75rem;
-  z-index: 2;
+  z-index: 5;
   display: flex;
-  align-items: center;
   justify-content: flex-end;
-  padding: 0 0.6rem;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent);
+  padding: var(--space-2);
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transform: translateY(-6px);
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+  -webkit-app-region: drag;
 }
 
 .mini-top:hover .top-hover-bar {
   opacity: 1;
+  transform: none;
 }
 
 .window-controls {
   display: flex;
-  gap: 0.4rem;
+  gap: 6px;
+  -webkit-app-region: no-drag;
 }
 
 .win-btn {
-  width: 28px;
-  height: 28px;
-  border: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s ease;
+  transition: background var(--dur-fast) var(--ease-out);
 }
 
 .win-btn:hover {
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.7);
 }
 
-.win-btn .icon {
-  width: 13px;
-  height: 13px;
-  filter: invert(1) brightness(2);
-}
-
-/* Queue view (Up Next) */
-.queue-view {
+/* Queue + lyrics panels (replace the art) */
+.queue-view,
+.lyrics-view {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: 3rem 0 0;
+  padding: var(--space-4);
+  background: var(--surface-0);
+  overflow: hidden;
 }
 
 .queue-view-header {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  padding: 0 1rem 0.5rem;
+  margin-bottom: var(--space-3);
 }
 
 .queue-view-header h3 {
   margin: 0;
-  font-size: 1rem;
-  color: var(--text-color);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.6rem;
 }
 
 .text-btn {
-  background: transparent;
   border: none;
-  color: var(--muted-text);
-  font-size: 0.85rem;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--font-size-sm);
   cursor: pointer;
 }
 
@@ -555,453 +544,381 @@ onUnmounted(() => {
 .queue-view-list {
   flex: 1;
   overflow-y: auto;
-  padding: 0 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .queue-view-item {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.4rem;
-  border-radius: 8px;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
   cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
 }
 
 .queue-view-item:hover {
-  background: var(--hover-bg);
+  background: var(--surface-2);
 }
 
 .queue-view-item.playing {
-  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .queue-thumb {
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: var(--radius-sm);
   object-fit: cover;
-  flex-shrink: 0;
 }
 
 .queue-meta {
   min-width: 0;
 }
 
-.queue-title {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: inherit;
-  white-space: nowrap;
+.queue-title,
+.queue-sub {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.queue-title {
+  font-weight: 500;
 }
 
 .queue-sub {
-  font-size: 0.75rem;
-  color: var(--muted-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
 }
 
-/* Lyrics view */
-.lyrics-view {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  padding: 1.2rem;
+.queue-view-item.playing .queue-title {
+  color: var(--accent);
 }
 
 .lyrics-scroll-area {
   flex: 1;
-  max-height: 100%;
-  overflow-y: auto;
-  scrollbar-width: none;
-  mask-image: linear-gradient(to bottom, transparent, black 12%, black 88%, transparent);
-}
-
-.lyrics-scroll-area::-webkit-scrollbar {
-  display: none;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent);
 }
 
 .lyrics-inner {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 14px;
 }
 
 .lyric-line {
-  font-size: 1.15rem;
-  color: var(--muted-text);
-  opacity: 0.5;
-  transition:
-    font-size 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.4s ease,
-    opacity 0.4s ease,
-    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  color: var(--text-primary);
+  transform-origin: left center;
+  transition: transform var(--dur-slow) var(--ease-out), opacity var(--dur-slow) var(--ease-out);
 }
 
-.lyric-move {
-  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.lyric-leave-active {
-  position: absolute;
-  transition:
-    opacity 0.3s ease,
-    transform 0.3s ease;
-}
-
-.lyric-leave-to {
-  opacity: 0;
-  transform: translateY(-12px);
-}
-
-.lyric-line.dist-0 {
-  font-size: 1.55rem;
-  font-weight: 700;
-  color: var(--accent);
-  opacity: 1;
-}
-
-.lyric-line.dist-1 {
-  opacity: 0.75;
+/* Emphasis by scale/opacity only so lines never reflow while playing */
+.lyric-line.dist-4,
+.lyric-line.dist-3 {
+  opacity: 0.12;
+  transform: scale(0.6);
 }
 
 .lyric-line.dist-2 {
-  opacity: 0.45;
-}
-
-.lyric-line.dist-3 {
   opacity: 0.25;
+  transform: scale(0.7);
 }
 
-.lyric-line.dist-4 {
-  opacity: 0.12;
+.lyric-line.dist-1 {
+  opacity: 0.45;
+  transform: scale(0.82);
+}
+
+.lyric-line.dist-0 {
+  opacity: 1;
+  transform: scale(1.08);
 }
 
 .lyric-line.plain {
-  color: var(--text-color);
-  opacity: 0.9;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  opacity: 0.85;
+  transform: none;
+}
+
+.lyric-enter-active,
+.lyric-leave-active {
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.lyric-enter-from,
+.lyric-leave-to {
+  opacity: 0;
 }
 
 .no-lyrics {
-  color: var(--muted-text);
-  font-size: 0.9rem;
   margin: auto;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--text-tertiary);
 }
 
-/* Glass card */
+/* Control card */
 .glass-card {
-  position: relative;
-  z-index: 1;
-  flex-shrink: 0;
-  padding: 0.9rem 1rem 1rem;
-  border-radius: 16px 16px 0 0;
-  background: color-mix(in srgb, var(--bg-color) 55%, transparent);
-  backdrop-filter: blur(20px) saturate(1.2);
-  -webkit-backdrop-filter: blur(20px) saturate(1.2);
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
+  flex: none;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  background: var(--surface-0);
 }
 
 .card-top {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .track-info {
+  flex: 1;
   min-width: 0;
 }
 
 .track-title {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--text-color);
-  margin: 0 0 0.15rem 0;
-  white-space: nowrap;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.55rem;
+  line-height: 1.1;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .track-subtitle {
-  font-size: 0.8rem;
-  color: var(--muted-text);
-  margin: 0;
-  white-space: nowrap;
+  margin: 2px 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.expand-btn {
-  flex-shrink: 0;
+.mini-badge {
+  flex: none;
+}
+
+.icon-btn,
+.control-btn {
+  display: grid;
+  place-items: center;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .icon-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-color);
-  cursor: pointer;
-  padding: 0.3rem;
+  width: 32px;
+  height: 32px;
+  flex: none;
   border-radius: 50%;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
-.icon-btn:hover {
-  background: var(--hover-bg);
-  color: var(--accent);
+.icon-btn:hover,
+.control-btn:hover:not(:disabled) {
+  color: var(--text-primary);
 }
 
-/* Progress */
 .progress-section {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-}
-
-.time-elapsed,
-.time-remaining {
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
   font-size: 0.7rem;
-  color: var(--muted-text);
-  flex-shrink: 0;
-  min-width: 2.2em;
-}
-
-.time-remaining {
-  text-align: right;
+  color: var(--text-tertiary);
 }
 
 .progress-bar {
   position: relative;
   flex: 1;
-  height: 3px;
-  background: rgba(128, 128, 128, 0.25);
-  border-radius: 2px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-3);
   cursor: pointer;
 }
 
-.progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent), var(--accent-hover));
-  border-radius: 2px;
-  transition: width 0.1s linear;
-}
-
-.progress-handle {
+.progress-bar::before {
+  /* generous hit area without making the bar thick */
+  content: "";
   position: absolute;
-  top: 50%;
-  width: 9px;
-  height: 9px;
-  background: white;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  opacity: 0;
-  transition: opacity 0.2s ease;
+  inset: -8px 0;
 }
 
-.progress-bar:hover .progress-handle {
-  opacity: 1;
+.progress-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(var(--p, 0));
 }
 
 .hover-time {
   position: absolute;
-  bottom: 100%;
-  transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.9);
-  color: white;
-  padding: 0.2rem 0.4rem;
+  bottom: 160%;
+  padding: 2px 6px;
   border-radius: 4px;
-  font-size: 0.7rem;
-  white-space: nowrap;
-  margin-bottom: 0.4rem;
+  background: var(--surface-3);
+  color: var(--text-primary);
+  font-size: 0.68rem;
+  transform: translateX(-50%);
   pointer-events: none;
+  white-space: nowrap;
 }
 
-/* Bottom controls */
 .bottom-controls {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 2px;
 }
 
+.control-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+.control-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.control-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.control-btn.active,
+.control-btn.view-active {
+  color: var(--accent);
+}
+
+.play-btn {
+  width: 46px;
+  height: 46px;
+  background: var(--text-primary);
+  color: var(--surface-0);
+}
+
+.play-btn:hover:not(:disabled) {
+  background: var(--text-primary);
+  color: var(--surface-0);
+  transform: scale(1.06);
+}
+
+/* Popups */
 .volume-wrap,
 .more-wrap {
   position: relative;
 }
 
-.volume-popup {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  margin-bottom: 0.5rem;
-  background: var(--bg-color);
-  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.25));
-  border-radius: 999px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  padding: 0.4rem 0.9rem 0.4rem 0.4rem;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  z-index: 4;
-  width: 170px;
-}
-
-.volume-slider {
-  flex: 1;
-  height: 3px;
-  border-radius: 2px;
-  background: linear-gradient(
-    to right,
-    var(--accent) 0%,
-    var(--accent) var(--volume-progress, 50%),
-    rgba(128, 128, 128, 0.25) var(--volume-progress, 50%),
-    rgba(128, 128, 128, 0.25) 100%
-  );
-  outline: none;
-  -webkit-appearance: none;
-  appearance: none;
-  cursor: pointer;
-}
-
-.volume-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--accent);
-  cursor: pointer;
-  transition: transform 0.15s ease;
-}
-
-.volume-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
-}
-
-.volume-slider::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--accent);
-  cursor: pointer;
-  border: none;
-}
-
 .more-menu-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 3;
+  z-index: 10;
+}
+
+.more-menu,
+.volume-popup {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 11;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-2) 90%, transparent);
+  border: 1px solid var(--border-subtle);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--elev-3);
 }
 
 .more-menu {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  margin-bottom: 0.5rem;
-  background: var(--bg-color);
-  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.25));
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  padding: 0.3rem;
+  min-width: 160px;
+  padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
-  z-index: 4;
-  min-width: 150px;
+  gap: 2px;
 }
 
 .more-menu-item {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  background: transparent;
+  gap: 10px;
+  padding: 8px 10px;
   border: none;
-  color: var(--text-color);
-  padding: 0.45rem 0.6rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.8rem;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
   white-space: nowrap;
+  cursor: pointer;
 }
 
 .more-menu-item:hover {
-  background: var(--hover-bg);
-  color: var(--accent);
+  background: var(--surface-3);
 }
 
-.control-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-color);
-  cursor: pointer;
-  padding: 0.35rem;
-  border-radius: 50%;
-  transition: all 0.2s ease;
+.volume-popup {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px 6px 6px;
 }
 
-.control-btn:hover:not(:disabled) {
-  color: var(--accent);
+.volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 96px;
+  height: 4px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+  background: linear-gradient(
+    to right,
+    var(--text-primary) 0%,
+    var(--text-primary) var(--volume-progress, 50%),
+    var(--surface-3) var(--volume-progress, 50%),
+    var(--surface-3) 100%
+  );
 }
 
-.control-btn:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text-primary);
 }
 
-.control-btn.active {
-  color: var(--accent);
-}
-
-.control-btn.view-active {
-  background: var(--accent);
-  color: #fff;
-}
-
-.play-btn {
-  width: 32px;
-  height: 32px;
-  background: var(--accent);
-}
-
-.play-btn .icon {
-  filter: brightness(0) invert(1);
-}
-
-.play-btn:hover:not(:disabled) {
-  background: var(--accent-hover);
-  color: var(--text-color);
-}
-
-/* Transitions */
+/* Mini mode enter/leave */
 .fade-slide-enter-active,
 .fade-slide-leave-active {
-  transition: all 0.3s ease;
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
 }
 
 .fade-slide-enter-from,
 .fade-slide-leave-to {
   opacity: 0;
-  transform: scale(0.95);
-}
-
-/* icons */
-.icon {
-  width: 18px;
-  height: 18px;
-  color: var(--text-color);
-  transition:
-    color 0.2s ease,
-    transform 0.2s ease;
+  transform: translateY(10px);
 }
 </style>
