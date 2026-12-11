@@ -88,6 +88,11 @@ describe("App.vue shell", () => {
     expect(wrapper.find(".content-area").text()).not.toBe("")
   })
 
+  it("mounts exactly one ambient background inside the layout", async () => {
+    const { wrapper } = await mountApp()
+    expect(wrapper.findAll(".main-layout .ambient")).toHaveLength(1)
+  })
+
   it("immersive mode marks the root and hides the shell", async () => {
     const { wrapper } = await mountApp()
     await wrapper.find(".im").trigger("click")

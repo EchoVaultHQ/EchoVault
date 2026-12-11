@@ -3,6 +3,7 @@
     <TopBar v-if="!isImmersiveMode" />
 
     <div class="main-layout" :style="shellVars">
+      <AmbientBackground />
       <SideNav />
       <main class="content-area">
         <router-view v-slot="{ Component }">
@@ -39,6 +40,7 @@ import TopBar from "./components/TopBar.vue"
 import SideNav from "./components/SideNav.vue"
 import PlayerBar from "./components/PlayerBar.vue"
 import RightPanel from "./components/RightPanel.vue"
+import AmbientBackground from "./components/AmbientBackground.vue"
 import Toast from "./components/Toast.vue"
 import MiniPlayer from "./components/MiniPlayer.vue"
 import ImmersiveMode from "./components/ImmersiveMode.vue"
@@ -189,8 +191,16 @@ const openEqualizerFromImmersive = () => {
 .content-area {
   padding: var(--space-5);
   overflow-y: auto;
-  background-color: var(--surface-0);
+  background-color: transparent;
   color: var(--text-primary);
+  position: relative;
+  z-index: 1;
+}
+
+.main-layout > .side-nav,
+.main-layout > .right-panel {
+  position: relative;
+  z-index: 1;
 }
 
 #app.immersive-active .main-layout {
