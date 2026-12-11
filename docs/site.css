@@ -228,3 +228,13 @@ html { scroll-behavior: smooth; scroll-padding-top: 88px; }
   92% { transform: scale(.96) rotate(-6deg); }
 }
 @media (prefers-reduced-motion: reduce) { .star-link .star, .star-link .gh { animation: none; transition: none; } }
+
+/* Tooltip for the star button */
+.star-link::after { content: attr(data-tip); position: absolute; top: calc(100% + 12px); right: -4px; white-space: nowrap;
+  padding: .45rem .7rem; font-size: .82rem; font-weight: 500; color: var(--text-color);
+  background: #151920; border: 1px solid rgba(255, 255, 255, .12); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .45); opacity: 0; transform: translateY(-4px); pointer-events: none;
+  transition: opacity .15s ease, transform .15s ease; }
+.star-link:hover::after, .star-link:focus-visible::after { opacity: 1; transform: none; transition-delay: .12s; }
+@media (hover: none) { .star-link::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .star-link::after { transition: none; } }
