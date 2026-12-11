@@ -52,7 +52,8 @@ const emit = defineEmits(["open", "play"])
   transition:
     background var(--dur-fast) var(--ease-out),
     transform var(--dur-base) var(--ease-out);
-  animation: rise-in var(--dur-base) var(--ease-out) both;
+  /* backwards, not both: a held end-state would override the :active press scale */
+  animation: rise-in var(--dur-base) var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 30ms);
 }
 
