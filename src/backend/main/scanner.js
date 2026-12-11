@@ -21,6 +21,7 @@ import {
   GET_LOCATION_BY_PATH,
 } from "../db/queries.js"
 import log from "../../logger.js"
+import { isAudioFile } from "../utils/audioFormats.js"
 
 /**
  * Extracts metadata and writes cover image if embedded.
@@ -60,7 +61,6 @@ export async function extractMetadata(filePath) {
  * TODO: Make this recursive to scan subfolders
  */
 
-const AUDIO_EXTENSIONS_RE = /\.(mp3|flac|m4a|wav|ogg|aac)$/i
 
 function getFoldersRecursive(dirPath, currentLevel, maxLevel = 3, result = []) {
   if (currentLevel > maxLevel) return
@@ -93,7 +93,7 @@ export function countAudioFiles(folderPath) {
   }
   return folderPaths.reduce((sum, dir) => {
     try {
-      return sum + fs.readdirSync(dir).filter((f) => AUDIO_EXTENSIONS_RE.test(f)).length
+      return sum + fs.readdirSync(dir).filter((f) => isAudioFile(f)).length
     } catch {
       return sum
     }
@@ -110,7 +110,7 @@ async function readTracksFromFoldersAndSetInDB(db, folderPath, onFile) {
   // Collect audio files
   const filesOnDisk = fs
     .readdirSync(folderPath)
-    .filter((f) => AUDIO_EXTENSIONS_RE.test(f))
+    .filter((f) => isAudioFile(f))
     .map((f) => path.join(folderPath, f))
 
   log.info("readTracksFromFoldersAndSetInDB :: fetched all music files")

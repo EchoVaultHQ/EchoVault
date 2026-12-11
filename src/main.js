@@ -11,6 +11,7 @@ import { mergeMetadataDuplicates } from "./backend/main/trackDedupe.js"
 import { destroyTray } from "./backend/main/tray.js"
 import { parseRange } from "./backend/utils/httpRange.js"
 import { getSanitizedFlacLayout, readFlacRange } from "./backend/utils/flacHeader.js"
+import { audioMimeType } from "./backend/utils/audioFormats.js"
 
 // Packaged builds (esp. AppImage) often run with no attached stdout consumer;
 // writing to a closed pipe throws an uncaught EPIPE that crashes the main
@@ -188,15 +189,6 @@ app.whenReady().then(() => {
   // about empty hosts on "standard" schemes than the legacy
   // registerBufferProtocol API the echovault:// cover-art protocol above
   // uses, so this avoids relying on that leniency.
-  const AUDIO_MIME_TYPES = {
-    ".flac": "audio/flac",
-    ".mp3": "audio/mpeg",
-    ".wav": "audio/wav",
-    ".m4a": "audio/mp4",
-    ".aac": "audio/aac",
-    ".ogg": "audio/ogg",
-  }
-
   protocol.handle("echovault-audio", (request) => {
     const prefix = "echovault-audio://local/"
     const encoded = request.url.startsWith(prefix)
@@ -217,9 +209,7 @@ app.whenReady().then(() => {
         ? getSanitizedFlacLayout(filePath)
         : null
     const fileSize = flac ? flac.size : fs.statSync(filePath).size
-    const contentType =
-      AUDIO_MIME_TYPES[path.extname(filePath).toLowerCase()] ||
-      "application/octet-stream"
+    const contentType = audioMimeType(filePath) || "application/octet-stream"
 
     // Seeking depends on the browser sending a byte-range Range request and
     // getting back a real 206 Partial Content response - without explicit
