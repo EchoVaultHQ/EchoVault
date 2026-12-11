@@ -162,3 +162,72 @@ document.addEventListener("keydown", (e) => {
   const cta = document.querySelector("[data-os-cta]")
   if (cta) cta.textContent = "Download for " + names[os]
 })()
+
+// ---- Scroll-scrubbed story ----
+;(function () {
+  const runway = document.querySelector("[data-story-runway]")
+  if (!runway || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+  runway.classList.add("is-live")
+  const title = runway.querySelector("[data-story-title]")
+  const beats = [...runway.querySelectorAll("[data-beat]")]
+  const objs = [...runway.querySelectorAll("[data-story-object]")].map((el) => ({
+    el, x: +el.dataset.x, y: +el.dataset.y, s: +el.dataset.s, e: +el.dataset.e,
+  }))
+  const mark = runway.querySelector("[data-story-closing]")
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+  const ease = (t) => 1 - Math.pow(1 - t, 3)
+  // Window [a,b] with soft fade in over `fi` and out over `fo`
+  const pulse = (p, a, b, fi, fo) => clamp((p - a) / fi) * clamp((b - p) / fo)
+  let ticking = false
+
+  function update() {
+    ticking = false
+    const rect = runway.getBoundingClientRect()
+    const span = runway.offsetHeight - window.innerHeight
+    const p = clamp(-rect.top / span)
+    runway.style.setProperty("--p", p.toFixed(3))
+
+    // Title: blurs in, then lifts away before the closing mark
+    const tIn = clamp(p / 0.06)
+    const tOut = clamp((p - 0.84) / 0.08)
+    title.style.opacity = (tIn * (1 - tOut)).toFixed(3)
+    title.style.filter = "blur(" + ((1 - tIn) * 12 + tOut * 10).toFixed(1) + "px)"
+    title.style.transform = "translateY(" + ((1 - tIn) * 14 - tOut * 24).toFixed(1) + "px)"
+
+    // Beats: three equal slots between 6% and 84%
+    const start = 0.06, end = 0.84, slot = (end - start) / beats.length
+    beats.forEach((b, i) => {
+      const a = start + i * slot
+      const v = pulse(p, a, a + slot, 0.04, 0.04)
+      b.style.opacity = v.toFixed(3)
+      b.style.filter = "blur(" + ((1 - v) * 8).toFixed(1) + "px)"
+      b.style.transform = "translateY(" + ((1 - v) * 12).toFixed(1) + "px)"
+    })
+
+    // Screens fly toward the viewer
+    objs.forEach((o) => {
+      const q = clamp((p - o.s) / (o.e - o.s))
+      const scale = 0.08 + Math.pow(q, 2.1) * 1.55
+      const op = clamp(q / 0.15) * clamp((1 - q) / 0.3) * 0.62
+      const spread = 0.35 + ease(q) * 1.15
+      o.el.style.opacity = op.toFixed(3)
+      o.el.style.transform =
+        "translate(" + (o.x * spread).toFixed(2) + "vw," + (o.y * spread).toFixed(2) + "svh) scale(" + scale.toFixed(3) + ")"
+    })
+
+    // Closing mark
+    const m = clamp((p - 0.9) / 0.08)
+    mark.style.opacity = m.toFixed(3)
+    mark.style.transform = "translate(-50%, -50%) scale(" + (0.85 + m * 0.15).toFixed(3) + ")"
+  }
+
+  function onScroll() {
+    if (!ticking) {
+      ticking = true
+      requestAnimationFrame(update)
+    }
+  }
+  window.addEventListener("scroll", onScroll, { passive: true })
+  window.addEventListener("resize", onScroll)
+  update()
+})()
