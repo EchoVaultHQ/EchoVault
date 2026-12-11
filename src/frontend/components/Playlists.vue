@@ -865,11 +865,13 @@ i.fa-plus,
 }
 
 .hero-info h1 {
-  font-size: 3rem;
-  font-weight: 800;
-  color: var(--text-color);
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
   margin: 0;
-  line-height: 1.1;
+  line-height: 1;
 }
 
 .playlist-meta {

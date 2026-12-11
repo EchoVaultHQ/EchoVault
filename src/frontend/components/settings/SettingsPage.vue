@@ -1,8 +1,6 @@
 <template>
   <div class="settings-page">
-    <div class="header">
-      <h2>{{ t("settings.title") }}</h2>
-    </div>
+    <PageHeader :title="t('settings.title')" />
 
     <div class="pill-row">
       <button
@@ -29,6 +27,7 @@
 
 <script setup>
 import { computed } from "vue"
+import PageHeader from "../ui/PageHeader.vue"
 import { useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { User, Palette, Languages, SlidersHorizontal, Link, Headphones, Keyboard, Info } from "@lucide/vue"
@@ -65,31 +64,10 @@ function selectTab(id) {
 
 <style scoped>
 .settings-page {
-  padding: 32px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: var(--content-bg);
   min-height: 100%;
-}
-
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin: -1rem -1rem 20px -1rem;
-  padding: 1rem 1rem 1.25rem 1rem;
-  position: sticky;
-  top: -1rem;
-  z-index: 5;
-  background: var(--content-bg);
-}
-
-.header h2 {
-  margin: 0;
-  font-size: 32px;
-  font-weight: 700;
-  color: var(--text-color);
 }
 
 .pill-row {

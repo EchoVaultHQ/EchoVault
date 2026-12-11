@@ -1,34 +1,32 @@
 <template>
   <div class="music-container">
-    <div class="header">
-      <div class="header-title">
-        <h2>{{ $t('tracks.all') }}</h2>
-        <span v-if="tracks.length" class="header-meta">
-          {{ t('tracks.count', tracks.length) }} · {{ formatTotalDuration(totalDurationSeconds) }}
-        </span>
-      </div>
-
-      <div class="header-controls">
-        <TrackSortControls
-          v-model:sortField="sortField"
-          v-model:sortDirection="sortDirection"
-        />
-        <div class="view-toggle">
-          <button
-            :class="['toggle-btn', { active: viewMode === 'list' }]"
-            @click="viewMode = 'list'"
-          >
-            <i class="fas fa-bars"></i>
-          </button>
-          <button
-            :class="['toggle-btn', { active: viewMode === 'grid' }]"
-            @click="viewMode = 'grid'"
-          >
-            <i class="fas fa-th-large"></i>
-          </button>
+    <PageHeader
+      :title="t('tracks.all')"
+      :meta="tracks.length ? `${t('tracks.count', tracks.length)} · ${formatTotalDuration(totalDurationSeconds)}` : ''"
+    >
+      <template #actions>
+        <div class="header-controls">
+          <TrackSortControls
+            v-model:sortField="sortField"
+            v-model:sortDirection="sortDirection"
+          />
+          <div class="view-toggle">
+            <button
+              :class="['toggle-btn', { active: viewMode === 'list' }]"
+              @click="viewMode = 'list'"
+            >
+              <i class="fas fa-bars"></i>
+            </button>
+            <button
+              :class="['toggle-btn', { active: viewMode === 'grid' }]"
+              @click="viewMode = 'grid'"
+            >
+              <i class="fas fa-th-large"></i>
+            </button>
+          </div>
         </div>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <div class="pill-row">
       <button class="pill active">
@@ -72,6 +70,7 @@
 
 <script setup>
 import { ref, computed, onMounted, nextTick, watch } from "vue"
+import PageHeader from "./ui/PageHeader.vue"
 import { useRouter } from "vue-router"
 import { useSearchStore } from "../store/search.js"
 import { usePlayerStore } from "../store/player.js"
@@ -227,40 +226,7 @@ function playCurrentTrack(track) {
   color: var(--text-color);
 }
 
-/* ────────────────────────────────
-    Header & View Toggle Controls
-──────────────────────────────── */
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin: -1rem -1rem 20px -1rem;
-  padding: 1rem 1rem 1.25rem 1rem;
-  position: sticky;
-  top: -1rem;
-  z-index: 5;
-  background: var(--content-bg);
-}
-
-.header-title {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.header h2 {
-  margin: 0;
-  font-size: 32px;
-  font-weight: 700;
-}
-
-.header-meta {
-  color: var(--muted-text);
-  font-size: 14px;
-}
-
+/* Header & view toggle controls (title lives in ui/PageHeader) */
 .header-controls {
   display: flex;
   align-items: center;
