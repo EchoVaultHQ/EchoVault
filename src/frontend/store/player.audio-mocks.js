@@ -61,6 +61,9 @@ class MockAudioContext {
     this.currentTime = 0
     this.state = "running"
     this.sampleRate = 48000
+    this.onstatechange = null
+    this.onerror = null
+    this.setSinkId = vi.fn(() => Promise.resolve())
     this.resume = vi.fn(() => {
       this.state = "running"
       return Promise.resolve()

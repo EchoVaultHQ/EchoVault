@@ -3,6 +3,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
 import { usePlayerStore } from "./player.js"
 
+// The context created when player.js was first imported. audioMocks.context
+// always points at the newest one, and tests that re-import the module (to
+// exercise startup behavior) create more, so keep a handle on the original.
+const playerContext = audioMocks.context
+
 function track(overrides = {}) {
   return {
     id: 1,
@@ -32,8 +37,8 @@ describe("usePlayerStore", () => {
       el.paused = false
       return Promise.resolve()
     })
-    audioMocks.context.currentTime = 0
-    audioMocks.context.state = "running"
+    playerContext.currentTime = 0
+    playerContext.state = "running"
   })
 
   afterEach(() => {
@@ -802,6 +807,176 @@ describe("usePlayerStore", () => {
       await vi.advanceTimersByTimeAsync(200)
 
       expect(window.api.lastfmScrobble).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("audio output loss", () => {
+    const ctx = () => playerContext
+    const el = () => audioMocks.audioElements[0]
+    const devices = (...ids) => ids.map((deviceId) => ({ kind: "audiooutput", deviceId, label: deviceId }))
+    const deviceChange = () => navigator.mediaDevices.ondevicechange()
+
+    async function playing() {
+      const store = usePlayerStore()
+      await store.setTrack(track())
+      return store
+    }
+
+    describe("when the audio context stops running while we think we're playing", () => {
+      it("resumes it and keeps playing if that works", async () => {
+        const store = await playing()
+        ctx().state = "suspended"
+
+        ctx().onstatechange()
+
+        await vi.waitFor(() => expect(ctx().state).toBe("running"))
+        expect(ctx().resume).toHaveBeenCalled()
+        expect(store.isPlaying).toBe(true)
+        expect(window.api.showToast).not.toHaveBeenCalled()
+      })
+
+      it("stops showing 'playing', pauses the element and tells the user when it can't be resumed", async () => {
+        const store = await playing()
+        ctx().state = "suspended"
+        ctx().resume.mockImplementationOnce(() => Promise.resolve()) // resolves, but stays suspended
+
+        ctx().onstatechange()
+
+        await vi.waitFor(() => expect(store.isPlaying).toBe(false))
+        expect(el().pause).toHaveBeenCalled()
+        expect(window.api.showToast).toHaveBeenCalledWith(
+          expect.stringContaining("interrupted"),
+          "error"
+        )
+        expect(window.api.updateTrayNowPlaying).toHaveBeenLastCalledWith(
+          expect.objectContaining({ isPlaying: false })
+        )
+      })
+
+      it("gives up after a timeout if resume() never settles", async () => {
+        const store = await playing()
+        vi.useFakeTimers()
+        ctx().state = "suspended"
+        ctx().resume.mockImplementationOnce(() => new Promise(() => {}))
+
+        ctx().onstatechange()
+        await vi.advanceTimersByTimeAsync(5000)
+
+        expect(store.isPlaying).toBe(false)
+        expect(window.api.showToast).toHaveBeenCalledWith(expect.stringContaining("interrupted"), "error")
+      })
+
+      it("does not touch anything when the user had already paused", async () => {
+        const store = await playing()
+        await store.togglePlay() // pause
+        ctx().resume.mockClear()
+        ctx().state = "suspended"
+
+        ctx().onstatechange()
+        await Promise.resolve()
+
+        expect(ctx().resume).not.toHaveBeenCalled()
+        expect(window.api.showToast).not.toHaveBeenCalled()
+      })
+
+      it("ignores a state change back to running", async () => {
+        await playing()
+        ctx().resume.mockClear()
+
+        ctx().onstatechange() // state is "running"
+        await Promise.resolve()
+
+        expect(ctx().resume).not.toHaveBeenCalled()
+        expect(window.api.showToast).not.toHaveBeenCalled()
+      })
+
+      it("stops (without trying to resume) when the context has been closed", async () => {
+        const store = await playing()
+        ctx().resume.mockClear()
+        ctx().state = "closed"
+
+        ctx().onstatechange()
+
+        await vi.waitFor(() => expect(store.isPlaying).toBe(false))
+        expect(ctx().resume).not.toHaveBeenCalled()
+      })
+    })
+
+    describe("when the selected output device goes away", () => {
+      it("falls back to the system default, saves that, and says so", async () => {
+        const store = await playing()
+        store.outputDeviceId = "usb-dac"
+        localStorage.setItem("outputDeviceId", "usb-dac")
+        navigator.mediaDevices.enumerateDevices.mockResolvedValueOnce(devices("default", "speakers"))
+
+        deviceChange()
+
+        await vi.waitFor(() => expect(ctx().setSinkId).toHaveBeenCalledWith(""))
+        await vi.waitFor(() => expect(store.outputDeviceId).toBe(""))
+        expect(localStorage.getItem("outputDeviceId")).toBe("")
+        expect(window.api.showToast).toHaveBeenCalledWith(
+          expect.stringContaining("disconnected"),
+          "info"
+        )
+      })
+
+      it("leaves the selection alone while that device is still present", async () => {
+        const store = await playing()
+        store.outputDeviceId = "usb-dac"
+        navigator.mediaDevices.enumerateDevices.mockResolvedValueOnce(devices("default", "usb-dac"))
+
+        deviceChange()
+        await vi.waitFor(() => expect(store.outputDevices).toHaveLength(2))
+
+        expect(ctx().setSinkId).not.toHaveBeenCalled()
+        expect(store.outputDeviceId).toBe("usb-dac")
+      })
+
+      it("does nothing when already on the system default (the OS handles that)", async () => {
+        const store = await playing()
+        store.outputDeviceId = ""
+        navigator.mediaDevices.enumerateDevices.mockResolvedValueOnce(devices("default"))
+
+        deviceChange()
+        await vi.waitFor(() => expect(store.outputDevices).toHaveLength(1))
+
+        expect(ctx().setSinkId).not.toHaveBeenCalled()
+        expect(window.api.showToast).not.toHaveBeenCalled()
+      })
+
+      it("does not guess when the browser hides device ids", async () => {
+        const store = await playing()
+        store.outputDeviceId = "usb-dac"
+        navigator.mediaDevices.enumerateDevices.mockResolvedValueOnce(devices("", ""))
+
+        deviceChange()
+        await vi.waitFor(() => expect(store.outputDevices).toHaveLength(2))
+
+        expect(ctx().setSinkId).not.toHaveBeenCalled()
+        expect(store.outputDeviceId).toBe("usb-dac")
+      })
+
+      it("falls back to the default when the output reports an error and a device was selected", async () => {
+        const store = await playing()
+        store.outputDeviceId = "usb-dac"
+
+        ctx().onerror()
+
+        await vi.waitFor(() => expect(ctx().setSinkId).toHaveBeenCalledWith(""))
+        expect(store.outputDeviceId).toBe("")
+      })
+
+      it("is also armed when playback resumes from pause, not only when a track starts", async () => {
+        const store = await playing()
+        await store.togglePlay() // pause
+        ctx().onstatechange = null
+        navigator.mediaDevices.ondevicechange = null
+
+        await store.togglePlay() // resume
+
+        expect(ctx().onstatechange).toBeTypeOf("function")
+        expect(navigator.mediaDevices.ondevicechange).toBeTypeOf("function")
+      })
     })
   })
 

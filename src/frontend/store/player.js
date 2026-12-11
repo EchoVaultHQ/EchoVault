@@ -179,6 +179,10 @@ function tickNormalizationMeasurement(normalizationEnabled) {
   normSettled = true
 }
 
+// How long to wait for AudioContext.resume() after the output was interrupted
+// (e.g. a Bluetooth device dropped) before giving up on it.
+const OUTPUT_RESUME_TIMEOUT_MS = 1500
+
 // Uniform (Fisher-Yates) shuffle of queue indices. When `anchorIndex` is a
 // valid index it is pinned to the front, so the track you're on plays first
 // and every other track still comes after it (none are skipped).
@@ -313,6 +317,7 @@ export const usePlayerStore = defineStore("player", {
         // Drop the previous track's handler so its late events can't act on
         // this one; the catch below covers failures while this track loads.
         audioEl.onerror = null
+        this.bindAudioOutputEvents()
         audioEl.pause()
         audioEl.src = toStreamUrl(filePath)
         audioEl.load()
@@ -378,6 +383,85 @@ export const usePlayerStore = defineStore("player", {
         await this.handlePlaybackFailure(requestId, "load", err)
         return false
       }
+    },
+
+    // Output-device problems (Bluetooth drop, unplugged DAC, system audio
+    // suspend) leave the element "playing" into a dead output. Arm the
+    // handlers whenever playback starts or resumes; assigning the same
+    // handlers again is harmless, like onended/onerror above.
+    bindAudioOutputEvents() {
+      audioCtx.onstatechange = () => this.handleContextStateChange()
+      audioCtx.onerror = () => this.handleOutputError()
+      if (navigator.mediaDevices) {
+        navigator.mediaDevices.ondevicechange = () => this.handleDeviceChange()
+      }
+    },
+
+    // The context left "running" while the UI says playing. Try to bring it
+    // back (a device switch often suspends it briefly); if that fails, make
+    // the UI tell the truth instead of showing a silent "playing" state.
+    async handleContextStateChange() {
+      const state = audioCtx.state
+      if (state === "running" || !this.isPlaying) return
+
+      window.api.warn?.(`player :: audio context became ${state} while playing`)
+
+      if (state !== "closed") {
+        let timer
+        const timeout = new Promise((resolve) => {
+          timer = setTimeout(resolve, OUTPUT_RESUME_TIMEOUT_MS)
+        })
+        await Promise.race([audioCtx.resume().catch(() => {}), timeout])
+        clearTimeout(timer)
+        if (audioCtx.state === "running") {
+          window.api.info?.("player :: audio context resumed after interruption")
+          return
+        }
+      }
+
+      audioEl.pause()
+      this.isPlaying = false
+      pushTrayUpdate(this.currentTrack, false, this.shuffleEnabled)
+      window.api.showToast?.(
+        "Audio output was interrupted. Press play to resume.",
+        "error"
+      )
+    },
+
+    // The context reported an output error. With a specific device selected,
+    // that device is the likely culprit; otherwise treat it like a suspend.
+    async handleOutputError() {
+      window.api.warn?.("player :: audio output reported an error")
+      if (this.outputDeviceId) {
+        await this.fallBackToDefaultOutput("output error")
+      } else if (audioCtx.state !== "running") {
+        await this.handleContextStateChange()
+      }
+    },
+
+    // Devices were plugged or unplugged. Only a *selected* device can go
+    // missing: the system default follows the OS on its own.
+    async handleDeviceChange() {
+      await this.refreshOutputDevices()
+      if (!this.outputDeviceId) return
+
+      const ids = this.outputDevices.map((d) => d.deviceId).filter(Boolean)
+      // Ids can be hidden until a media permission is granted; without them
+      // we can't tell "gone" from "unknown", so don't touch the selection.
+      if (ids.length === 0 || ids.includes(this.outputDeviceId)) return
+
+      await this.fallBackToDefaultOutput("selected device removed")
+    },
+
+    async fallBackToDefaultOutput(why) {
+      window.api.warn?.(
+        `player :: output device "${this.outputDeviceId}" unavailable (${why}); switching to the system default`
+      )
+      await this.setOutputDevice("")
+      window.api.showToast?.(
+        "Your output device was disconnected. Switched to the system default.",
+        "info"
+      )
     },
 
     // Shared by the initial-load failure path and the mid-playback error
@@ -566,6 +650,7 @@ export const usePlayerStore = defineStore("player", {
         return
       }
 
+      this.bindAudioOutputEvents()
       if (audioCtx.state === "suspended") await audioCtx.resume()
 
       // pause - play (track already loaded) vs play new track
