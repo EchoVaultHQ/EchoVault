@@ -143,7 +143,17 @@ const NORMALIZATION_MEASURE_WINDOW_SEC = 1.5
 let normMeasureSumSquares = 0
 let normMeasureCount = 0
 let normMeasureStartTime = 0
+let normMeasurePeak = 0
 let normSettled = true
+let normTrackKey = null
+// A boost is never allowed to push the measured peak past this (just under
+// full scale), since there is no limiter after the gain stage to catch it.
+const NORMALIZATION_PEAK_CEILING = 0.97
+// Gain already worked out for tracks heard this session, so replaying one
+// (or repeat-one) starts at its right level at once instead of re-measuring
+// for 1.5 s with the previous track's level.
+const NORMALIZATION_CACHE_LIMIT = 500
+const normGainCache = new Map()
 const normSampleBuffer = new Float32Array(normalizerAnalyser.fftSize)
 
 function gainDbFromRms(rms) {
@@ -156,8 +166,30 @@ function gainDbFromRms(rms) {
 function resetNormalizationMeasurement() {
   normMeasureSumSquares = 0
   normMeasureCount = 0
+  normMeasurePeak = 0
   normMeasureStartTime = audioCtx.currentTime
   normSettled = false
+}
+
+// Start (or skip) measuring for the track that is about to play.
+function beginNormalization(filePath, normalizationEnabled) {
+  normTrackKey = filePath
+  const cached = normalizationEnabled ? normGainCache.get(filePath) : undefined
+  if (cached === undefined) {
+    resetNormalizationMeasurement()
+    return
+  }
+  normalizationGain.gain.setTargetAtTime(cached, audioCtx.currentTime, 0.01)
+  normSettled = true
+}
+
+function rememberNormalizationGain(key, linear) {
+  if (!key) return
+  normGainCache.delete(key) // re-insert so the oldest entry is the stalest
+  normGainCache.set(key, linear)
+  if (normGainCache.size > NORMALIZATION_CACHE_LIMIT) {
+    normGainCache.delete(normGainCache.keys().next().value)
+  }
 }
 
 function tickNormalizationMeasurement(normalizationEnabled) {
@@ -167,6 +199,8 @@ function tickNormalizationMeasurement(normalizationEnabled) {
   for (let i = 0; i < normSampleBuffer.length; i++) {
     const s = normSampleBuffer[i]
     normMeasureSumSquares += s * s
+    const abs = Math.abs(s)
+    if (abs > normMeasurePeak) normMeasurePeak = abs
   }
   normMeasureCount += normSampleBuffer.length
 
@@ -174,8 +208,13 @@ function tickNormalizationMeasurement(normalizationEnabled) {
   if (elapsed < NORMALIZATION_MEASURE_WINDOW_SEC || normMeasureCount === 0) return
 
   const rms = Math.sqrt(normMeasureSumSquares / normMeasureCount)
-  const linear = Math.pow(10, gainDbFromRms(rms) / 20)
+  let linear = Math.pow(10, gainDbFromRms(rms) / 20)
+  // Only boosts can clip: keep the loudest sample heard under full scale.
+  if (linear > 1 && normMeasurePeak > 0) {
+    linear = Math.max(1, Math.min(linear, NORMALIZATION_PEAK_CEILING / normMeasurePeak))
+  }
   normalizationGain.gain.setTargetAtTime(linear, audioCtx.currentTime, 0.3)
+  rememberNormalizationGain(normTrackKey, linear)
   normSettled = true
 }
 
@@ -286,6 +325,12 @@ export const usePlayerStore = defineStore("player", {
       const started = await this.playTrack(track.file_path)
       if (!started) return
 
+      await this.reportPlayStarted(track)
+    },
+
+    // Stats for a track that has actually started playing (first play or a
+    // repeat-one replay): Last.fm now-playing and the play count.
+    async reportPlayStarted(track) {
       // Last.fm now-playing update (fire-and-forget, no-op if not connected)
       if (track.artist && track.title) {
         window.api.lastfmNowPlaying({
@@ -322,7 +367,7 @@ export const usePlayerStore = defineStore("player", {
         audioEl.src = toStreamUrl(filePath)
         audioEl.load()
 
-        resetNormalizationMeasurement()
+        beginNormalization(filePath, this.normalizationEnabled)
         if (!this.normalizationEnabled) {
           normalizationGain.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.01)
         }
@@ -351,7 +396,17 @@ export const usePlayerStore = defineStore("player", {
 
           if (this.repeatMode === "one") {
             audioEl.currentTime = 0
-            await audioEl.play()
+            try {
+              await audioEl.play()
+            } catch (err) {
+              if (requestId !== playRequestId || err?.name === "AbortError") return
+              await this.handlePlaybackFailure(requestId, "load", err)
+              return
+            }
+            if (requestId !== playRequestId) return
+            // Each replay is a new listen: scrobble it, count it.
+            this.scrobbleSent = false
+            await this.reportPlayStarted(this.currentTrack)
             return
           }
 
@@ -721,7 +776,7 @@ export const usePlayerStore = defineStore("player", {
       this.normalizationEnabled = enabled
       localStorage.setItem("normalizationEnabled", String(enabled))
       if (enabled) {
-        resetNormalizationMeasurement()
+        beginNormalization(normTrackKey, true)
       } else {
         normalizationGain.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.01)
       }

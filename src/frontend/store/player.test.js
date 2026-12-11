@@ -7,6 +7,8 @@ import { usePlayerStore } from "./player.js"
 // always points at the newest one, and tests that re-import the module (to
 // exercise startup behavior) create more, so keep a handle on the original.
 const playerContext = audioMocks.context
+// Likewise the loudness analyser that normalization reads from.
+const playerAnalyser = audioMocks.analysers[0]
 
 function track(overrides = {}) {
   return {
@@ -807,6 +809,136 @@ describe("usePlayerStore", () => {
       await vi.advanceTimersByTimeAsync(200)
 
       expect(window.api.lastfmScrobble).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("repeat one", () => {
+    const el = () => audioMocks.audioElements[0]
+
+    it("counts each replay as a new play: now-playing, play count, and a fresh scrobble", async () => {
+      vi.useFakeTimers()
+      const store = usePlayerStore()
+      store.repeatMode = "one"
+      const t = track({ id: 7, duration: 100 })
+      await store.setTrack(t)
+      el().duration = 100
+
+      // First play crosses the half-way mark and scrobbles.
+      el().currentTime = 60
+      await vi.advanceTimersByTimeAsync(200)
+      expect(window.api.lastfmScrobble).toHaveBeenCalledTimes(1)
+
+      // It ends and repeats.
+      el().currentTime = 100
+      await el().onended()
+
+      expect(el().currentTime).toBe(0)
+      expect(store.scrobbleSent).toBe(false)
+      expect(window.api.lastfmNowPlaying).toHaveBeenCalledTimes(2)
+      expect(window.api.incrementPlayCount).toHaveBeenCalledTimes(2)
+      expect(window.api.incrementPlayCount).toHaveBeenLastCalledWith(7)
+
+      // The replay scrobbles again once it passes the half-way mark.
+      el().currentTime = 60
+      await vi.advanceTimersByTimeAsync(200)
+      expect(window.api.lastfmScrobble).toHaveBeenCalledTimes(2)
+    })
+
+    it("does not report a replay that never started", async () => {
+      const store = usePlayerStore()
+      store.repeatMode = "one"
+      await store.setTrack(track({ id: 7 }))
+      window.api.lastfmNowPlaying.mockClear()
+      window.api.incrementPlayCount.mockClear()
+      el().play.mockRejectedValueOnce(Object.assign(new Error("gone"), { name: "NotAllowedError" }))
+
+      await el().onended()
+
+      expect(window.api.lastfmNowPlaying).not.toHaveBeenCalled()
+      expect(window.api.incrementPlayCount).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("loudness normalization levels", () => {
+    const norm = () => audioMocks.gains[1].gain // the pre-EQ normalization gain
+    const feed = (sample, peak) =>
+      playerAnalyser.getFloatTimeDomainData.mockImplementation((buf) => {
+        buf.fill(sample)
+        if (peak !== undefined) buf[0] = peak
+      })
+    const settle = async () => {
+      playerContext.currentTime += 2 // past the 1.5 s measuring window
+      await vi.advanceTimersByTimeAsync(200)
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+    afterEach(() => {
+      playerAnalyser.getFloatTimeDomainData.mockImplementation((buf) => buf.fill(0))
+    })
+
+    it("never boosts a track past full scale: gain is capped by the measured peak", async () => {
+      const store = usePlayerStore()
+      store.normalizationEnabled = true
+      // Quiet body (RMS 0.05 wants about +8 dB, x2.5) with one near-full-scale peak.
+      feed(0.05, 0.9)
+      await store.setTrack(track({ file_path: "peaky.flac" }))
+
+      await settle()
+
+      expect(norm().value * 0.9).toBeLessThanOrEqual(1)
+      expect(norm().value).toBeGreaterThan(1) // still boosted a little, up to the headroom
+    })
+
+    it("still applies the full boost when there is headroom", async () => {
+      const store = usePlayerStore()
+      store.normalizationEnabled = true
+      feed(0.05) // RMS -26 dBFS, peak 0.05: plenty of headroom, +8 dB
+      await store.setTrack(track({ file_path: "quiet.flac" }))
+
+      await settle()
+
+      expect(norm().value).toBeCloseTo(Math.pow(10, 8 / 20), 1)
+    })
+
+    it("restores a track's level immediately when it is played again, without re-measuring", async () => {
+      const store = usePlayerStore()
+      store.normalizationEnabled = true
+
+      feed(0.05)
+      await store.setTrack(track({ id: 1, file_path: "a.flac" }))
+      await settle()
+      const levelA = norm().value
+
+      feed(0.2) // a much louder track, which pulls the gain down
+      await store.setTrack(track({ id: 2, file_path: "b.flac" }))
+      await settle()
+      expect(norm().value).toBeLessThan(1)
+
+      // Back to A: its level is applied at once, before any measuring...
+      await store.setTrack(track({ id: 1, file_path: "a.flac" }))
+      expect(norm().value).toBeCloseTo(levelA, 5)
+
+      // ...and the (now louder-looking) samples don't re-measure it away.
+      await settle()
+      expect(norm().value).toBeCloseTo(levelA, 5)
+    })
+
+    it("a repeat-one replay keeps its level instead of re-measuring", async () => {
+      const store = usePlayerStore()
+      store.normalizationEnabled = true
+      store.repeatMode = "one"
+      feed(0.05)
+      await store.setTrack(track({ id: 1, file_path: "a.flac" }))
+      await settle()
+      const level = norm().value
+
+      feed(0.3)
+      await audioMocks.audioElements[0].onended()
+      await settle()
+
+      expect(norm().value).toBeCloseTo(level, 5)
     })
   })
 
