@@ -2,13 +2,16 @@
   <div id="app" :class="{ 'immersive-active': isImmersiveMode }">
     <TopBar v-if="!isImmersiveMode" />
 
-    <div class="main-layout" :class="{ 'queue-open': showQueue }">
-      <SideNav :collapsed="showQueue" />
+    <div class="main-layout" :style="shellVars">
+      <SideNav />
       <main class="content-area">
-        <router-view />
+        <router-view v-slot="{ Component }">
+          <Transition name="route" mode="out-in">
+            <component :is="Component" />
+          </Transition>
+        </router-view>
       </main>
-      <LyricsPanel />
-      <QueueSidebar :showQueue="showQueue" @close="closeQueue" />
+      <RightPanel />
     </div>
 
     <PlayerBar
@@ -30,13 +33,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from "vue"
+import { ref, computed, onMounted, onUnmounted } from "vue"
 import { useRouter } from "vue-router"
 import TopBar from "./components/TopBar.vue"
 import SideNav from "./components/SideNav.vue"
 import PlayerBar from "./components/PlayerBar.vue"
-import QueueSidebar from "./components/QueueSidebar.vue"
-import LyricsPanel from "./components/LyricsPanel.vue"
+import RightPanel from "./components/RightPanel.vue"
 import Toast from "./components/Toast.vue"
 import MiniPlayer from "./components/MiniPlayer.vue"
 import ImmersiveMode from "./components/ImmersiveMode.vue"
@@ -46,12 +48,14 @@ import { usePlayerStore } from "./store/player.js"
 import { useShortcutsStore } from "./store/shortcuts.js"
 import { useProfileStore } from "./store/profile.js"
 import { useAccentStore } from "./store/accent.js"
+import { useLayoutStore } from "./store/layout.js"
 import { normalizeKeyEvent, isEditableTarget } from "./utils/keyCombo.js"
 
 const updateStore = useUpdateStore()
 const playerStore = usePlayerStore()
 const shortcutsStore = useShortcutsStore()
 const profileStore = useProfileStore()
+const layout = useLayoutStore()
 // Instantiated for its side effect: applies the saved accent color to the DOM
 // on startup, instead of only when the Appearance settings page is opened.
 useAccentStore()
@@ -127,19 +131,20 @@ onUnmounted(() => {
   window.removeEventListener("keydown", handleGlobalKeydown)
 })
 
-const showQueue = ref(false)
 const isImmersiveMode = ref(false)
 
+// Column widths for the grid shell; the grid animates between them.
+const shellVars = computed(() => ({
+  "--sidebar-w": layout.sidebarExpanded ? "248px" : "72px",
+  "--panel-w": layout.panel ? "380px" : "0px",
+}))
+
 const toggleQueue = () => {
-  showQueue.value = !showQueue.value
+  layout.togglePanel("queue")
 }
 
 const openEqualizer = () => {
   router.push({ path: "/settings", query: { tab: "audio" } })
-}
-
-const closeQueue = () => {
-  showQueue.value = false
 }
 
 const toggleImmersiveMode = () => {
@@ -163,37 +168,26 @@ const openEqualizerFromImmersive = () => {
 </script>
 
 <style>
-/* Global layout – root structure, main layout, and theme-specific scrollbar styles */
-
-/* Root structure and body setup */
-html,
-body,
-#app {
-  height: 100%;
-  margin: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
+/* Global shell: top bar, grid (sidebar | content | right panel), player bar */
 
 /* Main layout wrapper (between top bar and player bar) */
 .main-layout {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--sidebar-w, 248px) minmax(0, 1fr) var(--panel-w, 0px);
   flex: 1;
   min-height: 0;
-  background-color: var(--bg-color);
+  background-color: var(--surface-0);
   overflow: hidden;
-  transition: all 0.3s ease;
+  transition: grid-template-columns var(--dur-slow) var(--ease-out);
 }
 
 /* Content area */
 .content-area {
-  flex: 1;
-  padding: 1rem;
+  padding: var(--space-5);
   overflow-y: auto;
-  background-color: var(--content-bg);
-  color: var(--text-color);
-  transition: all 0.3s ease;
+  background-color: var(--surface-0);
+  color: var(--text-primary);
 }
 
 #app.immersive-active .main-layout {
@@ -207,54 +201,25 @@ body,
   display: none;
 }
 
-/* Also, add a class to the root element for clarity (optional but good practice) */
 #app.immersive-active {
   /* Ensures nothing overflows the screen when in immersive mode */
   overflow: hidden;
 }
 
-/* Dark theme scrollbar */
-:root[data-scheme="dark"] ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
+/* Narrow windows: the right panel overlays the content instead of squeezing it */
+@media (max-width: 900px) {
+  .main-layout {
+    grid-template-columns: var(--sidebar-w, 248px) minmax(0, 1fr);
+  }
 
-:root[data-scheme="dark"] ::-webkit-scrollbar-track {
-  background: #1a1a1a;
-}
-
-:root[data-scheme="dark"] ::-webkit-scrollbar-thumb {
-  background-color: #444;
-  border: 2px solid #1a1a1a;
-}
-
-:root[data-scheme="dark"] ::-webkit-scrollbar-thumb:hover {
-  background-color: #666;
-}
-
-/* Light theme scrollbar */
-:root[data-scheme="light"] ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-:root[data-scheme="light"] ::-webkit-scrollbar-track {
-  background: #eaeaea;
-}
-
-:root[data-scheme="light"] ::-webkit-scrollbar-thumb {
-  background-color: #b5b5b5;
-  border: 2px solid #eaeaea;
-}
-
-:root[data-scheme="light"] ::-webkit-scrollbar-thumb:hover {
-  background-color: #999;
-}
-
-/* Mobile: overlay queue instead of push */
-@media (max-width: 768px) {
-  .main-layout.queue-open .content-area {
-    filter: brightness(0.5);
+  .main-layout > .right-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 380px;
+    box-shadow: var(--elev-3);
+    z-index: var(--z-panel);
   }
 }
 </style>

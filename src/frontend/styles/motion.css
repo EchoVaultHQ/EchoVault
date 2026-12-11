@@ -80,3 +80,22 @@
 .anim-rise {
   animation: rise-in var(--dur-base) var(--ease-out) both;
 }
+
+/* Route transitions (App.vue <router-view>) */
+.route-enter-active {
+  transition: opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+
+.route-leave-active {
+  transition: opacity var(--dur-fast) var(--ease-in-out);
+}
+
+.route-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.route-leave-to {
+  opacity: 0;
+}
