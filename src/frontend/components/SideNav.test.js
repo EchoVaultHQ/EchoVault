@@ -108,6 +108,22 @@ describe("SideNav.vue", () => {
   })
 })
 
+describe("SideNav dock layout", () => {
+  it("is two cards: navigation and library", async () => {
+    const { wrapper } = await mountNav("/")
+    expect(wrapper.find(".primary-nav").exists()).toBe(true)
+    expect(wrapper.find(".library-pane").exists()).toBe(true)
+    expect(wrapper.find(".primary-nav .library-pane").exists()).toBe(false)
+  })
+
+  it("the media item has a short rail label while keeping its full accessible name", async () => {
+    const { wrapper } = await mountNav("/")
+    const media = wrapper.findAll(".nav-item").find((a) => a.attributes("href") === "#/media" || a.attributes("href") === "/media")
+    expect(media.attributes("aria-label")).toBe("Media Management")
+    expect(media.find(".nav-label-short").text()).toBe("Media")
+  })
+})
+
 describe("SideNav playlist thumbnails", () => {
   it("falls back to the full cover when the thumbnail fails to load", async () => {
     setActivePinia(createPinia())

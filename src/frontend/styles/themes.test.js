@@ -119,7 +119,7 @@ describe("floating-card shell", () => {
 
   it("sidebar, content and right panel are rounded cards separated by the gutter", () => {
     const css = app().slice(app().indexOf("<style>"))
-    expect(css).toMatch(/\.main-layout\s*>\s*\.side-nav,[\s\S]*?\.content-area,[\s\S]*?\.right-panel\s*\{[^}]*border-radius:\s*var\(--radius-lg\)/)
+    expect(css).toMatch(/\.main-layout\s*>\s*\.content-area,[\s\S]*?\.right-panel\s*\{[^}]*border-radius:\s*var\(--radius-lg\)/)
     expect(css).toMatch(/margin-bottom:\s*var\(--gutter\)/)
   })
 

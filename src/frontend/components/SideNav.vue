@@ -13,6 +13,7 @@
       >
         <component :is="item.icon" class="nav-icon" :size="20" />
         <span class="nav-label">{{ t(item.labelKey) }}</span>
+        <span class="nav-label-short" aria-hidden="true">{{ t(item.shortKey || item.labelKey) }}</span>
       </router-link>
     </nav>
 
@@ -102,7 +103,7 @@ const items = [
   { to: "/songs", labelKey: "nav.allSongs", icon: Music },
   { to: "/artists", labelKey: "nav.artists", icon: User },
   { to: "/library", labelKey: "nav.library", icon: Library },
-  { to: "/media", labelKey: "nav.media", icon: FolderCog },
+  { to: "/media", labelKey: "nav.media", shortKey: "nav.mediaShort", icon: FolderCog },
   { to: "/playlists", labelKey: "nav.playlists", icon: ListMusic },
 ]
 
@@ -138,15 +139,22 @@ watch(
 </script>
 
 <style scoped>
+/* Two floating cards (navigation, library) stacked on the canvas. */
 .side-nav {
   width: var(--sidebar-w, 248px);
   min-width: 0;
   color: var(--text-primary);
-  padding: var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--gutter);
   overflow: hidden;
+}
+
+.primary-nav,
+.library-pane {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-1) 86%, transparent);
 }
 
 .primary-nav {
@@ -154,19 +162,34 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding: var(--space-2);
+  flex: none;
 }
 
+/* Sliding highlight: soft accent wash with a bright bar on its leading edge */
 .active-indicator {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
+  left: var(--space-2);
+  top: 0; /* item.offsetTop already includes the nav padding */
+  width: calc(100% - var(--space-4));
   border-radius: var(--radius-md);
-  background: var(--accent-soft);
+  background: linear-gradient(90deg, var(--accent-soft), transparent 90%);
   pointer-events: none;
   transition: transform var(--dur-base) var(--ease-spring),
     height var(--dur-base) var(--ease-spring),
     opacity var(--dur-fast) var(--ease-out);
+}
+
+.active-indicator::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
 }
 
 .nav-item {
@@ -194,21 +217,41 @@ watch(
 }
 
 .nav-item.active {
-  color: var(--accent);
+  color: var(--text-primary);
   font-weight: 600;
+}
+
+.nav-item.active .nav-icon {
+  color: var(--accent);
 }
 
 .nav-icon {
   flex-shrink: 0;
 }
 
+.nav-label-short {
+  display: none;
+}
+
+/* Rail: icon with a tiny caption underneath */
 .rail .nav-item {
+  flex-direction: column;
   justify-content: center;
-  padding: 10px 0;
+  gap: 4px;
+  padding: 10px 0 8px;
 }
 
 .rail .nav-label {
   display: none;
+}
+
+.rail .nav-label-short {
+  display: block;
+  max-width: 100%;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .library-pane {
@@ -217,8 +260,7 @@ watch(
   gap: var(--space-3);
   min-height: 0;
   flex: 1;
-  border-top: 1px solid var(--border-subtle);
-  padding-top: var(--space-3);
+  padding: var(--space-3) var(--space-2);
 }
 
 .library-head {
@@ -285,18 +327,17 @@ watch(
 }
 
 .playlist-item:hover {
-  background: var(--accent-soft);
+  background: var(--surface-2);
 }
 
 .playlist-item.router-link-active {
   background: var(--accent-soft);
-  color: var(--accent);
   font-weight: 600;
 }
 
 .playlist-thumb {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-sm);
   object-fit: cover;
   flex-shrink: 0;

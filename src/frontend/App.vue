@@ -194,7 +194,6 @@ const openEqualizerFromImmersive = () => {
 }
 
 /* The three shell cards */
-.main-layout > .side-nav,
 .main-layout > .content-area,
 .main-layout > .right-panel {
   position: relative;
@@ -207,8 +206,11 @@ const openEqualizerFromImmersive = () => {
   overflow: hidden;
 }
 
+/* The sidebar is two cards of its own (see SideNav.vue) */
 .main-layout > .side-nav {
-  margin-left: var(--gutter);
+  position: relative;
+  z-index: 1;
+  margin: 0 0 var(--gutter) var(--gutter);
 }
 
 .main-layout > .right-panel {
