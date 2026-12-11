@@ -203,6 +203,11 @@ const openEqualizerFromImmersive = () => {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--surface-1) 86%, transparent);
+}
+
+/* Clip the right panel to its rounded corners. The content card must NOT be
+   overflow:hidden here: it is the app's main scroll container. */
+.main-layout > .right-panel {
   overflow: hidden;
 }
 
@@ -217,9 +222,10 @@ const openEqualizerFromImmersive = () => {
   margin-right: var(--gutter);
 }
 
-/* Content area */
+/* Content area: the page scroll container */
 .content-area {
   padding: var(--space-5);
+  overflow-x: hidden;
   overflow-y: auto;
   color: var(--text-primary);
   margin-left: var(--gutter);

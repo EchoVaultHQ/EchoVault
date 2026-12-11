@@ -127,3 +127,21 @@ describe("floating-card shell", () => {
     expect(read("base.css")).toMatch(/::-webkit-scrollbar-track\s*\{[^}]*background:\s*transparent/)
   })
 })
+
+describe("shell scrolling", () => {
+  const css = () => {
+    const src = readFileSync(join(here, "..", "App.vue"), "utf8")
+    return src.slice(src.indexOf("<style>"))
+  }
+
+  it("the content card scrolls vertically (no later, stronger rule may clip it)", () => {
+    const rules = [...css().matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    const hits = rules.filter(([, sel]) => /\.content-area\s*$/.test(sel.trim().split(",").pop().trim()) || /\.content-area\s*,/.test(sel))
+    const overflowRules = hits.filter(([, , body]) => /overflow(-y)?\s*:/.test(body))
+    // every rule that targets the content card and sets overflow must allow scrolling
+    for (const [, sel, body] of overflowRules) {
+      expect(body, sel).not.toMatch(/overflow\s*:\s*hidden/)
+    }
+    expect(overflowRules.some(([, , body]) => /overflow-y\s*:\s*auto/.test(body))).toBe(true)
+  })
+})
