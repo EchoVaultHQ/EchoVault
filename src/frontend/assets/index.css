@@ -2,6 +2,7 @@
    theme values, legacy aliases, motion, then base rules that consume them. */
 @import "../styles/tokens.css";
 @import "../styles/themes.css";
+@import "../styles/album.css";
 @import "../styles/legacy-aliases.css";
 @import "../styles/motion.css";
 @import "../styles/typography.css";

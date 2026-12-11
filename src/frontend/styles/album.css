@@ -1,0 +1,48 @@
+/* Album-driven colours. Registered as typed properties so changing them on
+   <html> (dynamicColor store) tweens instead of snapping. Initial values equal
+   the Obsidian theme, which is what shows when nothing is playing. */
+@property --album-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #3498db;
+}
+
+@property --album-accent-contrast {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+@property --album-s0 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #141311;
+}
+
+@property --album-s1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1a1917;
+}
+
+@property --album-s2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #22201d;
+}
+
+@property --album-s3 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2b2925;
+}
+
+:root {
+  transition:
+    --album-accent var(--dur-hero) var(--ease-out),
+    --album-accent-contrast var(--dur-hero) var(--ease-out),
+    --album-s0 var(--dur-hero) var(--ease-out),
+    --album-s1 var(--dur-hero) var(--ease-out),
+    --album-s2 var(--dur-hero) var(--ease-out),
+    --album-s3 var(--dur-hero) var(--ease-out);
+}

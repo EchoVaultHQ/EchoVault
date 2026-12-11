@@ -49,6 +49,7 @@ import { useShortcutsStore } from "./store/shortcuts.js"
 import { useProfileStore } from "./store/profile.js"
 import { useAccentStore } from "./store/accent.js"
 import { useLayoutStore } from "./store/layout.js"
+import { useDynamicColorStore } from "./store/dynamicColor.js"
 import { normalizeKeyEvent, isEditableTarget } from "./utils/keyCombo.js"
 
 const updateStore = useUpdateStore()
@@ -59,6 +60,8 @@ const layout = useLayoutStore()
 // Instantiated for its side effect: applies the saved accent color to the DOM
 // on startup, instead of only when the Appearance settings page is opened.
 useAccentStore()
+// Same idea: publishes --album-* colours from the playing cover.
+useDynamicColorStore()
 const router = useRouter()
 let unsubscribeUpdate = null
 let unsubscribeTrayControl = null

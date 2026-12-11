@@ -122,18 +122,18 @@
 
 :root[data-theme="album"] {
   color-scheme: dark;
-  --surface-0: #141311;
-  --surface-1: #1a1917;
-  --surface-2: #22201d;
-  --surface-3: #2b2925;
-  --surface-glass: color-mix(in srgb, #141311 62%, transparent);
+  --surface-0: var(--album-s0);
+  --surface-1: var(--album-s1);
+  --surface-2: var(--album-s2);
+  --surface-3: var(--album-s3);
+  --surface-glass: color-mix(in srgb, var(--album-s0) 62%, transparent);
   --text-primary: #ece8e1;
   --text-secondary: #a8a29a;
   --text-tertiary: #6f6a63;
   --border-subtle: #2a2824;
   --border-strong: #3b3833;
-  --accent: #3498db;
-  --accent-contrast: #ffffff;
+  --accent: var(--album-accent) !important;
+  --accent-contrast: var(--album-accent-contrast);
   --accent-hover: color-mix(in oklch, var(--accent), white 15%);
   --accent-soft: color-mix(in srgb, var(--accent) 20%, transparent);
   --focus-ring: color-mix(in srgb, var(--accent) 70%, transparent);

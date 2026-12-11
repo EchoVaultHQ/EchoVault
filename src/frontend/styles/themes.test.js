@@ -59,3 +59,20 @@ describe("scheme selectors", () => {
     expect(offenders).toEqual([])
   })
 })
+
+describe("album theme and properties", () => {
+  it("album surfaces and accent come from the --album-* variables", () => {
+    const css = read("themes.css")
+    const m = css.match(/:root\[data-theme="album"\]\s*\{([^}]*)\}/)
+    expect(m[1]).toContain("--surface-0: var(--album-s0)")
+    expect(m[1]).toContain("--surface-3: var(--album-s3)")
+    expect(m[1]).toMatch(/--accent:\s*var\(--album-accent\)\s*!important/)
+  })
+
+  it("album.css registers the six animatable properties", () => {
+    const css = read("album.css")
+    for (const n of ["accent", "accent-contrast", "s0", "s1", "s2", "s3"]) {
+      expect(css).toMatch(new RegExp(`@property --album-${n}\\s*\\{`))
+    }
+  })
+})
