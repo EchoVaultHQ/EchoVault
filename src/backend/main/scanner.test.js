@@ -38,6 +38,7 @@ describe("extractMetadata", () => {
       album: "Album",
       duration: 180,
       cover: null,
+      audio: { bitDepth: 0, sampleRate: 0, bitrate: 0 },
     })
   })
 
@@ -52,6 +53,7 @@ describe("extractMetadata", () => {
       album: "Unknown",
       duration: 0,
       cover: null,
+      audio: { bitDepth: 0, sampleRate: 0, bitrate: 0 },
     })
   })
 
@@ -92,6 +94,69 @@ describe("scanFolder", () => {
 
       const tracks = db.prepare("SELECT title, artist FROM tracks").all()
       expect(tracks).toEqual([{ title: "A", artist: "Artist A" }])
+    } finally {
+      fs.rmSync(musicDir, { recursive: true, force: true })
+    }
+  })
+
+  it("stores bit depth, sample rate and bitrate from the parsed format", async () => {
+    const musicDir = fs.mkdtempSync(path.join(os.tmpdir(), "echovault-scanner-audio-"))
+    fs.writeFileSync(path.join(musicDir, "hi.flac"), "")
+    parseAudioFile.mockResolvedValue({
+      common: { title: "Hi", artist: "A", album: "B" },
+      format: { duration: 100, bitsPerSample: 24, sampleRate: 96000, bitrate: 2304000 },
+    })
+    const db = createTestDb()
+    try {
+      await scanFolder(db, musicDir)
+      expect(db.prepare("SELECT bitDepth, sampleRate, bitrate FROM tracks").get()).toEqual({
+        bitDepth: 24,
+        sampleRate: 96000,
+        bitrate: 2304000,
+      })
+    } finally {
+      fs.rmSync(musicDir, { recursive: true, force: true })
+    }
+  })
+
+  it("backfills audio facts once for tracks scanned before they were stored", async () => {
+    const musicDir = fs.mkdtempSync(path.join(os.tmpdir(), "echovault-scanner-backfill-"))
+    const file = path.join(musicDir, "old.flac")
+    fs.writeFileSync(file, "")
+    parseAudioFile.mockResolvedValue({
+      common: { title: "Old", artist: "A", album: "B" },
+      format: { duration: 100, bitsPerSample: 16, sampleRate: 44100, bitrate: 900000 },
+    })
+    const db = createTestDb()
+    try {
+      await scanFolder(db, musicDir)
+      // simulate a pre-migration row: audio columns never probed
+      db.prepare("UPDATE tracks SET bitDepth=NULL, sampleRate=NULL, bitrate=NULL").run()
+      parseAudioFile.mockClear()
+
+      await scanFolder(db, musicDir)
+      expect(parseAudioFile).toHaveBeenCalledTimes(1)
+      expect(db.prepare("SELECT bitDepth, sampleRate FROM tracks").get()).toEqual({ bitDepth: 16, sampleRate: 44100 })
+
+      parseAudioFile.mockClear()
+      await scanFolder(db, musicDir)
+      expect(parseAudioFile).not.toHaveBeenCalled()
+    } finally {
+      fs.rmSync(musicDir, { recursive: true, force: true })
+    }
+  })
+
+  it("marks a track probed (zeros) when the backfill parse fails, so it is not retried every scan", async () => {
+    const musicDir = fs.mkdtempSync(path.join(os.tmpdir(), "echovault-scanner-backfill-fail-"))
+    fs.writeFileSync(path.join(musicDir, "bad.flac"), "")
+    parseAudioFile.mockResolvedValue({ common: { title: "Bad", artist: "A", album: "B" }, format: { duration: 1 } })
+    const db = createTestDb()
+    try {
+      await scanFolder(db, musicDir)
+      db.prepare("UPDATE tracks SET bitDepth=NULL, sampleRate=NULL, bitrate=NULL").run()
+      parseAudioFile.mockRejectedValue(new Error("corrupt"))
+      await scanFolder(db, musicDir)
+      expect(db.prepare("SELECT bitDepth, sampleRate, bitrate FROM tracks").get()).toEqual({ bitDepth: 0, sampleRate: 0, bitrate: 0 })
     } finally {
       fs.rmSync(musicDir, { recursive: true, force: true })
     }

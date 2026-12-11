@@ -2,6 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { app } from "electron"
 import { parseAudioFile } from "../utils/audioMeta.js"
+import { audioFieldsFromFormat } from "../utils/audioFields.js"
 import { sha256File } from "./downloader.js"
 import { promoteLocationOrDeleteTrack, mergeTrackIntoCanonical, serialized } from "./trackDedupe.js"
 import {
@@ -17,6 +18,7 @@ import {
   UPDATE_TRACK_HASH,
   INSERT_TRACK_LOCATION,
   UPSERT_TRACK,
+  UPDATE_TRACK_AUDIO,
   UPDATE_FOLDER_LAST_SCANNED,
   GET_LOCATION_BY_PATH,
 } from "../db/queries.js"
@@ -49,6 +51,7 @@ export async function extractMetadata(filePath) {
       album: common.album || "Unknown",
       duration: format.duration || 0,
       cover: coverPath,
+      audio: audioFieldsFromFormat(format),
     }
   } catch (err) {
     log.warn("extractMetadata :: failed to parse", filePath, "::", err.message)
@@ -138,6 +141,7 @@ async function readTracksFromFoldersAndSetInDB(db, folderPath, onFile) {
   const updateTrackHash = db.prepare(UPDATE_TRACK_HASH)
   const insertTrackLocation = db.prepare(INSERT_TRACK_LOCATION)
   const upsertTrack = db.prepare(UPSERT_TRACK)
+  const updateTrackAudio = db.prepare(UPDATE_TRACK_AUDIO)
   const getLocationByPath = db.prepare(GET_LOCATION_BY_PATH)
 
   async function parseAndUpsertTrack(filePath, hash, fileSize) {
@@ -179,6 +183,22 @@ async function readTracksFromFoldersAndSetInDB(db, folderPath, onFile) {
       fileSize,
       hash
     )
+
+    const audio = audioFieldsFromFormat(metadata.format)
+    updateTrackAudio.run(audio.bitDepth, audio.sampleRate, audio.bitrate, filePath)
+  }
+
+  // Tracks scanned before audio facts were stored have NULL there. Probe them
+  // once (0s are written when the file can't say, so it never repeats).
+  async function backfillAudio(filePath) {
+    try {
+      const { format } = await parseAudioFile(filePath)
+      const audio = audioFieldsFromFormat(format)
+      updateTrackAudio.run(audio.bitDepth, audio.sampleRate, audio.bitrate, filePath)
+    } catch (err) {
+      log.warn("readTracksFromFoldersAndSetInDB :: audio probe failed for:", filePath, "::", err.message)
+      updateTrackAudio.run(0, 0, 0, filePath)
+    }
   }
 
   // Scan files
@@ -214,6 +234,7 @@ async function readTracksFromFoldersAndSetInDB(db, folderPath, onFile) {
 
       // Fast path: already known, already hashed, unchanged size - skip entirely.
       if (existingByPath && existingByPath.content_hash && existingByPath.file_size === fileSize) {
+        if (existingByPath.sampleRate == null) await backfillAudio(filePath)
         return
       }
 
