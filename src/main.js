@@ -1,4 +1,4 @@
-import { app, BrowserWindow, protocol, shell } from "electron"
+import { app, BrowserWindow, nativeImage, protocol, shell } from "electron"
 import path from "node:path"
 import fs from "node:fs"
 import { Readable } from "node:stream"
@@ -10,6 +10,7 @@ import { watchFolders } from "./backend/main/watcher.js"
 import { mergeMetadataDuplicates } from "./backend/main/trackDedupe.js"
 import { destroyTray } from "./backend/main/tray.js"
 import { buildAudioResponse } from "./backend/utils/audioStream.js"
+import { parseCoverRequest, getThumbPath } from "./backend/utils/coverThumb.js"
 
 // Packaged builds (esp. AppImage) often run with no attached stdout consumer;
 // writing to a closed pipe throws an uncaught EPIPE that crashes the main
@@ -141,25 +142,23 @@ function createWindow() {
 app.whenReady().then(() => {
   log.info("main :: Registering echovault protocol...")
 
-  protocol.registerBufferProtocol("echovault", (request, callback) => {
+  const thumbCacheDir = path.join(app.getPath("userData"), "covers", "thumbs")
+
+  protocol.registerBufferProtocol("echovault", async (request, callback) => {
     try {
-      let filePath = request.url.substring(11)
-
-      const wslMatch = filePath.match(/^\/([A-Za-z])\/(.*)$/)
-      if (wslMatch) {
-        filePath = `${wslMatch[1].toUpperCase()}:/${wslMatch[2]}`
-      }
-
-      filePath = path.normalize(filePath)
-      filePath = decodeURIComponent(filePath)
+      // ?w=<px> asks for a cached, downscaled copy (see coverThumb.js)
+      const { filePath, width } = parseCoverRequest(request.url)
 
       if (!fs.existsSync(filePath)) {
         log.error(`main :: File not found: ${filePath}`)
         return callback({ error: -6 })
       }
 
-      const data = fs.readFileSync(filePath)
-      const ext = path.extname(filePath).toLowerCase()
+      const served = width
+        ? await getThumbPath(filePath, width, { fs, nativeImage, cacheDir: thumbCacheDir })
+        : filePath
+      const data = fs.readFileSync(served)
+      const ext = path.extname(served).toLowerCase()
 
       const mimeTypes = {
         ".jpg": "image/jpeg",
