@@ -203,6 +203,11 @@
       "description": "Select where music is played."
     },
     "appearance": {
+      "ambient": {
+        "title": "Ambient glow",
+        "description": "Tint the background with colours from the playing album",
+        "toggle": "Show ambient glow"
+      },
       "title": "Appearance",
       "description": "Customize the look and feel of your music player",
       "themeMode": {
@@ -225,6 +230,7 @@
         "reduce": "Reduce motion"
       },
       "accent": {
+        "albumNote": "The Album theme uses colours from the current album, so the accent colour is set automatically.",
         "title": "Accent Color",
         "description": "Select your preferred accent color",
         "reset": "Use theme default",

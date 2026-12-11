@@ -38,11 +38,12 @@
     >
       <template #icon><Palette :size="22" /></template>
 
-      <div class="color-grid">
+      <p v-if="isAlbum" class="accent-album-note">{{ t("settings.appearance.accent.albumNote") }}</p>
+      <div class="color-grid" :class="{ disabled: isAlbum }">
         <div
           v-for="color in accentStore.accentColors"
           :key="color.key"
-          @click="accentStore.setAccent(color.value)"
+          @click="pickAccent(color.value)"
           class="color-swatch"
           :class="{ active: accentStore.accentColor === color.value }"
           :style="{ background: color.value }"
@@ -57,6 +58,21 @@
       >
         {{ t("settings.appearance.accent.reset") }}
       </button>
+    </SettingCard>
+
+    <SettingCard
+      :title="t('settings.appearance.ambient.title')"
+      :description="t('settings.appearance.ambient.description')"
+    >
+      <template #icon><Sparkles :size="22" /></template>
+
+      <div class="ambient-row motion-row">
+        <span>{{ t("settings.appearance.ambient.toggle") }}</span>
+        <ToggleSwitch
+          :model-value="dynamicColor.ambientEnabled"
+          @update:model-value="dynamicColor.setAmbient"
+        />
+      </div>
     </SettingCard>
 
     <SettingCard
@@ -77,11 +93,13 @@
 </template>
 
 <script setup>
+import { computed } from "vue"
 import { useI18n } from "vue-i18n"
-import { Palette, Check, Activity } from "@lucide/vue"
+import { Palette, Check, Activity, Sparkles } from "@lucide/vue"
 import { useThemeStore } from "../../store/theme.js"
 import { useAccentStore } from "../../store/accent.js"
 import { useMotionStore } from "../../store/motion.js"
+import { useDynamicColorStore } from "../../store/dynamicColor.js"
 import { THEMES } from "../../utils/themes.js"
 import SettingCard from "../ui/SettingCard.vue"
 import ToggleSwitch from "../ui/ToggleSwitch.vue"
@@ -90,6 +108,13 @@ const { t } = useI18n()
 const themeStore = useThemeStore()
 const accentStore = useAccentStore()
 const motionStore = useMotionStore()
+const dynamicColor = useDynamicColorStore()
+
+// The Album theme derives its accent from the cover, so manual accents are inert there.
+const isAlbum = computed(() => themeStore.themeId === "album")
+function pickAccent(value) {
+  if (!isAlbum.value) accentStore.setAccent(value)
+}
 </script>
 
 <style scoped>
@@ -210,6 +235,17 @@ const motionStore = useMotionStore()
 .color-swatch.active {
   border-color: var(--text-primary);
   transform: scale(1.1);
+}
+
+.color-grid.disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.accent-album-note {
+  margin: 0 0 1rem;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
 }
 
 .accent-reset {
