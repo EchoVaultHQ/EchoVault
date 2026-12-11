@@ -1,5 +1,10 @@
 /* Primitive scales, shared by every theme. */
 :root {
+  /* Font stacks: bundled faces first, CJK + system fallbacks last */
+  --font-display: "Instrument Serif", "Fraunces", Georgia, "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, serif;
+  --font-ui: "Geist Sans", -apple-system, "Segoe UI", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Consolas, "Noto Sans JP", "Yu Gothic UI", "Meiryo", monospace;
+
   /* Type scale */
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
