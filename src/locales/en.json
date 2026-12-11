@@ -406,5 +406,12 @@
     "available": "EchoVault v{version} is available",
     "download": "Download",
     "dismiss": "Dismiss"
+  },
+  "signal": {
+    "title": "Signal path",
+    "source": "Source",
+    "eq": "Equalizer",
+    "output": "Output",
+    "defaultDevice": "System default"
   }
 }

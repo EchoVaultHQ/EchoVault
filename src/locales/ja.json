@@ -408,5 +408,12 @@
     "available": "EchoVault v{version} が利用可能です",
     "download": "ダウンロード",
     "dismiss": "閉じる"
+  },
+  "signal": {
+    "title": "シグナルパス",
+    "source": "ソース",
+    "eq": "イコライザー",
+    "output": "出力",
+    "defaultDevice": "システム既定"
   }
 }
