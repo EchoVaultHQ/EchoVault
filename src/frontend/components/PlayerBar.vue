@@ -178,7 +178,7 @@
 import { computed, ref, watch } from "vue"
 import { usePlayerStore } from "../store/player.js"
 import { useRouter } from "vue-router"
-import { extractCoverColor } from "../utils/coverColor.js"
+import { extractPalette } from "../utils/palette.js"
 import SignalChip from "./ui/SignalChip.vue"
 import Cover from "./ui/Cover.vue"
 import {
@@ -277,12 +277,16 @@ const openArtistFromPlayer = () => {
   router.push(`/artists/${player.currentTrack.artist_id}`)
 }
 
-// Adaptive PlayerBar tint sampled from the current track's cover art.
+// Adaptive PlayerBar tint. The palette comes from the main process over the
+// cover:pixels IPC (canvas readback of echovault:// images is tainted).
 const coverTint = ref(null)
+let tintToken = 0
 watch(
-  () => player.currentTrack?.coverDataUrl,
-  async (url) => {
-    coverTint.value = await extractCoverColor(url)
+  () => player.currentTrack?.cover,
+  async (cover) => {
+    const mine = ++tintToken
+    const palette = cover ? await extractPalette(cover) : null
+    if (mine === tintToken) coverTint.value = palette?.vibrant || null
   },
   { immediate: true }
 )

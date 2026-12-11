@@ -6,9 +6,10 @@ import { Play, Pause, Minimize2, Maximize2 } from "@lucide/vue"
 import { mountWithPlugins, createTestRouter } from "../test-helpers.js"
 import { usePlayerStore } from "../store/player.js"
 
-vi.mock("../utils/coverColor.js", () => ({
-  extractCoverColor: vi.fn(() => Promise.resolve(null)),
+vi.mock("../utils/palette.js", () => ({
+  extractPalette: vi.fn(() => Promise.resolve(null)),
 }))
+import { extractPalette } from "../utils/palette.js"
 
 async function mountBar({ miniActive = false, router } = {}) {
   vi.resetModules()
@@ -180,10 +181,48 @@ describe("PlayerBar.vue", () => {
   })
 
   describe("cover tint", () => {
-    it("falls back to the default (no-tint) style when extractCoverColor resolves null", async () => {
+    it("has no tint when the cover yields no palette", async () => {
       const wrapper = await mountBar()
       const bar = wrapper.find(".player-bar")
       expect(bar.attributes("style")).toContain("--cover-tint-opacity: 0")
+    })
+
+    it("tints from the cover palette (read via the cover:pixels IPC path, not a canvas)", async () => {
+      extractPalette.mockResolvedValueOnce({ vibrant: { r: 12, g: 34, b: 56 }, muted: {}, dark: {}, avg: {} })
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.currentTrack = { file_path: "/a.flac", title: "a", cover: "/covers/a.jpg", coverDataUrl: "echovault:///covers/a.jpg" }
+      await flushPromises()
+      expect(extractPalette).toHaveBeenCalledWith("/covers/a.jpg")
+      const style = wrapper.find(".player-bar").attributes("style")
+      expect(style).toContain("--cover-tint: 12, 34, 56")
+      expect(style).toContain("--cover-tint-opacity: 0.25")
+    })
+
+    it("clears the tint when the next track has no cover", async () => {
+      extractPalette.mockResolvedValueOnce({ vibrant: { r: 1, g: 2, b: 3 }, muted: {}, dark: {}, avg: {} })
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.currentTrack = { file_path: "/a.flac", title: "a", cover: "/covers/a.jpg" }
+      await flushPromises()
+      player.currentTrack = { file_path: "/b.flac", title: "b" }
+      await flushPromises()
+      expect(wrapper.find(".player-bar").attributes("style")).toContain("--cover-tint-opacity: 0")
+    })
+
+    it("ignores a slow extraction that resolves after a newer track started", async () => {
+      let resolveSlow
+      extractPalette.mockImplementationOnce(() => new Promise((r) => (resolveSlow = r)))
+      extractPalette.mockResolvedValueOnce({ vibrant: { r: 9, g: 9, b: 9 }, muted: {}, dark: {}, avg: {} })
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.currentTrack = { file_path: "/a.flac", title: "a", cover: "/covers/a.jpg" }
+      await flushPromises()
+      player.currentTrack = { file_path: "/b.flac", title: "b", cover: "/covers/b.jpg" }
+      await flushPromises()
+      resolveSlow({ vibrant: { r: 200, g: 0, b: 0 }, muted: {}, dark: {}, avg: {} })
+      await flushPromises()
+      expect(wrapper.find(".player-bar").attributes("style")).toContain("--cover-tint: 9, 9, 9")
     })
   })
 
