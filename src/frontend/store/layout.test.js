@@ -10,10 +10,9 @@ describe("useLayoutStore", () => {
     setActivePinia(createPinia())
   })
 
-  it("starts with no panel and an expanded sidebar", () => {
+  it("starts with no panel open", () => {
     const layout = useLayoutStore()
     expect(layout.panel).toBeNull()
-    expect(layout.sidebarExpanded).toBe(true)
   })
 
   it("setPanel('queue') opens the queue and keeps lyrics closed", () => {
@@ -70,20 +69,15 @@ describe("useLayoutStore", () => {
     expect(player.showLyricsPanel).toBe(false)
   })
 
-  it("toggleSidebar flips and persists", () => {
+  it("the library flyout starts closed and toggles, opens and closes", () => {
     const layout = useLayoutStore()
-    layout.toggleSidebar()
-    expect(layout.sidebarExpanded).toBe(false)
-    expect(localStorage.getItem("sidebarExpanded")).toBe("0")
-    layout.toggleSidebar()
-    expect(localStorage.getItem("sidebarExpanded")).toBe("1")
-  })
-
-  it("restores a collapsed sidebar and ignores garbage", () => {
-    localStorage.setItem("sidebarExpanded", "0")
-    expect(useLayoutStore().sidebarExpanded).toBe(false)
-    setActivePinia(createPinia())
-    localStorage.setItem("sidebarExpanded", "garbage")
-    expect(useLayoutStore().sidebarExpanded).toBe(true)
+    expect(layout.libraryOpen).toBe(false)
+    layout.toggleLibrary()
+    expect(layout.libraryOpen).toBe(true)
+    layout.toggleLibrary()
+    expect(layout.libraryOpen).toBe(false)
+    layout.toggleLibrary()
+    layout.closeLibrary()
+    expect(layout.libraryOpen).toBe(false)
   })
 })

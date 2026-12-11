@@ -107,9 +107,9 @@
 
   "nav": {
 
-    "collapse": "Collapse sidebar",
+    "mainNav": "Main navigation",
 
-    "expand": "Expand sidebar",
+    "browseAll": "Browse all playlists",
 
     "yourLibrary": "Your Library",
 
@@ -125,7 +125,6 @@
     "artists": "Artists",
     "library": "Library",
     "media": "Media Management",
-    "mediaShort": "Media",
     "playlists": "Playlists",
     "section": {
       "app": "EchoVault",

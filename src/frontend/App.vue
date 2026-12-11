@@ -142,7 +142,7 @@ const isImmersiveMode = ref(false)
 
 // Column widths for the grid shell; the grid animates between them.
 const shellVars = computed(() => ({
-  "--sidebar-w": layout.sidebarExpanded ? "248px" : "72px",
+  "--sidebar-w": "64px",
   "--panel-w": layout.panel ? "380px" : "0px",
   "--panel-gap": layout.panel ? "8px" : "0px",
 }))
@@ -185,7 +185,7 @@ const openEqualizerFromImmersive = () => {
   /* Cards float on the --surface-0 canvas; gutters live in the tracks so the
      column animation moves them with the cards. */
   grid-template-columns:
-    calc(var(--sidebar-w, 248px) + var(--gutter))
+    calc(var(--sidebar-w, 64px) + var(--gutter))
     minmax(0, 1fr)
     calc(var(--panel-w, 0px) + var(--panel-gap, 0px));
   flex: 1;
@@ -216,7 +216,7 @@ const openEqualizerFromImmersive = () => {
 /* The sidebar is two cards of its own (see SideNav.vue) */
 .main-layout > .side-nav {
   position: relative;
-  z-index: 1;
+  z-index: 20; /* the library flyout floats over the content card */
   margin: 0 0 var(--gutter) var(--gutter);
 }
 
@@ -253,7 +253,7 @@ const openEqualizerFromImmersive = () => {
 /* Narrow windows: the right panel overlays the content instead of squeezing it */
 @media (max-width: 900px) {
   .main-layout {
-    grid-template-columns: calc(var(--sidebar-w, 248px) + var(--gutter)) minmax(0, 1fr);
+    grid-template-columns: calc(var(--sidebar-w, 64px) + var(--gutter)) minmax(0, 1fr);
   }
 
   .main-layout > .right-panel {

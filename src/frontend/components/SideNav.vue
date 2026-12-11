@@ -1,75 +1,92 @@
 <template>
-  <aside class="side-nav" :class="expanded ? 'expanded' : 'rail'">
-    <nav ref="navEl" class="primary-nav">
+  <aside class="side-nav">
+    <nav ref="navEl" class="rail" :aria-label="t('nav.mainNav')">
       <span class="active-indicator" :style="indicatorStyle" aria-hidden="true"></span>
+
       <router-link
         v-for="item in items"
         :key="item.to"
         :to="item.to"
         class="nav-item"
         :class="{ active: isActive(item.to) }"
-        :title="t(item.labelKey)"
         :aria-label="t(item.labelKey)"
       >
         <component :is="item.icon" class="nav-icon" :size="20" />
-        <span class="nav-label">{{ t(item.labelKey) }}</span>
-        <span class="nav-label-short" aria-hidden="true">{{ t(item.shortKey || item.labelKey) }}</span>
+        <span class="tip" aria-hidden="true">{{ t(item.labelKey) }}</span>
       </router-link>
+
+      <span class="rail-divider" aria-hidden="true"></span>
+
+      <button
+        type="button"
+        class="library-toggle"
+        :class="{ open: layout.libraryOpen }"
+        :aria-label="t('nav.yourLibrary')"
+        :aria-expanded="layout.libraryOpen ? 'true' : 'false'"
+        @click="layout.toggleLibrary()"
+      >
+        <ListMusic class="nav-icon" :size="20" />
+        <span class="tip" aria-hidden="true">{{ t("nav.yourLibrary") }}</span>
+      </button>
     </nav>
 
-    <div class="library-pane">
-      <div class="library-head">
-        <span v-if="expanded" class="library-title t-caption">{{ t("nav.yourLibrary") }}</span>
-        <button
-          class="collapse-toggle"
-          :title="expanded ? t('nav.collapse') : t('nav.expand')"
-          :aria-label="expanded ? t('nav.collapse') : t('nav.expand')"
-          @click="layout.toggleSidebar()"
-        >
-          <component :is="expanded ? PanelLeftClose : PanelLeftOpen" :size="18" />
-        </button>
-      </div>
+    <transition name="flyout">
+      <section v-if="layout.libraryOpen" class="library-flyout" :aria-label="t('nav.yourLibrary')">
+        <header class="flyout-head">
+          <h2 class="flyout-title">{{ t("nav.yourLibrary") }}</h2>
+          <router-link to="/playlists" class="browse-all" :title="t('nav.browseAll')" :aria-label="t('nav.browseAll')">
+            <ArrowUpRight :size="16" />
+          </router-link>
+        </header>
 
-      <div v-if="expanded" class="library-filters">
-        <Chip :selected="filter === 'all'" @click="filter = 'all'">{{ t("nav.filter.all") }}</Chip>
-        <Chip :selected="filter === 'playlists'" @click="filter = 'playlists'">
-          {{ t("nav.filter.playlists") }}
-        </Chip>
-      </div>
+        <div class="library-filters">
+          <Chip :selected="filter === 'all'" @click="filter = 'all'">{{ t("nav.filter.all") }}</Chip>
+          <Chip :selected="filter === 'playlists'" @click="filter = 'playlists'">
+            {{ t("nav.filter.playlists") }}
+          </Chip>
+        </div>
 
-      <div class="playlist-list">
-        <router-link
-          v-if="filter === 'all'"
-          to="/playlists/liked"
-          class="playlist-item"
-          :title="t('liked.title')"
-        >
-          <div class="playlist-thumb playlist-thumb-liked"><Heart :size="12" fill="currentColor" /></div>
-          <span class="playlist-name">{{ t("liked.title") }}</span>
-        </router-link>
+        <div class="playlist-list">
+          <router-link
+            v-if="filter === 'all'"
+            to="/playlists/liked"
+            class="playlist-item"
+            :title="t('liked.title')"
+          >
+            <div class="playlist-thumb playlist-thumb-liked"><Heart :size="14" fill="currentColor" /></div>
+            <div class="playlist-text">
+              <span class="playlist-name">{{ t("liked.title") }}</span>
+            </div>
+          </router-link>
 
-        <router-link
-          v-for="p in playlists"
-          :key="p.id"
-          :to="`/playlists/${p.id}`"
-          class="playlist-item"
-          :title="p.name"
-        >
-          <Cover v-if="p.coverUrl" class="playlist-thumb" :src="p.coverUrl" :size="36" radius="sm" :thumb-width="96" />
-          <div v-else class="playlist-thumb playlist-thumb-default">
-            <Music :size="12" />
-          </div>
-          <span class="playlist-name">{{ p.name }}</span>
-        </router-link>
+          <router-link
+            v-for="p in playlists"
+            :key="p.id"
+            :to="`/playlists/${p.id}`"
+            class="playlist-item"
+            :title="p.name"
+          >
+            <Cover v-if="p.coverUrl" class="playlist-thumb" :src="p.coverUrl" :size="40" radius="sm" :thumb-width="96" />
+            <div v-else class="playlist-thumb playlist-thumb-default">
+              <Music :size="14" />
+            </div>
+            <div class="playlist-text">
+              <span class="playlist-name">{{ p.name }}</span>
+              <span v-if="p.track_count != null" class="playlist-meta t-mono">
+                {{ p.track_count }} {{ t("playlist.tracks") }}
+              </span>
+            </div>
+          </router-link>
 
-        <p v-if="expanded && !playlists.length" class="empty-hint">{{ t("labels.noPlaylists") }}</p>
-      </div>
-    </div>
+          <p v-if="!playlists.length" class="empty-hint">{{ t("labels.noPlaylists") }}</p>
+        </div>
+      </section>
+    </transition>
   </aside>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
@@ -81,8 +98,7 @@ import {
   ListMusic,
   FolderCog,
   Heart,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ArrowUpRight,
 } from "@lucide/vue"
 import { usePlaylistsStore } from "../store/playlists.js"
 import { useLayoutStore } from "../store/layout.js"
@@ -95,7 +111,6 @@ const layout = useLayoutStore()
 const playlistsStore = usePlaylistsStore()
 const { playlists } = storeToRefs(playlistsStore)
 
-const expanded = computed(() => layout.sidebarExpanded)
 const filter = ref("all") // "all" | "playlists"
 
 const items = [
@@ -103,8 +118,7 @@ const items = [
   { to: "/songs", labelKey: "nav.allSongs", icon: Music },
   { to: "/artists", labelKey: "nav.artists", icon: User },
   { to: "/library", labelKey: "nav.library", icon: Library },
-  { to: "/media", labelKey: "nav.media", shortKey: "nav.mediaShort", icon: FolderCog },
-  { to: "/playlists", labelKey: "nav.playlists", icon: ListMusic },
+  { to: "/media", labelKey: "nav.media", icon: FolderCog },
 ]
 
 function isActive(to) {
@@ -113,185 +127,229 @@ function isActive(to) {
 
 // Sliding active indicator: measured from the active link, moved with transform.
 const navEl = ref(null)
-const metrics = ref({ y: 0, h: 0, visible: false })
+const metrics = ref({ x: 0, y: 0, w: 0, h: 0, visible: false })
 
 function measure() {
   const el = navEl.value?.querySelector(".nav-item.active")
   metrics.value = el
-    ? { y: el.offsetTop, h: el.offsetHeight, visible: true }
-    : { y: 0, h: 0, visible: false }
+    ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, visible: true }
+    : { x: 0, y: 0, w: 0, h: 0, visible: false }
 }
 
 const indicatorStyle = computed(() => ({
+  width: `${metrics.value.w}px`,
   height: `${metrics.value.h}px`,
-  transform: `translateY(${metrics.value.y}px)`,
+  transform: `translate(${metrics.value.x}px, ${metrics.value.y}px)`,
   opacity: metrics.value.visible ? 1 : 0,
 }))
+
+// The flyout is an overlay: Escape, a click outside the sidebar, or navigating closes it.
+function onKeydown(e) {
+  if (e.key === "Escape" && layout.libraryOpen) layout.closeLibrary()
+}
+function onPointerDown(e) {
+  if (layout.libraryOpen && !e.target.closest?.(".side-nav")) layout.closeLibrary()
+}
 
 onMounted(() => {
   playlistsStore.loadPlaylists()
   measure()
+  document.addEventListener("keydown", onKeydown)
+  document.addEventListener("mousedown", onPointerDown)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener("keydown", onKeydown)
+  document.removeEventListener("mousedown", onPointerDown)
 })
 watch(
-  () => [route.path, expanded.value],
-  () => nextTick(measure)
+  () => route.path,
+  () => {
+    layout.closeLibrary()
+    nextTick(measure)
+  }
 )
 </script>
 
 <style scoped>
-/* Two floating cards (navigation, library) stacked on the canvas. */
+/* Option "Spine": a slim rounded rail that never changes width, plus a library
+   flyout that floats over the content card instead of taking layout space. */
 .side-nav {
-  width: var(--sidebar-w, 248px);
-  min-width: 0;
+  position: relative;
+  width: var(--sidebar-w, 64px);
   color: var(--text-primary);
-  display: flex;
-  flex-direction: column;
-  gap: var(--gutter);
-  overflow: hidden;
 }
 
-.primary-nav,
-.library-pane {
+.rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: var(--space-3) 0;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  border-radius: calc(var(--sidebar-w, 64px) / 2);
   background: color-mix(in srgb, var(--surface-1) 86%, transparent);
 }
 
-.primary-nav {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-2);
-  flex: none;
-}
-
-/* Sliding highlight: soft accent wash with a bright bar on its leading edge */
+/* Sliding pill behind the active icon: accent wash with a soft glow */
 .active-indicator {
   position: absolute;
-  left: var(--space-2);
-  top: 0; /* item.offsetTop already includes the nav padding */
-  width: calc(100% - var(--space-4));
-  border-radius: var(--radius-md);
-  background: linear-gradient(90deg, var(--accent-soft), transparent 90%);
-  pointer-events: none;
-  transition: transform var(--dur-base) var(--ease-spring),
-    height var(--dur-base) var(--ease-spring),
-    opacity var(--dur-fast) var(--ease-out);
-}
-
-.active-indicator::before {
-  content: "";
-  position: absolute;
   left: 0;
-  top: 22%;
-  bottom: 22%;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--accent);
-  box-shadow: 0 0 12px var(--accent);
+  top: 0;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 50%, transparent),
+    color-mix(in srgb, var(--accent) 18%, transparent)
+  );
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 38%, transparent);
+  pointer-events: none;
+  transition: transform var(--dur-base) var(--ease-spring), opacity var(--dur-fast) var(--ease-out);
 }
 
-.nav-item {
+.nav-item,
+.library-toggle {
   position: relative;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  text-decoration: none;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--radius-full);
+  background: none;
   color: var(--text-secondary);
-  font-weight: 500;
-  white-space: nowrap;
-  transition: color var(--dur-fast) var(--ease-out),
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out),
     transform var(--dur-fast) var(--ease-spring);
 }
 
-.nav-item:hover {
+.nav-item:hover,
+.library-toggle:hover {
   color: var(--text-primary);
+  background: var(--surface-3);
 }
 
-.nav-item:active {
-  transform: scale(0.97);
+.nav-item:active,
+.library-toggle:active {
+  transform: scale(0.93);
+}
+
+.nav-item:focus-visible,
+.library-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .nav-item.active {
   color: var(--text-primary);
-  font-weight: 600;
+  background: transparent; /* the pill is the background */
 }
 
-.nav-item.active .nav-icon {
+.library-toggle.open {
   color: var(--accent);
+  background: var(--accent-soft);
 }
 
-.nav-icon {
-  flex-shrink: 0;
+/* Tooltip: appears beside the icon on hover/focus */
+.tip {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  padding: 4px 9px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  color: var(--text-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-4px, -50%);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
 
-.nav-label-short {
-  display: none;
+.nav-item:hover .tip,
+.nav-item:focus-visible .tip,
+.library-toggle:hover .tip,
+.library-toggle:focus-visible .tip {
+  opacity: 1;
+  transform: translate(0, -50%);
 }
 
-/* Rail: icon with a tiny caption underneath */
-.rail .nav-item {
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding: 10px 0 8px;
+.library-toggle.open .tip {
+  display: none; /* the open flyout already names itself */
 }
 
-.rail .nav-label {
-  display: none;
+.rail-divider {
+  width: 22px;
+  height: 1px;
+  margin: 4px 0;
+  background: var(--border-default);
 }
 
-.rail .nav-label-short {
-  display: block;
-  max-width: 100%;
-  font-size: 10px;
-  letter-spacing: 0.02em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.library-pane {
+/* Library flyout */
+.library-flyout {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% + var(--gutter));
+  width: 288px;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  min-height: 0;
-  flex: 1;
-  padding: var(--space-3) var(--space-2);
+  padding: var(--space-4) var(--space-2) var(--space-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-2) 92%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  backdrop-filter: blur(20px) saturate(1.2);
+  box-shadow: var(--elev-3);
+  z-index: 30;
 }
 
-.library-head {
+.flyout-enter-active,
+.flyout-leave-active {
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+}
+
+.flyout-enter-from,
+.flyout-leave-to {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+
+.flyout-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 var(--space-2);
 }
 
-.rail .library-head {
-  justify-content: center;
-  padding: 0;
+.flyout-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.6rem;
+  line-height: 1;
 }
 
-.library-title {
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.collapse-toggle {
-  display: flex;
-  padding: 6px;
+.browse-all {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-full);
   color: var(--text-secondary);
-  cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
-.collapse-toggle:hover {
-  background: var(--accent-soft);
+.browse-all:hover {
+  background: var(--surface-3);
   color: var(--text-primary);
 }
 
@@ -305,15 +363,15 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  min-height: 0;
 }
 
 .playlist-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 6px 8px;
   border-radius: var(--radius-md);
   text-decoration: none;
@@ -321,18 +379,12 @@ watch(
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-.rail .playlist-item {
-  justify-content: center;
-  padding: 6px 0;
-}
-
 .playlist-item:hover {
-  background: var(--surface-2);
+  background: var(--surface-3);
 }
 
 .playlist-item.router-link-active {
   background: var(--accent-soft);
-  font-weight: 600;
 }
 
 .playlist-thumb {
@@ -341,8 +393,8 @@ watch(
 
 .playlist-thumb-default,
 .playlist-thumb-liked {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-sm);
   background: var(--surface-3);
   display: flex;
@@ -356,15 +408,24 @@ watch(
   color: var(--accent-contrast);
 }
 
+.playlist-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
 .playlist-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--font-size-sm);
+  font-weight: 500;
 }
 
-.rail .playlist-name {
-  display: none;
+.playlist-meta {
+  font-size: 11px;
+  color: var(--text-tertiary);
 }
 
 .empty-hint {
@@ -372,5 +433,12 @@ watch(
   color: var(--text-tertiary);
   font-size: var(--font-size-xs);
   margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flyout-enter-active,
+  .flyout-leave-active {
+    transition: none;
+  }
 }
 </style>

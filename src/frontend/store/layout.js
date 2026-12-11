@@ -3,13 +3,13 @@ import { computed, ref } from "vue"
 import { usePlayerStore } from "./player.js"
 
 // Single source of truth for which right-hand panel is open and whether the
-// sidebar is expanded. Lyrics visibility stays on player.showLyricsPanel (the
+// library flyout (opened from the sidebar rail) is showing. Lyrics visibility stays on player.showLyricsPanel (the
 // PlayerBar button and its tests drive it directly); this store bridges it.
 export const useLayoutStore = defineStore("layout", () => {
   const player = usePlayerStore()
 
   const base = ref(null) // "now" | "queue" | null
-  const sidebarExpanded = ref(localStorage.getItem("sidebarExpanded") !== "0")
+  const libraryOpen = ref(false)
 
   const panel = computed(() => (player.showLyricsPanel ? "lyrics" : base.value))
 
@@ -32,10 +32,13 @@ export const useLayoutStore = defineStore("layout", () => {
     setPanel(null)
   }
 
-  function toggleSidebar() {
-    sidebarExpanded.value = !sidebarExpanded.value
-    localStorage.setItem("sidebarExpanded", sidebarExpanded.value ? "1" : "0")
+  function toggleLibrary() {
+    libraryOpen.value = !libraryOpen.value
   }
 
-  return { panel, sidebarExpanded, setPanel, togglePanel, closePanel, toggleSidebar }
+  function closeLibrary() {
+    libraryOpen.value = false
+  }
+
+  return { panel, libraryOpen, setPanel, togglePanel, closePanel, toggleLibrary, closeLibrary }
 })

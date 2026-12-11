@@ -21,41 +21,33 @@ async function mountNav(path = "/") {
   ])
   router.push(path)
   await router.isReady()
-  const wrapper = mountWithPlugins(SideNav, { router })
+  const wrapper = mountWithPlugins(SideNav, { router, attachTo: document.body })
   await flushPromises()
   return { wrapper, router }
 }
 
-describe("SideNav.vue", () => {
+async function openLibrary(wrapper) {
+  await wrapper.find(".library-toggle").trigger("click")
+  await flushPromises()
+}
+
+describe("SideNav.vue (spine)", () => {
   beforeEach(() => {
+    document.body.innerHTML = ""
     localStorage.clear()
     setActivePinia(createPinia())
     vi.clearAllMocks()
     window.api.getPlaylists.mockResolvedValue([{ id: 1, name: "Road Trip", track_count: 3 }])
   })
 
-  it("is expanded by default and shows link labels", async () => {
+  it("is an icon rail with an accessible name and tooltip on every link", async () => {
     const { wrapper } = await mountNav()
-    expect(wrapper.find(".side-nav").classes()).toContain("expanded")
-    expect(wrapper.find(".nav-item span").text()).not.toBe("")
-  })
-
-  it("renders as a rail when the stored state is collapsed, with tooltips on every link", async () => {
-    localStorage.setItem("sidebarExpanded", "0")
-    const { wrapper } = await mountNav()
-    expect(wrapper.find(".side-nav").classes()).toContain("rail")
     const items = wrapper.findAll(".nav-item")
-    expect(items.length).toBeGreaterThan(0)
-    for (const item of items) expect(item.attributes("title")).toBeTruthy()
-  })
-
-  it("the collapse toggle flips the sidebar and the layout store", async () => {
-    const { wrapper } = await mountNav()
-    await wrapper.find(".collapse-toggle").trigger("click")
-    expect(wrapper.find(".side-nav").classes()).toContain("rail")
-    expect(useLayoutStore().sidebarExpanded).toBe(false)
-    await wrapper.find(".collapse-toggle").trigger("click")
-    expect(wrapper.find(".side-nav").classes()).toContain("expanded")
+    expect(items.length).toBe(5)
+    for (const item of items) {
+      expect(item.attributes("aria-label")).toBeTruthy()
+      expect(item.find(".tip").text()).toBe(item.attributes("aria-label"))
+    }
   })
 
   it("marks only the matching link active", async () => {
@@ -82,53 +74,89 @@ describe("SideNav.vue", () => {
     expect(wrapper.find(".active-indicator").exists()).toBe(true)
   })
 
-  it("shows playlists and filter chips in the library pane when expanded", async () => {
-    const { wrapper } = await mountNav()
-    const names = wrapper.findAll(".playlist-item").map((i) => i.text())
-    expect(names).toEqual(expect.arrayContaining(["Road Trip"]))
-    expect(wrapper.find(".library-filters").exists()).toBe(true)
+  it("keeps the full accessible name for Media Management", async () => {
+    const { wrapper } = await mountNav("/")
+    const media = wrapper.findAll(".nav-item").find((a) => a.attributes("href") === "#/media")
+    expect(media.attributes("aria-label")).toBe("Media Management")
+  })
+})
+
+describe("SideNav library flyout", () => {
+  beforeEach(() => {
+    document.body.innerHTML = ""
+    localStorage.clear()
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    window.api.getPlaylists.mockResolvedValue([{ id: 1, name: "Road Trip", track_count: 3 }])
   })
 
-  it("hides the filter chips in rail mode but keeps playlist thumbnails", async () => {
-    localStorage.setItem("sidebarExpanded", "0")
+  it("is closed by default and the toggle opens and closes it", async () => {
     const { wrapper } = await mountNav()
-    expect(wrapper.find(".library-filters").exists()).toBe(false)
-    expect(wrapper.find(".playlist-item").exists()).toBe(true)
+    expect(wrapper.find(".library-flyout").exists()).toBe(false)
+    expect(wrapper.find(".library-toggle").attributes("aria-expanded")).toBe("false")
+    await openLibrary(wrapper)
+    expect(wrapper.find(".library-flyout").exists()).toBe(true)
+    expect(wrapper.find(".library-toggle").attributes("aria-expanded")).toBe("true")
+    expect(useLayoutStore().libraryOpen).toBe(true)
+    await openLibrary(wrapper)
+    expect(wrapper.find(".library-flyout").exists()).toBe(false)
   })
 
-  it("filter chips toggle aria-pressed", async () => {
+  it("lists Liked Songs and playlists, with chips that filter", async () => {
     const { wrapper } = await mountNav()
+    await openLibrary(wrapper)
+    expect(wrapper.findAll(".playlist-item").map((i) => i.find(".playlist-name").text())).toEqual([
+      "Liked Songs",
+      "Road Trip",
+    ])
     const [all, playlists] = wrapper.findAll(".library-filters [role='button']")
     expect(all.attributes("aria-pressed")).toBe("true")
     await playlists.trigger("click")
     expect(playlists.attributes("aria-pressed")).toBe("true")
-    // the Playlists filter drops the auto "Liked Songs" entry
-    expect(wrapper.findAll(".playlist-item").map((i) => i.text())).toEqual(["Road Trip"])
-    expect(all.attributes("aria-pressed")).toBe("false")
-  })
-})
-
-describe("SideNav dock layout", () => {
-  it("is two cards: navigation and library", async () => {
-    const { wrapper } = await mountNav("/")
-    expect(wrapper.find(".primary-nav").exists()).toBe(true)
-    expect(wrapper.find(".library-pane").exists()).toBe(true)
-    expect(wrapper.find(".primary-nav .library-pane").exists()).toBe(false)
+    expect(wrapper.findAll(".playlist-item").map((i) => i.find(".playlist-name").text())).toEqual(["Road Trip"])
   })
 
-  it("the media item has a short rail label while keeping its full accessible name", async () => {
-    const { wrapper } = await mountNav("/")
-    const media = wrapper.findAll(".nav-item").find((a) => a.attributes("href") === "#/media" || a.attributes("href") === "/media")
-    expect(media.attributes("aria-label")).toBe("Media Management")
-    expect(media.find(".nav-label-short").text()).toBe("Media")
+  it("closes on Escape", async () => {
+    const { wrapper } = await mountNav()
+    await openLibrary(wrapper)
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
+    await flushPromises()
+    expect(wrapper.find(".library-flyout").exists()).toBe(false)
+  })
+
+  it("closes when clicking outside, but not when clicking inside", async () => {
+    const { wrapper } = await mountNav()
+    await openLibrary(wrapper)
+    await wrapper.find(".library-flyout").trigger("mousedown")
+    expect(wrapper.find(".library-flyout").exists()).toBe(true)
+    document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+    await flushPromises()
+    expect(wrapper.find(".library-flyout").exists()).toBe(false)
+  })
+
+  it("closes after navigating to a playlist", async () => {
+    const { wrapper, router } = await mountNav()
+    await openLibrary(wrapper)
+    await wrapper.findAll(".playlist-item")[1].trigger("click")
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe("/playlists/1")
+    expect(wrapper.find(".library-flyout").exists()).toBe(false)
+  })
+
+  it("links to the full playlists page", async () => {
+    const { wrapper } = await mountNav()
+    await openLibrary(wrapper)
+    expect(wrapper.find(".browse-all").attributes("href")).toBe("#/playlists")
   })
 })
 
 describe("SideNav playlist thumbnails", () => {
   it("falls back to the full cover when the thumbnail fails to load", async () => {
+    document.body.innerHTML = ""
     setActivePinia(createPinia())
     window.api.getPlaylists.mockResolvedValue([{ id: 1, name: "CHILL", cover: "/x/chill.jpg", track_count: 1 }])
     const { wrapper } = await mountNav()
+    await openLibrary(wrapper)
     const img = wrapper.find(".playlist-thumb img")
     expect(img.attributes("src")).toMatch(/\?w=96$/)
     await img.trigger("error")

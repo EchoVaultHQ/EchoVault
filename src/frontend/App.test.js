@@ -55,12 +55,9 @@ describe("App.vue shell", () => {
     expect(wrapper.find(".main-layout").attributes("style")).toContain("--panel-w: 380px")
   })
 
-  it("sizes the sidebar column from the layout store", async () => {
+  it("the sidebar is a fixed slim rail column", async () => {
     const { wrapper } = await mountApp()
-    expect(wrapper.find(".main-layout").attributes("style")).toContain("--sidebar-w: 248px")
-    useLayoutStore().toggleSidebar()
-    await wrapper.vm.$nextTick()
-    expect(wrapper.find(".main-layout").attributes("style")).toContain("--sidebar-w: 72px")
+    expect(wrapper.find(".main-layout").attributes("style")).toContain("--sidebar-w: 64px")
   })
 
   it("the player bar's toggle-queue event toggles the queue panel", async () => {
