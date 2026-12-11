@@ -92,6 +92,27 @@ const initialEqBands = readPersistedBands() || EQ_PRESETS.Flat.slice()
 const initialNormalizationEnabled =
   localStorage.getItem("normalizationEnabled") === "true" // default false
 
+// Cubic taper approximates perceived loudness so the slider's range feels
+// even, instead of most change being audible only near the top.
+function volumeToGain(volume) {
+  return volume === 0 ? 0 : Math.pow(volume, 3)
+}
+
+function readPersistedVolume(key, fallback) {
+  const raw = localStorage.getItem(key)
+  if (raw === null) return fallback
+  const parsed = Number(raw)
+  if (!Number.isFinite(parsed)) return fallback
+  return Math.max(0, Math.min(parsed, 1))
+}
+
+const initialVolume = readPersistedVolume("volume", 0.5)
+const initialPreviousVolume = readPersistedVolume("previousVolume", 0.5)
+
+// The gain node starts at 1.0 (full scale); apply the volume the UI shows
+// before first playback, or the slider says 50% while audio plays at 100%.
+gainNode.gain.value = volumeToGain(initialVolume)
+
 // Apply persisted gains to the real nodes before first playback.
 eqFilters.forEach((filter, i) => {
   filter.gain.value = initialEqEnabled ? initialEqBands[i] : 0
@@ -168,8 +189,8 @@ export const usePlayerStore = defineStore("player", {
     },
     queue: [], // Track queue
     currentIndex: 0, // curr track index in queue
-    volume: 0.5, // 0 - 1 , default 0.5
-    previousVolume: 0.5, // remembered for mute/unmute
+    volume: initialVolume, // 0 - 1 , default 0.5, persisted
+    previousVolume: initialPreviousVolume, // remembered for mute/unmute, persisted
     likedUpdated: 0,
     repeatMode: "off", // 'off', 'all', 'one'
     shuffleEnabled: false,
@@ -492,15 +513,18 @@ export const usePlayerStore = defineStore("player", {
 
     setVolume(level) {
       this.volume = Math.max(0, Math.min(level, 1))
-      // Cubic taper approximates perceived loudness so the slider's range
-      // feels even, instead of most change being audible only near the top.
-      const perceptualGain = this.volume === 0 ? 0 : Math.pow(this.volume, 3)
-      gainNode.gain.setTargetAtTime(perceptualGain, audioCtx.currentTime, 0.01)
+      gainNode.gain.setTargetAtTime(
+        volumeToGain(this.volume),
+        audioCtx.currentTime,
+        0.01
+      )
+      localStorage.setItem("volume", String(this.volume))
     },
 
     toggleMute() {
       if (this.volume > 0) {
         this.previousVolume = this.volume
+        localStorage.setItem("previousVolume", String(this.previousVolume))
         this.setVolume(0)
       } else {
         this.setVolume(this.previousVolume || 0.5)

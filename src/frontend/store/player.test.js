@@ -90,6 +90,65 @@ describe("usePlayerStore", () => {
     })
   })
 
+  describe("volume at startup and across restarts", () => {
+    // Volume is read once when player.js is first imported (like the EQ
+    // settings), so each case re-imports the module against fresh storage.
+    async function freshStore() {
+      vi.resetModules()
+      const gainsBefore = audioMocks.gains.length
+      const { setActivePinia, createPinia } = await import("pinia")
+      setActivePinia(createPinia())
+      const { usePlayerStore } = await import("./player.js")
+      // gainNode (master volume) is the first gain player.js creates.
+      return { store: usePlayerStore(), masterGain: audioMocks.gains[gainsBefore] }
+    }
+
+    it("applies the default volume to the gain node instead of leaving it at full scale", async () => {
+      const { store, masterGain } = await freshStore()
+
+      expect(store.volume).toBe(0.5)
+      expect(masterGain.gain.value).toBeCloseTo(0.125) // 0.5^3, same taper as setVolume
+    })
+
+    it("restores a persisted volume into both the store and the gain node", async () => {
+      localStorage.setItem("volume", "0.8")
+      localStorage.setItem("previousVolume", "0.8")
+
+      const { store, masterGain } = await freshStore()
+
+      expect(store.volume).toBe(0.8)
+      expect(store.previousVolume).toBe(0.8)
+      expect(masterGain.gain.value).toBeCloseTo(0.512) // 0.8^3
+    })
+
+    it("persists volume changes, and keeps the pre-mute level so unmute still works after a restart", async () => {
+      const { store } = await freshStore()
+
+      store.setVolume(0.7)
+      expect(localStorage.getItem("volume")).toBe("0.7")
+
+      store.toggleMute()
+      expect(localStorage.getItem("volume")).toBe("0")
+      expect(localStorage.getItem("previousVolume")).toBe("0.7")
+
+      const restarted = await freshStore()
+      expect(restarted.store.volume).toBe(0)
+      expect(restarted.masterGain.gain.value).toBe(0)
+      restarted.store.toggleMute()
+      expect(restarted.store.volume).toBe(0.7)
+    })
+
+    it("falls back to the default for unreadable values and clamps out-of-range ones", async () => {
+      localStorage.setItem("volume", "loud")
+      expect((await freshStore()).store.volume).toBe(0.5)
+
+      localStorage.setItem("volume", "5")
+      const { store, masterGain } = await freshStore()
+      expect(store.volume).toBe(1)
+      expect(masterGain.gain.value).toBe(1)
+    })
+  })
+
   describe("EQ", () => {
     it("setEQBand clamps, marks the preset Custom, persists, and pushes to the live filter when enabled", () => {
       const store = usePlayerStore()
