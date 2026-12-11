@@ -13,7 +13,7 @@ npm run package    # Package without making installers
 npm run publish    # Package + publish to GitHub Releases (needs GITHUB_TOKEN)
 ```
 
-- Node **v20.20.2** (`.nvmrc`). `npm run lint` is a no-op; there are **no tests** wired up.
+- Node **v20.20.2** (`.nvmrc`). `npm run lint` is a no-op. `npm test` runs vitest (frontend project is green; the `backend` project needs `better-sqlite3` built for Node's ABI, so it fails under a normal install). E2E: `npm run test:e2e` (playwright).
 - Native module `better-sqlite3` is rebuilt against Electron on install/package (`@electron/rebuild`, `rebuildConfig.force`).
 
 ## Architecture
@@ -51,4 +51,5 @@ Enhances a track (MP3→FLAC) via an **external frozen inference binary** runnin
 - ESM throughout `src/` except `forge.config.js` (CommonJS).
 - Logging via `electron-log` (`src/logger.js` / `electron-log/main` / `electron-log/renderer`), tagged `"<module> :: <message>"`. No `console.log` in new code.
 - User-facing strings go through `vue-i18n` — add keys to both `src/locales/en.json` and `src/locales/ja.json`.
+- Design system: tokens/themes/motion/typography live in `src/frontend/styles/` (semantic tokens like `--surface-0`, `--text-primary`, `--accent`; legacy names such as `--bg-color` are aliased in `legacy-aliases.css`). Themes are registered in `src/frontend/utils/themes.js` (`data-theme` = id, `data-scheme` = dark|light; key light/dark-specific CSS on `data-scheme`). Shared primitives are in `src/frontend/components/ui/`; browse them at `#/dev/ui` in dev. Animate only transform/opacity and use `--dur-*`/`--ease-*` tokens so reduced-motion works.
 - `openspec/` holds spec-driven-development change proposals (see the `opsx:*` skills); `SPEC.md` is the project spec.

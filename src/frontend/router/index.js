@@ -26,6 +26,11 @@ const routes = [
   { path: "/settings", component: SettingsPage },
 ]
 
+// Design-system gallery: dev builds only
+if (import.meta.env.DEV) {
+  routes.push({ path: "/dev/ui", component: () => import("../components/dev/UiGallery.vue") })
+}
+
 export default createRouter({
   history: createWebHashHistory(),
   routes,
