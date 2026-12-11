@@ -103,6 +103,20 @@
   },
 
   "nav": {
+
+    "collapse": "Collapse sidebar",
+
+    "expand": "Expand sidebar",
+
+    "yourLibrary": "Your Library",
+
+    "filter": {
+
+      "all": "All",
+
+      "playlists": "Playlists"
+
+    },
     "home": "Home",
     "allSongs": "All Songs",
     "artists": "Artists",

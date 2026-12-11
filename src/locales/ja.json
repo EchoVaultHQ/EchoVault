@@ -103,6 +103,20 @@
   },
 
   "nav": {
+
+    "collapse": "サイドバーを閉じる",
+
+    "expand": "サイドバーを開く",
+
+    "yourLibrary": "ライブラリ",
+
+    "filter": {
+
+      "all": "すべて",
+
+      "playlists": "プレイリスト"
+
+    },
     "home": "ホーム",
     "allSongs": "すべての曲",
     "artists": "アーティスト",
