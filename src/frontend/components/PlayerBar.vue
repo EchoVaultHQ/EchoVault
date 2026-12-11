@@ -29,13 +29,14 @@
     <footer class="player-bar floating" :style="playerBarStyle">
       <!-- LEFT: Song Info -->
       <div class="song-info">
-        <img
-          v-if="player.currentTrack?.coverDataUrl"
-          :src="thumbUrl(player.currentTrack.coverDataUrl, 128)"
-          @error="onThumbError"
+        <Cover
+          class="song-cover"
+          :src="player.currentTrack?.coverDataUrl || ''"
+          :size="52"
+          radius="md"
+          :thumb-width="128"
           alt="Album Art"
         />
-        <img v-else src="../assets/images/default-cover.svg" alt="Album Art" />
 
         <div class="song-details">
           <p>{{ player.currentTrack?.title || t("labels.noTrackSelected") }}</p>
@@ -179,7 +180,7 @@ import { usePlayerStore } from "../store/player.js"
 import { useRouter } from "vue-router"
 import { extractCoverColor } from "../utils/coverColor.js"
 import SignalChip from "./ui/SignalChip.vue"
-import { thumbUrl, onThumbError } from "../utils/thumbUrl.js"
+import Cover from "./ui/Cover.vue"
 import {
   Shuffle,
   SkipBack,
@@ -440,12 +441,8 @@ const playerBarStyle = computed(() => {
   border-right: 1px solid var(--border-subtle);
 }
 
-.song-info img {
+.song-cover {
   flex-shrink: 0;
-  width: 52px;
-  height: 52px;
-  border-radius: var(--radius-md);
-  object-fit: cover;
   box-shadow: var(--elev-2);
 }
 

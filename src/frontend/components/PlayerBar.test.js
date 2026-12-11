@@ -266,6 +266,31 @@ describe("PlayerBar.vue", () => {
       expect(wrapper.find(".song-info img").attributes("src")).toBe("echovault:///a.jpg?w=128")
     })
 
+    it("falls back to the full cover when the thumbnail fails, and tries a thumbnail again for the next track", async () => {
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.currentTrack = { file_path: "/a.flac", title: "a", coverDataUrl: "echovault:///a.jpg" }
+      await wrapper.vm.$nextTick()
+      await wrapper.find(".song-info img").trigger("error")
+      expect(wrapper.find(".song-info img").attributes("src")).toBe("echovault:///a.jpg")
+
+      player.currentTrack = { file_path: "/b.flac", title: "b", coverDataUrl: "echovault:///b.jpg" }
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find(".song-info img").attributes("src")).toBe("echovault:///b.jpg?w=128")
+      await wrapper.find(".song-info img").trigger("error")
+      expect(wrapper.find(".song-info img").attributes("src")).toBe("echovault:///b.jpg")
+    })
+
+    it("never shows a broken image: a failing full cover ends on the default art", async () => {
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.currentTrack = { file_path: "/a.flac", title: "a", coverDataUrl: "echovault:///a.jpg" }
+      await wrapper.vm.$nextTick()
+      await wrapper.find(".song-info img").trigger("error")
+      await wrapper.find(".song-info img").trigger("error")
+      expect(wrapper.find(".song-info img").attributes("src")).toContain("default-cover")
+    })
+
     it("floats", async () => {
       const wrapper = await mountBar()
       expect(wrapper.find(".player-bar").classes()).toContain("floating")

@@ -55,7 +55,7 @@
           class="playlist-item"
           :title="p.name"
         >
-          <img v-if="p.coverUrl" :src="thumbUrl(p.coverUrl, 96)" class="playlist-thumb" draggable="false" @error="onThumbError" />
+          <Cover v-if="p.coverUrl" class="playlist-thumb" :src="p.coverUrl" :size="36" radius="sm" :thumb-width="96" />
           <div v-else class="playlist-thumb playlist-thumb-default">
             <Music :size="12" />
           </div>
@@ -87,7 +87,7 @@ import {
 import { usePlaylistsStore } from "../store/playlists.js"
 import { useLayoutStore } from "../store/layout.js"
 import Chip from "./ui/Chip.vue"
-import { thumbUrl, onThumbError } from "../utils/thumbUrl.js"
+import Cover from "./ui/Cover.vue"
 
 const { t } = useI18n()
 const route = useRoute()
@@ -336,15 +336,14 @@ watch(
 }
 
 .playlist-thumb {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  object-fit: cover;
   flex-shrink: 0;
 }
 
 .playlist-thumb-default,
 .playlist-thumb-liked {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
   background: var(--surface-3);
   display: flex;
   align-items: center;

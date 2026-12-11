@@ -31,18 +31,13 @@
         >
           <span class="index">{{ index + 1 }}</span>
 
-          <img
-            v-if="track.coverDataUrl"
-            :src="thumbUrl(track.coverDataUrl, 96)"
-            @error="onThumbError"
-            alt="Album Art"
+          <Cover
             class="queue-thumb"
-          />
-          <img
-            v-else
-            src="../assets/images/default-cover.svg"
+            :src="track.coverDataUrl || ''"
+            :size="40"
+            radius="sm"
+            :thumb-width="96"
             alt="Album Art"
-            class="queue-thumb"
           />
 
           <div class="track-details">
@@ -74,7 +69,7 @@ import { ref, onMounted, onBeforeUnmount, watch, nextTick } from "vue"
 import { usePlayerStore } from "../store/player.js"
 import { X, ListMusic } from "@lucide/vue"
 import { formatTime, useQueueManagement } from "../utils/playerUtils.js"
-import { thumbUrl, onThumbError } from "../utils/thumbUrl.js"
+import Cover from "./ui/Cover.vue"
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -283,10 +278,6 @@ watch(
 
 .queue-thumb {
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
-  object-fit: cover;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
