@@ -20,6 +20,9 @@ function buildApiMock() {
     getLikedTracks: vi.fn(),
     getEnhancedTracks: vi.fn(),
 
+    // covers
+    getCoverPixels: vi.fn(() => Promise.resolve(null)),
+
     // artists
     getArtists: vi.fn(),
     getTracksByArtist: vi.fn(),

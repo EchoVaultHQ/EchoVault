@@ -136,6 +136,9 @@ contextBridge.exposeInMainWorld("api", {
   checkForUpdates: () => ipcRenderer.invoke("update:check"),
   getAppVersion: () => ipcRenderer.invoke("app:get-version"),
 
+  // covers
+  getCoverPixels: (coverPath) => ipcRenderer.invoke("cover:pixels", coverPath),
+
   // profile
   profile: {
     get: () => ipcRenderer.invoke("profile:get"),
