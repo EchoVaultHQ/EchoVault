@@ -240,8 +240,10 @@ export const usePlayerStore = defineStore("player", {
         }
       }
 
-      // Play track
-      await this.playTrack(track.file_path)
+      // Play track. Stats below are only for tracks that actually started:
+      // a failed, skipped-past or replaced track must not be counted.
+      const started = await this.playTrack(track.file_path)
+      if (!started) return
 
       // Last.fm now-playing update (fire-and-forget, no-op if not connected)
       if (track.artist && track.title) {
@@ -264,6 +266,8 @@ export const usePlayerStore = defineStore("player", {
       }
     },
 
+    // Resolves true only if this call's track actually started playing; false
+    // if it failed or was superseded by a newer track/pause before starting.
     async playTrack(filePath) {
       const requestId = ++playRequestId
       try {
@@ -282,9 +286,9 @@ export const usePlayerStore = defineStore("player", {
         }
 
         if (audioCtx.state === "suspended") await audioCtx.resume()
-        if (requestId !== playRequestId) return
+        if (requestId !== playRequestId) return false
         await audioEl.play()
-        if (requestId !== playRequestId) return
+        if (requestId !== playRequestId) return false
 
         this.currentTime = 0
         this.progress = 0
@@ -332,13 +336,15 @@ export const usePlayerStore = defineStore("player", {
             window.api.info("Queue finished")
           }
         }
+        return true
       } catch (err) {
         // A newer track took over the element, or the user paused while it
         // was still loading: the interrupted play() is not a playback failure.
-        if (requestId !== playRequestId || err?.name === "AbortError") return
+        if (requestId !== playRequestId || err?.name === "AbortError") return false
 
         console.error("Error playing track:", err)
         await this.handlePlaybackFailure(requestId)
+        return false
       }
     },
 

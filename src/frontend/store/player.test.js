@@ -338,6 +338,41 @@ describe("usePlayerStore", () => {
       expect(store.isPlaying).toBe(false)
     })
 
+    describe("play stats for tracks that never started", () => {
+      it("does not count a play or send Last.fm now-playing when playback fails", async () => {
+        const store = usePlayerStore()
+        audioMocks.audioElements[0].play.mockImplementationOnce(() =>
+          Promise.reject(new Error("unsupported codec"))
+        )
+
+        await store.setTrack(track({ id: 7, title: "Broken" }))
+
+        expect(window.api.incrementPlayCount).not.toHaveBeenCalled()
+        expect(window.api.lastfmNowPlaying).not.toHaveBeenCalled()
+      })
+
+      it("counts only the track that actually played when a failure auto-advances", async () => {
+        const store = usePlayerStore()
+        store.queue = [
+          track({ id: 1, title: "Broken", file_path: "/music/broken.flac" }),
+          track({ id: 2, title: "Works", file_path: "/music/works.flac" }),
+        ]
+        audioMocks.audioElements[0].play.mockImplementationOnce(() =>
+          Promise.reject(new Error("unsupported codec"))
+        )
+
+        await store.setTrack(store.queue[0], false)
+
+        expect(store.currentTrack.title).toBe("Works")
+        expect(window.api.incrementPlayCount).toHaveBeenCalledTimes(1)
+        expect(window.api.incrementPlayCount).toHaveBeenCalledWith(2)
+        expect(window.api.lastfmNowPlaying).toHaveBeenCalledTimes(1)
+        expect(window.api.lastfmNowPlaying).toHaveBeenCalledWith(
+          expect.objectContaining({ title: "Works" })
+        )
+      })
+    })
+
     describe("failures after playback has started", () => {
       it("toasts and advances when the audio element reports a fatal error mid-track", async () => {
         const store = usePlayerStore()
@@ -430,6 +465,23 @@ describe("usePlayerStore", () => {
         expect(store.currentTrack.file_path).toBe("/music/b.flac")
         expect(store.isPlaying).toBe(true)
         expect(audioMocks.audioElements[0].play).toHaveBeenCalledTimes(2)
+      })
+
+      it("does not count a track that was skipped before it started playing", async () => {
+        const store = usePlayerStore()
+        const first = deferFirstPlay()
+
+        const p1 = store.setTrack(track({ id: 1, title: "Skipped", file_path: "/music/a.flac" }))
+        const p2 = store.setTrack(track({ id: 2, title: "Kept", file_path: "/music/b.flac" }))
+        first.reject(new DOMException("interrupted by a new load request", "AbortError"))
+        await Promise.all([p1, p2])
+
+        expect(window.api.incrementPlayCount).toHaveBeenCalledTimes(1)
+        expect(window.api.incrementPlayCount).toHaveBeenCalledWith(2)
+        expect(window.api.lastfmNowPlaying).toHaveBeenCalledTimes(1)
+        expect(window.api.lastfmNowPlaying).toHaveBeenCalledWith(
+          expect.objectContaining({ title: "Kept" })
+        )
       })
 
       it("ignores any failure from a play() that a newer track has already replaced", async () => {
