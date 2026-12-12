@@ -5,7 +5,7 @@ import { EventEmitter } from "node:events"
 const spawnMock = vi.hoisted(() => vi.fn())
 vi.mock("node:child_process", () => ({ spawn: spawnMock, default: { spawn: spawnMock } }))
 
-import { enhancedOutputPath, sanitizeFileName, uniqueOutputPath, startInference } from "./enhance.js"
+import { enhancedOutputPath, sanitizeFileName, uniqueOutputPath, startInference, moveFile } from "./enhance.js"
 
 function fakeChild() {
   const child = new EventEmitter()
@@ -94,5 +94,36 @@ describe("startInference", () => {
     cancel()
     expect(child.kill).toHaveBeenCalled()
     await expect(promise).rejects.toMatchObject({ canceled: true, message: "canceled" })
+  })
+})
+
+describe("moveFile", () => {
+  it("renames when possible", () => {
+    const fsImpl = { renameSync: vi.fn(), copyFileSync: vi.fn(), unlinkSync: vi.fn() }
+    moveFile("a", "b", fsImpl)
+    expect(fsImpl.renameSync).toHaveBeenCalledWith("a", "b")
+    expect(fsImpl.copyFileSync).not.toHaveBeenCalled()
+  })
+
+  it("falls back to copy + unlink across devices", () => {
+    const fsImpl = {
+      renameSync: vi.fn(() => {
+        throw Object.assign(new Error("x"), { code: "EXDEV" })
+      }),
+      copyFileSync: vi.fn(),
+      unlinkSync: vi.fn(),
+    }
+    moveFile("a", "b", fsImpl)
+    expect(fsImpl.copyFileSync).toHaveBeenCalledWith("a", "b")
+    expect(fsImpl.unlinkSync).toHaveBeenCalledWith("a")
+  })
+
+  it("rethrows other errors", () => {
+    const fsImpl = {
+      renameSync: vi.fn(() => {
+        throw Object.assign(new Error("denied"), { code: "EACCES" })
+      }),
+    }
+    expect(() => moveFile("a", "b", fsImpl)).toThrow("denied")
   })
 })

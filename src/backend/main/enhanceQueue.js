@@ -14,6 +14,9 @@ export function createEnhanceQueue(deps) {
     power,
     rm,
     now,
+    // optional: infer into a scratch file, then move it into place on success
+    tempPath,
+    moveFile,
   } = deps;
 
   const jobs = [];
@@ -26,6 +29,9 @@ export function createEnhanceQueue(deps) {
   let ctx = null; // { output, paths } resolved once per start()
   let batch = { done: 0, failed: 0, canceled: 0 };
   const finishedDurations = [];
+  // Output paths claimed by jobs in flight: concurrent jobs share base names but
+  // the binary only creates its file late, so existsSync alone can't tell.
+  const reserved = new Set();
 
   const copyJob = (j) => ({ ...j, newTrack: j.newTrack ? { ...j.newTrack } : null });
 
@@ -67,9 +73,10 @@ export function createEnhanceQueue(deps) {
     }
   }
 
-  function settle(job, state, patch = {}) {
+  function settle(job, state, patch = {}, keepReserved = false) {
     Object.assign(job, patch, { state });
     runtime.delete(job.id);
+    if (!keepReserved && job.outputPath) reserved.delete(job.outputPath);
     if (running) {
       if (state === "done") batch.done++;
       else if (state === "error") batch.failed++;
@@ -89,7 +96,7 @@ export function createEnhanceQueue(deps) {
   }
 
   function launch(job) {
-    const rt = { startedAt: now(), lastT: now(), lastPct: 0, ticks: 0, secPerPct: null, handle: null };
+    const rt = { startedAt: now(), lastT: now(), lastPct: 0, ticks: 0, secPerPct: null, handle: null, tmp: null };
     runtime.set(job.id, rt);
     job.state = "running";
     job.pct = 0;
@@ -117,10 +124,12 @@ export function createEnhanceQueue(deps) {
 
     let handle;
     try {
-      job.outputPath = uniqueOutputPath(ctx.output.path, job.inputPath);
-      handle = startInference({ ...ctx.paths, input: job.inputPath, output: job.outputPath }, onProgress);
+      job.outputPath = uniqueOutputPath(ctx.output.path, job.inputPath, (p) => reserved.has(p));
+      reserved.add(job.outputPath);
+      rt.tmp = tempPath ? tempPath(job.outputPath) : job.outputPath;
+      handle = startInference({ ...ctx.paths, input: job.inputPath, output: rt.tmp }, onProgress);
     } catch (err) {
-      safeRm(job.outputPath);
+      safeRm(rt.tmp);
       settle(job, "error", { error: err?.message || String(err) });
       return;
     }
@@ -133,6 +142,7 @@ export function createEnhanceQueue(deps) {
       .then(async () => {
         if (stale()) return;
         rt.committing = true; // cancel is a no-op from here: the DB row is about to exist
+        if (rt.tmp !== job.outputPath) await moveFile(rt.tmp, job.outputPath);
         const newTrack = await addEnhancedTrack({
           flacPath: job.outputPath,
           folderId: ctx.output.folderId,
@@ -146,7 +156,8 @@ export function createEnhanceQueue(deps) {
       })
       .catch((err) => {
         if (stale()) return;
-        safeRm(job.outputPath);
+        safeRm(rt.tmp);
+        if (rt.tmp !== job.outputPath) safeRm(job.outputPath);
         if (err && err.canceled) settle(job, "canceled", { etaSec: null });
         else settle(job, "error", { error: err?.message || String(err), etaSec: null });
       })
@@ -195,6 +206,7 @@ export function createEnhanceQueue(deps) {
         inputPath: c.inputPath,
         title: c.title,
         artist: c.artist,
+        sizeBytes: c.sizeBytes ?? null,
         trackId: c.trackId ?? null,
         state: "queued",
         pct: 0,
@@ -227,14 +239,23 @@ export function createEnhanceQueue(deps) {
         } else if (job.state === "running") {
           const rt = runtime.get(job.id);
           if (rt?.committing) continue;
-          const out = job.outputPath;
+          const out = rt?.tmp ?? job.outputPath;
+          const reservedPath = job.outputPath;
+          const exited = rt?.handle?.promise;
           try {
             rt?.handle?.cancel();
           } catch {
             // the process may already be gone
           }
-          safeRm(out);
-          settle(job, "canceled", { etaSec: null });
+          // The child is killed asynchronously (Windows keeps the file locked
+          // until it exits), so only delete the partial output once it has.
+          Promise.resolve(exited)
+            .catch(() => {})
+            .finally(() => {
+              safeRm(out);
+              reserved.delete(reservedPath);
+            });
+          settle(job, "canceled", { etaSec: null }, true);
         }
       }
       pump();

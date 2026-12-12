@@ -385,3 +385,119 @@ describe("enhanceQueue", () => {
     expect(s.q.snapshot().jobs[0].state).toBe("queued");
   });
 });
+
+describe("enhanceQueue output safety", () => {
+  // like the real uniqueOutputPath: honours the `exists` predicate
+  const realisticUnique = (dir, input, exists = () => false) => {
+    const base = input.split("/").pop().replace(/\.mp3$/, "");
+    let c = `${dir}/${base}_reconstructed.flac`;
+    for (let n = 2; exists(c); n++) c = `${dir}/${base}_reconstructed (${n}).flac`;
+    return c;
+  };
+
+  it("keeps sizeBytes on the job", () => {
+    const s = setup();
+    const [job] = s.q.add([cand(1)]);
+    expect(job.sizeBytes).toBe(1000);
+  });
+
+  it("gives concurrent jobs with the same base name distinct output paths", async () => {
+    const s = setup();
+    s.deps.uniqueOutputPath.mockImplementation(realisticUnique);
+    s.q.setConcurrency(2);
+    s.q.add([
+      { ...cand(1), inputPath: "/a/01 Intro.mp3" },
+      { ...cand(2), inputPath: "/b/01 Intro.mp3" },
+    ]);
+    s.q.start();
+    await flush();
+    const outs = s.inferences.map((i) => i.args.output);
+    expect(outs).toHaveLength(2);
+    expect(new Set(outs).size).toBe(2);
+  });
+
+  it("releases a reserved path once the job settles", async () => {
+    const s = setup();
+    s.deps.uniqueOutputPath.mockImplementation(realisticUnique);
+    s.q.add([{ ...cand(1), inputPath: "/a/x.mp3" }, { ...cand(2), inputPath: "/b/x.mp3" }]);
+    s.q.start();
+    await flush();
+    s.inferences[0].reject(new Error("boom"));
+    await flush();
+    // the failed job's path is free again: the second job (sequential) was handed a fresh one,
+    // and a retry of the first reuses the original name
+    s.q.retry(s.q.snapshot().jobs[0].id);
+    s.inferences[1].resolve();
+    await flush();
+    expect(s.inferences[2].args.output).toBe("/out/x_reconstructed.flac");
+  });
+
+  it("deletes a canceled job's partial output only after the process has exited", async () => {
+    const s = setup();
+    s.q.add([cand(1)]);
+    s.q.start();
+    await flush();
+    s.inferences[0].cancel.mockImplementation(() => {}); // kill is async: promise not settled yet
+    s.q.cancel();
+    await flush();
+    expect(s.deps.rm).not.toHaveBeenCalled();
+    const e = new Error("canceled");
+    e.canceled = true;
+    s.inferences[0].reject(e);
+    await flush();
+    expect(s.deps.rm).toHaveBeenCalledWith("/out/1.mp3.flac");
+  });
+
+  it("does not let a retry reuse the path of a canceled job until its file is gone", async () => {
+    const s = setup();
+    s.deps.uniqueOutputPath.mockImplementation(realisticUnique);
+    s.q.add([{ ...cand(1), inputPath: "/a/x.mp3" }]);
+    s.q.start();
+    await flush();
+    s.inferences[0].cancel.mockImplementation(() => {});
+    s.q.cancel();
+    s.q.retry(s.q.snapshot().jobs[0].id);
+    s.q.start();
+    await flush();
+    expect(s.inferences[1].args.output).toBe("/out/x_reconstructed (2).flac");
+  });
+
+  it("infers into a temp file and moves it into place before registering", async () => {
+    const s = setup();
+    const order = [];
+    s.deps.tempPath = vi.fn((final) => `/tmp/part-${final.split("/").pop()}`);
+    s.deps.moveFile = vi.fn(async (a, b) => {
+      order.push(["move", a, b]);
+    });
+    s.deps.addEnhancedTrack.mockImplementation(async ({ flacPath }) => {
+      order.push(["add", flacPath]);
+      return { id: 1 };
+    });
+    const q = createEnhanceQueue(s.deps);
+    q.add([cand(1)]);
+    q.start();
+    await flush();
+    expect(s.inferences[0].args.output).toBe("/tmp/part-1.mp3.flac");
+    s.inferences[0].resolve();
+    await flush();
+    expect(order).toEqual([
+      ["move", "/tmp/part-1.mp3.flac", "/out/1.mp3.flac"],
+      ["add", "/out/1.mp3.flac"],
+    ]);
+    expect(q.snapshot().jobs[0].state).toBe("done");
+  });
+
+  it("removes the temp file when inference fails", async () => {
+    const s = setup();
+    s.deps.tempPath = (final) => `/tmp/part-${final.split("/").pop()}`;
+    s.deps.moveFile = vi.fn();
+    const q = createEnhanceQueue(s.deps);
+    q.add([cand(1)]);
+    q.start();
+    await flush();
+    s.inferences[0].reject(new Error("boom"));
+    await flush();
+    expect(s.deps.rm).toHaveBeenCalledWith("/tmp/part-1.mp3.flac");
+    expect(s.deps.moveFile).not.toHaveBeenCalled();
+  });
+});

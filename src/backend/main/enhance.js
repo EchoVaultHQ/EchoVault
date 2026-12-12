@@ -3,6 +3,7 @@ import path from "node:path"
 import { spawn } from "node:child_process"
 import { ipcMain } from "electron"
 import { extractMetadata } from "./scanner.js"
+import { serialized } from "./trackDedupe.js"
 import { checkReady, sha256File, enhancerSupport } from "./downloader.js"
 import {
   GET_TRACK_BY_PATH,
@@ -43,6 +44,17 @@ export function uniqueOutputPath(dir, inputPath, exists = fs.existsSync) {
     candidate = path.join(dir, `${base}${OUTPUT_FILENAME_SUFFIX} (${n}).flac`)
   }
   return candidate
+}
+
+/** Rename `src` to `dest`; across devices (EXDEV) fall back to copy + unlink. */
+export function moveFile(src, dest, fsImpl = fs) {
+  try {
+    fsImpl.renameSync(src, dest)
+  } catch (err) {
+    if (err?.code !== "EXDEV") throw err
+    fsImpl.copyFileSync(src, dest)
+    fsImpl.unlinkSync(src)
+  }
 }
 
 /**
@@ -125,30 +137,35 @@ export async function addEnhancedTrack(
   const meta = (await extractMetadata(flacPath)) || {}
   const artistName = meta.artist || sourceTrack?.artist || sourceArtist || "Unknown Artist"
 
-  db.prepare(INSERT_ARTIST_IF_NOT_EXISTS).run(artistName)
-  const artistRow = db.prepare(GET_ARTIST_BY_NAME).get(artistName)
-  const artistId = artistRow?.id || null
-
   const baseTitle = meta.title || sourceTrack?.title || sourceTitle || path.basename(flacPath)
   const title = baseTitle.endsWith(TITLE_SUFFIX) ? baseTitle : `${baseTitle}${TITLE_SUFFIX}`
 
   const hash = await sha256File(flacPath)
+  const size = fs.statSync(flacPath).size
 
-  db.prepare(UPSERT_TRACK).run(
-    folderId,
-    artistId,
-    flacPath,
-    title,
-    meta.album || sourceTrack?.album || "",
-    artistName,
-    meta.duration || 0,
-    meta.cover || null,
-    fs.statSync(flacPath).size,
-    hash
-  )
-  db.prepare(MARK_TRACK_ENHANCED).run(flacPath)
+  // Same process-wide queue the scanner/watcher use: the watched output folder
+  // can otherwise race this insert into a duplicate row.
+  return serialized(async () => {
+    db.prepare(INSERT_ARTIST_IF_NOT_EXISTS).run(artistName)
+    const artistRow = db.prepare(GET_ARTIST_BY_NAME).get(artistName)
+    const artistId = artistRow?.id || null
 
-  return db.prepare(GET_TRACK_BY_PATH).get(flacPath)
+    db.prepare(UPSERT_TRACK).run(
+      folderId,
+      artistId,
+      flacPath,
+      title,
+      meta.album || sourceTrack?.album || "",
+      artistName,
+      meta.duration || 0,
+      meta.cover || null,
+      size,
+      hash
+    )
+    db.prepare(MARK_TRACK_ENHANCED).run(flacPath)
+
+    return db.prepare(GET_TRACK_BY_PATH).get(flacPath)
+  })
 }
 
 export function registerEnhanceHandlers() {
