@@ -14,9 +14,10 @@ const tracks = [
   { id: 4, title: "Delta", artist: "D", file_path: "/m/delta.mp3" },
 ]
 
-async function mountIt() {
+async function mountIt(query = "a") {
   const w = mount(EnhanceLibraryPicker, { global: { plugins: [i18n] } })
   await flushPromises()
+  if (query) await w.find("input[type=text]").setValue(query)
   return w
 }
 const row = (w, id) => w.find(`[data-track="${id}"]`)
@@ -69,12 +70,50 @@ describe("EnhanceLibraryPicker", () => {
   })
 
   it("confirm is disabled with nothing selected", async () => {
-    const w = await mountIt()
+    const w = await mountIt("")
     expect(w.find('[data-action="confirm"]').attributes("disabled")).toBeDefined()
   })
 
+  it("shows no tracks until something is typed, then only matches", async () => {
+    const w = await mountIt("")
+    expect(w.findAll("[data-track]")).toHaveLength(0)
+    expect(w.find('[data-testid="search-hint"]').exists()).toBe(true)
+    await w.find("input[type=text]").setValue("delta")
+    expect(w.findAll("[data-track]")).toHaveLength(1)
+    expect(w.find('[data-testid="search-hint"]').exists()).toBe(false)
+  })
+
+  it("caps the rendered rows and says there are more", async () => {
+    const many = Array.from({ length: 200 }, (_, i) => ({ id: 100 + i, title: `Song ${i}`, artist: "X", file_path: `/m/${i}.mp3` }))
+    window.api.getTracks.mockResolvedValue(many)
+    const w = await mountIt("song")
+    expect(w.findAll("[data-track]")).toHaveLength(50)
+    expect(w.find('[data-testid="more"]').exists()).toBe(true)
+  })
+
+  it("matches artist and every word, and keeps selections across searches", async () => {
+    const w = await mountIt("alpha")
+    await row(w, 1).trigger("click")
+    await w.find("input[type=text]").setValue("delta d")
+    expect(row(w, 4).exists()).toBe(true)
+    await row(w, 4).trigger("click")
+    await w.find("input[type=text]").setValue("zzz")
+    expect(w.text()).toContain("No tracks match")
+    expect(w.find('[data-action="confirm"]').text()).toContain("Add 2 to queue")
+    await w.find('[data-action="confirm"]').trigger("click")
+    await flushPromises()
+    expect(window.api.enhanceQueueAdd).toHaveBeenCalledWith({ trackIds: [1, 4] })
+  })
+
+  it("clear button empties the search and brings back the hint", async () => {
+    const w = await mountIt("alpha")
+    await w.find(".lib-clear").trigger("click")
+    expect(w.find("input[type=text]").element.value).toBe("")
+    expect(w.find('[data-testid="search-hint"]').exists()).toBe(true)
+  })
+
   it("filters by search", async () => {
-    const w = await mountIt()
+    const w = await mountIt("")
     await w.find("input[type=text]").setValue("delta")
     expect(row(w, 4).exists()).toBe(true)
     expect(row(w, 1).exists()).toBe(false)
