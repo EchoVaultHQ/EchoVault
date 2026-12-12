@@ -516,7 +516,7 @@ const onLikeFromMenu = () => {
 }
 
 .lyric-line.plain {
-  font-family: var(--font-sans, inherit);
+  font-family: var(--font-ui);
   font-size: clamp(1.1rem, 1.6vw, 1.5rem);
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.82);

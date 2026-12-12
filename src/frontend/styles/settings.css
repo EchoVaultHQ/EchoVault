@@ -323,3 +323,55 @@
 :root[data-motion="reduced"] .settings-panel .about-card::before,
 :root[data-motion="reduced"] .settings-panel .about-card .app-icon,
 :root[data-motion="reduced"] .settings-panel .shortcut-key.capturing { animation: none; }
+
+/* ---- Type + sizing pass: tight 13-14px UI text, mono for values ---- */
+.settings-panel .tab-content .section-title {
+  font-size: clamp(2rem, 3vw, 2.5rem);
+}
+
+.settings-panel .setting-card {
+  font-size: var(--font-size-sm);
+}
+
+/* label / control rows inside cards */
+.settings-panel .row {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+  gap: var(--space-3);
+}
+
+.settings-panel .setting-card .lang-name,
+.settings-panel .setting-card .shortcut-name {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+
+.settings-panel .setting-card .pill-button {
+  padding: 6px 14px;
+  font-size: var(--font-size-xs);
+  font-family: var(--font-mono);
+}
+
+.settings-panel .text-input {
+  padding: 8px 14px;
+  font-size: var(--font-size-sm);
+}
+
+.settings-panel .language-option,
+.settings-panel .device-option {
+  padding: var(--space-3) var(--space-4);
+  gap: var(--space-3);
+}
+
+.settings-panel .flag {
+  font-size: 1.5rem;
+}
+
+.settings-panel .about-card {
+  padding: var(--space-8) var(--space-6);
+}
+.settings-panel .about-card .description {
+  font-size: var(--font-size-sm);
+}

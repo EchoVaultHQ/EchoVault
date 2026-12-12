@@ -6,12 +6,17 @@ const here = import.meta.dirname
 const read = (...p) => readFileSync(join(here, ...p), "utf8")
 
 describe("typography", () => {
-  it("renderer bundles the new fonts and no longer imports Inter", () => {
+  it("renderer bundles Geist (matching the reference sites) and no longer imports Inter or Instrument Serif", () => {
     const src = read("..", "..", "renderer.js")
     expect(src).not.toContain("@fontsource/inter")
-    expect(src).toContain("@fontsource/instrument-serif")
+    expect(src).not.toContain("@fontsource/instrument-serif")
     expect(src).toContain("@fontsource/geist-sans")
     expect(src).toContain("@fontsource/geist-mono")
+  })
+
+  it("display face is the reference editorial serif stack (Iowan / Charter / Georgia)", () => {
+    const m = read("tokens.css").match(/--font-display\s*:([^;]*);/)
+    expect(m[1]).toMatch(/Iowan Old Style[\s\S]*Charter[\s\S]*Georgia/)
   })
 
   it("defines three font tokens that all fall back to a CJK face", () => {
