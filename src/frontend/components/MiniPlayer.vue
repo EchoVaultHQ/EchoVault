@@ -84,7 +84,6 @@
               <span v-if="player.currentTrack?.album"> — {{ player.currentTrack.album }}</span>
             </p>
           </div>
-          <FormatBadge class="mini-badge" :track="player.currentTrack" />
           <button
             class="icon-btn like-btn"
             :class="{ liked: player.currentTrack?.isLiked }"
@@ -186,7 +185,6 @@ import {
   Minus,
   X,
 } from "@lucide/vue"
-import FormatBadge from "./ui/FormatBadge.vue"
 import {
   formatTime,
   useProgressBar,
@@ -668,10 +666,6 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.mini-badge {
-  flex: none;
 }
 
 .icon-btn,
