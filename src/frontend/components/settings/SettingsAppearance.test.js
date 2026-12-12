@@ -22,7 +22,7 @@ describe("SettingsAppearance.vue", () => {
   it("shows the preview colours on each card", () => {
     const wrapper = mountWithPlugins(SettingsAppearance)
     const amber = wrapper.find('[data-theme-id="amber"]')
-    expect(amber.find(".theme-preview").attributes("style")).toContain("rgb(18, 16, 12)")
+    expect(amber.find(".theme-preview").attributes("style")).toContain("rgb(13, 9, 6)")
   })
 
   it("clicking a card selects that theme and marks it active", async () => {

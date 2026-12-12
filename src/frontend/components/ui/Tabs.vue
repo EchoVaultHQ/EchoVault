@@ -61,7 +61,8 @@ function onKey(e, id) {
   gap: var(--space-1);
   padding: var(--space-1);
   border-radius: var(--radius-full);
-  background: var(--surface-2);
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
 }
 
 .tab {
@@ -71,7 +72,7 @@ function onKey(e, id) {
   border-radius: var(--radius-full);
   font-size: var(--font-size-sm);
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
   cursor: pointer;
   transition: color var(--dur-fast) var(--ease-out);
 }
@@ -88,6 +89,7 @@ function onKey(e, id) {
   width: var(--ind-w);
   border-radius: var(--radius-full);
   background: var(--surface-3);
+  box-shadow: var(--shadow-raised);
   transform: translateX(var(--ind-x));
   transition: transform var(--dur-base) var(--ease-spring), width var(--dur-base) var(--ease-spring);
 }

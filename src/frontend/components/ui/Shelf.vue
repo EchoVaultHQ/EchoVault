@@ -34,21 +34,40 @@ const emit = defineEmits(["action"])
   padding: 0 var(--space-3);
 }
 
+.shelf-header {
+  gap: var(--space-3);
+}
+
 .shelf-header h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 1.75rem;
-  letter-spacing: -0.01em;
-  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--text-secondary);
+}
+
+/* "title ———" hairline that fades out, like the portfolio section labels */
+.shelf-header h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border-strong), transparent);
 }
 
 .shelf-action {
   border: none;
   background: none;
   color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
   cursor: pointer;
   transition: color var(--dur-fast) var(--ease-out);
 }

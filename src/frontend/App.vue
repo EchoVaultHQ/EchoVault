@@ -205,6 +205,7 @@ const openEqualizerFromImmersive = () => {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--surface-1) 86%, transparent);
+  box-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.8);
 }
 
 /* Clip the right panel to its rounded corners. The content card must NOT be

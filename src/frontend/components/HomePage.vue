@@ -1,6 +1,6 @@
 <template>
   <div class="home-page">
-    <header class="home-header">
+    <header class="home-header glow-hero" :style="featuredStyle">
       <h1 class="greeting-text">{{ greeting }}</h1>
       <p v-if="stats.totalTracks > 0" class="library-stats">
         {{ stats.totalTracks }} {{ t("labels.tracks") }} · {{ stats.totalArtists }}
@@ -208,8 +208,10 @@ onMounted(async () => {
 .home-header {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4) var(--space-3) 0;
+  gap: var(--space-2);
+  /* bleed the glow to the card edges, keep text aligned with the shelves */
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
+  padding: var(--space-8) calc(var(--space-5) + var(--space-3)) var(--space-5);
 }
 
 .greeting-text {
@@ -223,11 +225,16 @@ onMounted(async () => {
 }
 
 .library-stats {
+  align-self: flex-start;
   margin: 0;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   letter-spacing: 0.04em;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
 }
 
 .featured {
@@ -242,7 +249,8 @@ onMounted(async () => {
   background:
     radial-gradient(120% 140% at 0% 0%, rgba(var(--tint), 0.32), transparent 60%),
     var(--surface-2);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-float);
   animation: rise-in var(--dur-slow) var(--ease-out) backwards;
 }
 
@@ -261,7 +269,7 @@ onMounted(async () => {
 .featured-kicker {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-secondary);

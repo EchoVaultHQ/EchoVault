@@ -8,7 +8,7 @@ export const THEMES = [
     id: "obsidian",
     labelKey: "settings.appearance.themes.obsidian",
     scheme: "dark",
-    preview: { bg: "#000000", surface: "#141414", accent: "#3498db", text: "#f2f2f2" },
+    preview: { bg: "#000000", surface: "#141414", accent: "#ededed", text: "#ededed" },
   },
   {
     id: "paper",
@@ -20,7 +20,7 @@ export const THEMES = [
     id: "amber",
     labelKey: "settings.appearance.themes.amber",
     scheme: "dark",
-    preview: { bg: "#12100c", surface: "#1e1a13", accent: "#ff9f1c", text: "#f3e9d7" },
+    preview: { bg: "#0d0906", surface: "#1b140e", accent: "#e8a24a", text: "#f6efe4" },
   },
   {
     id: "midnight",

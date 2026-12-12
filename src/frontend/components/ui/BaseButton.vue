@@ -60,11 +60,12 @@ function onClick(e) {
 .variant-primary {
   background: var(--accent);
   color: var(--accent-contrast);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 6px 18px -8px var(--accent);
 }
 .variant-primary:hover:not(:disabled) { background: var(--accent-hover); }
 
 .variant-secondary {
-  background: var(--surface-2);
+  background: transparent;
   border-color: var(--border-strong);
   color: var(--text-primary);
 }

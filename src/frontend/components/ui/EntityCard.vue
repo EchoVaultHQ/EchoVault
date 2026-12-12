@@ -57,12 +57,19 @@ const emit = defineEmits(["open", "play"])
   animation-delay: calc(var(--i, 0) * 30ms);
 }
 
+.entity-card {
+  border: 1px solid transparent;
+}
+
 .entity-card:hover {
   background: var(--surface-2);
+  border-color: var(--border-strong);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-float);
 }
 
 .entity-card:active {
-  transform: scale(0.98);
+  transform: translateY(0) scale(0.98);
 }
 
 .entity-card:focus-visible {
@@ -75,7 +82,7 @@ const emit = defineEmits(["open", "play"])
   aspect-ratio: 1;
   width: 100%;
   margin-bottom: var(--space-2);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.35);
   border-radius: var(--radius-md);
 }
 
@@ -129,7 +136,9 @@ const emit = defineEmits(["open", "play"])
 }
 
 .entity-subtitle {
-  font-size: var(--font-size-xs);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
