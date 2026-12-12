@@ -60,7 +60,7 @@
                 class="lyric-line"
                 :class="`dist-${slot.distance}`"
               >
-                {{ slot.line?.text }}
+                <span class="lyric-text">{{ slot.line?.text }}</span>
               </div>
             </TransitionGroup>
             <div v-else class="lyrics-inner">
@@ -85,6 +85,15 @@
             </p>
           </div>
           <FormatBadge class="mini-badge" :track="player.currentTrack" />
+          <button
+            class="icon-btn like-btn"
+            :class="{ liked: player.currentTrack?.isLiked }"
+            :title="player.currentTrack?.isLiked ? t('miniPlayer.unlike') : t('miniPlayer.like')"
+            :aria-label="player.currentTrack?.isLiked ? t('miniPlayer.unlike') : t('miniPlayer.like')"
+            @click="toggleLikedSong()"
+          >
+            <Heart :size="16" :fill="player.currentTrack?.isLiked ? 'currentColor' : 'none'" />
+          </button>
           <button
             class="icon-btn expand-btn"
             :title="t('miniPlayer.close')"
@@ -112,96 +121,8 @@
           <span class="time-remaining t-mono">-{{ formatTime(player.duration - player.currentTime) }}</span>
         </div>
 
+        <!-- Slim controls: lyrics | prev play next | queue -->
         <div class="bottom-controls">
-          <div class="volume-wrap">
-            <button
-              class="control-btn"
-              :class="{ 'view-active': showVolumePopup }"
-              :title="t('miniPlayer.volume')"
-              @click="showVolumePopup = !showVolumePopup"
-            >
-              <component :is="volumeIconComponent" :size="18" />
-            </button>
-            <div v-if="showVolumePopup" class="more-menu-backdrop" @click="showVolumePopup = false"></div>
-            <div v-if="showVolumePopup" class="volume-popup anim-rise">
-              <button class="icon-btn" :title="t('miniPlayer.volume')" @click="toggleMute">
-                <component :is="volumeIconComponent" :size="16" />
-              </button>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                v-model="volume"
-                class="volume-slider"
-                :style="{ '--volume-progress': volume + '%' }"
-                @input="onVolumeChange"
-              />
-            </div>
-          </div>
-
-          <div class="more-wrap">
-            <button
-              class="control-btn"
-              :class="{ 'view-active': showMoreMenu }"
-              :title="t('miniPlayer.more')"
-              @click="showMoreMenu = !showMoreMenu"
-            >
-              <Ellipsis :size="18" />
-            </button>
-
-            <div v-if="showMoreMenu" class="more-menu-backdrop" @click="showMoreMenu = false"></div>
-            <div v-if="showMoreMenu" class="more-menu anim-rise">
-              <button class="more-menu-item" @click="onLikeClick">
-                <Heart :size="16" :fill="player.currentTrack?.isLiked ? 'currentColor' : 'none'" />
-                <span>{{ player.currentTrack?.isLiked ? t("miniPlayer.unlike") : t("miniPlayer.like") }}</span>
-              </button>
-              <button class="more-menu-item" @click="onExitFromMenu">
-                <Maximize2 :size="16" />
-                <span>{{ t("miniPlayer.close") }}</span>
-              </button>
-            </div>
-          </div>
-
-          <button
-            class="control-btn"
-            :class="{ active: player.shuffleEnabled }"
-            :title="player.shuffleEnabled ? t('miniPlayer.shuffleOn') : t('miniPlayer.shuffleOff')"
-            @click="player.toggleShuffle"
-          >
-            <Shuffle :size="18" />
-          </button>
-
-          <button
-            class="control-btn"
-            :disabled="!player.hasPrevious"
-            :title="t('miniPlayer.previous')"
-            @click="playPreviousTrack"
-          >
-            <SkipBack :size="20" fill="currentColor" />
-          </button>
-
-          <button class="control-btn play-btn" :title="t('miniPlayer.playPause')" @click="togglePlay">
-            <component :is="player.isPlaying ? Pause : Play" :size="22" fill="currentColor" />
-          </button>
-
-          <button
-            class="control-btn"
-            :disabled="!player.hasNext"
-            :title="t('miniPlayer.next')"
-            @click="playNextTrack"
-          >
-            <SkipForward :size="20" fill="currentColor" />
-          </button>
-
-          <button
-            class="control-btn"
-            :class="{ active: player.repeatMode !== 'off' }"
-            :title="t('miniPlayer.repeat')"
-            @click="player.toggleRepeat"
-          >
-            <component :is="player.repeatMode === 'one' ? Repeat1 : Repeat" :size="18" />
-          </button>
-
           <button
             class="control-btn view-lyrics"
             :class="{ 'view-active': activeView === 'lyrics' }"
@@ -210,6 +131,30 @@
           >
             <Mic2 :size="18" />
           </button>
+
+          <div class="transport">
+            <button
+              class="control-btn"
+              :disabled="!player.hasPrevious"
+              :title="t('miniPlayer.previous')"
+              @click="playPreviousTrack"
+            >
+              <SkipBack :size="20" fill="currentColor" />
+            </button>
+
+            <button class="control-btn play-btn" :title="t('miniPlayer.playPause')" @click="togglePlay">
+              <component :is="player.isPlaying ? Pause : Play" :size="22" fill="currentColor" />
+            </button>
+
+            <button
+              class="control-btn"
+              :disabled="!player.hasNext"
+              :title="t('miniPlayer.next')"
+              @click="playNextTrack"
+            >
+              <SkipForward :size="20" fill="currentColor" />
+            </button>
+          </div>
 
           <button
             class="control-btn view-queue"
@@ -234,12 +179,6 @@ import {
   SkipForward,
   Play,
   Pause,
-  Shuffle,
-  Repeat,
-  Repeat1,
-  Volume2,
-  VolumeX,
-  Ellipsis,
   Heart,
   ListMusic,
   Mic2,
@@ -250,12 +189,10 @@ import {
 import FormatBadge from "./ui/FormatBadge.vue"
 import {
   formatTime,
-  useVolumeControl,
   useProgressBar,
   usePlaybackControls,
   useQueueManagement,
   useTrackLike,
-  getVolumeIcon,
 } from "../utils/playerUtils.js"
 import {
   isMiniPlayerActive,
@@ -279,17 +216,7 @@ function toggleLyricsView() {
   activeView.value = activeView.value === "lyrics" ? "art" : "lyrics"
 }
 
-const showMoreMenu = ref(false)
-const showVolumePopup = ref(false)
 const { toggleLikedSong } = useTrackLike(player)
-const onLikeClick = async () => {
-  await toggleLikedSong()
-  showMoreMenu.value = false
-}
-const onExitFromMenu = () => {
-  showMoreMenu.value = false
-  exitMiniPlayer()
-}
 
 const { displayedQueue, playSongFromQueue } = useQueueManagement(player)
 
@@ -342,7 +269,6 @@ watch(
 )
 
 // Use from utils
-const { volume, onVolumeChange, toggleMute } = useVolumeControl(player)
 const {
   hoverTimeVisible,
   hoverTime,
@@ -353,10 +279,6 @@ const {
 } = useProgressBar(player)
 const { togglePlay, playPreviousTrack, playNextTrack } =
   usePlaybackControls(player)
-
-const volumeIconComponent = computed(() =>
-  getVolumeIcon(volume.value, { Volume: Volume2, VolumeMute: VolumeX })
-)
 
 const safeProgress = computed(() => {
   const p = player.progress
@@ -610,59 +532,98 @@ onUnmounted(() => {
 }
 
 .lyrics-inner {
+  position: relative;
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
+/* Each line is two layers: the outer .lyric-line only ever translates (Vue's
+   FLIP move animation), the inner .lyric-text carries scale/opacity/blur by
+   distance from the active line. Nothing here changes layout, so advancing a
+   line glides instead of jumping. */
 .lyric-line {
+  min-height: 1.25em;
+  transition: transform calc(var(--dur-slow) * 1.9) var(--ease-out);
+  will-change: transform;
+}
+
+.lyric-text {
+  display: block;
   font-family: var(--font-display);
   font-size: 1.5rem;
-  line-height: 1.15;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
   color: var(--text-primary);
   transform-origin: left center;
-  transition: transform var(--dur-slow) var(--ease-out), opacity var(--dur-slow) var(--ease-out);
+  transition:
+    transform calc(var(--dur-slow) * 1.6) var(--ease-out),
+    opacity calc(var(--dur-slow) * 1.4) var(--ease-out),
+    filter calc(var(--dur-slow) * 1.4) var(--ease-out),
+    text-shadow calc(var(--dur-slow) * 1.4) var(--ease-out);
+  will-change: transform, opacity, filter;
 }
 
-/* Emphasis by scale/opacity only so lines never reflow while playing */
-.lyric-line.dist-4,
-.lyric-line.dist-3 {
-  opacity: 0.12;
-  transform: scale(0.6);
-}
-
-.lyric-line.dist-2 {
-  opacity: 0.25;
-  transform: scale(0.7);
-}
-
-.lyric-line.dist-1 {
-  opacity: 0.45;
-  transform: scale(0.82);
-}
-
-.lyric-line.dist-0 {
+.lyric-line.dist-0 .lyric-text {
   opacity: 1;
-  transform: scale(1.08);
+  transform: scale(1.06);
+  text-shadow: 0 0 32px var(--accent-soft), 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.lyric-line.dist-1 .lyric-text {
+  opacity: 0.5;
+  transform: scale(0.88);
+  filter: blur(0.4px);
+}
+
+.lyric-line.dist-2 .lyric-text {
+  opacity: 0.3;
+  transform: scale(0.78);
+  filter: blur(1px);
+}
+
+.lyric-line.dist-3 .lyric-text,
+.lyric-line.dist-4 .lyric-text,
+.lyric-line.dist-5 .lyric-text,
+.lyric-line.dist-6 .lyric-text,
+.lyric-line.dist-7 .lyric-text,
+.lyric-line.dist-8 .lyric-text,
+.lyric-line.dist-9 .lyric-text {
+  opacity: 0.14;
+  transform: scale(0.7);
+  filter: blur(2px);
 }
 
 .lyric-line.plain {
-  font-family: inherit;
+  font-family: var(--font-ui);
   font-size: 1rem;
-  line-height: 1.5;
+  line-height: 1.6;
+  color: var(--text-primary);
   opacity: 0.85;
   transform: none;
 }
 
-.lyric-enter-active,
-.lyric-leave-active {
-  transition: opacity var(--dur-base) var(--ease-out);
+/* New lines rise in out of a blur; the departing line is removed from flow at
+   once so the rest of the stack glides up into its place. */
+.lyric-enter-active {
+  transition:
+    opacity calc(var(--dur-slow) * 1.6) var(--ease-out),
+    transform calc(var(--dur-slow) * 1.9) var(--ease-out),
+    filter calc(var(--dur-slow) * 1.6) var(--ease-out);
 }
 
-.lyric-enter-from,
-.lyric-leave-to {
+.lyric-enter-from {
   opacity: 0;
+  transform: translateY(36px);
+  filter: blur(8px);
+}
+
+.lyric-leave-active {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
 }
 
 .no-lyrics {
@@ -786,10 +747,40 @@ onUnmounted(() => {
 }
 
 .bottom-controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-top: var(--space-1);
+}
+
+.bottom-controls > :first-child {
+  justify-self: start;
+}
+
+.bottom-controls > :last-child {
+  justify-self: end;
+}
+
+.transport {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 2px;
+  gap: var(--space-3);
+}
+
+.like-btn {
+  transition: color var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-spring);
+}
+
+.like-btn:hover {
+  color: var(--text-primary);
+}
+
+.like-btn.liked {
+  color: #ff6b8a;
+}
+
+.like-btn:active {
+  transform: scale(0.85);
 }
 
 .control-btn {
@@ -823,91 +814,6 @@ onUnmounted(() => {
   background: var(--text-primary);
   color: var(--surface-0);
   transform: scale(1.06);
-}
-
-/* Popups */
-.volume-wrap,
-.more-wrap {
-  position: relative;
-}
-
-.more-menu-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-}
-
-.more-menu,
-.volume-popup {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 0;
-  z-index: 11;
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface-2) 90%, transparent);
-  border: 1px solid var(--border-subtle);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  box-shadow: var(--elev-3);
-}
-
-.more-menu {
-  min-width: 160px;
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.more-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 0.85rem;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.more-menu-item:hover {
-  background: var(--surface-3);
-}
-
-.volume-popup {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px 6px 6px;
-}
-
-.volume-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 96px;
-  height: 4px;
-  border-radius: 999px;
-  outline: none;
-  cursor: pointer;
-  background: linear-gradient(
-    to right,
-    var(--text-primary) 0%,
-    var(--text-primary) var(--volume-progress, 50%),
-    var(--surface-3) var(--volume-progress, 50%),
-    var(--surface-3) 100%
-  );
-}
-
-.volume-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--text-primary);
 }
 
 /* Mini mode enter/leave */

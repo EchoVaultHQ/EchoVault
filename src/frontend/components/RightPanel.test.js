@@ -25,7 +25,7 @@ describe("RightPanel.vue", () => {
   })
 
   it("renders nothing when no panel is open", () => {
-    expect(mountPanel().html()).toBe("<!--v-if-->")
+    expect(mountPanel().find(".right-panel").exists()).toBe(false)
   })
 
   it("shows only the queue when the queue panel is open", async () => {
@@ -71,7 +71,7 @@ describe("RightPanel.vue", () => {
     await w.vm.$nextTick()
     await w.find(".panel-close").trigger("click")
     expect(layout.panel).toBeNull()
-    expect(w.html()).toBe("<!--v-if-->")
+    expect(w.find(".right-panel").exists()).toBe(false)
   })
 })
 

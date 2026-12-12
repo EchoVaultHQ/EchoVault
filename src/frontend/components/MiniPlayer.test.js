@@ -70,12 +70,18 @@ describe("MiniPlayer.vue", () => {
     expect(isMiniPlayerActive.value).toBe(false)
   })
 
-  it("the like item in the more menu toggles the like", async () => {
+  it("shows only the essential controls (no volume, more, shuffle or repeat)", async () => {
+    const wrapper = await mountMini()
+    expect(wrapper.find(".volume-wrap").exists()).toBe(false)
+    expect(wrapper.find(".more-wrap").exists()).toBe(false)
+    expect(wrapper.findAll(".bottom-controls .control-btn")).toHaveLength(5)
+  })
+
+  it("the heart button toggles the like", async () => {
     const wrapper = await mountMini()
     const player = usePlayerStore()
     player.currentTrack = { id: 7, title: "x", artist: "y", file_path: "/a.flac", isLiked: false }
-    await wrapper.find(".more-wrap button").trigger("click")
-    await wrapper.findAll(".more-menu-item")[0].trigger("click")
+    await wrapper.find(".like-btn").trigger("click")
     await flushPromises()
     expect(window.api.toggleLike).toHaveBeenCalledWith(7, true)
   })
