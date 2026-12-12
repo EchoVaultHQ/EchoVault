@@ -1,5 +1,6 @@
 import { defineStore } from "pinia"
 import { ref } from "vue"
+import { getEnhanceEligibility } from "../../shared/enhanceEligibility.js"
 
 /**
  * Drives the mp3 -> flac enhancement flow from the renderer.
@@ -12,15 +13,33 @@ export const useEnhanceStore = defineStore("enhance", () => {
   // bumped on every successful enhancement so list views can reload themselves
   const completedCount = ref(0)
 
+  // trackId -> title, so the done toast can name the track
+  const titles = new Map()
+
   let progressWired = false
   function wireProgress() {
     if (progressWired || !window.api?.onEnhanceProgress) return
     progressWired = true
     window.api.onEnhanceProgress((d) => {
+      // ignore queue jobs (e.g. Studio) that were not started through enhance()
+      if (!titles.has(d.trackId)) return
       progress.value = {
         ...progress.value,
         [d.trackId]: { phase: d.phase, pct: d.pct, message: d.message },
       }
+    })
+    window.api.onEnhanceDone?.((d) => {
+      // only tracks started via enhance() react; the queue store owns completedCount
+      if (!progress.value[d.trackId]) return
+      const title = titles.get(d.trackId)
+      clear(d.trackId)
+      window.api.showToast?.(`"${title || "Track"}" enhanced.`, "success")
+    })
+    window.api.onEnhanceError?.((d) => {
+      if (!progress.value[d.trackId]) return
+      clear(d.trackId)
+      if (d.canceled) return // canceled/removed in the Studio: no error toast
+      window.api.showToast?.(d.error || "Enhancement failed.", "error")
     })
   }
 
@@ -28,6 +47,7 @@ export const useEnhanceStore = defineStore("enhance", () => {
     const next = { ...progress.value }
     delete next[trackId]
     progress.value = next
+    titles.delete(trackId)
   }
 
   function isEnhancing(trackId) {
@@ -35,8 +55,11 @@ export const useEnhanceStore = defineStore("enhance", () => {
   }
 
   async function enhance(track) {
+    // defence in depth: the UI disables Enhance for ineligible tracks
+    if (!getEnhanceEligibility(track).ok) return
     wireProgress()
     if (progress.value[track.id]) return // already running
+    titles.set(track.id, track.title)
 
     progress.value = {
       ...progress.value,
@@ -52,6 +75,9 @@ export const useEnhanceStore = defineStore("enhance", () => {
       clear(track.id)
       return
     }
+
+    // queued: progress/done/error events settle it later
+    if (res?.queued) return
 
     clear(track.id)
 

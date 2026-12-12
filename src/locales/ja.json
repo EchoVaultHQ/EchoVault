@@ -125,6 +125,7 @@
     "allSongs": "すべての曲",
     "artists": "アーティスト",
     "library": "ライブラリ",
+    "enhance": "エンハンススタジオ",
     "media": "メディア管理",
     "playlists": "プレイリスト",
     "section": {
@@ -403,8 +404,121 @@
     "title": "タイトル"
   },
 
+  "enhanceStudio": {
+    "libraryLoading": "ライブラリを読み込み中…",
+    "libraryError": "ライブラリを読み込めませんでした",
+    "download": "ダウンロード",
+    "metaReady": "エンジン準備完了",
+    "metaMissing": "エンジン未インストール",
+    "metaQueued": "{count} 件待機中",
+    "overall": "全体 {pct}%",
+    "results": "完了",
+    "play": "再生",
+    "original": "オリジナル",
+    "enhanced": "補正後",
+    "abLabel": "A/B 比較",
+    "abFailed": "元のファイルを再生できません",
+    "rejectedTitle": "スキップされたファイル",
+    "dismiss": "閉じる",
+    "libraryTitle": "ライブラリから追加",
+    "librarySearch": "ライブラリを検索",
+    "librarySubtitle": "高音質化したい MP3 を検索します",
+    "libraryHint": "曲名・アーティスト名・アルバム名を入力してください",
+    "libraryClear": "検索をクリア",
+    "libraryMore": "最初の {count} 件を表示しています。絞り込むには入力を続けてください。",
+    "libraryEmpty": "一致する曲がありません",
+    "libraryAdd": "{count} 件をキューに追加",
+    "libraryNone": "追加する曲を選択",
+    "queueTitle": "キュー",
+    "title": "エンハンススタジオ",
+    "subtitle": "AI で MP3 をロスレス品質の FLAC にまとめて変換します",
+    "dropTitle": "MP3 ファイルをここにドロップ",
+    "dropHint": "またはファイルを選んでキューに追加します",
+    "chooseFiles": "ファイルを選択",
+    "fromLibrary": "ライブラリから",
+    "outputFolder": "出力フォルダ",
+    "change": "変更",
+    "addToPlaylist": "高音質化したトラックをプレイリストに追加",
+    "enhancedOnly": "高音質化済みのみ",
+    "parallel": "並列処理数",
+    "start": "高音質化を開始",
+    "cancelAll": "すべてキャンセル",
+    "clearFinished": "完了分をクリア",
+    "retry": "再試行",
+    "reveal": "フォルダで表示",
+    "compare": "比較",
+    "eta": "残り {time}",
+    "engineReady": "高音質化エンジンの準備ができました",
+    "engineMissing": "高音質化エンジンがインストールされていません",
+    "engineDownload": "高音質化エンジンをダウンロード中 ({size})",
+    "unsupported": "このプラットフォームではまだ高音質化を利用できません",
+    "parallelHint": "同時数が多いほど速くなりますが、CPU 負荷が上がります",
+    "parallelLevels": {
+      "1": "静か",
+      "2": "標準",
+      "3": "高速",
+      "4": "最大"
+    },
+    "noPlaylist": "なし",
+    "newPlaylist": "新規",
+    "newPlaylistName": "プレイリスト名",
+    "showResults": "完了したトラックを表示",
+    "hideResults": "完了したトラックを隠す",
+    "engine": {
+      "label": "高音質化エンジン",
+      "checking": {
+        "title": "エンジンを確認しています",
+        "chip": "確認中",
+        "desc": "デバイス上のモデルとエンジンを探しています…"
+      },
+      "missing": {
+        "title": "初回セットアップが必要です",
+        "chip": "未インストール",
+        "desc": "高音質化はすべてお使いのデバイス上で実行されるため、音楽がアップロードされることはありません。AI モデルとエンジン（{size}）を一度だけダウンロードします。"
+      },
+      "downloading": {
+        "title": "エンジンをダウンロード中",
+        "chip": "ダウンロード中",
+        "desc": "アプリを開いたままにしてください。完了を待つ間にファイルをキューへ追加できます。"
+      },
+      "ready": {
+        "title": "エンジンの準備ができました",
+        "chip": "準備完了",
+        "desc": "すべてお使いのデバイス上で実行されます。音楽がコンピューターの外に出ることはありません。"
+      },
+      "unsupported": {
+        "title": "このプラットフォームではまだ利用できません",
+        "chip": "利用不可",
+        "desc": "キューは作成できますが、高音質化にはこのシステム向けのエンジンが必要です（未公開）。"
+      }
+    },
+    "states": {
+      "queued": "待機中",
+      "running": "処理中",
+      "done": "完了",
+      "error": "失敗",
+      "canceled": "キャンセル済み"
+    },
+    "reasons": {
+      "missing": "ファイルが見つかりません",
+      "unreadable": "ファイルを読み取れません",
+      "duplicate": "すでにキューにあります",
+      "lossless": "すでにロスレスです - 高音質化は不要です",
+      "not-mp3": "高音質化できるのは MP3 ファイルのみです",
+      "already-enhanced": "これはすでに高音質化されたトラックです",
+      "truncated": "フォルダ内の MP3 が 500 件を超えたため、最初の 500 件のみ追加しました"
+    }
+  },
+
   "enhance": {
-    "enhanceToFlac": "FLAC に高音質化 (AI)"
+    "enhanceToFlac": "FLAC に高音質化 (AI)",
+    "disabled": {
+      "lossless": "すでにロスレスです — 高音質化は不要です",
+      "unsupportedFormat": "高音質化できるのは MP3 ファイルのみです",
+      "alreadyEnhanced": "これはすでに高音質化されたトラックです",
+      "busy": "高音質化中…",
+      "platform": "このプラットフォームではまだ高音質化を利用できません"
+    }
   },
 
   "miniPlayer": {
@@ -467,6 +581,7 @@
     "goArtists": "アーティストへ移動",
     "goLibrary": "アルバムへ移動",
     "goPlaylists": "プレイリストへ移動",
+    "goEnhance": "高音質化スタジオを開く",
     "goSettings": "設定を開く",
     "toggleTheme": "テーマを切り替え",
     "toggleQueue": "キューを切り替え",

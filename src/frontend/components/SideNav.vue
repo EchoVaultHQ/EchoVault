@@ -76,7 +76,7 @@ import { computed, nextTick, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
-import { Home, Music, User, Library, ListMusic, FolderCog, Heart } from "@lucide/vue"
+import { Home, Music, User, Library, ListMusic, FolderCog, Heart, Sparkles } from "@lucide/vue"
 import { usePlaylistsStore } from "../store/playlists.js"
 import Cover from "./ui/Cover.vue"
 
@@ -90,6 +90,7 @@ const items = [
   { to: "/songs", labelKey: "nav.allSongs", icon: Music },
   { to: "/artists", labelKey: "nav.artists", icon: User },
   { to: "/library", labelKey: "nav.library", icon: Library },
+  { to: "/enhance", labelKey: "nav.enhance", icon: Sparkles },
   { to: "/media", labelKey: "nav.media", icon: FolderCog },
 ]
 

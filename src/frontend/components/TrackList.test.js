@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
 import { mountWithPlugins } from "../test-helpers.js"
 import { useEnhanceStore } from "../store/enhance.js"
+import { useEnhanceQueueStore } from "../store/enhanceQueue.js"
 import { usePlaylistPickerStore } from "../store/playlistPicker.js"
 import TrackList from "./TrackList.vue"
 
@@ -149,6 +150,49 @@ describe("TrackList.vue", () => {
         '"Song" has been removed from the playlist.',
         "success"
       )
+    })
+  })
+
+  describe("enhance menu item eligibility", () => {
+    async function openEnhanceItem(t) {
+      const wrapper = mountList({ tracks: [t] })
+      await wrapper.find(".more-btn").trigger("click")
+      const item = wrapper.findAll(".dropdown-item").find((n) => n.text() === "Enhance to FLAC (AI)")
+      return { wrapper, item }
+    }
+
+    it("disables Enhance for a .flac track with the lossless reason and never calls enhance", async () => {
+      const enhanceStore = useEnhanceStore()
+      const spy = vi.spyOn(enhanceStore, "enhance").mockResolvedValue()
+      const { item } = await openEnhanceItem(track({ file_path: "/music/song.flac" }))
+      expect(item.classes()).toContain("disabled")
+      expect(item.attributes("title")).toBe("Already lossless \u2014 nothing to enhance")
+      await item.trigger("click")
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    it("enables Enhance for an .mp3 track and calls enhance on click", async () => {
+      const enhanceStore = useEnhanceStore()
+      const spy = vi.spyOn(enhanceStore, "enhance").mockResolvedValue()
+      const t = track({ file_path: "/music/song.mp3" })
+      const { item } = await openEnhanceItem(t)
+      expect(item.classes()).not.toContain("disabled")
+      expect(item.attributes("title")).toBeUndefined()
+      await item.trigger("click")
+      expect(spy).toHaveBeenCalledWith(t)
+    })
+
+    it("disables Enhance for an already-enhanced track", async () => {
+      const { item } = await openEnhanceItem(track({ file_path: "/music/song.mp3", isEnhanced: 1 }))
+      expect(item.classes()).toContain("disabled")
+      expect(item.attributes("title")).toBe("This is already an enhanced track")
+    })
+
+    it("disables Enhance with the platform reason when the engine is unsupported", async () => {
+      useEnhanceQueueStore().engine.supported = false
+      const { item } = await openEnhanceItem(track({ file_path: "/music/song.mp3" }))
+      expect(item.classes()).toContain("disabled")
+      expect(item.attributes("title")).toBe("Enhancement isn't available on this platform yet")
     })
   })
 

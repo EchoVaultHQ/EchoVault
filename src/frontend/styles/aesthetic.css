@@ -100,3 +100,27 @@
 
 /* WebGL backdrop (ui/ShaderBackground) replaces the static radial glow */
 .glow-hero.has-shader::before { display: none; }
+
+/* Hairline glass card (Enhance Studio). Set --card-i for a staggered entrance. */
+.glass-card {
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  animation: cardIn var(--dur-slow) var(--ease-out) both;
+  animation-delay: calc(var(--card-i, 0) * 60ms);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .glass-card {
+    background: color-mix(in srgb, var(--surface-1) 72%, transparent);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+}
+:where(:root[data-scheme="light"]) .glass-card {
+  border-color: var(--border-strong);
+  box-shadow: var(--elev-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-card { animation: none; }
+}
+:root[data-motion="reduced"] .glass-card { animation: none; }

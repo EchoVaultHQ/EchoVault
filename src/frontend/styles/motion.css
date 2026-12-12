@@ -129,3 +129,13 @@ html[data-reveal="circle"]::view-transition-new(root) {
   animation: none;
   z-index: 2;
 }
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(-12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes indeterminate {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
