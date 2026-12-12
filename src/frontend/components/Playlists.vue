@@ -5,10 +5,12 @@
     <div class="grid-hero glow-hero has-shader">
       <ShaderBackground variant="clouds" :intensity="0.3" />
       <PageHeader :title="t('nav.playlists')" :meta="t('playlist.countPlaylists', playlists.length)">
-        <button type="button" class="new-playlist-pill" @click="showCreateDialog = true">
-          <Plus :size="15" />
-          {{ t("playlist.create") }}
-        </button>
+        <template #actions>
+          <button type="button" class="new-playlist-pill" @click="showCreateDialog = true">
+            <Plus :size="15" />
+            {{ t("playlist.create") }}
+          </button>
+        </template>
       </PageHeader>
     </div>
     <div class="playlists-container">
