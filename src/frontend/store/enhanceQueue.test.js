@@ -110,6 +110,51 @@ describe("useEnhanceQueueStore", () => {
     expect(localStorage.getItem("enhanceOutputDir")).toBe("/out")
   })
 
+  it("pushes the saved output folder to main on init without resolving it", async () => {
+    localStorage.setItem("enhanceOutputDir", "/saved")
+    const store = useEnhanceQueueStore()
+    await store.init()
+    expect(window.api.setEnhanceOutputPref).toHaveBeenCalledWith("/saved")
+    expect(window.api.resolveEnhanceOutputFolder).not.toHaveBeenCalled()
+  })
+
+  it("refreshes the engine status when a batch finishes", async () => {
+    window.api.enhanceCheckReady.mockResolvedValueOnce({ ready: false, supported: true, totalBytes: 9, items: [] })
+    const store = useEnhanceQueueStore()
+    await store.init()
+    expect(store.engine.ready).toBe(false)
+    window.api.enhanceCheckReady.mockResolvedValueOnce({ ready: true, supported: true, totalBytes: 9, items: [] })
+    handlers.batch({ done: 1, failed: 0, canceled: 0 })
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(store.engine.ready).toBe(true)
+  })
+
+  it("keeps the saved folder when main only fell back to another one", async () => {
+    localStorage.setItem("enhanceOutputDir", "/saved")
+    window.api.resolveEnhanceOutputFolder.mockResolvedValue({ path: "/fallback", folderId: 1, fellBack: true })
+    const store = useEnhanceQueueStore()
+    await store.ensureOutputFolder()
+    expect(store.outputDir).toBe("/saved")
+    expect(localStorage.getItem("enhanceOutputDir")).toBe("/saved")
+  })
+
+  it("toasts and aborts start when the output folder can't be resolved", async () => {
+    window.api.resolveEnhanceOutputFolder.mockResolvedValue({ path: null, error: "No writable output folder" })
+    const store = useEnhanceQueueStore()
+    const res = await store.start()
+    expect(res).toEqual({ success: false, error: "No writable output folder" })
+    expect(window.api.showToast).toHaveBeenCalledWith("No writable output folder", "error")
+    expect(window.api.enhanceQueueStart).not.toHaveBeenCalled()
+  })
+
+  it("toasts when queue-add fails", async () => {
+    window.api.enhanceQueueAdd.mockResolvedValue({ success: false, error: "boom", accepted: [], rejected: [] })
+    const store = useEnhanceQueueStore()
+    await store.addLibraryTracks([1])
+    expect(window.api.showToast).toHaveBeenCalledWith("boom", "error")
+  })
+
   it("cancelAll sends no job id and dismissRejected clears rejected", async () => {
     const store = useEnhanceQueueStore()
     await store.cancelAll()

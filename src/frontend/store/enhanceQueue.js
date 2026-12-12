@@ -77,10 +77,19 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
   async function init() {
     if (wired) return
     wired = true
+    // main starts with no saved choice; tell it before anything can be queued
+    // (this only records the preference - nothing is created until Start)
+    try {
+      await window.api.setEnhanceOutputPref?.(outputDir.value || null)
+    } catch (err) {
+      logError(err)
+    }
     window.api.onEnhanceJob(onJob)
     window.api.onEnhanceState(applySnapshot)
     window.api.onEnhanceBatchDone(() => {
       engine.value.download = null
+      // the first run may just have downloaded the engine: refresh the status card
+      refreshEngine()
     })
     window.api.onEnhanceDownloadProgress((d) => {
       engine.value.download = { pct: d?.pct ?? null, message: d?.message ?? "" }
@@ -112,6 +121,7 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
   async function add(input) {
     try {
       const res = await window.api.enhanceQueueAdd(input)
+      if (res?.success === false) window.api.showToast?.(res.error || "Could not add files.", "error")
       rejected.value = res?.rejected ?? []
       for (const job of res?.accepted ?? []) onJob(job)
       return res
@@ -137,7 +147,8 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
   }
 
   async function start() {
-    await ensureOutputFolder()
+    const res = await ensureOutputFolder()
+    if (res?.error) return { success: false, error: res.error }
     return window.api.enhanceQueueStart()
   }
 
@@ -177,7 +188,10 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
 
   async function ensureOutputFolder() {
     const res = await window.api.resolveEnhanceOutputFolder(outputDir.value || null)
-    if (res?.path) setOutputDir(res.path)
+    if (res?.error) window.api.showToast?.(res.error, "error")
+    // A fallback is only for this run: keep the user's saved choice so it is
+    // used again once it is writable.
+    else if (res?.path && !res.fellBack) setOutputDir(res.path)
     return res
   }
 

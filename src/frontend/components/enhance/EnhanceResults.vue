@@ -51,7 +51,7 @@ const player = usePlayerStore()
 const picker = usePlaylistPickerStore()
 
 const results = computed(() => props.jobs.filter((j) => j.state === "done"))
-// job id -> "original" | "enhanced"; only trusted while the player is on one of the job's files
+// job id -> "original" | "enhanced"; all sides reset whenever the loaded track changes (see the watch below)
 const sides = reactive({})
 const busy = reactive(new Set())
 

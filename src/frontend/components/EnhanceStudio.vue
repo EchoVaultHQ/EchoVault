@@ -137,6 +137,7 @@ const libraryOpen = ref(false)
 
 onMounted(() => {
   store.init()
+  store.refreshEngine()
   playlistsStore.loadPlaylists()
 })
 

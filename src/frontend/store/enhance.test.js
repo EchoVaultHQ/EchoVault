@@ -108,6 +108,17 @@ describe("useEnhanceStore", () => {
       expect(window.api.showToast).toHaveBeenCalledWith("Inference crashed", "error")
     })
 
+    it("when queued: a canceled event clears progress silently", async () => {
+      const cbs = {}
+      window.api.onEnhanceError.mockImplementation((cb) => ((cbs.error = cb), () => {}))
+      window.api.enhanceTrack.mockResolvedValue({ success: true, queued: true })
+      const store = useEnhanceStore()
+      await store.enhance({ id: 1, title: "Song", file_path: "/a.mp3" })
+      cbs.error({ trackId: 1, canceled: true })
+      expect(store.isEnhancing(1)).toBe(false)
+      expect(window.api.showToast).not.toHaveBeenCalled()
+    })
+
     it("wires the progress listener and applies incoming events to state", async () => {
       let progressCallback
       window.api.onEnhanceProgress.mockImplementation((cb) => {

@@ -33,6 +33,14 @@ describe("EnhanceStudio", () => {
     window.api.getTracks.mockResolvedValue([])
   })
 
+  it("re-checks the engine status every time the page mounts", async () => {
+    const refresh = vi.fn().mockResolvedValue()
+    await mountPage((store) => {
+      store.refreshEngine = refresh
+    })
+    expect(refresh).toHaveBeenCalled()
+  })
+
   it("Start is disabled with an empty queue", async () => {
     const { w } = await mountPage((s) => { s.engine.ready = true })
     expect(startBtn(w).attributes("disabled")).toBeDefined()

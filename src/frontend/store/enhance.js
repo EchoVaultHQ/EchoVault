@@ -38,6 +38,7 @@ export const useEnhanceStore = defineStore("enhance", () => {
     window.api.onEnhanceError?.((d) => {
       if (!progress.value[d.trackId]) return
       clear(d.trackId)
+      if (d.canceled) return // canceled/removed in the Studio: no error toast
       window.api.showToast?.(d.error || "Enhancement failed.", "error")
     })
   }
