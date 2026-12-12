@@ -17,6 +17,7 @@ async function mountPage(setup) {
   const store = useEnhanceQueueStore()
   vi.spyOn(store, "init").mockResolvedValue()
   vi.spyOn(store, "start").mockResolvedValue()
+  store.engine.checked = true
   setup?.(store)
   const w = mount(EnhanceStudio, { global: { plugins: [i18n] } })
   await flushPromises()
@@ -84,7 +85,7 @@ describe("EnhanceStudio", () => {
       s.engine.totalBytes = 50 * 1024 * 1024
     })
     expect(w.text()).toContain("not installed")
-    expect(w.text()).toContain("50.0 MB")
+    expect(w.text()).toContain("50 MB")
     await w.find('[data-action="download"]').trigger("click")
     expect(store.start).toHaveBeenCalled()
   })
@@ -97,6 +98,8 @@ describe("EnhanceStudio", () => {
         job({ title: "Waiting" }),
       ]
     })
+    expect(w.find("[data-result]").exists()).toBe(false)
+    await w.find('[data-action="toggle-results"]').trigger("click")
     expect(w.findAll("[data-result]")).toHaveLength(1)
     expect(w.find("[data-result]").text()).toContain("Finished One")
   })

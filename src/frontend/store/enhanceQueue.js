@@ -42,7 +42,7 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
   const savedPlaylist = readStorage(PLAYLIST_KEY)
   const playlistId = ref(savedPlaylist !== null && savedPlaylist !== "" ? Number(savedPlaylist) : null)
   // download: { pct, message } while first-run assets download, else null
-  const engine = ref({ ready: false, supported: true, totalBytes: 0, download: null })
+  const engine = ref({ ready: false, supported: true, totalBytes: 0, download: null, checked: false })
   const rejected = ref([])
 
   // job ids whose "done" side effects already ran
@@ -116,6 +116,7 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
     } catch (err) {
       logError(err)
     }
+    engine.value.checked = true
   }
 
   async function add(input) {

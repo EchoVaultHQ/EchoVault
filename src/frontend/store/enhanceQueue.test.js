@@ -118,6 +118,14 @@ describe("useEnhanceQueueStore", () => {
     expect(window.api.resolveEnhanceOutputFolder).not.toHaveBeenCalled()
   })
 
+  it("marks the engine as checked once the first status check returns, even on failure", async () => {
+    window.api.enhanceCheckReady.mockRejectedValueOnce(new Error("boom"))
+    const store = useEnhanceQueueStore()
+    expect(store.engine.checked).toBe(false)
+    await store.refreshEngine()
+    expect(store.engine.checked).toBe(true)
+  })
+
   it("refreshes the engine status when a batch finishes", async () => {
     window.api.enhanceCheckReady.mockResolvedValueOnce({ ready: false, supported: true, totalBytes: 9, items: [] })
     const store = useEnhanceQueueStore()

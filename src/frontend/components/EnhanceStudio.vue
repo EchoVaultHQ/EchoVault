@@ -28,30 +28,13 @@
     <p class="studio-sub">{{ t("enhanceStudio.subtitle") }}</p>
     </div>
 
-    <div class="engine-card glass-card" :class="{ warn: unsupported }" style="--card-i: 0" data-testid="engine">
-      <template v-if="unsupported">
-        <span class="engine-text">{{ t("enhanceStudio.unsupported") }}</span>
-      </template>
-      <template v-else-if="store.engine.download">
-        <span class="engine-text">{{ t("enhanceStudio.engineDownload", { size: totalSize }) }}</span>
-        <span v-if="store.engine.download.message" class="engine-sub">{{ store.engine.download.message }}</span>
-        <div v-if="store.engine.download.pct != null" class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(store.engine.download.pct)">
-          <div class="fill" :style="{ transform: `scaleX(${store.engine.download.pct / 100})` }"></div>
-        </div>
-        <div v-else class="bar" role="progressbar" aria-busy="true">
-          <div class="fill indeterminate"></div>
-        </div>
-      </template>
-      <template v-else-if="store.engine.ready">
-        <span class="engine-text">{{ t("enhanceStudio.engineReady") }}</span>
-      </template>
-      <template v-else>
-        <span class="engine-text">{{ t("enhanceStudio.engineMissing") }} · {{ totalSize }}</span>
-        <BaseButton size="sm" variant="secondary" data-action="download" @click="store.start()">
-          {{ t("enhanceStudio.download") }}
-        </BaseButton>
-      </template>
-    </div>
+    <EnhanceEngineCard
+      :state="engineState"
+      :total-bytes="store.engine.totalBytes"
+      :pct="store.engine.download?.pct ?? null"
+      :message="store.engine.download?.message ?? ''"
+      @download="store.start()"
+    />
 
     <EnhanceDropZone @files="store.addFiles($event)" @pick="store.pickFiles()" @library="libraryOpen = true" />
 
@@ -63,6 +46,7 @@
       @choose-folder="store.chooseOutputFolder()"
       @update:playlist-id="store.setPlaylistId($event)"
       @update:concurrency="store.setConcurrency($event)"
+      @create-playlist="createPlaylist"
     />
 
     <section v-if="store.rejected.length" class="rejected glass-card" data-testid="rejected">
@@ -122,6 +106,7 @@ import { useI18n } from "vue-i18n"
 import PageHeader from "./ui/PageHeader.vue"
 import ShaderBackground from "./ui/ShaderBackground.vue"
 import BaseButton from "./ui/BaseButton.vue"
+import EnhanceEngineCard from "./enhance/EnhanceEngineCard.vue"
 import EnhanceDropZone from "./enhance/EnhanceDropZone.vue"
 import EnhanceOutputBar from "./enhance/EnhanceOutputBar.vue"
 import EnhanceQueueRow from "./enhance/EnhanceQueueRow.vue"
@@ -148,7 +133,22 @@ const hasActive = computed(() => store.jobs.some((j) => j.state === "queued" || 
 const hasFinished = computed(() => store.jobs.some((j) => j.state === "done" || j.state === "error" || j.state === "canceled"))
 const canStart = computed(() => !unsupported.value && !store.running && queuedCount.value > 0)
 
-const totalSize = computed(() => `${(store.engine.totalBytes / (1024 * 1024)).toFixed(1)} MB`)
+const engineState = computed(() => {
+  if (unsupported.value) return "unsupported"
+  if (store.engine.download) return "downloading"
+  if (!store.engine.checked) return "checking"
+  return store.engine.ready ? "ready" : "missing"
+})
+
+async function createPlaylist(name) {
+  try {
+    const created = await playlistsStore.createPlaylist(name)
+    const id = created?.id ?? playlistsStore.playlists.find((p) => p.name === name)?.id
+    if (id != null) store.setPlaylistId(Number(id))
+  } catch (err) {
+    window.api.error?.(`EnhanceStudio :: create playlist failed: ${err?.message ?? err}`)
+  }
+}
 
 const meta = computed(() => {
   const state = unsupported.value
@@ -191,45 +191,6 @@ const reasonText = (code) => (te(`enhanceStudio.reasons.${code}`) ? t(`enhanceSt
   font-size: 1.125rem;
   line-height: 1.4;
   color: var(--text-secondary);
-}
-.engine-card {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-}
-.engine-card.warn {
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-}
-.engine-sub {
-  color: var(--text-tertiary);
-}
-.bar {
-  flex: 1 1 100%;
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: var(--surface-3);
-  overflow: hidden;
-}
-.bar {
-  position: relative;
-}
-.fill.indeterminate {
-  width: 40%;
-  transform-origin: left center;
-  animation: indeterminate 1.4s var(--ease-in-out) infinite;
-}
-.fill {
-  height: 100%;
-  width: 100%;
-  background: var(--accent);
-  transform-origin: left center;
-  transition: transform var(--dur-base) var(--ease-out);
 }
 .section-title {
   margin: 0;
@@ -323,8 +284,6 @@ const reasonText = (code) => (te(`enhanceStudio.reasons.${code}`) ? t(`enhanceSt
   color: var(--text-secondary);
 }
 @media (prefers-reduced-motion: reduce) {
-  .fill.indeterminate { animation: none; width: 100%; opacity: 0.5; }
   .start-btn:hover:not(:disabled) { transform: none; }
 }
-:root[data-motion="reduced"] .fill.indeterminate { animation: none; width: 100%; opacity: 0.5; }
 </style>

@@ -32,7 +32,8 @@ const done = (o = {}) => ({
   newTrack: { id: 9, title: "Song (Enhanced)", file_path: "/out/a_reconstructed.flac", cover: "/c/1.jpg" },
   ...o,
 })
-const mountIt = (jobs) => mount(EnhanceResults, { props: { jobs }, global: { plugins: [i18n] } })
+const mountIt = (jobs, defaultOpen = true) =>
+  mount(EnhanceResults, { props: { jobs, defaultOpen }, global: { plugins: [i18n] } })
 
 describe("EnhanceResults", () => {
   beforeEach(() => {
@@ -52,6 +53,19 @@ describe("EnhanceResults", () => {
 
   it("renders nothing when there are no done jobs", () => {
     const w = mountIt([done({ state: "queued" })])
+    expect(w.find("[data-result]").exists()).toBe(false)
+  })
+
+  it("is collapsed by default, shows the count, and toggles open and closed", async () => {
+    const w = mountIt([done(), done({ id: "j2", title: "Two" })], false)
+    const toggle = w.find('[data-action="toggle-results"]')
+    expect(toggle.attributes("aria-expanded")).toBe("false")
+    expect(toggle.text()).toContain("2")
+    expect(w.find("[data-result]").exists()).toBe(false)
+    await toggle.trigger("click")
+    expect(toggle.attributes("aria-expanded")).toBe("true")
+    expect(w.findAll("[data-result]")).toHaveLength(2)
+    await toggle.trigger("click")
     expect(w.find("[data-result]").exists()).toBe(false)
   })
 

@@ -1,7 +1,21 @@
 <template>
   <section v-if="results.length" class="results" :aria-label="t('enhanceStudio.results')">
-    <h2 class="results-title">{{ t("enhanceStudio.results") }}</h2>
-    <ul class="results-list">
+    <h2 class="results-title">
+      <button
+        type="button"
+        class="toggle"
+        data-action="toggle-results"
+        :aria-expanded="open ? 'true' : 'false'"
+        aria-controls="enh-results-list"
+        :title="open ? t('enhanceStudio.hideResults') : t('enhanceStudio.showResults')"
+        @click="open = !open"
+      >
+        <ChevronRight class="chev" :class="{ open }" :size="20" aria-hidden="true" />
+        <span>{{ t("enhanceStudio.results") }}</span>
+        <span class="count mono">{{ results.length }}</span>
+      </button>
+    </h2>
+    <ul v-if="open" id="enh-results-list" class="results-list">
       <li v-for="(job, i) in results" :key="job.id" class="result glass-card" :style="{ '--card-i': i }" data-result>
         <Cover class="art" :src="coverUrl(job)" :alt="job.title" :size="48" :thumb-width="96" />
         <div class="text">
@@ -36,7 +50,8 @@
 </template>
 
 <script setup>
-import { computed, reactive, watch } from "vue"
+import { computed, reactive, ref, watch } from "vue"
+import { ChevronRight } from "@lucide/vue"
 import { useI18n } from "vue-i18n"
 import BaseButton from "../ui/BaseButton.vue"
 import Cover from "../ui/Cover.vue"
@@ -45,11 +60,14 @@ import { usePlaylistPickerStore } from "../../store/playlistPicker.js"
 
 const props = defineProps({
   jobs: { type: Array, default: () => [] },
+  defaultOpen: { type: Boolean, default: false },
 })
 const { t } = useI18n()
 const player = usePlayerStore()
 const picker = usePlaylistPickerStore()
 
+// collapsed by default; the header shows how many tracks are waiting inside
+const open = ref(props.defaultOpen)
 const results = computed(() => props.jobs.filter((j) => j.state === "done"))
 // job id -> "original" | "enhanced"; all sides reset whenever the loaded track changes (see the watch below)
 const sides = reactive({})
@@ -124,6 +142,39 @@ function reveal(job) {
   font-family: var(--font-display);
   font-weight: 400;
   font-size: 1.5rem;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+.chev {
+  color: var(--text-secondary);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.chev.open {
+  transform: rotate(90deg);
+}
+.count {
+  padding: 2px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.06em;
 }
 .results-list {
   margin: 0;

@@ -445,6 +445,46 @@
     "engineMissing": "Enhancement engine not installed",
     "engineDownload": "Downloading enhancement engine ({size})",
     "unsupported": "Enhancement isn't available on this platform yet",
+    "parallelHint": "More at once is faster but uses more CPU",
+    "parallelLevels": {
+      "1": "Quiet",
+      "2": "Balanced",
+      "3": "Fast",
+      "4": "Max"
+    },
+    "noPlaylist": "None",
+    "newPlaylist": "New",
+    "newPlaylistName": "Playlist name",
+    "showResults": "Show finished tracks",
+    "hideResults": "Hide finished tracks",
+    "engine": {
+      "label": "Enhancement engine",
+      "checking": {
+        "title": "Checking the enhancement engine",
+        "chip": "Checking",
+        "desc": "Looking for the on-device model and engine…"
+      },
+      "missing": {
+        "title": "One-time setup needed",
+        "chip": "Not installed",
+        "desc": "Enhancement runs entirely on your device, so your music is never uploaded. It needs a one-time download ({size}) of the AI model and engine."
+      },
+      "downloading": {
+        "title": "Downloading the engine",
+        "chip": "Downloading",
+        "desc": "Keep the app open. You can already add files to the queue while this finishes."
+      },
+      "ready": {
+        "title": "Engine ready",
+        "chip": "Ready",
+        "desc": "Everything runs on your device. Your music never leaves your computer."
+      },
+      "unsupported": {
+        "title": "Not available on this platform yet",
+        "chip": "Unavailable",
+        "desc": "You can still build a queue, but enhancing needs an engine that isn't published for this system yet."
+      }
+    },
     "states": {
       "queued": "Queued",
       "running": "Enhancing",

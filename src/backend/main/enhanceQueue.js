@@ -289,7 +289,7 @@ export function createEnhanceQueue(deps) {
     },
 
     setConcurrency(n) {
-      concurrency = n === 2 ? 2 : 1;
+      concurrency = Math.min(4, Math.max(1, Math.round(Number(n)) || 1));
       emit("state", snapshot());
       pump();
     },

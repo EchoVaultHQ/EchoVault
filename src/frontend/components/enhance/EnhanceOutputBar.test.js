@@ -20,23 +20,30 @@ describe("EnhanceOutputBar", () => {
     expect(w.emitted("choose-folder")).toHaveLength(1)
   })
 
-  it("emits update:playlistId as number or null", async () => {
+  it("emits update:playlistId from the cover strip, as number or null", async () => {
     const w = mountBar()
-    const sel = w.find("select")
-    expect(sel.findAll("option")[0].text()).toBe("Enhanced only")
-    await sel.setValue("3")
+    await w.find('[data-playlist="3"]').trigger("click")
     expect(w.emitted("update:playlistId")[0]).toEqual([3])
-    await sel.setValue("")
+    await w.find('[data-playlist="none"]').trigger("click")
     expect(w.emitted("update:playlistId")[1]).toEqual([null])
   })
 
-  it("emits update:concurrency with 1 or 2", async () => {
+  it("forwards create-playlist from the strip", async () => {
     const w = mountBar()
-    const opts = w.findAll('[role="radio"]')
+    await w.find('[data-action="new-playlist"]').trigger("click")
+    await w.find("input").setValue("Road trip")
+    await w.find("form").trigger("submit")
+    expect(w.emitted("create-playlist")[0]).toEqual(["Road trip"])
+  })
+
+  it("emits update:concurrency for levels 1 to 4", async () => {
+    const w = mountBar()
+    const opts = w.findAll('[role="radiogroup"] [data-level]')
+    expect(opts).toHaveLength(4)
     expect(opts[0].attributes("aria-checked")).toBe("true")
+    await opts[3].trigger("click")
+    expect(w.emitted("update:concurrency")[0]).toEqual([4])
     await opts[1].trigger("click")
-    expect(w.emitted("update:concurrency")[0]).toEqual([2])
-    await opts[0].trigger("click")
-    expect(w.emitted("update:concurrency")[1]).toEqual([1])
+    expect(w.emitted("update:concurrency")[1]).toEqual([2])
   })
 })

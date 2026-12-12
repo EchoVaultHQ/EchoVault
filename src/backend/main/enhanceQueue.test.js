@@ -90,6 +90,21 @@ describe("enhanceQueue", () => {
     expect(s.deps.getPaths).toHaveBeenCalledTimes(1);
   });
 
+  it("clamps concurrency to 1..4 and runs four at once", async () => {
+    const s = setup();
+    s.q.setConcurrency(9);
+    expect(s.q.snapshot().concurrency).toBe(4);
+    s.q.setConcurrency(0);
+    expect(s.q.snapshot().concurrency).toBe(1);
+    s.q.setConcurrency("junk");
+    expect(s.q.snapshot().concurrency).toBe(1);
+    s.q.setConcurrency(4);
+    s.q.add([cand(1), cand(2), cand(3), cand(4), cand(5)]);
+    s.q.start();
+    await flush();
+    expect(s.inferences).toHaveLength(4);
+  });
+
   it("runs two at once with concurrency 2 and holds the third", async () => {
     const s = setup();
     s.q.setConcurrency(2);

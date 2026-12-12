@@ -15,7 +15,7 @@
         @click="$emit('update:modelValue', null)"
       >
         <span class="art art-none"><Ban :size="20" /></span>
-        <span class="name">{{ t("enhanceStudio.enhancedOnly") }}</span>
+        <span class="name">{{ t("enhanceStudio.noPlaylist") }}</span>
       </button>
 
       <form v-if="creating" class="item new-form" @submit.prevent="submitNew">
