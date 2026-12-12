@@ -66,6 +66,9 @@ function createWindow() {
 
   mainWindow = new BrowserWindow({
     show: false,
+    // Matches the app canvas (--surface-0). Without it Chromium shows white for
+    // any tile it hasn't painted yet, e.g. a flash during a route transition.
+    backgroundColor: "#000000",
     autoHideMenuBar: true,
     icon: path.join(__dirname, "assets", "icons", "app-icon.png"),
     webPreferences: {

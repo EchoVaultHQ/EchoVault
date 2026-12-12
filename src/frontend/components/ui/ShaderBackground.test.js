@@ -21,3 +21,13 @@ describe("shader sources", () => {
     expect(VERTEX).toContain("a_pos")
   })
 })
+
+describe("shaderEngine", () => {
+  it("reports unsupported without WebGL and never throws", async () => {
+    const { engineSupported, renderTo, warmUp, _reset } = await import("../../utils/shaderEngine.js")
+    _reset()
+    expect(engineSupported()).toBe(false)
+    expect(() => warmUp()).not.toThrow()
+    expect(renderTo({}, "clouds", 64, 64, 0, [1, 1, 1], 0.5)).toBe(false)
+  })
+})

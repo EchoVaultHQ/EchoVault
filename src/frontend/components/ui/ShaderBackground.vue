@@ -11,7 +11,7 @@
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from "vue"
-import { FRAGMENTS, VERTEX } from "../../utils/shaders.js"
+import { engineSupported, renderTo, warmUp } from "../../utils/shaderEngine.js"
 import { kick, motionReduced, register } from "../../utils/shaderRunner.js"
 
 const props = defineProps({
@@ -29,58 +29,21 @@ const canvas = ref(null)
 const unsupported = ref(false)
 const ready = ref(false)
 
-let gl = null
-let program = null
-let loc = {}
+// Compile the shaders once, in the background, as soon as the browser is idle.
+if (typeof window !== "undefined" && !window.__shaderWarm) {
+  window.__shaderWarm = true
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 200))
+  idle(() => warmUp(), { timeout: 1500 })
+}
+
+let ctx = null
 let unregister = null
 let io = null
 let ro = null
+let stillTimer = 0
 let color = [0.8, 0.8, 0.8]
 let lastColorRead = 0
 const inst = { visible: false, draw: (t) => draw(t) }
-
-function compile(type, src) {
-  const sh = gl.createShader(type)
-  gl.shaderSource(sh, src)
-  gl.compileShader(sh)
-  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-    gl.deleteShader(sh)
-    return null
-  }
-  return sh
-}
-
-function init() {
-  const el = canvas.value
-  if (!el) return false
-  gl = el.getContext?.("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power" })
-  if (!gl) return false
-  const vs = compile(gl.VERTEX_SHADER, VERTEX)
-  const fs = compile(gl.FRAGMENT_SHADER, FRAGMENTS[props.variant] || FRAGMENTS.clouds)
-  if (!vs || !fs) return false
-  program = gl.createProgram()
-  gl.attachShader(program, vs)
-  gl.attachShader(program, fs)
-  gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false
-  gl.useProgram(program)
-
-  const buf = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-  const a = gl.getAttribLocation(program, "a_pos")
-  gl.enableVertexAttribArray(a)
-  gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0)
-
-  loc = {
-    res: gl.getUniformLocation(program, "u_res"),
-    time: gl.getUniformLocation(program, "u_time"),
-    color: gl.getUniformLocation(program, "u_color"),
-    intensity: gl.getUniformLocation(program, "u_intensity"),
-  }
-  gl.clearColor(0, 0, 0, 0)
-  return true
-}
 
 function parseColor(str) {
   // rgb(r, g, b) | rgba(...) | color(srgb r g b) | "r, g, b"
@@ -94,8 +57,7 @@ function parseColor(str) {
 function readColor() {
   const el = canvas.value
   if (!el) return
-  const raw = props.tint || getComputedStyle(el).color
-  const c = parseColor(raw)
+  const c = parseColor(props.tint || getComputedStyle(el).color)
   if (c) color = c
 }
 
@@ -108,35 +70,33 @@ function resize() {
     el.width = w
     el.height = h
   }
-  if (gl) gl.viewport(0, 0, el.width, el.height)
 }
 
 function draw(t) {
-  if (!gl || !program || gl.isContextLost()) return
+  const el = canvas.value
+  if (!ctx || !el) return false
   const now = performance.now()
   // follow theme / album colour changes without a MutationObserver
   if (!props.tint && now - lastColorRead > 400) {
     lastColorRead = now
     readColor()
   }
-  const el = canvas.value
-  gl.useProgram(program)
-  gl.uniform2f(loc.res, el.width, el.height)
-  gl.uniform1f(loc.time, t)
-  gl.uniform3f(loc.color, color[0], color[1], color[2])
-  gl.uniform1f(loc.intensity, props.intensity)
-  gl.clear(gl.COLOR_BUFFER_BIT)
-  gl.drawArrays(gl.TRIANGLES, 0, 3)
-  if (!ready.value) ready.value = true
+  const ok = renderTo(ctx, props.variant, el.width, el.height, t, color, props.intensity)
+  if (ok && !ready.value) ready.value = true
+  return ok
 }
 
-// Reduced motion: paint a single still frame instead of animating.
-function stillFrame() {
-  if (motionReduced()) draw(12)
+// Reduced motion: paint one still frame. The shader may still be compiling, so
+// retry briefly instead of blocking on it.
+function stillFrame(tries = 0) {
+  clearTimeout(stillTimer)
+  if (!motionReduced()) return
+  if (!draw(12) && tries < 40) stillTimer = setTimeout(() => stillFrame(tries + 1), 100)
 }
 
 onMounted(() => {
-  if (!init()) {
+  ctx = canvas.value?.getContext?.("2d") || null
+  if (!ctx || !engineSupported()) {
     unsupported.value = true
     return
   }
@@ -164,7 +124,6 @@ onMounted(() => {
     })
     ro.observe(canvas.value)
   }
-  canvas.value.addEventListener("webglcontextlost", (e) => e.preventDefault())
 })
 
 watch(() => [props.tint, props.colorVar, props.intensity], () => {
@@ -173,10 +132,10 @@ watch(() => [props.tint, props.colorVar, props.intensity], () => {
 })
 
 onBeforeUnmount(() => {
+  clearTimeout(stillTimer)
   unregister?.()
   io?.disconnect()
   ro?.disconnect()
-  gl?.getExtension?.("WEBGL_lose_context")?.loseContext()
 })
 </script>
 
