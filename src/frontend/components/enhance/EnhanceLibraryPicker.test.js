@@ -1,0 +1,75 @@
+import { describe, it, expect, beforeEach, vi } from "vitest"
+import { mount, flushPromises } from "@vue/test-utils"
+import { createI18n } from "vue-i18n"
+import { setActivePinia, createPinia } from "pinia"
+import en from "../../../locales/en.json"
+import EnhanceLibraryPicker from "./EnhanceLibraryPicker.vue"
+import { useEnhanceQueueStore } from "../../store/enhanceQueue.js"
+
+const i18n = createI18n({ legacy: false, locale: "en", messages: { en } })
+const tracks = [
+  { id: 1, title: "Alpha", artist: "A", file_path: "/m/alpha.mp3" },
+  { id: 2, title: "Beta", artist: "B", file_path: "/m/beta.flac" },
+  { id: 3, title: "Gamma", artist: "C", file_path: "/m/gamma.mp3", isEnhanced: 1 },
+  { id: 4, title: "Delta", artist: "D", file_path: "/m/delta.mp3" },
+]
+
+async function mountIt() {
+  const w = mount(EnhanceLibraryPicker, { global: { plugins: [i18n] } })
+  await flushPromises()
+  return w
+}
+const row = (w, id) => w.find(`[data-track="${id}"]`)
+
+describe("EnhanceLibraryPicker", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    window.api.getTracks.mockResolvedValue(tracks)
+    window.api.enhanceQueueAdd.mockResolvedValue({ accepted: [], rejected: [] })
+  })
+
+  it("renders ineligible rows aria-disabled with a reason and cannot select them", async () => {
+    const w = await mountIt()
+    const flac = row(w, 2)
+    expect(flac.exists()).toBe(true)
+    expect(flac.attributes("aria-disabled")).toBe("true")
+    expect(flac.text()).toContain("Already lossless")
+    await flac.trigger("click")
+    expect(flac.attributes("aria-checked")).toBe("false")
+    expect(row(w, 3).attributes("aria-disabled")).toBe("true")
+    expect(row(w, 1).attributes("aria-disabled")).toBeUndefined()
+  })
+
+  it("confirm adds only eligible selected ids", async () => {
+    const w = await mountIt()
+    await row(w, 1).trigger("click")
+    await row(w, 2).trigger("click")
+    await row(w, 4).trigger("click")
+    const confirm = w.find('[data-action="confirm"]')
+    expect(confirm.text()).toContain("Add 2 to queue")
+    await confirm.trigger("click")
+    await flushPromises()
+    expect(window.api.enhanceQueueAdd).toHaveBeenCalledWith({ trackIds: [1, 4] })
+    expect(w.emitted("close")).toBeTruthy()
+  })
+
+  it("confirm is disabled with nothing selected", async () => {
+    const w = await mountIt()
+    expect(w.find('[data-action="confirm"]').attributes("disabled")).toBeDefined()
+  })
+
+  it("filters by search", async () => {
+    const w = await mountIt()
+    await w.find("input[type=text]").setValue("delta")
+    expect(row(w, 4).exists()).toBe(true)
+    expect(row(w, 1).exists()).toBe(false)
+  })
+
+  it("all rows are disabled on unsupported platforms", async () => {
+    useEnhanceQueueStore().engine.supported = false
+    const w = await mountIt()
+    expect(row(w, 1).attributes("aria-disabled")).toBe("true")
+    expect(row(w, 1).text()).toContain("isn't available on this platform")
+  })
+})

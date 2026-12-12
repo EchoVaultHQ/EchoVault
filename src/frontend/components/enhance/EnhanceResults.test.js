@@ -1,0 +1,95 @@
+import { describe, it, expect, beforeEach, vi } from "vitest"
+import { mount, flushPromises } from "@vue/test-utils"
+import { createI18n } from "vue-i18n"
+import { setActivePinia, createPinia } from "pinia"
+import en from "../../../locales/en.json"
+import EnhanceResults from "./EnhanceResults.vue"
+import { usePlaylistPickerStore } from "../../store/playlistPicker.js"
+
+const player = vi.hoisted(() => ({
+  currentTime: 42,
+  currentTrack: { file_path: "/out/a_reconstructed.flac" },
+  playTrack: vi.fn(),
+  setTrack: vi.fn(),
+  seekTo: vi.fn(),
+}))
+vi.mock("../../store/player.js", () => ({ usePlayerStore: () => player }))
+
+const i18n = createI18n({ legacy: false, locale: "en", messages: { en } })
+const done = (o = {}) => ({
+  id: "j1",
+  state: "done",
+  title: "Song",
+  artist: "Artist",
+  inputPath: "/in/a.mp3",
+  outputPath: "/out/a_reconstructed.flac",
+  newTrack: { id: 9, title: "Song (Enhanced)", file_path: "/out/a_reconstructed.flac", cover: "/c/1.jpg" },
+  ...o,
+})
+const mountIt = (jobs) => mount(EnhanceResults, { props: { jobs }, global: { plugins: [i18n] } })
+
+describe("EnhanceResults", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    player.currentTime = 42
+    player.playTrack.mockResolvedValue(true)
+  })
+
+  it("renders only done jobs", () => {
+    const w = mountIt([done(), done({ id: "j2", state: "running", title: "Other" }), done({ id: "j3", state: "error", title: "Bad" })])
+    expect(w.findAll("[data-result]")).toHaveLength(1)
+    expect(w.text()).not.toContain("Other")
+  })
+
+  it("renders nothing when there are no done jobs", () => {
+    const w = mountIt([done({ state: "queued" })])
+    expect(w.find("[data-result]").exists()).toBe(false)
+  })
+
+  it("play starts the enhanced track", async () => {
+    const w = mountIt([done()])
+    await w.find('[data-action="play"]').trigger("click")
+    expect(player.setTrack).toHaveBeenCalledWith(expect.objectContaining({ file_path: "/out/a_reconstructed.flac" }))
+  })
+
+  it("A/B toggle swaps to the original, restores position, and flips the label", async () => {
+    const w = mountIt([done()])
+    const btn = w.find('[data-action="ab"]')
+    expect(btn.text()).toContain("Enhanced")
+    await btn.trigger("click")
+    await flushPromises()
+    expect(player.playTrack).toHaveBeenCalledWith("/in/a.mp3")
+    expect(player.seekTo).toHaveBeenCalledWith(42)
+    expect(player.playTrack.mock.invocationCallOrder[0]).toBeLessThan(player.seekTo.mock.invocationCallOrder[0])
+    expect(w.find('[data-action="ab"]').text()).toContain("Original")
+
+    player.currentTime = 7
+    await w.find('[data-action="ab"]').trigger("click")
+    await flushPromises()
+    expect(player.playTrack).toHaveBeenLastCalledWith("/out/a_reconstructed.flac")
+    expect(player.seekTo).toHaveBeenLastCalledWith(7)
+    expect(w.find('[data-action="ab"]').text()).toContain("Enhanced")
+  })
+
+  it("reverts the label and does not seek when the other file can't be played", async () => {
+    player.playTrack.mockResolvedValue(false)
+    const w = mountIt([done()])
+    await w.find('[data-action="ab"]').trigger("click")
+    await flushPromises()
+    expect(player.seekTo).not.toHaveBeenCalled()
+    expect(w.find('[data-action="ab"]').text()).toContain("Enhanced")
+  })
+
+  it("add to playlist opens the picker with newTrack", async () => {
+    const w = mountIt([done()])
+    await w.find('[data-action="playlist"]').trigger("click")
+    expect(usePlaylistPickerStore().track).toEqual(expect.objectContaining({ id: 9 }))
+  })
+
+  it("reveal calls the preload method with outputPath", async () => {
+    const w = mountIt([done()])
+    await w.find('[data-action="reveal"]').trigger("click")
+    expect(window.api.revealInFolder).toHaveBeenCalledWith("/out/a_reconstructed.flac")
+  })
+})
