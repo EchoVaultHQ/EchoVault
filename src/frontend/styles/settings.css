@@ -1,0 +1,325 @@
+/* Settings panels: portfolio/editorial treatment shared by every tab.
+   Selectors are prefixed with .settings-panel (set in SettingsPage.vue) so they
+   out-rank each panel's own scoped rules without touching those files. */
+
+.settings-panel {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Warm glow behind the panel heading */
+.settings-panel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -60px;
+  left: -40px;
+  width: 440px;
+  height: 220px;
+  pointer-events: none;
+  background:
+    radial-gradient(50% 60% at 30% 40%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
+    radial-gradient(40% 50% at 70% 30%, rgba(232, 162, 74, 0.14), transparent 70%);
+  filter: blur(28px);
+  animation: glow-drift 18s var(--ease-in-out) infinite;
+}
+
+/* Heading + description */
+.settings-panel .tab-content .section-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.25rem, 3.4vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  margin: 0 0 var(--space-2);
+}
+
+.settings-panel .tab-content .section-description {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  max-width: 56ch;
+  margin: 0 0 var(--space-6);
+}
+
+/* Text inputs */
+.settings-panel .text-input {
+  background: var(--surface-0);
+  color: var(--text-primary);
+  border: none;
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  transition: box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.settings-panel .text-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.settings-panel .text-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px var(--accent-soft);
+}
+
+/* Pill buttons */
+.settings-panel .pill-button {
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  font-weight: 500;
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+
+.settings-panel .pill-button:hover:not(:disabled) {
+  background: var(--surface-2);
+  box-shadow: var(--shadow-float);
+  transform: translateY(-2px);
+}
+
+.settings-panel .pill-button:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+
+.settings-panel .pill-button.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 6px 18px -8px var(--accent);
+}
+
+/* Option lists (language, audio device) */
+.settings-panel .language-option,
+.settings-panel .device-option {
+  border: none;
+  background: var(--surface-0);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+
+.settings-panel .language-option:nth-child(2),
+.settings-panel .device-option:nth-child(2) { animation-delay: 50ms; }
+.settings-panel .language-option:nth-child(3),
+.settings-panel .device-option:nth-child(3) { animation-delay: 100ms; }
+.settings-panel .language-option:nth-child(n + 4),
+.settings-panel .device-option:nth-child(n + 4) { animation-delay: 150ms; }
+
+.settings-panel .language-option:hover,
+.settings-panel .device-option:hover {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border-strong), var(--shadow-raised);
+  transform: translateX(4px);
+}
+
+.settings-panel .language-option.active,
+.settings-panel .device-option.active {
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-1));
+  box-shadow: inset 0 0 0 1px var(--accent), 0 8px 24px -14px var(--accent);
+}
+
+.settings-panel .language-option svg,
+.settings-panel .device-option svg {
+  animation: fade-in var(--dur-base) var(--ease-out);
+}
+
+.settings-panel .lang-native {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-tertiary);
+}
+
+/* Shortcuts */
+.settings-panel .shortcut-row {
+  border-bottom-color: var(--border-subtle);
+  transition: background var(--dur-fast) var(--ease-out), padding var(--dur-base) var(--ease-out);
+}
+
+.settings-panel .shortcut-row:hover {
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
+  border-radius: var(--radius-md);
+}
+
+.settings-panel .shortcut-key {
+  border: none;
+  border-radius: 8px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border-strong), 0 2px 0 var(--border-strong);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  transition: transform var(--dur-fast) var(--ease-spring), color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.settings-panel .shortcut-key:hover {
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.settings-panel .shortcut-key:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 0 0 1px var(--border-strong), 0 0 0 var(--border-strong);
+}
+
+.settings-panel .shortcut-key.capturing {
+  --live: var(--accent);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 2px 0 var(--accent);
+  animation: live-pulse 1.6s var(--ease-out) infinite;
+}
+
+/* Appearance: theme cards + accent swatches */
+.settings-panel .theme-card {
+  border: none;
+  background: var(--surface-0);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
+  transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-base) var(--ease-out);
+}
+
+.settings-panel .theme-card:nth-child(2) { animation-delay: 40ms; }
+.settings-panel .theme-card:nth-child(3) { animation-delay: 80ms; }
+.settings-panel .theme-card:nth-child(4) { animation-delay: 120ms; }
+.settings-panel .theme-card:nth-child(5) { animation-delay: 160ms; }
+.settings-panel .theme-card:nth-child(n + 6) { animation-delay: 200ms; }
+
+.settings-panel .theme-card:hover {
+  transform: translateY(-4px);
+  box-shadow: inset 0 0 0 1px var(--border-strong), var(--shadow-float);
+}
+
+.settings-panel .theme-card.active {
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-soft);
+}
+
+.settings-panel .theme-preview {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.settings-panel .theme-label {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.02em;
+}
+
+.settings-panel .color-swatch {
+  border: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-base) var(--ease-out);
+}
+
+.settings-panel .color-swatch.active {
+  box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--text-primary);
+}
+
+.settings-panel .accent-reset {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--border-strong);
+}
+
+/* Profile avatar */
+.settings-panel .avatar-preview {
+  border: none;
+  background: var(--surface-0);
+  box-shadow: 0 0 0 1px var(--border-strong), 0 0 0 4px var(--accent-soft);
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+
+.settings-panel .avatar-preview:hover {
+  transform: scale(1.08) rotate(-3deg);
+}
+
+/* About card: editorial hero with a drifting glow and a floating icon */
+.settings-panel .about-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: none;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-float);
+}
+
+.settings-panel .about-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40% -20% auto -20%;
+  height: 120%;
+  background:
+    radial-gradient(40% 50% at 30% 40%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%),
+    radial-gradient(34% 44% at 72% 30%, rgba(232, 162, 74, 0.16), transparent 70%);
+  filter: blur(30px);
+  animation: glow-drift 16s var(--ease-in-out) infinite;
+}
+
+.settings-panel .about-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.3;
+  -webkit-mask-image: radial-gradient(70% 70% at 50% 25%, #000, transparent 80%);
+  mask-image: radial-gradient(70% 70% at 50% 25%, #000, transparent 80%);
+}
+
+.settings-panel .about-card .app-icon {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 18px 40px -10px rgba(0, 0, 0, 0.7);
+  animation: icon-float 6s var(--ease-in-out) infinite;
+}
+
+.settings-panel .about-card h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 2.5rem;
+  letter-spacing: -0.02em;
+}
+
+.settings-panel .about-card .version {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  background: var(--surface-0);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.settings-panel .about-card .description {
+  color: var(--text-secondary);
+  max-width: 52ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.settings-panel .about-card .update-status-line {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+}
+
+@keyframes icon-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-panel::before,
+  .settings-panel .about-card::before,
+  .settings-panel .about-card .app-icon,
+  .settings-panel .shortcut-key.capturing { animation: none; }
+}
+:root[data-motion="reduced"] .settings-panel::before,
+:root[data-motion="reduced"] .settings-panel .about-card::before,
+:root[data-motion="reduced"] .settings-panel .about-card .app-icon,
+:root[data-motion="reduced"] .settings-panel .shortcut-key.capturing { animation: none; }
