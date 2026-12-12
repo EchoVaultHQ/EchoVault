@@ -47,6 +47,7 @@ function buildApiMock() {
     enhanceQueueState: vi.fn(() => Promise.resolve(null)),
     pickEnhanceFiles: vi.fn(),
     pickEnhanceOutputFolder: vi.fn(),
+    setEnhanceOutputPref: vi.fn(),
     resolveEnhanceOutputFolder: vi.fn(),
     revealInFolder: vi.fn(),
     pathForFile: vi.fn(),

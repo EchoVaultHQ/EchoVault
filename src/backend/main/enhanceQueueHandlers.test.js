@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   enhancerSupport: vi.fn(),
   ensureEnhancerAssets: vi.fn(),
   resolveOutputFolder: vi.fn(),
+  peekOutputFolder: vi.fn((req) => req || "/default-out"),
   showMessageBox: vi.fn(),
   showOpenDialog: vi.fn(),
   showItemInFolder: vi.fn(),
@@ -66,15 +67,19 @@ vi.mock("./enhance.js", () => ({
   startInference: vi.fn(),
   addEnhancedTrack: vi.fn(),
   uniqueOutputPath: vi.fn(),
+  moveFile: vi.fn(),
 }))
-vi.mock("./enhanceOutput.js", () => ({ resolveOutputFolder: h.resolveOutputFolder }))
+vi.mock("./enhanceOutput.js", () => ({
+  resolveOutputFolder: h.resolveOutputFolder,
+  peekOutputFolder: h.peekOutputFolder,
+}))
 vi.mock("./downloader.js", () => ({
   checkReady: h.checkReady,
   enhancerSupport: h.enhancerSupport,
   ensureEnhancerAssets: h.ensureEnhancerAssets,
 }))
 
-import { registerEnhanceQueueHandlers, resetEnhanceQueueForTests } from "./enhanceQueueHandlers.js"
+import { registerEnhanceQueueHandlers, resetEnhanceQueueForTests, cancelEnhanceQueue } from "./enhanceQueueHandlers.js"
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "enhq-"))
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }))
@@ -91,6 +96,7 @@ const CHANNELS = [
   "enhance:pick-files",
   "enhance:pick-output-folder",
   "enhance:resolve-output-folder",
+  "enhance:set-output-pref",
   "enhance:reveal",
   "enhance:track",
 ]
@@ -357,5 +363,108 @@ describe("legacy enhance:track", () => {
       sourceTitle: "S",
       sourceArtist: "A",
     })
+  })
+})
+
+describe("output preference and queue-add", () => {
+  const mp3 = path.join(tmp, "pref.mp3")
+  beforeEach(() => fs.writeFileSync(mp3, "x"))
+
+  it("set-output-pref reaches the queue and the add pre-check without creating anything", async () => {
+    await h.handlers["enhance:set-output-pref"]({}, "/saved")
+    const res = await h.handlers["enhance:queue-add"]({}, { paths: [mp3] })
+    expect(res.accepted).toHaveLength(1)
+    expect(h.peekOutputFolder).toHaveBeenLastCalledWith("/saved")
+    expect(h.resolveOutputFolder).not.toHaveBeenCalled()
+    await h.deps.resolveOutput()
+    expect(h.resolveOutputFolder).toHaveBeenLastCalledWith(db, "/saved")
+  })
+
+  it("set-output-pref ignores non-string values", async () => {
+    await h.handlers["enhance:set-output-pref"]({}, "/saved")
+    await h.handlers["enhance:set-output-pref"]({}, null)
+    await h.deps.resolveOutput()
+    expect(h.resolveOutputFolder).toHaveBeenLastCalledWith(db, null)
+  })
+
+  it("the menu path honours the saved preference when starting", async () => {
+    trackRows[3] = { id: 3, file_path: mp3, title: "T", artist: "A" }
+    await h.handlers["enhance:set-output-pref"]({}, "/saved")
+    await h.handlers["enhance:track"]({}, 3)
+    expect(h.peekOutputFolder).toHaveBeenCalledWith("/saved")
+    await h.deps.resolveOutput()
+    expect(h.resolveOutputFolder).toHaveBeenLastCalledWith(db, "/saved")
+  })
+
+  it("queue-add returns an error result instead of throwing", async () => {
+    h.peekOutputFolder.mockImplementationOnce(() => {
+      throw new Error("nope")
+    })
+    const res = await h.handlers["enhance:queue-add"]({}, { paths: [mp3] })
+    expect(res).toMatchObject({ success: false, error: "nope", accepted: [] })
+  })
+
+  it("resolve-output-folder reports failure as a result", async () => {
+    h.resolveOutputFolder.mockRejectedValueOnce(new Error("No writable output folder"))
+    const res = await h.handlers["enhance:resolve-output-folder"]({}, "/x")
+    expect(res).toEqual({ path: null, error: "No writable output folder" })
+  })
+
+  it("passes reserved paths to uniqueOutputPath", async () => {
+    const { uniqueOutputPath } = await import("./enhance.js")
+    h.deps.uniqueOutputPath("/o", "/i/a.mp3", (p) => p === "/o/a_reconstructed.flac")
+    const exists = uniqueOutputPath.mock.calls.at(-1)[2]
+    expect(exists("/o/a_reconstructed.flac")).toBe(true)
+  })
+})
+
+describe("legacy cancel handling", () => {
+  it("tells the legacy store a canceled job is over", () => {
+    h.deps.emit("job", { id: "j", trackId: 5, state: "canceled" })
+    expect(win.webContents.send).toHaveBeenCalledWith("enhance:error", { trackId: 5, canceled: true })
+  })
+
+  it("removing a queued job with a trackId clears its legacy state", async () => {
+    h.queue.jobs.push({ id: "job-9", trackId: 8, state: "queued" })
+    await h.handlers["enhance:queue-remove"]({}, "job-9")
+    expect(win.webContents.send).toHaveBeenCalledWith("enhance:error", { trackId: 8, canceled: true })
+  })
+
+  it("cancelEnhanceQueue cancels everything (quit hook)", () => {
+    cancelEnhanceQueue()
+    expect(h.queue.cancel).toHaveBeenCalledWith()
+  })
+})
+
+describe("start robustness", () => {
+  const mp3 = path.join(tmp, "start.mp3")
+  beforeEach(() => fs.writeFileSync(mp3, "x"))
+
+  it("shares one start (and one prompt) between concurrent callers", async () => {
+    h.checkReady.mockResolvedValue({ supported: true, ready: false, totalBytes: 1e6 })
+    let release
+    h.showMessageBox.mockReturnValue(new Promise((r) => (release = r)))
+    const a = h.handlers["enhance:queue-start"]()
+    const b = h.handlers["enhance:queue-start"]()
+    release({ response: 1 })
+    await Promise.all([a, b])
+    expect(h.showMessageBox).toHaveBeenCalledTimes(1)
+    expect(h.queue.start).toHaveBeenCalledTimes(1)
+  })
+
+  it("skips the prompt when the queue is already running", async () => {
+    h.checkReady.mockResolvedValue({ supported: true, ready: false, totalBytes: 1e6 })
+    h.queue.snapshot.mockReturnValue({ jobs: [], running: true, concurrency: 1, overallPct: 0, etaSec: null })
+    const res = await h.handlers["enhance:queue-start"]()
+    expect(res).toEqual({ success: true })
+    expect(h.showMessageBox).not.toHaveBeenCalled()
+  })
+
+  it("enhance:track removes its job when starting throws", async () => {
+    trackRows[4] = { id: 4, file_path: mp3, title: "T", artist: "A" }
+    h.checkReady.mockRejectedValue(new Error("disk"))
+    const res = await h.handlers["enhance:track"]({}, 4)
+    expect(res).toEqual({ success: false, error: "disk" })
+    expect(h.queue.remove).toHaveBeenCalled()
   })
 })

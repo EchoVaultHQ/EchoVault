@@ -66,6 +66,7 @@ contextBridge.exposeInMainWorld("api", {
   enhanceQueueState: () => ipcRenderer.invoke("enhance:queue-state"),
   pickEnhanceFiles: () => ipcRenderer.invoke("enhance:pick-files"),
   pickEnhanceOutputFolder: () => ipcRenderer.invoke("enhance:pick-output-folder"),
+  setEnhanceOutputPref: (dir) => ipcRenderer.invoke("enhance:set-output-pref", dir),
   resolveEnhanceOutputFolder: (requested) => ipcRenderer.invoke("enhance:resolve-output-folder", requested),
   revealInFolder: (filePath) => ipcRenderer.invoke("enhance:reveal", filePath),
   pathForFile: (file) => webUtils.getPathForFile(file),

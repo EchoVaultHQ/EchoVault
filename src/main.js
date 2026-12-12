@@ -6,6 +6,7 @@ import started from "electron-squirrel-startup"
 import log from "electron-log/main"
 import { initDB } from "./backend/db/index.js"
 import { registerAllHandlers } from "./backend/main/ipcHandlers.js"
+import { cancelEnhanceQueue } from "./backend/main/enhanceQueueHandlers.js"
 import { watchFolders } from "./backend/main/watcher.js"
 import { mergeMetadataDuplicates } from "./backend/main/trackDedupe.js"
 import { destroyTray } from "./backend/main/tray.js"
@@ -237,5 +238,6 @@ app.on("activate", () => {
 app.on("before-quit", () => {
   log.info("main :: App quitting")
   isQuitting = true
+  cancelEnhanceQueue()
   destroyTray()
 })

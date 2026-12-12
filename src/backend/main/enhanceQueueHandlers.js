@@ -1,12 +1,13 @@
 import fs from "node:fs"
-import { dialog, ipcMain, Notification, powerSaveBlocker, shell } from "electron"
+import path from "node:path"
+import { app, dialog, ipcMain, Notification, powerSaveBlocker, shell } from "electron"
 import log from "../../logger.js"
 import { getEnhanceEligibility } from "../../shared/enhanceEligibility.js"
 import { GET_TRACK_BY_ID } from "../db/queries.js"
 import { createEnhanceQueue } from "./enhanceQueue.js"
 import { collectInputs } from "./enhanceIntake.js"
-import { resolveOutputFolder } from "./enhanceOutput.js"
-import { startInference, addEnhancedTrack, uniqueOutputPath } from "./enhance.js"
+import { resolveOutputFolder, peekOutputFolder } from "./enhanceOutput.js"
+import { startInference, addEnhancedTrack, uniqueOutputPath, moveFile } from "./enhance.js"
 import { checkReady, ensureEnhancerAssets, enhancerSupport } from "./downloader.js"
 
 const FINISHED_STATES = new Set(["done", "error", "canceled"])
@@ -38,11 +39,33 @@ export function resetEnhanceQueueForTests() {
   queue = null
 }
 
+/** Quit hook: stop any running binary so it can't keep writing into a watched folder. */
+export function cancelEnhanceQueue() {
+  try {
+    queue?.cancel()
+  } catch (err) {
+    log.warn(`enhanceQueueHandlers :: cancel on quit failed :: ${err.message}`)
+  }
+}
+
 export function registerEnhanceQueueHandlers(mainWindow, db) {
   if (queue) return queue
 
   let outputPref = null
   let blockerId = null
+  let startInFlight = null
+  let tmpSeq = 0
+
+  // Inference writes to a scratch file and is moved into the output folder only
+  // on success, so a crash or quit never leaves a half-written FLAC in a watched
+  // folder. Anything left over from a previous run is swept now.
+  let tmpDir = null
+  try {
+    tmpDir = path.join(app.getPath("userData"), "enhancer-tmp")
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  } catch (err) {
+    log.warn(`enhanceQueueHandlers :: temp sweep failed :: ${err.message}`)
+  }
 
   const alive = () => !(mainWindow.isDestroyed && mainWindow.isDestroyed())
   const send = (channel, payload) => {
@@ -103,6 +126,9 @@ export function registerEnhanceQueueHandlers(mainWindow, db) {
       send("enhance:done", { trackId: job.trackId, newTrack: job.newTrack })
     } else if (job.state === "error") {
       send("enhance:error", { trackId: job.trackId, error: job.error })
+    } else if (job.state === "canceled") {
+      // lets the legacy store drop its "Enhancing…" state (silently)
+      send("enhance:error", { trackId: job.trackId, canceled: true })
     }
   }
 
@@ -126,33 +152,58 @@ export function registerEnhanceQueueHandlers(mainWindow, db) {
         sourceTitle: a.sourceTitle,
         sourceArtist: a.sourceArtist,
       }),
-    uniqueOutputPath,
+    uniqueOutputPath: (dir, input, isReserved = () => false) =>
+      uniqueOutputPath(dir, input, (p) => isReserved(p) || fs.existsSync(p)),
+    tempPath: (finalPath) => {
+      fs.mkdirSync(tmpDir, { recursive: true })
+      return path.join(tmpDir, `${Date.now()}-${tmpSeq++}-${path.basename(finalPath)}`)
+    },
+    moveFile: (src, dest) => moveFile(src, dest),
     getPaths: () =>
       ensureEnhancerAssets((p) => send("enhance:download-progress", { phase: p.phase, pct: p.pct, message: p.message })),
     resolveOutput: () => resolveOutputFolder(db, outputPref),
     emit,
     power,
-    rm: (p) => fs.rmSync(p, { force: true }),
+    rm: (p) => fs.rmSync(p, { force: true, maxRetries: 5, retryDelay: 100 }),
     now: () => Date.now(),
   })
 
   async function addToQueue(input) {
-    const existingInputs = new Set(
-      queue
-        .snapshot()
-        .jobs.filter((j) => !FINISHED_STATES.has(j.state))
-        .map((j) => j.inputPath)
-    )
-    const out = await resolveOutputFolder(db, outputPref)
-    const { accepted, rejected } = await collectInputs(
-      { paths: input?.paths || [], trackIds: input?.trackIds || [] },
-      { fs, db, existingInputs, outputDir: out.path }
-    )
-    const jobs = accepted.length ? queue.add(accepted) : []
-    return { accepted: jobs, rejected }
+    try {
+      const existingInputs = new Set(
+        queue
+          .snapshot()
+          .jobs.filter((j) => !FINISHED_STATES.has(j.state))
+          .map((j) => j.inputPath)
+      )
+      // Side-effect free: the folder is only created/registered when the queue starts.
+      const outputDir = peekOutputFolder(outputPref)
+      const { accepted, rejected } = await collectInputs(
+        { paths: input?.paths || [], trackIds: input?.trackIds || [] },
+        { fs, db, existingInputs, outputDir }
+      )
+      const jobs = accepted.length ? queue.add(accepted) : []
+      return { accepted: jobs, rejected }
+    } catch (err) {
+      log.error(`enhanceQueueHandlers :: queue-add failed :: ${err.message}`)
+      return { success: false, error: err.message, accepted: [], rejected: [] }
+    }
   }
 
-  async function startQueue() {
+  // One start (and one download prompt) at a time; a second caller shares it.
+  function startQueue() {
+    if (startInFlight) return startInFlight
+    startInFlight = doStartQueue().finally(() => {
+      startInFlight = null
+    })
+    return startInFlight
+  }
+
+  async function doStartQueue() {
+    if (queue.snapshot().running) {
+      queue.start() // no-op; new jobs are picked up by the running queue
+      return { success: true }
+    }
     const status = await checkReady()
     if (!status.supported) return { success: false, error: "unsupported-platform" }
     if (!status.ready) {
@@ -195,7 +246,11 @@ export function registerEnhanceQueueHandlers(mainWindow, db) {
     return { success: true }
   })
   ipcMain.handle("enhance:queue-remove", (_e, jobId) => {
+    const job = queue.snapshot().jobs.find((j) => j.id === jobId)
     queue.remove(jobId)
+    if (job && job.state === "queued" && job.trackId != null) {
+      legacyEvents({ ...job, state: "canceled" })
+    }
     return { success: true }
   })
   ipcMain.handle("enhance:queue-clear-finished", () => {
@@ -225,9 +280,21 @@ export function registerEnhanceQueueHandlers(mainWindow, db) {
     return outputPref
   })
 
+  // Renderer pushes its saved choice at startup so every path (menu, drop, Start)
+  // honours it; nothing is created or registered until the queue starts.
+  ipcMain.handle("enhance:set-output-pref", (_e, dir) => {
+    outputPref = typeof dir === "string" && dir ? dir : null
+    return { success: true }
+  })
+
   ipcMain.handle("enhance:resolve-output-folder", async (_e, requested) => {
     outputPref = requested || null
-    return resolveOutputFolder(db, outputPref)
+    try {
+      return await resolveOutputFolder(db, outputPref)
+    } catch (err) {
+      log.error(`enhanceQueueHandlers :: resolve-output-folder failed :: ${err.message}`)
+      return { path: null, error: err.message }
+    }
   })
 
   ipcMain.handle("enhance:reveal", (_e, filePath) => {
@@ -251,20 +318,28 @@ export function registerEnhanceQueueHandlers(mainWindow, db) {
           error: INELIGIBLE_MESSAGES[eligibility.reason] || "This track can't be enhanced",
         }
       }
-      const { accepted, rejected } = await addToQueue({ trackIds: [trackId] })
+      const added = await addToQueue({ trackIds: [trackId] })
+      if (added.success === false) return { success: false, error: added.error }
+      const { accepted, rejected } = added
       if (!accepted.length) {
         const reason = rejected[0]?.reason
         return { success: false, error: REJECT_MESSAGES[reason] || "This track can't be enhanced" }
       }
-      const started = await startQueue()
-      if (!started.success) {
-        for (const job of accepted) queue.remove(job.id)
-        if (started.error === "unsupported-platform") {
-          return { success: false, error: "AI enhancement is not available on this platform" }
+      let ok = false
+      try {
+        const started = await startQueue()
+        if (!started.success) {
+          if (started.error === "unsupported-platform") {
+            return { success: false, error: "AI enhancement is not available on this platform" }
+          }
+          return started
         }
-        return started
+        ok = true
+        return { success: true, queued: true }
+      } finally {
+        // a declined/failed start must not leave the job stranded in the queue
+        if (!ok) for (const job of accepted) queue.remove(job.id)
       }
-      return { success: true, queued: true }
     } catch (err) {
       log.error(`enhanceQueueHandlers :: enhance:track failed :: ${err.message}`)
       return { success: false, error: err.message }
