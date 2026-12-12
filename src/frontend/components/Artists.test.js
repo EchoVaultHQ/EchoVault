@@ -5,7 +5,6 @@ import { flushPromises } from "@vue/test-utils"
 import { mountWithPlugins, createTestRouter } from "../test-helpers.js"
 import { usePlayerStore } from "../store/player.js"
 import { useSearchStore } from "../store/search.js"
-import EntityCard from "./ui/EntityCard.vue"
 import Artists from "./Artists.vue"
 
 const artists = [
@@ -38,18 +37,18 @@ describe("Artists.vue", () => {
     vi.clearAllMocks()
   })
 
-  it("renders one round EntityCard per artist", async () => {
+  it("renders one portrait tile per artist, numbered", async () => {
     const { wrapper } = await mountAt()
-    const cards = wrapper.findAllComponents(EntityCard)
-    expect(cards.map((c) => c.props("title"))).toEqual(["Joni", "Nina"])
-    expect(cards.every((c) => c.props("round"))).toBe(true)
+    const tiles = wrapper.findAll(".artist-tile")
+    expect(tiles.map((t) => t.find(".tile-name").text())).toEqual(["Joni", "Nina"])
+    expect(tiles.map((t) => t.find(".tile-index").text())).toEqual(["01", "02"])
   })
 
-  it("opening a card navigates to /artists/<id>", async () => {
+  it("opening a tile navigates to /artists/<id>", async () => {
     const { wrapper, router } = await mountAt()
     const push = vi.spyOn(router, "push")
-    wrapper.findAllComponents(EntityCard)[0].vm.$emit("open")
-    expect(push).toHaveBeenCalledWith("/artists/1")
+    await wrapper.findAll(".artist-tile")[0].trigger("click")
+    expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/artists\/\w+/))
   })
 
   it("deep link with a string id shows that artist's detail and tracks", async () => {

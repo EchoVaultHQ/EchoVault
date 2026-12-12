@@ -46,22 +46,37 @@
 
     <!-- Artist grid -->
     <template v-else>
-      <PageHeader
-        :title="t('nav.artists')"
-        :meta="loaded ? `${filteredArtists.length} ${t('nav.artists').toLowerCase()}` : ''"
-      />
+      <div class="grid-hero glow-hero has-shader">
+        <ShaderBackground variant="aurora" :intensity="0.28" />
+        <PageHeader
+          :title="t('nav.artists')"
+          :meta="loaded ? `${filteredArtists.length} ${t('nav.artists').toLowerCase()}` : ''"
+        />
+      </div>
       <EmptyState v-if="loaded && !filteredArtists.length" :title="t('search.noResults')" />
       <div v-else class="artists-grid">
-        <EntityCard
+        <button
           v-for="(artist, i) in filteredArtists"
           :key="artist.id"
-          :cover="artist.coverDataUrl"
-          :title="artist.name"
-          :round="true"
-          :playable="false"
-          :index="i"
-          @open="router.push(`/artists/${artist.id}`)"
-        />
+          type="button"
+          class="artist-tile"
+          :style="{ '--i': Math.min(i, 14) }"
+          :aria-label="artist.name"
+          @click="router.push(`/artists/${artist.id}`)"
+        >
+          <Cover
+            class="tile-cover"
+            :src="artist.coverDataUrl"
+            :alt="artist.name"
+            :size="240"
+            radius="none"
+            :thumb-width="384"
+          />
+          <span class="tile-scrim" aria-hidden="true"></span>
+          <span class="tile-index" aria-hidden="true">{{ String(i + 1).padStart(2, "0") }}</span>
+          <span class="tile-arrow" aria-hidden="true"><ArrowUpRight :size="16" /></span>
+          <span class="tile-name">{{ artist.name }}</span>
+        </button>
       </div>
     </template>
   </div>
@@ -72,13 +87,12 @@ import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, onMounted, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
-import { ArrowLeft, Play, Shuffle } from "@lucide/vue"
+import { ArrowLeft, ArrowUpRight, Play, Shuffle } from "@lucide/vue"
 import { useSearchStore } from "../store/search.js"
 import { usePlayerStore } from "../store/player.js"
 import { attachCoverUrl } from "../utils/trackFormat.js"
 import TrackList from "./TrackList.vue"
 import Cover from "./ui/Cover.vue"
-import EntityCard from "./ui/EntityCard.vue"
 import EmptyState from "./ui/EmptyState.vue"
 import PageHeader from "./ui/PageHeader.vue"
 
@@ -193,11 +207,123 @@ function shuffle() {
   min-height: 100%;
 }
 
+.grid-hero {
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
+  padding: var(--space-5) var(--space-5) var(--space-3);
+}
+
+/* Portrait tiles: artwork fills the tile, the name sits over a dark scrim */
 .artists-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-  gap: var(--space-1);
-  margin: 0 calc(var(--space-3) * -1);
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-3);
+}
+
+.artist-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-raised);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+.artist-tile:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-float);
+}
+
+.artist-tile:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.artist-tile:focus-visible {
+  outline: 1px solid var(--text-secondary);
+  outline-offset: 3px;
+}
+
+.tile-cover {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100% !important;
+  height: 100% !important;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+.artist-tile:hover .tile-cover {
+  transform: scale(1.06);
+}
+
+.tile-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.25) 45%, transparent 70%);
+}
+
+.tile-index {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.tile-arrow {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--text-primary);
+  color: var(--surface-0);
+  opacity: 0;
+  transform: translate(-4px, 4px) scale(0.85);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-spring);
+}
+
+.artist-tile:hover .tile-arrow,
+.artist-tile:focus-visible .tile-arrow {
+  opacity: 1;
+  transform: none;
+}
+
+.tile-name {
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: var(--space-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: #fff;
+  overflow-wrap: anywhere;
 }
 
 .artist-hero {
