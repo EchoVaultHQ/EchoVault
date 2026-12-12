@@ -190,21 +190,31 @@ watch(
   border: 1px solid var(--border-subtle);
   border-radius: calc(var(--sidebar-w, 64px) / 2);
   background: color-mix(in srgb, var(--surface-1) 86%, transparent);
+  box-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.8);
 }
 
-/* Sliding pill behind the active icon: accent wash with a soft glow */
+/* Sliding pill behind the active icon: a raised chip with a small accent tick */
 .active-indicator {
   position: absolute;
   left: 0;
   top: 0;
   border-radius: var(--radius-full);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--accent) 50%, transparent),
-    color-mix(in srgb, var(--accent) 18%, transparent)
-  );
+  background: var(--surface-3);
+  box-shadow: var(--shadow-raised);
   pointer-events: none;
   transition: transform var(--dur-base) var(--ease-spring), opacity var(--dur-fast) var(--ease-out);
+}
+
+.active-indicator::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  top: 50%;
+  width: 3px;
+  height: 18px;
+  border-radius: 3px;
+  background: var(--accent);
+  transform: translateY(-50%);
 }
 
 .nav-item,
@@ -249,8 +259,9 @@ watch(
 }
 
 .library-toggle.open {
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--text-primary);
+  background: var(--surface-3);
+  box-shadow: var(--shadow-raised);
 }
 
 /* Tooltip: appears beside the icon on hover/focus */
@@ -258,13 +269,16 @@ watch(
   position: absolute;
   left: calc(100% + 12px);
   top: 50%;
-  padding: 4px 9px;
-  border: 1px solid var(--border-default);
+  padding: 4px 10px;
   border-radius: var(--radius-sm);
   background: var(--surface-3);
+  box-shadow: var(--shadow-float);
   color: var(--text-primary);
-  font-size: var(--font-size-xs);
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -288,7 +302,7 @@ watch(
   width: 22px;
   height: 1px;
   margin: 4px 0;
-  background: var(--border-default);
+  background: var(--border-strong);
 }
 
 /* Library flyout */
@@ -302,25 +316,37 @@ watch(
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-2) var(--space-2);
-  border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--surface-2) 92%, transparent);
   -webkit-backdrop-filter: blur(20px) saturate(1.2);
   backdrop-filter: blur(20px) saturate(1.2);
-  box-shadow: var(--elev-3);
+  box-shadow: var(--shadow-float);
   z-index: 30;
 }
 
-.flyout-enter-active,
+.flyout-enter-active {
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+}
+
 .flyout-leave-active {
-  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+  transition: opacity var(--dur-fast) var(--ease-in-out), transform var(--dur-base) var(--ease-in-out);
 }
 
 .flyout-enter-from,
 .flyout-leave-to {
   opacity: 0;
-  transform: translateX(-12px);
+  transform: translateX(-16px) scale(0.98);
+  transform-origin: left center;
 }
+
+/* playlist rows cascade in as the flyout opens */
+.flyout-enter-active .playlist-item {
+  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
+}
+.flyout-enter-active .playlist-item:nth-child(2) { animation-delay: 30ms; }
+.flyout-enter-active .playlist-item:nth-child(3) { animation-delay: 60ms; }
+.flyout-enter-active .playlist-item:nth-child(4) { animation-delay: 90ms; }
+.flyout-enter-active .playlist-item:nth-child(n + 5) { animation-delay: 120ms; }
 
 .flyout-head {
   display: flex;
@@ -331,10 +357,12 @@ watch(
 
 .flyout-title {
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 1.6rem;
-  line-height: 1;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--text-secondary);
 }
 
 .browse-all {
@@ -383,7 +411,8 @@ watch(
 }
 
 .playlist-item.router-link-active {
-  background: var(--accent-soft);
+  background: var(--surface-3);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .playlist-thumb {
@@ -403,8 +432,8 @@ watch(
 }
 
 .playlist-thumb-liked {
-  background: linear-gradient(135deg, var(--accent), var(--accent-hover));
-  color: var(--accent-contrast);
+  background: linear-gradient(135deg, #ff7a93 0%, #b8326f 100%);
+  color: #fff;
 }
 
 .playlist-text {
@@ -423,6 +452,7 @@ watch(
 }
 
 .playlist-meta {
+  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--text-tertiary);
 }

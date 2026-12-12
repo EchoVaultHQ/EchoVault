@@ -8,11 +8,11 @@
     >
       <div v-if="!embedded" class="resize-handle" @mousedown="startResize"></div>
       <div class="queue-header">
-        <h3>
+        <h3 class="queue-title">
           {{ t('queue.title') }}
-          <small v-if="player.shuffleEnabled" style="opacity: 0.7"
-            >({{ t('queue.shuffled') }})</small
-          >
+          <span class="sep">/</span>
+          <span class="count">{{ displayedQueue.length }}</span>
+          <small v-if="player.shuffleEnabled" class="shuffled-pill">{{ t('queue.shuffled') }}</small>
         </h3>
         <button v-if="!embedded" class="close-btn icon-btn" @click="closeQueue" title="Close">
           <X :size="18" />
@@ -29,7 +29,10 @@
           }"
           @click="playSongFromQueue(track)"
         >
-          <span class="index">{{ index + 1 }}</span>
+          <span class="index">
+            <AudioLines v-if="player.currentTrack?.file_path === track.file_path" :size="14" class="playing-icon" />
+            <template v-else>{{ index + 1 }}</template>
+          </span>
 
           <Cover
             class="queue-thumb"
@@ -57,7 +60,7 @@
         </div>
       </div>
       <div v-else class="queue-empty">
-        <ListMusic :size="28" />
+        <span class="empty-tile"><ListMusic :size="22" /></span>
         <p>{{ t('queue.empty') }}</p>
       </div>
     </div>
@@ -67,7 +70,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from "vue"
 import { usePlayerStore } from "../store/player.js"
-import { X, ListMusic } from "@lucide/vue"
+import { X, ListMusic, AudioLines } from "@lucide/vue"
 import { formatTime, useQueueManagement } from "../utils/playerUtils.js"
 import Cover from "./ui/Cover.vue"
 import { useI18n } from 'vue-i18n'
@@ -144,27 +147,25 @@ watch(
 </script>
 
 <style scoped>
-/* Queue panel layout */
+/* Queue panel layout (standalone variant is a hairline card) */
 .queue-panel {
+  position: relative;
   width: 340px;
   height: 100%;
-  background-color: var(--content-bg);
-  border-left: 2px solid var(--border-color);
-  color: var(--text-color);
   display: flex;
   flex-direction: column;
-  box-shadow: -4px 0 12px rgba(0, 0, 0, 0.5);
-  position: relative;
+  background-color: var(--surface-1);
+  box-shadow: var(--shadow-float);
+  color: var(--text-primary);
 }
 
 .queue-panel.embedded {
   width: 100%;
-  border-left: none;
   box-shadow: none;
   background: transparent;
 }
 
-/* Resize handle */
+/* Resize handle: a quiet hairline, no accent */
 .resize-handle {
   position: absolute;
   left: 0;
@@ -172,13 +173,12 @@ watch(
   bottom: 0;
   width: 6px;
   cursor: ew-resize;
-  background: transparent;
   z-index: 10;
-  transition: background 0.2s ease;
+  transition: background var(--dur-fast) var(--ease-out);
 }
 
 .resize-handle:hover {
-  background: var(--accent);
+  background: var(--border-strong);
 }
 
 .resize-handle::before {
@@ -186,214 +186,254 @@ watch(
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -50%);
   width: 2px;
   height: 40px;
-  background: var(--border-color);
   border-radius: 2px;
+  background: var(--text-tertiary);
+  transform: translate(-50%, -50%);
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
 .resize-handle:hover::before {
   opacity: 1;
 }
 
-/* Queue header */
+/* Header: mono label with count */
 .queue-header {
-  height: 56px;
-  box-sizing: border-box;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 1.25rem;
-  border-bottom: 1px solid var(--border-color);
-  flex-shrink: 0;
+  height: 48px;
+  padding: 0 var(--space-4);
 }
 
-.queue-header h3 {
-  margin: 0;
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted-text);
-}
-
-/* Queue header buttons */
-.icon-btn {
-  background: transparent;
-  border: none;
-  border-radius: 8px;
-  padding: 6px;
-  color: var(--muted-text);
-  cursor: pointer;
+.queue-title {
   display: flex;
   align-items: center;
-  justify-content: center;
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
+  gap: 0.6em;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--text-secondary);
+}
+
+.queue-title .sep {
+  color: var(--border-strong);
+}
+
+.queue-title .count {
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.shuffled-pill {
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .icon-btn:hover {
-  background-color: var(--hover-bg);
-  color: var(--accent);
+  background-color: var(--surface-3);
+  color: var(--text-primary);
 }
 
 /* Queue list */
 .queue-list {
   flex: 1;
   overflow-y: auto;
+  padding: 0 var(--space-2) var(--space-3);
 }
 
-/* Queue item styles */
+/* Rows: no dividers, rounded hover, playing row is tinted with a left tick */
 .queue-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0.5rem 1rem;
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: background 0.2s ease;
-  position: relative;
-  border-bottom: 1px solid var(--border-color);
+  transition: background var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-out);
+  animation: fade-in var(--dur-slow) var(--ease-out) backwards;
 }
 
+.queue-item:nth-child(2) { animation-delay: 25ms; }
+.queue-item:nth-child(3) { animation-delay: 50ms; }
+.queue-item:nth-child(4) { animation-delay: 75ms; }
+.queue-item:nth-child(5) { animation-delay: 100ms; }
+.queue-item:nth-child(n + 6) { animation-delay: 125ms; }
+
 .queue-item:hover {
-  background-color: var(--hover-bg);
+  background-color: var(--surface-2);
+}
+
+.queue-item:active {
+  transform: scale(0.99);
 }
 
 .queue-item.playing {
-  background: color-mix(in srgb, var(--accent) 35%, var(--side-nav-bg));
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-1));
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .index {
-  width: 18px;
+  display: grid;
+  place-items: center;
+  width: 22px;
   flex-shrink: 0;
-  text-align: right;
-  color: var(--muted-text);
-  font-size: 0.85rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+
+.playing-icon {
+  color: var(--accent);
 }
 
 .queue-thumb {
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
 }
 
-/* Track details inside queue */
 .track-details {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   overflow: hidden;
 }
 
 .track-title {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--text-color);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--text-primary);
+}
+
+.queue-item.playing .track-title {
+  color: var(--accent);
 }
 
 .track-artist {
-  font-size: 13px;
-  color: var(--muted-text);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
-/* Duration text alignment */
 .duration {
   flex-shrink: 0;
-  font-size: 0.85rem;
-  color: var(--muted-text);
-  margin-right: 1.5rem;
+  margin-right: var(--space-5);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
-/* Remove button inside queue item */
+/* Remove button replaces the duration on hover */
 .remove-btn {
-  opacity: 0;
-  background: transparent;
-  border: none;
-  color: var(--muted-text);
   position: absolute;
-  right: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    opacity 0.2s,
-    color 0.2s;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-tertiary);
+  opacity: 0;
   cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
 }
 
-.queue-item:hover .remove-btn {
+.queue-item:hover .remove-btn,
+.remove-btn:focus-visible {
   opacity: 1;
 }
 
 .remove-btn:hover {
-  color: var(--accent);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 
-/* Empty queue state */
+/* Empty queue */
 .queue-empty {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  color: var(--muted-text);
+  gap: var(--space-3);
+  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
+}
+
+.empty-tile {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-xl);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-raised);
+  color: var(--text-secondary);
 }
 
 .queue-empty p {
   margin: 0;
-  font-size: 0.9rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--text-secondary);
 }
 
-/* Queue transition animation */
+/* Standalone slide in/out */
 .slide-fade-enter-active,
 .slide-fade-leave-active {
-  transition: all 0.3s ease;
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-slow) var(--ease-out);
 }
 
-.slide-fade-enter-from {
-  opacity: 0;
-  transform: translateX(100%);
-}
-
+.slide-fade-enter-from,
 .slide-fade-leave-to {
   opacity: 0;
-  transform: translateX(100%);
+  transform: translateX(32px);
 }
 
-/* Responsive queue panel adjustments */
 @media (max-width: 768px) {
   .queue-panel {
-    width: 100%;
-    height: 60vh;
     position: fixed;
     bottom: 80px;
     right: 0;
     left: 0;
-    border-left: none;
-    border-top: 2px solid var(--border-color);
-    border-radius: 16px 16px 0 0;
-    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.4);
+    width: 100%;
+    height: 60vh;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     z-index: 9999;
-  }
-
-  .queue-header {
-    padding: 0.8rem 1rem;
-  }
-
-  .queue-list {
-    padding-bottom: 1rem;
   }
 }
 </style>
