@@ -7,6 +7,13 @@
       class="background-blur-img"
     />
     <div class="background-overlay"></div>
+    <ShaderBackground
+      class="immersive-shader"
+      variant="aurora"
+      color-var="--album-accent"
+      :intensity="0.42"
+      :fade="false"
+    />
   </div>
 
   <div class="top-left-cluster">
@@ -185,6 +192,7 @@
 </template>
 
 <script setup>
+import ShaderBackground from "./ui/ShaderBackground.vue"
 import { computed, ref, onMounted, onUnmounted } from "vue"
 import { usePlayerStore } from "../store/player.js"
 import {
@@ -287,6 +295,11 @@ const onLikeFromMenu = () => {
   object-fit: cover;
   filter: blur(60px) saturate(1.4) brightness(0.55);
   transform: scale(1.35);
+}
+
+.immersive-shader {
+  z-index: 1;
+  mix-blend-mode: screen;
 }
 
 .background-overlay {

@@ -5,7 +5,8 @@
       <EmptyState v-if="loaded && !selectedArtist" :title="t('search.noResults')" />
 
       <template v-else-if="selectedArtist">
-        <section class="artist-hero glow-hero">
+        <section class="artist-hero glow-hero has-shader">
+          <ShaderBackground variant="rings" :intensity="0.3" />
           <button class="artist-back" type="button" :aria-label="t('common.back')" @click="router.push('/artists')">
             <ArrowLeft :size="18" />
           </button>
@@ -67,6 +68,7 @@
 </template>
 
 <script setup>
+import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, onMounted, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"

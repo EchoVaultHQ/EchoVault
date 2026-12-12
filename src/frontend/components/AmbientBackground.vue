@@ -1,8 +1,11 @@
 <template>
-  <div class="ambient" :class="{ on }" aria-hidden="true"></div>
+  <div class="ambient" :class="{ on }" aria-hidden="true">
+    <ShaderBackground v-if="on" variant="clouds" color-var="--album-accent" :intensity="0.22" :fade="false" />
+  </div>
 </template>
 
 <script setup>
+import ShaderBackground from "./ui/ShaderBackground.vue"
 import { computed } from "vue"
 import { useDynamicColorStore } from "../store/dynamicColor.js"
 

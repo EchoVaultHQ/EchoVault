@@ -1,5 +1,6 @@
 <template>
   <div class="now-playing">
+    <ShaderBackground variant="clouds" :intensity="0.26" />
     <Cover
       class="np-cover"
       :src="player.currentTrack?.coverDataUrl || ''"
@@ -38,6 +39,7 @@
 </template>
 
 <script setup>
+import ShaderBackground from "./ui/ShaderBackground.vue"
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { usePlayerStore } from "../store/player.js"
@@ -58,6 +60,8 @@ const upNext = computed(() => {
 
 <style scoped>
 .now-playing {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);

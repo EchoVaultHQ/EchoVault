@@ -79,7 +79,8 @@
 
     <!-- Playlist Tracks View -->
     <div v-else class="playlist-view">
-      <div class="playlist-hero glow-hero glow-open">
+      <div class="playlist-hero glow-hero glow-open has-shader">
+        <ShaderBackground variant="clouds" :intensity="0.32" />
         <div class="hero-cover">
           <div v-if="selectedPlaylist === 'liked'" class="liked-hero-cover">
             <i class="fa-solid fa-heart"></i>
@@ -271,6 +272,7 @@
 </template>
 
 <script setup>
+import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { storeToRefs } from "pinia"

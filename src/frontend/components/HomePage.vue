@@ -1,6 +1,7 @@
 <template>
   <div class="home-page">
-    <header class="home-header glow-hero" :style="featuredStyle">
+    <header class="home-header glow-hero has-shader" :style="featuredStyle">
+      <ShaderBackground variant="clouds" :tint="tintRgb" :intensity="0.34" />
       <h1 class="greeting-text">{{ greeting }}</h1>
       <p v-if="stats.totalTracks > 0" class="library-stats">
         {{ stats.totalTracks }} {{ t("labels.tracks") }} · {{ stats.totalArtists }}
@@ -21,6 +22,7 @@
     </section>
 
     <section v-if="featured && folders.length" class="featured" :style="featuredStyle">
+      <ShaderBackground variant="rings" :tint="tintRgb" :intensity="0.3" :fade="false" />
       <Cover
         class="featured-cover"
         :src="featured.track.coverDataUrl || ''"
@@ -86,6 +88,7 @@
 </template>
 
 <script setup>
+import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, onMounted, watch } from "vue"
 import { Play, Music, Users, Disc3, ListMusic } from "@lucide/vue"
 import StatTile from "./ui/StatTile.vue"
@@ -164,6 +167,10 @@ watch(
   },
   { immediate: true }
 )
+const tintRgb = computed(() => {
+  const c = palette.value?.vibrant
+  return c ? `${c.r}, ${c.g}, ${c.b}` : ""
+})
 const featuredStyle = computed(() => {
   const c = palette.value?.vibrant
   return c ? { "--tint": `${c.r}, ${c.g}, ${c.b}` } : {}
@@ -278,6 +285,8 @@ onMounted(async () => {
     var(--surface-2);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-float);
+  isolation: isolate;
+  overflow: hidden;
   animation: rise-in var(--dur-slow) var(--ease-out) backwards;
 }
 

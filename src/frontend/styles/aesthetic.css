@@ -97,3 +97,6 @@
 /* Variant for heroes that host dropdown menus: never clip children */
 .glow-hero.glow-open { overflow: visible; }
 .glow-hero.glow-open::before { inset: 0; }
+
+/* WebGL backdrop (ui/ShaderBackground) replaces the static radial glow */
+.glow-hero.has-shader::before { display: none; }

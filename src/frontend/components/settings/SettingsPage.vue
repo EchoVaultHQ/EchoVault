@@ -1,6 +1,9 @@
 <template>
   <div class="settings-page">
-    <PageHeader :title="t('settings.title')" :meta="metaLine" />
+    <div class="settings-hero glow-hero has-shader">
+      <ShaderBackground variant="clouds" :intensity="0.3" />
+      <PageHeader :title="t('settings.title')" :meta="metaLine" />
+    </div>
 
     <div class="settings-layout">
       <nav class="settings-rail" role="tablist" :style="{ '--idx': activeIndex }">
@@ -31,6 +34,7 @@
 </template>
 
 <script setup>
+import ShaderBackground from "../ui/ShaderBackground.vue"
 import { computed } from "vue"
 import PageHeader from "../ui/PageHeader.vue"
 import { useRoute, useRouter } from "vue-router"
@@ -90,6 +94,11 @@ function selectTab(id) {
   flex-direction: column;
   gap: var(--space-3);
   min-height: 100%;
+}
+
+.settings-hero {
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-2);
+  padding: var(--space-6) var(--space-5) var(--space-3);
 }
 
 .settings-layout {

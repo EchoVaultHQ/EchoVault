@@ -1,6 +1,7 @@
 <template>
   <div class="library-page">
-      <header class="library-header glow-hero">
+      <header class="library-header glow-hero has-shader">
+        <ShaderBackground variant="aurora" :intensity="0.3" />
         <div class="header-title">
           <h1>{{ t("library.title") }}</h1>
           <span v-if="totalAlbums > 0" class="header-count">
@@ -157,6 +158,7 @@
 </template>
 
 <script setup>
+import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, onMounted, watch, nextTick } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"

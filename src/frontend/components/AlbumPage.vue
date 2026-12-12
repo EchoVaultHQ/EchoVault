@@ -3,7 +3,8 @@
     <EmptyState v-if="loaded && !albumTracks.length" :title="t('albumPage.notFound')" />
 
     <template v-else-if="albumTracks.length">
-      <section class="album-hero glow-hero glow-open" :style="heroStyle">
+      <section class="album-hero glow-hero glow-open has-shader" :style="heroStyle">
+        <ShaderBackground variant="aurora" :tint="tintRgb" :intensity="0.34" />
         <button class="album-back" type="button" :aria-label="t('common.back')" @click="router.back()">
           <ArrowLeft :size="18" />
         </button>
@@ -49,6 +50,7 @@
 </template>
 
 <script setup>
+import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, watch, onMounted } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
@@ -81,6 +83,11 @@ const coverUrl = computed(() => albumTracks.value.find((x) => x.coverDataUrl)?.c
 const totalLength = computed(() =>
   formatTotalDuration(albumTracks.value.reduce((n, x) => n + (Number(x.duration) || 0), 0))
 )
+
+const tintRgb = computed(() => {
+  const c = palette.value?.vibrant
+  return c ? `${c.r}, ${c.g}, ${c.b}` : ""
+})
 
 const heroStyle = computed(() => {
   const c = palette.value?.vibrant

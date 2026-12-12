@@ -116,3 +116,8 @@ globalThis.window.api = buildApiMock()
 export function resetApiMocks() {
   globalThis.window.api = buildApiMock()
 }
+
+// jsdom has no canvas/WebGL; ShaderBackground falls back to rendering nothing.
+if (typeof HTMLCanvasElement !== "undefined") {
+  HTMLCanvasElement.prototype.getContext = () => null
+}

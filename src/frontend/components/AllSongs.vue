@@ -1,7 +1,9 @@
 <template>
   <div class="music-container">
+    <div class="songs-hero glow-hero has-shader">
+    <ShaderBackground variant="clouds" :intensity="0.3" />
     <PageHeader
-      class="songs-header glow-hero"
+      class="songs-header"
       :title="t('tracks.all')"
       :meta="tracks.length ? `${t('tracks.count', tracks.length)} · ${formatTotalDuration(totalDurationSeconds)}` : ''"
     >
@@ -28,6 +30,7 @@
         </div>
       </template>
     </PageHeader>
+    </div>
 
     <div class="pill-row">
       <button class="pill active">
@@ -67,6 +70,7 @@
 </template>
 
 <script setup>
+import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, onMounted, nextTick, watch } from "vue"
 import PageHeader from "./ui/PageHeader.vue"
 import { useRouter } from "vue-router"
@@ -216,7 +220,7 @@ function playCurrentTrack(track) {
   color: var(--text-color);
 }
 
-.songs-header {
+.songs-hero {
   margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-2);
   padding: var(--space-6) var(--space-5) var(--space-4);
 }
