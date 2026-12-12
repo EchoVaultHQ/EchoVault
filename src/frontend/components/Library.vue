@@ -1,69 +1,7 @@
 <template>
   <div class="library-page">
-    <!-- ===================== ALBUM DETAIL VIEW ===================== -->
-    <div v-if="albumName" class="album-view">
-      <div class="album-view-header">
-        <button class="back-button" @click="router.push('/library')">
-          <i class="fa-solid fa-arrow-left"></i>
-          <span>{{ t("common.back") }}</span>
-        </button>
-      </div>
-
-      <div class="album-hero">
-        <div class="hero-cover">
-          <img v-if="albumCover" class="hero-cover-image" :src="albumCover" />
-          <div
-            v-else
-            class="hero-default-cover"
-            :style="{ background: albumGradient(albumName) }"
-          >
-            {{ albumName.charAt(0).toUpperCase() }}
-          </div>
-        </div>
-        <div class="hero-info">
-          <p class="album-type">{{ t("library.albums") }}</p>
-          <h1>{{ albumName }}</h1>
-          <p class="album-artist">{{ albumArtist }}</p>
-          <p class="album-meta">
-            {{ albumTracks.length }} {{ t("playlist.tracks") }}
-          </p>
-          <div class="hero-actions">
-            <button
-              class="play-btn"
-              @click="playAlbumFromStart"
-              :disabled="!albumTracks.length"
-            >
-              <Play :size="18" fill="currentColor" />
-              <span>{{ t("playlist.play") }}</span>
-            </button>
-            <button
-              class="shuffle-btn"
-              @click="shuffleAlbum"
-              :disabled="!albumTracks.length"
-            >
-              <Shuffle :size="18" />
-              <span>{{ t("playlist.shuffle") }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="album-tracks">
-        <TrackList
-          :tracks="albumTracks"
-          :currentTrack="player.currentTrack"
-          :formatDuration="formatTime"
-          :playlists="playlists"
-          :currentPlaylistId="null"
-          @select="playAlbumTrack"
-          @add-to-playlist="handleAddToPlaylist"
-        />
-      </div>
-    </div>
-
-    <!-- ===================== LIBRARY GRID VIEW ===================== -->
-    <template v-else>
-      <header class="library-header">
+      <header class="library-header glow-hero has-shader">
+        <ShaderBackground variant="aurora" :intensity="0.3" />
         <div class="header-title">
           <h1>{{ t("library.title") }}</h1>
           <span v-if="totalAlbums > 0" class="header-count">
@@ -123,25 +61,16 @@
           </div>
 
           <div class="albums-grid">
-            <div
-              v-for="album in sortedAlbums"
+            <EntityCard
+              v-for="(album, i) in sortedAlbums"
               :key="album.name"
-              class="album-card"
-              @click="router.push(`/library/album/${encodeURIComponent(album.name)}`)"
-            >
-              <div class="album-cover">
-                <img v-if="album.coverDataUrl" :src="album.coverDataUrl" />
-                <div
-                  v-else
-                  class="album-cover-fallback"
-                  :style="{ background: albumGradient(album.name) }"
-                >
-                  {{ album.name.charAt(0).toUpperCase() }}
-                </div>
-              </div>
-              <div class="album-title">{{ album.name }}</div>
-              <div class="album-artist">{{ album.artist }}</div>
-            </div>
+              :cover="album.cover"
+              :title="album.name"
+              :subtitle="album.artist"
+              :index="i"
+              @open="openAlbum(album)"
+              @play="playAlbum(album)"
+            />
           </div>
         </section>
 
@@ -198,7 +127,6 @@
           </div>
         </aside>
       </div>
-    </template>
 
     <!-- Create Playlist Dialog -->
     <div v-if="showCreateDialog" class="dialog-overlay" @click.self="cancelCreate">
@@ -230,20 +158,18 @@
 </template>
 
 <script setup>
+import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, onMounted, watch, nextTick } from "vue"
 import { useI18n } from "vue-i18n"
-import { useRoute, useRouter } from "vue-router"
+import { useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
-import { Play, Shuffle } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
 import { usePlaylistsStore } from "../store/playlists.js"
 import { attachCoverUrl } from "../utils/trackFormat.js"
-import { formatTime } from "../utils/playerUtils.js"
-import TrackList from "./TrackList.vue"
+import EntityCard from "./ui/EntityCard.vue"
 
 const { t } = useI18n()
 const router = useRouter()
-const route = useRoute()
 const player = usePlayerStore()
 const playlistsStore = usePlaylistsStore()
 const { playlists } = storeToRefs(playlistsStore)
@@ -259,11 +185,6 @@ const albumSort = ref("recent")
 const showCreateDialog = ref(false)
 const newPlaylistName = ref("")
 const nameInput = ref(null)
-
-const albumName = computed(() => {
-  const raw = route.params.name
-  return raw ? decodeURIComponent(raw) : null
-})
 
 async function loadCounts() {
   const [tracks, artists, plist, folders] = await Promise.all([
@@ -295,12 +216,13 @@ const albums = computed(() => {
       byName.set(track.album, {
         name: track.album,
         artist: track.artist || t("labels.unknownArtist"),
-        coverDataUrl: track.coverDataUrl,
+        cover: track.coverDataUrl,
+        tracks: [],
         latestId: track.id,
       })
     } else {
       const entry = byName.get(track.album)
-      if (!entry.coverDataUrl && track.coverDataUrl) entry.coverDataUrl = track.coverDataUrl
+      if (!entry.cover && track.coverDataUrl) entry.cover = track.coverDataUrl
       if (track.id > entry.latestId) entry.latestId = track.id
     }
   }
@@ -318,14 +240,6 @@ const sortedAlbums = computed(() => {
   }
   return list
 })
-
-function albumGradient(seed) {
-  let hash = 0
-  for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) | 0
-  const hue1 = Math.abs(hash) % 360
-  const hue2 = (hue1 + 40) % 360
-  return `linear-gradient(135deg, hsl(${hue1}, 65%, 55%), hsl(${hue2}, 60%, 40%))`
-}
 
 function formatRelativeTime(sqliteDatetime) {
   if (!sqliteDatetime) return ""
@@ -355,45 +269,19 @@ function playRecentlyPlayed(track) {
   }
 }
 
-// --- Album detail view ---
-const albumTracks = computed(() =>
-  allTracks.value.filter((t) => t.album === albumName.value)
-)
-const albumArtist = computed(() => albumTracks.value[0]?.artist || "")
-const albumCover = computed(
-  () => albumTracks.value.find((t) => t.coverDataUrl)?.coverDataUrl || null
-)
-
-function playAlbumTrack(track) {
-  const queueSource = `library-album-${albumName.value}`
-  if (player.queueSource !== queueSource) {
-    player.clearQueue()
-    player.queue = albumTracks.value.map((t) => ({ ...t }))
-    player.queueSource = queueSource
-  }
-  const index = player.queue.findIndex((t) => t.file_path === track.file_path)
-  if (index !== -1) {
-    player.currentIndex = index
-    player.setTrack(player.queue[index], false)
-  } else {
-    player.setTrack(track)
-  }
+function openAlbum(album) {
+  router.push(`/library/album/${encodeURIComponent(album.name)}`)
 }
 
-function playAlbumFromStart() {
-  if (albumTracks.value.length) playAlbumTrack(albumTracks.value[0])
-}
-
-function shuffleAlbum() {
-  if (!albumTracks.value.length) return
-  if (!player.shuffleEnabled) player.toggleShuffle()
-  const randomIndex = Math.floor(Math.random() * albumTracks.value.length)
-  playAlbumTrack(albumTracks.value[randomIndex])
-}
-
-async function handleAddToPlaylist({ track, playlistId }) {
-  await window.api.addTrackToPlaylist(playlistId, track.id)
-  await playlistsStore.loadPlaylists(true)
+// Hover-play: queue the whole album and start from its first track.
+function playAlbum(album) {
+  const tracks = allTracks.value.filter((x) => x.album === album.name)
+  if (!tracks.length) return
+  player.clearQueue()
+  player.queue = tracks.map((x) => ({ ...x }))
+  player.queueSource = `library-album-${album.name}`
+  player.currentIndex = 0
+  player.setTrack(player.queue[0], false)
 }
 
 // --- New playlist dialog ---
@@ -428,11 +316,9 @@ onMounted(async () => {
 
 <style scoped>
 .library-page {
-  padding: 32px;
   display: flex;
   flex-direction: column;
   gap: 28px;
-  background: var(--content-bg);
   min-height: 100%;
 }
 
@@ -452,15 +338,20 @@ onMounted(async () => {
 }
 
 .header-title h1 {
-  font-size: 40px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.5rem, 4vw, 3.5rem);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
   margin: 0;
-  color: var(--text-color);
+  color: var(--text-primary);
 }
 
 .header-count {
-  color: var(--muted-text);
-  font-size: 15px;
-  font-weight: 500;
+  font-family: var(--font-mono);
+  color: var(--text-tertiary);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.04em;
 }
 
 /* Pill row */
@@ -474,24 +365,32 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 7px 14px;
   border-radius: var(--radius-full);
-  background: var(--side-nav-bg);
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-  font-size: 14px;
-  font-weight: 600;
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
 }
 
 .pill:hover {
-  background: var(--hover-bg);
-  border-color: var(--accent);
+  background: var(--surface-2);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-float);
+}
+
+.pill:active {
+  transform: translateY(0) scale(0.97);
 }
 
 .pill-count {
-  color: var(--muted-text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-tertiary);
   font-weight: 500;
 }
 
@@ -511,96 +410,71 @@ onMounted(async () => {
 }
 
 .section-title h2 {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text-color);
-  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  margin: 0 var(--space-4) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--text-secondary);
+}
+
+.section-title h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border-strong), transparent);
 }
 
 .sort-toggle {
   display: flex;
-  gap: 4px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
 }
 
 .sort-toggle button {
   background: transparent;
   border: none;
-  color: var(--muted-text);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 4px 10px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 12px;
   cursor: pointer;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .sort-toggle button:hover {
-  color: var(--text-color);
+  color: var(--text-primary);
 }
 
 .sort-toggle button.active {
-  color: var(--accent);
+  background: var(--surface-3);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-raised);
+}
+
+.library-header {
+  /* glow bleeds to the card edge; text stays aligned with the content */
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
+  padding: var(--space-6) var(--space-5) var(--space-4);
 }
 
 .albums-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: var(--space-1);
+  margin: 0 calc(var(--space-3) * -1);
 }
 
-.album-card {
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-
-.album-card:hover {
-  transform: translateY(-4px);
-}
-
-.album-cover {
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 12px;
-  overflow: hidden;
-  margin-bottom: 10px;
-  background: var(--topbar-bg);
-}
-
-.album-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.album-cover-fallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding: 12px;
-  font-size: 32px;
-  font-weight: 800;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.album-title {
-  font-weight: 600;
-  color: var(--text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.album-artist {
-  font-size: 13px;
-  color: var(--muted-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Right sidebar */
 .library-sidebar {
   display: flex;
   flex-direction: column;
@@ -608,15 +482,24 @@ onMounted(async () => {
 }
 
 .sidebar-panel {
-  background: var(--side-nav-bg);
+  background: var(--surface-1);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raised);
   padding: 18px;
+  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
+}
+
+.sidebar-panel:nth-child(2) {
+  animation-delay: 80ms;
 }
 
 .sidebar-panel h3 {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-color);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--text-secondary);
   margin: 0 0 12px;
 }
 
@@ -630,8 +513,13 @@ onMounted(async () => {
   border-radius: var(--radius-md);
 }
 
+.sidebar-row {
+  transition: background var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-out);
+}
+
 .sidebar-row:hover {
-  background: var(--hover-bg);
+  background: var(--surface-3);
+  transform: translateX(3px);
 }
 
 .sidebar-thumb {
@@ -673,7 +561,8 @@ onMounted(async () => {
 }
 
 .sidebar-row-time {
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   color: var(--muted-text);
   flex-shrink: 0;
 }
@@ -730,7 +619,7 @@ onMounted(async () => {
   border: none;
   border-radius: 12px;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
   cursor: pointer;
   font-size: 15px;
   font-weight: 600;
@@ -741,139 +630,6 @@ onMounted(async () => {
 }
 
 /* Album detail view */
-.album-view-header {
-  margin: -1rem -1rem 20px -1rem;
-  padding: 1rem 1rem 1rem 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: sticky;
-  top: -1rem;
-  z-index: 5;
-  background: var(--content-bg);
-}
-
-.back-button {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: transparent;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  color: var(--text-color);
-  font-size: 0.95rem;
-  cursor: pointer;
-}
-
-.back-button:hover {
-  background: var(--hover-bg);
-  border-color: var(--accent);
-}
-
-.album-hero {
-  display: flex;
-  align-items: flex-end;
-  gap: 2rem;
-  padding: 1.5rem 0 2rem;
-}
-
-.hero-cover {
-  width: 200px;
-  height: 200px;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  box-shadow: var(--shadow-lg);
-  flex-shrink: 0;
-}
-
-.hero-cover-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.hero-default-cover {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  padding: 16px;
-  font-size: 56px;
-  font-weight: 800;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.hero-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding-bottom: 1rem;
-}
-
-.album-type {
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted-text);
-  margin: 0;
-}
-
-.hero-info h1 {
-  font-size: 3rem;
-  font-weight: 800;
-  color: var(--text-color);
-  margin: 0;
-  line-height: 1.1;
-}
-
-.album-meta {
-  font-size: 0.95rem;
-  color: var(--muted-text);
-  margin: 0;
-}
-
-.hero-actions {
-  display: flex;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
-}
-
-.hero-actions .play-btn,
-.hero-actions .shuffle-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 22px;
-  border-radius: var(--radius-full);
-  font-weight: 600;
-  font-size: 0.95rem;
-  cursor: pointer;
-}
-
-.hero-actions .play-btn {
-  background: var(--accent);
-  color: #fff;
-  border: none;
-}
-
-.hero-actions .play-btn:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
-
-.hero-actions .shuffle-btn {
-  background: var(--hover-bg);
-  color: var(--text-color);
-  border: 1px solid var(--border-color);
-}
-
-.hero-actions button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Dialog */
 .dialog-overlay {
   position: fixed;
   top: 0;
@@ -889,12 +645,13 @@ onMounted(async () => {
 }
 
 .dialog {
-  background: var(--side-nav-bg);
+  background: var(--surface-2);
   border-radius: var(--radius-lg);
   padding: 2rem;
   width: 90%;
   max-width: 400px;
-  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-float);
+  animation: rise-in var(--dur-base) var(--ease-out);
 }
 
 .dialog h2 {
@@ -946,7 +703,7 @@ onMounted(async () => {
 
 .btn-primary {
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
 }
 
 .btn-primary:hover:not(:disabled) {

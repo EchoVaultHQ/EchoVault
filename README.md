@@ -117,6 +117,22 @@ Everything runs on your machine. The library is a local SQLite database built by
 
 ![Library](screenshots/library.png)
 
+#### Artists
+
+![Artists](screenshots/artists.png)
+
+#### Playlists
+
+![Playlists](screenshots/playlists.png)
+
+#### Search
+
+![Search](screenshots/search.png)
+
+#### Media Management
+
+![Media Management](screenshots/media.png)
+
 #### Now Playing (Immersive Mode)
 
 ![Now Playing](screenshots/now-playing.png)
@@ -132,6 +148,10 @@ Everything runs on your machine. The library is a local SQLite database built by
 #### Mini Player
 
 ![Mini Player](screenshots/mini-player.png)
+
+#### Settings
+
+![Settings](screenshots/settings.png)
 
 </details>
 

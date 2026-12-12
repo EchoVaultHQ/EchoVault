@@ -15,6 +15,7 @@ import {
   UPDATE_TRACK_HASH,
   INSERT_TRACK_LOCATION,
   UPSERT_TRACK,
+  UPDATE_TRACK_AUDIO,
   GET_LOCATION_BY_PATH,
 } from "../db/queries.js"
 import log from "../../logger.js"
@@ -136,6 +137,12 @@ export function watchFolders(db) {
             meta.cover || null,
             fileSize,
             hash
+          )
+          db.prepare(UPDATE_TRACK_AUDIO).run(
+            meta.audio.bitDepth,
+            meta.audio.sampleRate,
+            meta.audio.bitrate,
+            filePath
           )
         } catch (err) {
           log.warn("watchFolders :: Metadata extraction failed:", filePath, "::", err.message)

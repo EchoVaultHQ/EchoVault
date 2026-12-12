@@ -28,9 +28,35 @@ export const usePlaylistsStore = defineStore("playlists", () => {
     }
   }
 
+  // Bumped on every membership change so open pages can refetch their tracks.
+  const version = ref(0)
+
   async function createPlaylist(name) {
-    await window.api.createPlaylist(name)
+    const created = await window.api.createPlaylist(name)
     await loadPlaylists(true)
+    return created
+  }
+
+  async function addTrack(playlistId, track) {
+    await window.api.addTrackToPlaylist(playlistId, track.id)
+    await loadPlaylists(true)
+    version.value++
+  }
+
+  async function removeTrack(playlistId, track) {
+    await window.api.removeTrackFromPlaylist(playlistId, track.id)
+    await loadPlaylists(true)
+    version.value++
+  }
+
+  async function createAndAdd(name, track) {
+    const created = await createPlaylist(name)
+    await addTrack(created.id, track)
+    return created
+  }
+
+  async function membershipFor(track) {
+    return new Set(await window.api.getPlaylistIdsForTrack(track.id))
   }
 
   async function deletePlaylist(id) {
@@ -43,5 +69,17 @@ export const usePlaylistsStore = defineStore("playlists", () => {
     await loadPlaylists(true)
   }
 
-  return { playlists, loading, loadPlaylists, createPlaylist, deletePlaylist, renamePlaylist }
+  return {
+    playlists,
+    loading,
+    version,
+    loadPlaylists,
+    createPlaylist,
+    addTrack,
+    removeTrack,
+    createAndAdd,
+    membershipFor,
+    deletePlaylist,
+    renamePlaylist,
+  }
 })

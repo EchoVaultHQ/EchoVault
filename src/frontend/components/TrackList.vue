@@ -13,11 +13,15 @@
 
       <tbody>
         <tr v-for="(track, index) in tracks" :key="track.id" class="track-row"
-          :class="{ playing: currentTrack?.file_path === track.file_path }" @click="$emit('select', track)">
+          :class="{ playing: currentTrack?.file_path === track.file_path }" @click="$emit('select', track)"
+          @contextmenu.prevent="openContextMenu(track, $event)">
           <!-- Index / now-playing indicator -->
           <td class="index-col">
             <AudioLines v-if="currentTrack?.file_path === track.file_path" :size="16" class="playing-icon" />
-            <span v-else class="index-number">{{ index + 1 }}</span>
+            <template v-else>
+              <span class="index-number">{{ index + 1 }}</span>
+              <Play :size="14" fill="currentColor" class="row-play" />
+            </template>
           </td>
 
           <!-- Title + Cover -->
@@ -61,18 +65,10 @@
             <div v-if="openMenuId === track.id" class="dropdown-menu"
               :style="{ top: menuPos.y + 'px', right: menuPos.x + 'px' }">
               <div v-for="item in buildMenuItems(track)" :key="item.key" class="dropdown-item"
-                :class="{ danger: item.danger, disabled: item.disabled, 'has-sub': item.submenu }"
-                @click.stop="!item.disabled && !item.submenu && item.onClick?.()">
+                :class="{ danger: item.danger, disabled: item.disabled }"
+                @click.stop="!item.disabled && item.onClick?.()">
                 <component :is="item.icon" :size="16" v-bind="item.iconProps" />
                 <span class="dropdown-label">{{ item.label }}</span>
-                <ChevronRight v-if="item.submenu" class="chevron" :size="14" />
-
-                <div v-if="item.submenu" class="sub-menu">
-                  <div v-for="sub in item.submenu" :key="sub.key" class="dropdown-item"
-                    :class="{ disabled: sub.disabled }" @click.stop="!sub.disabled && sub.onClick?.()">
-                    <span class="dropdown-label">{{ sub.label }}</span>
-                  </div>
-                </div>
               </div>
             </div>
           </td>
@@ -88,41 +84,31 @@ import { useI18n } from "vue-i18n"
 import { useEnhanceStore } from "../store/enhance.js"
 import { usePlayerStore } from "../store/player.js"
 import { useTrackLike } from "../utils/playerUtils.js"
-import { Ellipsis, Heart, Sparkles, ListPlus, ChevronRight, Trash2, AudioLines, Clock } from "@lucide/vue"
+import { Ellipsis, Heart, Sparkles, ListPlus, Trash2, AudioLines, Clock, Play } from "@lucide/vue"
+import { usePlaylistPickerStore } from "../store/playlistPicker.js"
 
 const { t } = useI18n()
 const enhanceStore = useEnhanceStore()
 const player = usePlayerStore()
+const picker = usePlaylistPickerStore()
 const { toggleLikedSong } = useTrackLike(player)
 
 const props = defineProps({
   tracks: Array,
   currentTrack: Object,
   formatDuration: Function,
-  playlists: {
-    type: Array,
-    default: () => [],
-  },
   currentPlaylistId: {
     type: [Number, String, null],
     default: null,
   },
 })
 
-const emit = defineEmits(["select", "add-to-playlist", "remove-from-playlist"])
+const emit = defineEmits(["select", "remove-from-playlist"])
 
 /* === 3 DOTS MENU STATE === */
 
 const openMenuId = ref(null)
 const menuPos = ref({ x: 0, y: 0 })
-
-// Only show playlists other than current
-const availablePlaylists = computed(() => {
-  if (!props.currentPlaylistId) return props.playlists
-  return props.playlists.filter(
-    (p) => String(p.id) !== String(props.currentPlaylistId)
-  )
-})
 
 function toggleMenu(id, event) {
   if (openMenuId.value === id) {
@@ -138,18 +124,23 @@ function toggleMenu(id, event) {
   }
 }
 
+// Right-click anywhere on a row opens the same menu at the cursor.
+function openContextMenu(track, event) {
+  openMenuId.value = track.id
+  menuPos.value = {
+    // menu is positioned by its right edge: put its left edge (~210px wide) at the cursor
+    x: Math.max(8, window.innerWidth - event.clientX - 210),
+    y: Math.min(event.clientY, window.innerHeight - 190),
+  }
+}
+
 function closeMenu() {
   openMenuId.value = null
 }
 
-function addTrackToPlaylist(track, playlistId) {
-  emit("add-to-playlist", { track, playlistId })
-  // send add track notif
-  window.api.showToast?.(
-    `"${track.title || "Track"}" has been added to the playlist.`,
-    "success"
-  )
+function openPicker(track) {
   closeMenu()
+  picker.show(track)
 }
 
 function enhanceTrack(track) {
@@ -200,16 +191,9 @@ function buildMenuItems(track) {
     },
     {
       key: "add-to-playlist",
-      label: "Add to playlist",
+      label: t("playlistPicker.title"),
       icon: ListPlus,
-      submenu:
-        availablePlaylists.value.length > 0
-          ? availablePlaylists.value.map((p) => ({
-              key: p.id,
-              label: p.name,
-              onClick: () => addTrackToPlaylist(track, p.id),
-            }))
-          : [{ key: "none", label: "No playlists found", disabled: true }],
+      onClick: () => openPicker(track),
     },
   ]
 
@@ -247,23 +231,36 @@ onUnmounted(() => {
   width: 100%;
   table-layout: fixed;
   border-collapse: separate;
-  border-spacing: 0 4px;
+  border-spacing: 0;
 }
 
 .track-table th {
+  position: sticky;
+  top: calc(var(--space-5) * -1);
+  z-index: 2;
+  background: color-mix(in srgb, var(--surface-1) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   text-align: left;
-  padding: 10px 12px;
-  color: var(--muted-text);
+  padding: 8px 12px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  text-transform: lowercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .track-table td {
-  padding: 10px 12px;
-  font-size: 14px;
+  padding: 8px 12px;
+  font-size: var(--font-size-sm);
   vertical-align: middle;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 70%, transparent);
+}
+
+.track-table tbody tr:last-child td {
+  border-bottom-color: transparent;
 }
 
 .track-table tbody td:first-child {
@@ -276,10 +273,37 @@ onUnmounted(() => {
 
 /* Columns */
 .index-col {
-  width: 40px;
-  text-align: center;
-  color: var(--muted-text);
+  width: 56px;
+  text-align: center !important;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
+  position: relative;
+}
+
+/* number swaps for a play glyph on hover */
+.row-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: var(--text-primary);
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-spring);
+}
+
+.index-number {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.track-row:hover .row-play {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.track-row:hover .index-number {
+  opacity: 0;
 }
 
 .playing-icon {
@@ -287,7 +311,7 @@ onUnmounted(() => {
 }
 
 .title-col {
-  width: 33%;
+  width: 38%;
 }
 
 .artist-col {
@@ -296,8 +320,8 @@ onUnmounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  color: var(--accent);
-  font-size: 13px;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
 }
 
 .album-col {
@@ -306,8 +330,8 @@ onUnmounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  color: var(--muted-text);
-  font-size: 13px;
+  color: var(--text-tertiary);
+  font-size: var(--font-size-sm);
 }
 
 .duration-col {
@@ -351,23 +375,40 @@ onUnmounted(() => {
   width: 22px;
   height: 22px;
   border-radius: var(--radius-full);
-  background: var(--hover-bg);
-  color: var(--accent);
-  font-size: 11px;
+  /* gold star on a soft tinted chip: readable on every theme, whatever the accent */
+  --star: #f2c14e;
+  background: color-mix(in srgb, var(--star) 14%, var(--surface-1));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--star) 35%, transparent);
+  color: var(--star);
+  font-size: 10px;
   flex-shrink: 0;
+  animation: rise-in var(--dur-base) var(--ease-spring);
 }
 
 .duration-text {
   min-width: 38px;
   text-align: right;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
 }
 
 /* Track Row */
 .track-row {
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background var(--dur-fast) var(--ease-out);
+  animation: fade-in var(--dur-slow) var(--ease-out) backwards;
 }
+
+.track-row:nth-child(2) { animation-delay: 30ms; }
+.track-row:nth-child(3) { animation-delay: 60ms; }
+.track-row:nth-child(4) { animation-delay: 90ms; }
+.track-row:nth-child(5) { animation-delay: 120ms; }
+.track-row:nth-child(6) { animation-delay: 150ms; }
+.track-row:nth-child(7) { animation-delay: 180ms; }
+.track-row:nth-child(8) { animation-delay: 210ms; }
+.track-row:nth-child(n + 9) { animation-delay: 240ms; }
 
 /* Track Info */
 .track-info {
@@ -378,14 +419,14 @@ onUnmounted(() => {
 
 .cover-wrapper {
   position: relative;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
 }
 
 .track-cover {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   object-fit: cover;
   border-radius: var(--radius-sm);
 }
@@ -398,14 +439,10 @@ onUnmounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
-  color: var(--text-color);
-}
-
-.artist-col {
-  font-size: 12px;
-  color: var(--accent);
+  letter-spacing: -0.005em;
+  color: var(--text-primary);
 }
 
 /* === 3 DOTS BUTTON === */
@@ -444,12 +481,14 @@ onUnmounted(() => {
 .dropdown-menu {
   position: fixed;
   min-width: 200px;
-  background: var(--side-nav-bg);
+  background: var(--surface-glass);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
   padding: 6px;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-float);
   z-index: 9999;
+  animation: rise-in var(--dur-fast) var(--ease-out);
 }
 
 .dropdown-item {
@@ -480,65 +519,47 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
-/* Submenu */
-.has-sub {
-  position: relative;
-}
-
-.chevron {
-  margin-left: auto;
-  opacity: 0.6;
-  flex-shrink: 0;
-}
-
-.sub-menu {
-  display: none;
-  position: absolute;
-  right: 100%;
-  top: 0;
-  min-width: 180px;
-  background: var(--side-nav-bg);
-  padding: 6px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-lg);
-}
-
-.sub-menu .dropdown-item {
-  gap: 0;
-}
-
-.has-sub:hover .sub-menu {
-  display: block;
-}
-
 /* Alternating row backgrounds */
-.track-table tbody tr:nth-child(odd) td {
-  background-color: var(--side-nav-bg);
-}
-
-.track-table tbody tr:nth-child(even) td {
+.track-table tbody tr td {
   background-color: transparent;
 }
 
 /* Hover and active states */
 .track-table tbody tr.track-row:hover td {
-  background-color: var(--hover-bg);
+  background-color: var(--surface-2);
+}
+
+.track-row:active td {
+  background-color: var(--surface-3);
 }
 
 .track-row.playing td {
-  background-color: color-mix(in srgb, var(--accent) 35%, var(--side-nav-bg));
+  background-color: color-mix(in srgb, var(--accent) 16%, var(--surface-1));
   color: var(--text-color);
   transition: background-color 0.3s;
 }
 
-.track-row.playing .artist-col {
-  color: var(--text-color);
+.track-row.playing .artist-col,
+.track-row.playing .duration-text {
+  color: var(--text-primary);
   opacity: 0.85;
+}
+
+.track-row.playing .track-title {
+  color: var(--accent);
 }
 
 .track-row.playing td:first-child {
   box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.track-cover {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.track-row:hover .track-cover {
+  transform: scale(1.06);
 }
 
 .track-card.playing {

@@ -128,10 +128,25 @@ export function updatePlaylist(db, playlistId, name) {
   }
 }
 
+export function getPlaylistIdsForTrack(db, trackId) {
+  try {
+    return db
+      .prepare("SELECT playlist_id FROM playlist_tracks WHERE track_id = ?")
+      .all(trackId)
+      .map((r) => r.playlist_id)
+  } catch (error) {
+    console.error("Error getting playlists for track:", error)
+    throw error
+  }
+}
+
 export function registerPlaylistHandlers(mainWindow, db) {
   ipcMain.handle("get-playlists", async () => getPlaylists(db))
   ipcMain.handle("create-playlist", async (event, name) => createPlaylist(db, name))
   ipcMain.handle("get-playlist-tracks", async (event, playlistId) => getPlaylistTracks(db, playlistId))
+  ipcMain.handle("get-playlist-ids-for-track", async (event, trackId) =>
+    getPlaylistIdsForTrack(db, trackId)
+  )
   ipcMain.handle("add-track-to-playlist", async (event, playlistId, trackId) =>
     addTrackToPlaylist(db, playlistId, trackId)
   )

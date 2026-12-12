@@ -1,33 +1,35 @@
 <template>
   <div class="music-container">
-    <div class="header">
-      <div class="header-title">
-        <h2>{{ $t('tracks.all') }}</h2>
-        <span v-if="tracks.length" class="header-meta">
-          {{ t('tracks.count', tracks.length) }} · {{ formatTotalDuration(totalDurationSeconds) }}
-        </span>
-      </div>
-
-      <div class="header-controls">
-        <TrackSortControls
-          v-model:sortField="sortField"
-          v-model:sortDirection="sortDirection"
-        />
-        <div class="view-toggle">
-          <button
-            :class="['toggle-btn', { active: viewMode === 'list' }]"
-            @click="viewMode = 'list'"
-          >
-            <i class="fas fa-bars"></i>
-          </button>
-          <button
-            :class="['toggle-btn', { active: viewMode === 'grid' }]"
-            @click="viewMode = 'grid'"
-          >
-            <i class="fas fa-th-large"></i>
-          </button>
+    <div class="songs-hero glow-hero has-shader">
+    <ShaderBackground variant="clouds" :intensity="0.3" />
+    <PageHeader
+      class="songs-header"
+      :title="t('tracks.all')"
+      :meta="tracks.length ? `${t('tracks.count', tracks.length)} · ${formatTotalDuration(totalDurationSeconds)}` : ''"
+    >
+      <template #actions>
+        <div class="header-controls">
+          <TrackSortControls
+            v-model:sortField="sortField"
+            v-model:sortDirection="sortDirection"
+          />
+          <div class="view-toggle">
+            <button
+              :class="['toggle-btn', { active: viewMode === 'list' }]"
+              @click="viewMode = 'list'"
+            >
+              <i class="fas fa-bars"></i>
+            </button>
+            <button
+              :class="['toggle-btn', { active: viewMode === 'grid' }]"
+              @click="viewMode = 'grid'"
+            >
+              <i class="fas fa-th-large"></i>
+            </button>
+          </div>
         </div>
-      </div>
+      </template>
+    </PageHeader>
     </div>
 
     <div class="pill-row">
@@ -54,10 +56,7 @@
       :tracks="sortedTracks"
       :currentTrack="player.currentTrack"
       :formatDuration="formatTime"
-      :playlists="playlists"
-      :currentPlaylistId="null"
       @select="playCurrentTrack"
-      @add-to-playlist="handleAddToPlaylist"
     />
 
     <!-- Grid View -->
@@ -71,12 +70,13 @@
 </template>
 
 <script setup>
+import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, onMounted, nextTick, watch } from "vue"
+import PageHeader from "./ui/PageHeader.vue"
 import { useRouter } from "vue-router"
 import { useSearchStore } from "../store/search.js"
 import { usePlayerStore } from "../store/player.js"
 import { useEnhanceStore } from "../store/enhance.js"
-import { usePlaylistsStore } from "../store/playlists.js"
 import { useI18n } from "vue-i18n"
 import { Star, User, ListMusic } from "@lucide/vue"
 import TrackList from "./TrackList.vue"
@@ -99,7 +99,6 @@ const { sortField, sortDirection, sortedTracks } = useTrackSort(
 const search = useSearchStore()
 const player = usePlayerStore()
 const enhance = useEnhanceStore()
-const playlistsStore = usePlaylistsStore()
 
 const likedCount = computed(() => tracks.value.filter((t) => t.isLiked).length)
 const playlistCount = computed(() => playlists.value?.length || 0)
@@ -151,12 +150,6 @@ watch(
 
 async function loadPlaylists() {
   playlists.value = await window.api.getPlaylists()
-}
-
-async function handleAddToPlaylist({ track, playlistId }) {
-  await window.api.addTrackToPlaylist(playlistId, track.id)
-  await loadPlaylists()
-  await playlistsStore.loadPlaylists(true)
 }
 
 async function loadTracks() {
@@ -227,40 +220,12 @@ function playCurrentTrack(track) {
   color: var(--text-color);
 }
 
-/* ────────────────────────────────
-    Header & View Toggle Controls
-──────────────────────────────── */
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin: -1rem -1rem 20px -1rem;
-  padding: 1rem 1rem 1.25rem 1rem;
-  position: sticky;
-  top: -1rem;
-  z-index: 5;
-  background: var(--content-bg);
+.songs-hero {
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-2);
+  padding: var(--space-6) var(--space-5) var(--space-4);
 }
 
-.header-title {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.header h2 {
-  margin: 0;
-  font-size: 32px;
-  font-weight: 700;
-}
-
-.header-meta {
-  color: var(--muted-text);
-  font-size: 14px;
-}
-
+/* Header & view toggle controls (title lives in ui/PageHeader) */
 .header-controls {
   display: flex;
   align-items: center;
@@ -283,31 +248,39 @@ function playCurrentTrack(track) {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 7px 14px;
   border-radius: var(--radius-full);
-  background: var(--side-nav-bg);
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-  font-size: 14px;
-  font-weight: 600;
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
 }
 
 .pill:hover {
-  background: var(--hover-bg);
-  border-color: var(--accent);
+  background: var(--surface-2);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-float);
+}
+
+.pill:active {
+  transform: translateY(0) scale(0.97);
 }
 
 .pill.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
   border-color: var(--accent);
   cursor: default;
 }
 
 .pill-count {
-  color: var(--muted-text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-tertiary);
   font-weight: 500;
 }
 
@@ -319,9 +292,11 @@ function playCurrentTrack(track) {
 .view-toggle {
   display: flex;
   gap: 8px;
-  background: var(--side-nav-bg);
+  gap: 2px;
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
   padding: 4px;
-  border-radius: 8px;
+  border-radius: var(--radius-full);
 }
 
 /* Individual toggle button */
@@ -329,10 +304,11 @@ function playCurrentTrack(track) {
   background: transparent;
   border: none;
   color: var(--muted-text);
-  padding: 8px 12px;
-  border-radius: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-spring);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -343,9 +319,14 @@ function playCurrentTrack(track) {
   color: var(--text-color);
 }
 
+.toggle-btn:active {
+  transform: scale(0.92);
+}
+
 .toggle-btn.active {
-  background: var(--accent);
-  color: white;
+  background: var(--surface-3);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-raised);
 }
 
 </style>

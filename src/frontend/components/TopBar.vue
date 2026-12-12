@@ -20,6 +20,27 @@
 
     <!-- Main content row - search and actions below controls -->
     <div class="main-content">
+      <div class="history-nav">
+        <button
+          class="nav-back"
+          :disabled="!canBack"
+          :aria-label="t('topbar.back')"
+          :title="t('topbar.back')"
+          @click="router.back()"
+        >
+          <ChevronLeft :size="20" />
+        </button>
+        <button
+          class="nav-forward"
+          :disabled="!canForward"
+          :aria-label="t('topbar.forward')"
+          :title="t('topbar.forward')"
+          @click="router.forward()"
+        >
+          <ChevronRight :size="20" />
+        </button>
+      </div>
+
       <div class="search-bar">
         <img
           :src="Search"
@@ -33,8 +54,12 @@
           type="text"
           :placeholder="t('search.placeholder')"
           class="search-input"
+          @focus="searchFocused = true"
+          @blur="searchFocused = false"
           @keyup.esc="clearSearch"
+          @keydown="onCmdKey"
         />
+        <kbd v-if="!localQuery && !searchFocused" class="kbd-hint">{{ shortcutHint }}</kbd>
         <button
           v-if="localQuery"
           class="clear-search-btn"
@@ -43,6 +68,16 @@
         >
           <img :src="X" :style="iconFilter" />
         </button>
+        <CommandMenu
+          :open="cmdOpen"
+          :items="cmdItems"
+          :active="cmdActive"
+          :title="t('command.title')"
+          :empty="t('command.empty')"
+          :hint="t('command.hint')"
+          @hover="cmdActive = $event"
+          @run="runCommand"
+        />
       </div>
 
       <div class="actions">
@@ -87,6 +122,22 @@
 import { ref, watch, onMounted, computed, onBeforeUnmount } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter, useRoute } from "vue-router"
+import {
+  ChevronLeft,
+  ChevronRight,
+  House,
+  Music,
+  Users,
+  Disc3,
+  ListMusic,
+  Cog,
+  Palette,
+  ListOrdered,
+  MicVocal,
+  PanelRight,
+} from "@lucide/vue"
+import CommandMenu from "./ui/CommandMenu.vue"
+import { useLayoutStore } from "../store/layout.js"
 import { debounce } from "../../backend/utils/debounce.js"
 import { useSearchStore } from "../store/search.js"
 import { useThemeStore } from "../store/theme.js"
@@ -108,10 +159,80 @@ const router = useRouter()
 const route = useRoute()
 
 const isMac = window.api.platform === "darwin"
+const shortcutHint = isMac ? "⌘ K" : "Ctrl K"
+const searchFocused = ref(false)
+
+// Back/forward availability comes from the history state vue-router maintains
+// (back/forward hold the neighbouring locations, or null at the ends).
+const canBack = ref(false)
+const canForward = ref(false)
+function syncHistory() {
+  const state = window.history.state
+  canBack.value = state?.back != null
+  canForward.value = state?.forward != null
+}
+const stopAfterEach = router.afterEach(() => syncHistory())
+
+function onShortcut(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault()
+    document.getElementById("global-search-input")?.focus()
+  }
+}
 
 const showDropdown = ref(false)
 const searchStore = useSearchStore()
 const localQuery = ref(searchStore.query)
+
+// Command menu: shown under the focused search box while it is empty or the
+// query starts with ">". Arrow keys move, Enter runs, Esc closes.
+const layout = useLayoutStore()
+const cmdActive = ref(0)
+const cmdDismissed = ref(false)
+const allCommands = computed(() => [
+  { id: "home", label: t("command.goHome"), icon: House, run: () => router.push("/") },
+  { id: "songs", label: t("command.goSongs"), icon: Music, run: () => router.push("/songs") },
+  { id: "artists", label: t("command.goArtists"), icon: Users, run: () => router.push("/artists") },
+  { id: "library", label: t("command.goLibrary"), icon: Disc3, run: () => router.push("/library") },
+  { id: "playlists", label: t("command.goPlaylists"), icon: ListMusic, run: () => router.push("/playlists") },
+  { id: "settings", label: t("command.goSettings"), icon: Cog, run: () => router.push("/settings") },
+  { id: "theme", label: t("command.toggleTheme"), icon: Palette, run: () => themeStore.toggleTheme() },
+  { id: "now", label: t("command.toggleNowPlaying"), icon: PanelRight, run: () => layout.togglePanel("now") },
+  { id: "queue", label: t("command.toggleQueue"), icon: ListOrdered, run: () => layout.togglePanel("queue") },
+  { id: "lyrics", label: t("command.toggleLyrics"), icon: MicVocal, run: () => layout.togglePanel("lyrics") },
+])
+const cmdMode = computed(() => localQuery.value === "" || localQuery.value.startsWith(">"))
+const cmdOpen = computed(() => searchFocused.value && cmdMode.value && !cmdDismissed.value)
+const cmdItems = computed(() => {
+  const q = localQuery.value.replace(/^>\s*/, "").trim().toLowerCase()
+  return allCommands.value.filter((c) => c.label.toLowerCase().includes(q))
+})
+watch([localQuery, searchFocused], () => {
+  cmdActive.value = 0
+  cmdDismissed.value = false
+})
+function runCommand(cmd) {
+  cmd.run()
+  localQuery.value = ""
+  cmdDismissed.value = true
+  document.getElementById("global-search-input")?.blur()
+}
+function onCmdKey(e) {
+  if (!cmdOpen.value) return
+  const n = cmdItems.value.length
+  if (e.key === "ArrowDown" && n) {
+    e.preventDefault()
+    cmdActive.value = (cmdActive.value + 1) % n
+  } else if (e.key === "ArrowUp" && n) {
+    e.preventDefault()
+    cmdActive.value = (cmdActive.value - 1 + n) % n
+  } else if (e.key === "Enter" && n) {
+    e.preventDefault()
+    runCommand(cmdItems.value[cmdActive.value])
+  } else if (e.key === "Escape") {
+    cmdDismissed.value = true
+  }
+}
 
 // Localize
 const { locale, t } = useI18n()
@@ -145,7 +266,7 @@ const toggleLanguage = () => {
 
 // THEME: expose computed for UI
 const isDarkMode = computed(() => themeStore.theme === "dark")
-const toggleTheme = () => themeStore.toggleTheme()
+const toggleTheme = (event) => themeStore.toggleTheme(event)
 
 // iconFilter now depends on computed isDarkMode
 const iconFilter = computed(() => ({
@@ -177,9 +298,13 @@ onMounted(() => {
   if (savedLang) setLanguage(savedLang)
 
   document.addEventListener("click", handleClickOutside)
+  document.addEventListener("keydown", onShortcut)
+  syncHistory()
 })
 onBeforeUnmount(() => {
   document.removeEventListener("click", handleClickOutside)
+  document.removeEventListener("keydown", onShortcut)
+  stopAfterEach()
 })
 
 const toggleSettingMenuView = () => {
@@ -192,13 +317,10 @@ const toggleSettingMenuView = () => {
 
 /* Main container - flexible column layout */
 .top-bar {
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  background: transparent;
   color: var(--text-color);
   display: flex;
   flex-direction: column;
-  border-bottom: 1px solid var(--border-color);
   -webkit-app-region: drag; /* make whole topbar draggable */
 }
 
@@ -247,16 +369,66 @@ const toggleSettingMenuView = () => {
 }
 
 /* Search bar */
+.history-nav {
+  display: flex;
+  gap: var(--space-1);
+  margin-right: var(--space-3);
+}
+
+.history-nav button {
+  display: flex;
+  padding: 6px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+.history-nav button:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.history-nav button:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.history-nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .search-bar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  background-color: var(--search-bar-color);
-  color: var(--text-color);
-  border-radius: var(--radius-xl);
+  background-color: var(--surface-2);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
   padding: 0.5rem 1rem;
   flex: 1;
-  max-width: 500px;
+  max-width: 520px;
+  box-shadow: var(--shadow-raised);
+  transition: border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.search-bar:focus-within {
+  border-color: var(--border-strong);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.kbd-hint {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-tertiary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 1px 6px;
+  white-space: nowrap;
 }
 
 .search-icon {
@@ -351,7 +523,7 @@ const toggleSettingMenuView = () => {
 }
 
 .icon-btn:hover {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: var(--accent-soft);
   transform: scale(1.05);
 }
 
@@ -383,7 +555,7 @@ const toggleSettingMenuView = () => {
 
 .color-circle:hover {
   transform: scale(1.1);
-  box-shadow: 0 0 6px var(--accent);
+  box-shadow: none;
 }
 
 .color-circle.active {

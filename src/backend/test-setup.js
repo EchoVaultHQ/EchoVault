@@ -21,4 +21,8 @@ vi.mock("electron", () => ({
   shell: {
     openExternal: vi.fn(),
   },
+  nativeImage: {
+    createFromPath: vi.fn(),
+    createFromBuffer: vi.fn(),
+  },
 }))

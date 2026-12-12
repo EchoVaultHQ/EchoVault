@@ -284,6 +284,7 @@ export const usePlayerStore = defineStore("player", {
     normalizationEnabled: initialNormalizationEnabled,
     outputDeviceId: initialOutputDeviceId, // '' = system default
     outputDevices: [], // populated at runtime via refreshOutputDevices()
+    outputSampleRate: audioCtx.sampleRate, // what the device actually runs at
   }),
   getters: {
     hasNext: (state) => state.currentIndex < state.queue.length - 1,

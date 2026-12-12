@@ -1,14 +1,25 @@
 <template>
   <div class="playlists-wrapper">
     <!-- Playlists Grid View -->
-    <div v-if="!selectedPlaylist" class="playlists-container">
+    <div v-if="!selectedPlaylist" class="playlists-page">
+    <div class="grid-hero glow-hero has-shader">
+      <ShaderBackground variant="clouds" :intensity="0.3" />
+      <PageHeader :title="t('nav.playlists')" :meta="t('playlist.countPlaylists', playlists.length)">
+        <template #actions>
+          <button type="button" class="new-playlist-pill" @click="showCreateDialog = true">
+            <Plus :size="15" />
+            {{ t("playlist.create") }}
+          </button>
+        </template>
+      </PageHeader>
+    </div>
+    <div class="playlists-container">
       <!-- Create New Playlist Card -->
       <div class="playlist-card create-card" @click="showCreateDialog = true">
-        <div class="card-content">
-          <div class="create-icon">
-            <i class="fa-solid fa-plus"></i>
-          </div>
-            <h3>{{ t("playlist.create") }}</h3>
+        <div class="card-cover create-cover"><Plus :size="30" /></div>
+        <div class="card-info">
+          <h3>{{ t("playlist.create") }}</h3>
+          <p class="track-count">{{ t("playlist.createNew") }}</p>
         </div>
       </div>
 
@@ -73,16 +84,12 @@
         </div>
       </div>
     </div>
+    </div>
 
     <!-- Playlist Tracks View -->
     <div v-else class="playlist-view">
-      <div class="playlist-view-header">
-        <button class="back-button" :title="t('common.back')" @click="router.push('/playlists')">
-          <ArrowLeft :size="20" />
-        </button>
-      </div>
-
-      <div class="playlist-hero">
+      <div class="playlist-hero glow-hero glow-open has-shader">
+        <ShaderBackground variant="clouds" :intensity="0.32" />
         <div class="hero-cover">
           <div v-if="selectedPlaylist === 'liked'" class="liked-hero-cover">
             <i class="fa-solid fa-heart"></i>
@@ -135,6 +142,15 @@
               <Shuffle :size="18" />
               <span>{{ t("playlist.shuffle") }}</span>
             </button>
+            <button
+              v-if="isRealPlaylist"
+              class="shuffle-btn add-songs-btn"
+              :class="{ active: finderOpen }"
+              @click="finderOpen = !finderOpen"
+            >
+              <Plus :size="18" />
+              <span>{{ t("playlistPicker.addSongs") }}</span>
+            </button>
             <div
               v-if="selectedPlaylist !== 'liked' && selectedPlaylist !== 'enhanced'"
               class="hero-more"
@@ -160,7 +176,7 @@
       </div>
 
       <div class="playlist-tracks">
-        <div v-if="!sortedTracks.length" class="playlist-empty-state">
+        <div v-if="!sortedTracks.length && !isRealPlaylist" class="playlist-empty-state">
           <ListMusic :size="48" class="empty-icon" />
           <h2>{{ t("playlist.emptyTitle") }}</h2>
           <p>{{ t("playlist.emptySubtext") }}</p>
@@ -168,8 +184,12 @@
             {{ t("playlist.browseAllSongs") }}
           </button>
         </div>
-        <template v-else>
+        <template v-else-if="sortedTracks.length">
           <div class="tracks-toolbar">
+            <span class="label-mono toolbar-label">
+              {{ t("playlist.tracks") }} <span class="sep">/</span>
+              <span class="count">{{ sortedTracks.length }}</span>
+            </span>
             <TrackSortControls
               v-model:sortField="sortField"
               v-model:sortDirection="sortDirection"
@@ -179,18 +199,22 @@
             :tracks="sortedTracks"
             :currentTrack="player.currentTrack"
             :formatDuration="formatTime"
-            :playlists="playlists"
             :currentPlaylistId="
               selectedPlaylist !== 'liked' && selectedPlaylist !== 'enhanced'
                 ? selectedPlaylist
                 : null
             "
             @select="playTrack"
-            @add-to-playlist="handleAddToPlaylist"
             @remove-from-playlist="handleRemoveFromPlaylist"
           />
         </template>
       </div>
+
+      <PlaylistSongFinder
+        v-if="isRealPlaylist && (finderOpen || !sortedTracks.length)"
+        :playlist-id="selectedPlaylist"
+        :member-ids="currentTracks.map((tr) => tr.id)"
+      />
     </div>
 
     <!-- Create Dialog -->
@@ -257,13 +281,16 @@
 </template>
 
 <script setup>
+import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
-import { Play, Shuffle, Sparkles, ListMusic, ImagePlus, Ellipsis, PencilLine, Trash2, ArrowLeft } from "@lucide/vue"
+import { Play, Shuffle, Sparkles, ListMusic, ImagePlus, Ellipsis, PencilLine, Trash2, Plus } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
 import { usePlaylistsStore } from "../store/playlists.js"
 import { useEnhanceStore } from "../store/enhance.js"
+import PageHeader from "./ui/PageHeader.vue"
+import PlaylistSongFinder from "./PlaylistSongFinder.vue"
 import TrackList from "./TrackList.vue"
 import TrackSortControls from "./TrackSortControls.vue"
 import { useTrackSort } from "../utils/useTrackSort.js"
@@ -329,9 +356,11 @@ async function createPlaylist() {
   if (!newPlaylistName.value.trim()) return
 
   try {
-    await playlistsStore.createPlaylist(newPlaylistName.value.trim())
+    const created = await playlistsStore.createPlaylist(newPlaylistName.value.trim())
     newPlaylistName.value = ""
     showCreateDialog.value = false
+    // Land inside the new playlist, where the song finder is waiting.
+    if (created?.id != null) router.push(`/playlists/${created.id}`)
   } catch (error) {
     console.error("Error creating playlist:", error)
   }
@@ -366,22 +395,6 @@ async function loadPlaylistTracks(playlistId) {
 // Select playlist
 function selectPlaylist(playlistId) {
   router.push(playlistId ? `/playlists/${playlistId}` : "/playlists")
-}
-
-// Handle add to playlist
-async function handleAddToPlaylist({ track, playlistId }) {
-  try {
-    await window.api.addTrackToPlaylist(playlistId, track.id)
-    // Reload playlists to update track counts (sidebar + grid)
-    await playlistsStore.loadPlaylists(true)
-    // If currently viewing the playlist, reload its tracks
-    if (String(selectedPlaylist.value) === String(playlistId)) {
-      delete playlistTracks.value[playlistId]
-      await loadPlaylistTracks(playlistId)
-    }
-  } catch (error) {
-    console.error("Error adding track to playlist:", error)
-  }
 }
 
 // Handle remove from playlist
@@ -525,6 +538,21 @@ function closeHeroMenu() {
 }
 
 watch(() => player.likedUpdated, loadLikedTracks)
+
+// Songs added/removed anywhere (picker, finder, track menus): refetch the open playlist.
+const finderOpen = ref(false)
+const isRealPlaylist = computed(
+  () => !!selectedPlaylist.value && !["liked", "enhanced"].includes(String(selectedPlaylist.value))
+)
+watch(
+  () => playlistsStore.version,
+  () => {
+    if (!isRealPlaylist.value) return
+    delete playlistTracks.value[selectedPlaylist.value]
+    loadPlaylistTracks(selectedPlaylist.value)
+  }
+)
+watch(() => route.params.id, () => (finderOpen.value = false))
 watch(() => enhanceStore.completedCount, loadEnhancedTracks)
 
 watch(
@@ -552,114 +580,145 @@ onUnmounted(() => {
   width: 100%;
 }
 
-.playlists-container {
-  padding: 2rem;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 1.5rem;
-  max-width: 100%;
+.grid-hero {
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-4);
+  padding: var(--space-5) var(--space-5) var(--space-3);
 }
 
-.playlist-card {
-  background: var(--side-nav-bg);
-  border-radius: var(--radius-md);
-  padding: 1rem;
+.new-playlist-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 16px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
-  border: 2px solid transparent;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  transition: transform var(--dur-base) var(--ease-out), background var(--dur-fast) var(--ease-out);
 }
 
-.playlist-card:hover {
-  background: var(--hover-bg);
-  border-color: var(--accent);
+.new-playlist-pill:hover {
+  background: var(--accent-hover);
   transform: translateY(-2px);
 }
 
-/* Create Card */
-.create-card {
-  border: 2px dashed var(--border-color);
-  background: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 220px;
+.new-playlist-pill:active {
+  transform: scale(0.97);
 }
 
-.create-card:hover {
-  border-color: var(--accent);
-  background: var(--hover-bg);
+.playlists-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: var(--space-1);
+  max-width: 100%;
 }
 
-.card-content {
+/* Cards match EntityCard: borderless until hovered, then a ring + lift */
+.playlist-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: transform var(--dur-base) var(--ease-out), background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
 }
 
-.create-icon {
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent);
+.playlist-card:nth-child(2) { animation-delay: 40ms; }
+.playlist-card:nth-child(3) { animation-delay: 80ms; }
+.playlist-card:nth-child(4) { animation-delay: 120ms; }
+.playlist-card:nth-child(5) { animation-delay: 160ms; }
+.playlist-card:nth-child(6) { animation-delay: 200ms; }
+.playlist-card:nth-child(n + 7) { animation-delay: 240ms; }
+
+.playlist-card:hover {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-float);
+  transform: translateY(-3px);
 }
 
-.create-icon svg {
-  width: 32px;
-  height: 32px;
-  stroke-width: 2;
+.playlist-card:active {
+  transform: translateY(0) scale(0.98);
 }
 
-/* Liked Card */
+.playlist-card .card-cover {
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+.playlist-card:hover .card-cover {
+  transform: scale(1.03);
+}
+
+/* Create card: a dashed cover tile, same footprint as the others */
+.create-cover {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-secondary);
+  transition: transform var(--dur-slow) var(--ease-out), color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.create-card:hover .create-cover {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
+}
+
+.create-cover svg {
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+
+.create-card:hover .create-cover svg {
+  transform: rotate(90deg) scale(1.1);
+}
+
+/* Liked / Enhanced covers */
 .liked-card .liked-cover {
-  background: linear-gradient(
-    135deg,
-    var(--accent) 0%,
-    var(--accent-hover) 100%
-  );
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  background: linear-gradient(135deg, #ff7a93 0%, #b8326f 100%);
+  color: #fff;
 }
 
-.liked-cover svg {
-  width: 60px;
-  height: 60px;
-}
-
-/* Enhanced Card */
 .enhanced-card .enhanced-cover {
-  background: linear-gradient(
-    135deg,
-    var(--accent) 0%,
-    var(--accent-hover) 100%
-  );
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  background: linear-gradient(135deg, #8b6cff 0%, #3b82f6 100%);
+  color: #fff;
 }
 
-.enhanced-cover svg {
-  width: 48px;
-  height: 48px;
-}
+.liked-cover svg { width: 56px; height: 56px; }
+.enhanced-cover svg { width: 48px; height: 48px; }
 
-/* Card Cover */
+/* Card cover */
 .card-cover {
+  position: relative;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 6px;
-  background-color: var(--topbar-bg);
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-3);
   background-size: cover;
   background-position: center;
   overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+img.card-cover {
+  object-fit: cover;
 }
 
 .default-cover {
@@ -668,7 +727,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--muted-text);
+  color: var(--text-tertiary);
 }
 
 .default-cover svg {
@@ -677,70 +736,37 @@ onUnmounted(() => {
   stroke-width: 1.5;
 }
 
-/* Card Info */
 .card-info {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 2px;
+  min-width: 0;
 }
 
 .card-info h3 {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-color);
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--text-primary);
 }
 
 .track-count {
-  font-size: 0.85rem;
-  color: var(--muted-text);
   margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--text-tertiary);
 }
 
 /* Playlist View */
 .playlist-view {
+  position: relative;
   width: 100%;
   min-height: 100%;
-  background: var(--content-bg);
-}
-
-.playlist-view-header {
-  display: flex;
-  align-items: center;
-  padding: 1.75rem 2rem 0.5rem 2rem;
-}
-
-.back-button {
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-full);
-  color: var(--muted-text);
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    transform 0.15s ease;
-}
-
-.back-button:hover {
-  background: var(--hover-bg);
-  color: var(--text-color);
-}
-
-.back-button:active {
-  transform: scale(0.92);
-}
-
-.back-button svg {
-  stroke-width: 2;
 }
 
 /* fav icons (grid view) */
@@ -760,12 +786,15 @@ i.fa-plus,
 .playlist-hero {
   display: flex;
   align-items: flex-end;
-  gap: 2rem;
-  padding: 3rem 2rem;
+  gap: var(--space-5);
+  /* bleed to the card edges, like the album page */
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
+  padding: var(--space-6) var(--space-5) var(--space-5);
   background: linear-gradient(
-    180deg,
-    var(--side-nav-bg) 0%,
-    var(--content-bg) 100%
+    to bottom,
+    color-mix(in srgb, var(--accent) 26%, transparent),
+    color-mix(in srgb, var(--accent) 6%, transparent) 70%,
+    transparent
   );
 }
 
@@ -781,15 +810,11 @@ i.fa-plus,
 .liked-hero-cover {
   width: 100%;
   height: 100%;
-  background: linear-gradient(
-    135deg,
-    var(--accent) 0%,
-    var(--accent-hover) 100%
-  );
+  background: linear-gradient(135deg, #ff7a93 0%, #b8326f 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: #fff;
 }
 
 .liked-hero-cover svg {
@@ -800,15 +825,11 @@ i.fa-plus,
 .enhanced-hero-cover {
   width: 100%;
   height: 100%;
-  background: linear-gradient(
-    135deg,
-    var(--accent) 0%,
-    var(--accent-hover) 100%
-  );
+  background: linear-gradient(135deg, #8b6cff 0%, #3b82f6 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: #fff;
 }
 
 .hero-cover-image {
@@ -856,25 +877,30 @@ i.fa-plus,
 }
 
 .playlist-type {
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted-text);
+  letter-spacing: 0.14em;
+  color: var(--text-secondary);
   margin: 0;
 }
 
 .hero-info h1 {
-  font-size: 3rem;
-  font-weight: 800;
-  color: var(--text-color);
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
   margin: 0;
-  line-height: 1.1;
+  line-height: 1;
 }
 
 .playlist-meta {
-  font-size: 0.95rem;
-  color: var(--muted-text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
   margin: 0;
 }
 
@@ -898,7 +924,7 @@ i.fa-plus,
 
 .hero-actions .play-btn {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
   border: none;
   transition:
     background-color 0.2s ease,
@@ -911,14 +937,20 @@ i.fa-plus,
 }
 
 .hero-actions .shuffle-btn {
-  background: var(--hover-bg);
-  color: var(--text-color);
-  border: 1px solid var(--border-color);
-  transition: background-color 0.2s ease;
+  background: transparent;
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  border: none;
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-spring);
 }
 
 .hero-actions .shuffle-btn:hover:not(:disabled) {
-  background: var(--border-color);
+  background: var(--surface-3);
+}
+
+.hero-actions .shuffle-btn:active:not(:disabled),
+.hero-actions .play-btn:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .hero-actions button:disabled {
@@ -986,8 +1018,23 @@ i.fa-plus,
 
 .tracks-toolbar {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   margin-bottom: var(--space-2);
+}
+
+.toolbar-label {
+  flex: 1;
+  align-items: center;
+  text-transform: lowercase;
+}
+
+.toolbar-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border-strong), transparent);
 }
 
 .tracks-toolbar :deep(.sort-controls) {
@@ -1100,7 +1147,7 @@ i.fa-plus,
 
 .btn-primary {
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -1112,53 +1159,54 @@ i.fa-plus,
   cursor: not-allowed;
 }
 
-.delete-btn:hover .fa-trash {
-  color: var(--accent-hover);
-}
-
+/* Delete: a round chip in the cover's corner, revealed on hover */
 .delete-btn {
   position: absolute;
-  /* top: 6px; */
-  right: 10px;
-  width: 28px;
-  height: 28px;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
   border: none;
-  color: var(--text-color);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--text-primary);
   opacity: 0;
+  transform: scale(0.85);
   cursor: pointer;
-  transition:
-    opacity 0.15s,
-    background 0.2s;
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-spring),
+    background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
   z-index: 5;
-  bottom: 20px;
 }
 
-.delete-btn svg {
-  width: 16px;
-  height: 16px;
-  stroke-width: 2;
+.delete-btn:hover {
+  background: var(--danger);
+  color: #fff;
 }
 
-.playlist-card:hover .delete-btn {
+.delete-btn svg,
+.delete-btn .fa-trash {
+  width: 14px;
+  height: 14px;
+  font-size: 13px;
+}
+
+.playlist-card:hover .delete-btn,
+.delete-btn:focus-visible {
   opacity: 1;
+  transform: scale(1);
 }
 
 @media (max-width: 768px) {
   .playlists-container {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 1rem;
-    padding: 1rem;
   }
 
   .playlist-card {
-    padding: 0.75rem;
-  }
-
-  .create-card {
-    min-height: 180px;
+    padding: var(--space-2);
   }
 
   .playlist-hero {

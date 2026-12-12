@@ -3,6 +3,7 @@ import fs from "fs"
 import path from "path"
 import Database from "better-sqlite3"
 import log from "../../logger"
+import { addColumnIfMissing, AUDIO_COLUMNS } from "./migrations.js"
 
 export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db")) {
   log.info("InitDB :: Start")
@@ -110,6 +111,8 @@ export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db"
   } catch (err) {
     if (!/duplicate column/i.test(err.message)) throw err
   }
+
+  for (const ddl of AUDIO_COLUMNS) addColumnIfMissing(db, ddl)
 
   const indexStatements = [
     `CREATE INDEX IF NOT EXISTS idx_tracks_title_lower ON tracks(LOWER(title));`,

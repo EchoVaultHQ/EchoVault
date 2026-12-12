@@ -8,6 +8,7 @@ import {
   removeTrackFromPlaylist,
   deletePlaylist,
   updatePlaylist,
+  getPlaylistIdsForTrack,
 } from "./playlists.js"
 
 let db
@@ -117,5 +118,21 @@ describe("updatePlaylist", () => {
     updatePlaylist(db, playlist.id, "Summer Road Trip")
 
     expect(getPlaylists(db)[0].name).toBe("Summer Road Trip")
+  })
+})
+
+describe("getPlaylistIdsForTrack", () => {
+  it("returns the ids of every playlist containing the track, and none for others", () => {
+    const a = createPlaylist(db, "A")
+    const b = createPlaylist(db, "B")
+    createPlaylist(db, "C")
+    const t1 = db.prepare("INSERT INTO tracks (file_path, title) VALUES (?, ?)").run("/1.mp3", "One").lastInsertRowid
+    const t2 = db.prepare("INSERT INTO tracks (file_path, title) VALUES (?, ?)").run("/2.mp3", "Two").lastInsertRowid
+    addTrackToPlaylist(db, a.id, t1)
+    addTrackToPlaylist(db, b.id, t1)
+    addTrackToPlaylist(db, a.id, t2)
+    expect(getPlaylistIdsForTrack(db, t1).sort()).toEqual([a.id, b.id].sort())
+    expect(getPlaylistIdsForTrack(db, t2)).toEqual([a.id])
+    expect(getPlaylistIdsForTrack(db, 9999)).toEqual([])
   })
 })

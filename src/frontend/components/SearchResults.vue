@@ -1,15 +1,27 @@
 <template>
   <div class="search-results">
     <template v-if="!query">
-      <p class="prompt-state">{{ t('search.startTyping') }}</p>
+      <div class="prompt-state">
+        <span class="prompt-icon"><Search :size="22" /></span>
+        <p>{{ t('search.startTyping') }}</p>
+      </div>
     </template>
 
     <template v-else>
-      <h2 class="results-heading">
-        {{ t('search.resultsFor') }} "{{ query }}"
-      </h2>
+      <header class="results-hero glow-hero has-shader">
+        <ShaderBackground variant="clouds" :intensity="0.28" />
+        <p class="results-kicker label-mono">
+          {{ t('search.resultsFor') }}
+          <span class="sep">/</span>
+          <span class="count">{{ totalCount }}</span>
+        </p>
+        <h2 class="results-heading">“{{ query }}”</h2>
+      </header>
 
-      <p v-if="!hasResults" class="no-results">{{ t('search.noResults') }}</p>
+      <div v-if="!hasResults" class="no-results">
+        <span class="prompt-icon"><SearchX :size="22" /></span>
+        <p>{{ t('search.noResults') }}</p>
+      </div>
 
       <template v-else>
         <section v-if="tracks.length" class="results-section">
@@ -23,10 +35,7 @@
             :tracks="tracks"
             :currentTrack="player.currentTrack"
             :formatDuration="formatDurationVerbose"
-            :playlists="addablePlaylists"
-            :currentPlaylistId="null"
             @select="playCurrentTrack"
-            @add-to-playlist="handleAddToPlaylist"
           />
         </section>
 
@@ -38,28 +47,16 @@
             </router-link>
           </div>
           <div class="artists-grid">
-            <div
-              v-for="artist in artists"
+            <EntityCard
+              v-for="(artist, i) in artists"
               :key="artist.id"
-              class="result-card result-artist-card"
-              @click="openArtist(artist.id)"
-            >
-              <div class="result-card-cover result-artist-cover">
-                <img
-                  v-if="artist.coverDataUrl"
-                  :src="artist.coverDataUrl"
-                  :alt="artist.name"
-                />
-                <img
-                  v-else
-                  src="../assets/images/default-cover.svg"
-                  :alt="artist.name"
-                />
-              </div>
-              <div class="result-card-info">
-                <div class="result-card-title">{{ artist.name }}</div>
-              </div>
-            </div>
+              :cover="artist.coverDataUrl"
+              :title="artist.name"
+              :round="true"
+              :playable="false"
+              :index="i"
+              @open="openArtist(artist.id)"
+            />
           </div>
         </section>
 
@@ -68,28 +65,16 @@
             <h3>{{ t('search.playlists') }}</h3>
           </div>
           <div class="playlists-grid">
-            <div
-              v-for="playlist in playlists"
+            <EntityCard
+              v-for="(playlist, i) in playlists"
               :key="playlist.id"
-              class="result-card result-playlist-card"
-              @click="openPlaylist"
-            >
-              <div class="result-card-cover result-playlist-cover">
-                <img
-                  v-if="playlist.coverDataUrl"
-                  :src="playlist.coverDataUrl"
-                />
-                <div v-else class="default-cover">
-                  <i class="fa-solid fa-music"></i>
-                </div>
-              </div>
-              <div class="result-card-info">
-                <div class="result-card-title">{{ playlist.name }}</div>
-                <p class="result-card-subtitle">
-                  {{ playlist.track_count }} {{ t('playlist.tracks') }}
-                </p>
-              </div>
-            </div>
+              :cover="playlist.coverDataUrl || playlist.coverUrl"
+              :title="playlist.name"
+              :subtitle="`${playlist.track_count || 0} ${t('playlist.tracks')}`"
+              :playable="false"
+              :index="i"
+              @open="openPlaylist(playlist)"
+            />
           </div>
         </section>
       </template>
@@ -98,13 +83,16 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from "vue"
+import { ref, computed, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
 import { useSearchStore } from "../store/search.js"
 import { usePlayerStore } from "../store/player.js"
 import { attachCoverUrl, formatDurationVerbose } from "../utils/trackFormat.js"
 import TrackList from "./TrackList.vue"
+import EntityCard from "./ui/EntityCard.vue"
+import ShaderBackground from "./ui/ShaderBackground.vue"
+import { Search, SearchX } from "@lucide/vue"
 
 const { t } = useI18n()
 const router = useRouter()
@@ -116,6 +104,7 @@ const tracks = ref([])
 const artists = ref([])
 const playlists = ref([])
 
+const totalCount = computed(() => tracks.value.length + artists.value.length + playlists.value.length)
 const hasResults = computed(
   () => tracks.value.length || artists.value.length || playlists.value.length
 )
@@ -130,24 +119,12 @@ async function runSearch(q) {
   }
 
   const result = await window.api.searchAll(trimmed)
-  tracks.value = result.tracks.map(attachCoverUrl)
-  artists.value = result.artists.map(attachCoverUrl)
-  playlists.value = result.playlists.map(attachCoverUrl)
+  tracks.value = (result?.tracks || []).map(attachCoverUrl)
+  artists.value = (result?.artists || []).map(attachCoverUrl)
+  playlists.value = (result?.playlists || []).map(attachCoverUrl)
 }
 
 watch(() => search.query, runSearch, { immediate: true })
-
-// Reused by TrackList's "add to playlist" menu, same pattern as AllSongs.vue.
-const addablePlaylists = ref([])
-async function loadAddablePlaylists() {
-  addablePlaylists.value = await window.api.getPlaylists()
-}
-onMounted(loadAddablePlaylists)
-
-async function handleAddToPlaylist({ track, playlistId }) {
-  await window.api.addTrackToPlaylist(playlistId, track.id)
-  await loadAddablePlaylists()
-}
 
 function playCurrentTrack(track) {
   if (player.queueSource !== "search") {
@@ -169,118 +146,133 @@ function openArtist(artistId) {
   router.push(`/artists/${artistId}`)
 }
 
-// Playlists.vue selects a playlist via internal state, not a route param,
-// so a specific playlist can't be deep-linked yet — land on the grid.
-function openPlaylist() {
-  router.push("/playlists")
+function openPlaylist(playlist) {
+  router.push(`/playlists/${playlist.id}`)
 }
 </script>
 
 <style scoped>
 .search-results {
-  padding: 1rem;
+  min-height: 100%;
 }
 
+/* Empty / no-result states */
 .prompt-state,
 .no-results {
-  color: var(--muted-text);
-  margin-top: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
   text-align: center;
+  color: var(--text-secondary);
+  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
+}
+
+.prompt-state p,
+.no-results p {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  letter-spacing: -0.01em;
+  color: var(--text-secondary);
+}
+
+.prompt-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-xl);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-raised);
+  color: var(--text-secondary);
+}
+
+/* Header: glow hero that bleeds to the card edge */
+.results-hero {
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-5);
+  padding: var(--space-6) var(--space-5) var(--space-4);
+}
+
+.results-kicker {
+  margin: 0 0 var(--space-2);
+  text-transform: lowercase;
 }
 
 .results-heading {
-  margin: 0 0 1.5rem;
-  color: var(--text-color);
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.25rem, 3.6vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
 }
 
+/* Sections: mono label + fading hairline, like the Home shelves */
 .results-section {
-  margin-bottom: 2rem;
+  margin-bottom: var(--space-6);
+  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
+}
+
+.results-section:nth-of-type(2) {
+  animation-delay: 70ms;
+}
+
+.results-section:nth-of-type(3) {
+  animation-delay: 140ms;
 }
 
 .section-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: 1rem;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 .section-header h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  color: var(--text-color);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--text-secondary);
+}
+
+.section-header h3::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border-strong), transparent);
 }
 
 .see-all-link {
-  font-size: 0.85rem;
-  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
   text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-out);
 }
 
 .see-all-link:hover {
-  color: var(--accent-hover);
+  color: var(--text-primary);
 }
 
 .artists-grid,
 .playlists-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 1rem;
-}
-
-.result-card {
-  border-radius: 8px;
-  padding: 0.75rem;
-  cursor: pointer;
-  transition: transform 0.2s ease, background-color 0.2s ease;
-}
-
-.result-card:hover {
-  background-color: var(--hover-bg);
-  transform: translateY(-2px);
-}
-
-.result-card-cover {
-  margin-bottom: 0.75rem;
-  overflow: hidden;
-}
-
-.result-card-cover img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  display: block;
-}
-
-.result-artist-cover {
-  border-radius: 100%;
-}
-
-.result-playlist-cover {
-  border-radius: 6px;
-  background-color: var(--topbar-bg);
-}
-
-.result-playlist-cover .default-cover {
-  width: 100%;
-  aspect-ratio: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted-text);
-  font-size: 1.5rem;
-}
-
-.result-card-title {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.result-card-subtitle {
-  font-size: 0.8rem;
-  color: var(--muted-text);
-  margin: 0.25rem 0 0;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: var(--space-1);
+  margin: 0 calc(var(--space-3) * -1);
 }
 </style>

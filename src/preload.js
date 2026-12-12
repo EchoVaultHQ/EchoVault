@@ -98,6 +98,8 @@ contextBridge.exposeInMainWorld("api", {
   createPlaylist: (name) => ipcRenderer.invoke("create-playlist", name),
   getPlaylistTracks: (playlistId) =>
     ipcRenderer.invoke("get-playlist-tracks", playlistId),
+  getPlaylistIdsForTrack: (trackId) =>
+    ipcRenderer.invoke("get-playlist-ids-for-track", trackId),
   addTrackToPlaylist: (playlistId, trackId) =>
     ipcRenderer.invoke("add-track-to-playlist", playlistId, trackId),
   removeTrackFromPlaylist: (playlistId, trackId) =>
@@ -135,6 +137,9 @@ contextBridge.exposeInMainWorld("api", {
   openExternal: (url) => ipcRenderer.invoke("update:open-external", url),
   checkForUpdates: () => ipcRenderer.invoke("update:check"),
   getAppVersion: () => ipcRenderer.invoke("app:get-version"),
+
+  // covers
+  getCoverPixels: (coverPath) => ipcRenderer.invoke("cover:pixels", coverPath),
 
   // profile
   profile: {

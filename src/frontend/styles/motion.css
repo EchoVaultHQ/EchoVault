@@ -1,0 +1,131 @@
+/* Motion tokens, reduced-motion handling and shared keyframes.
+   Animate only transform/opacity (clip-path/filter sparingly). */
+:root {
+  --dur-instant: 90ms;
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+  --dur-hero: 600ms;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Critically-damped spring with a small overshoot */
+  --ease-spring: linear(
+    0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017,
+    1.077, 1.121, 1.149 24.3%, 1.159, 1.163 27%, 1.154, 1.129 32.8%, 1.051 39.6%,
+    1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%,
+    1.003 76.9%, 1 100%
+  );
+}
+
+:root[data-motion="reduced"] {
+  --dur-instant: 0ms;
+  --dur-fast: 0ms;
+  --dur-base: 0ms;
+  --dur-slow: 0ms;
+  --dur-hero: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 0ms;
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --dur-hero: 0ms;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes glow-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(3%, 2%, 0) scale(1.08); }
+}
+
+@keyframes live-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live, var(--success)) 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 7px transparent; }
+}
+
+@keyframes shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes meter-bounce {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+
+.anim-fade {
+  animation: fade-in var(--dur-base) var(--ease-out) both;
+}
+
+.anim-rise {
+  animation: rise-in var(--dur-base) var(--ease-out) both;
+}
+
+/* Route transitions (App.vue <router-view>) */
+.route-enter-active {
+  transition: opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+
+.route-leave-active {
+  transition: opacity var(--dur-fast) var(--ease-in-out);
+}
+
+.route-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.route-leave-to {
+  opacity: 0;
+}
+
+/* Theme switch: the new theme is revealed as a circle growing from the clicked
+   button (clip-path animated from JS, see withViewTransition). Without an
+   origin (e.g. picked in Settings) the default cross-fade runs instead. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-slow, 400ms);
+  animation-timing-function: var(--ease-out, ease-out);
+  mix-blend-mode: normal;
+}
+
+html[data-reveal="circle"]::view-transition-old(root) {
+  animation: none;
+  z-index: 1;
+}
+
+html[data-reveal="circle"]::view-transition-new(root) {
+  animation: none;
+  z-index: 2;
+}

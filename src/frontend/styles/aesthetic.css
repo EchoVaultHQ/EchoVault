@@ -1,0 +1,102 @@
+/* Modern "portfolio" aesthetic primitives: mono labels, hairline cards, glow
+   hero, status dot, kbd chip. Animate only transform/opacity. */
+
+/* `work / 02` style section label */
+.label-mono {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.6em;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
+}
+.label-mono .sep { color: var(--text-tertiary); }
+.label-mono .count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+/* Hairline raised card */
+.card-raised {
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-raised);
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+.card-raised:hover { transform: translateY(-2px); box-shadow: var(--shadow-float); }
+
+/* Tinted icon chip (stat tiles) */
+.icon-chip {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--chip, var(--accent)) 14%, var(--surface-0));
+  color: var(--chip, var(--accent));
+}
+
+/* Live status dot */
+.live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--live, var(--success));
+}
+
+/* Keyboard hint chip */
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* Warm hero glow over a faint grid (editorial look). Put on a positioned
+   container; children sit above via z-index. */
+.glow-hero { position: relative; isolation: isolate; overflow: hidden; }
+.glow-hero::before,
+.glow-hero::after { content: ""; position: absolute; pointer-events: none; z-index: -1; }
+.glow-hero::before {
+  inset: -30% -10% auto -10%;
+  height: 120%;
+  background:
+    radial-gradient(40% 50% at 28% 30%, rgba(var(--tint, 190, 110, 60), 0.28), transparent 70%),
+    radial-gradient(36% 46% at 70% 24%, rgba(var(--tint, 232, 162, 74), 0.20), transparent 70%);
+  filter: blur(30px);
+}
+.glow-hero::after {
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+  background-size: 44px 44px;
+  opacity: 0.35;
+  -webkit-mask-image: radial-gradient(70% 70% at 50% 20%, #000, transparent 80%);
+  mask-image: radial-gradient(70% 70% at 50% 20%, #000, transparent 80%);
+}
+
+:root[data-scheme="light"] .glow-hero::before { opacity: 0.5; }
+:root[data-scheme="light"] .card-raised { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.07), 0 6px 16px -8px rgba(0, 0, 0, 0.2); }
+
+/* Staggered reveal; set --i on children */
+.reveal { animation: rise-in var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-hero::before, .live-dot { animation: none; }
+}
+:root[data-motion="reduced"] .glow-hero::before,
+:root[data-motion="reduced"] .live-dot { animation: none; }
+
+/* Variant for heroes that host dropdown menus: never clip children */
+.glow-hero.glow-open { overflow: visible; }
+.glow-hero.glow-open::before { inset: 0; }
+
+/* WebGL backdrop (ui/ShaderBackground) replaces the static radial glow */
+.glow-hero.has-shader::before { display: none; }

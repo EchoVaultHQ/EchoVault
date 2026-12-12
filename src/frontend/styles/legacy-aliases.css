@@ -1,0 +1,15 @@
+/* Maps pre-redesign variable names onto the semantic tokens so existing
+   components keep working while screens migrate. Delete entries as the last
+   consumer moves to the new names. */
+:root {
+  --bg-color: var(--surface-0);
+  --content-bg: var(--surface-1); /* legacy pages now sit inside the surface-1 shell card */
+  --side-nav-bg: var(--surface-1);
+  --footer-bg: var(--surface-1);
+  --topbar-bg: var(--surface-1);
+  --search-bar-color: var(--surface-2);
+  --text-color: var(--text-primary);
+  --muted-text: var(--text-secondary);
+  --border-color: var(--border-subtle);
+  --hover-bg: var(--accent-soft);
+}

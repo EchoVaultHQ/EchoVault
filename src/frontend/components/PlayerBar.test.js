@@ -6,9 +6,10 @@ import { Play, Pause, Minimize2, Maximize2 } from "@lucide/vue"
 import { mountWithPlugins, createTestRouter } from "../test-helpers.js"
 import { usePlayerStore } from "../store/player.js"
 
-vi.mock("../utils/coverColor.js", () => ({
-  extractCoverColor: vi.fn(() => Promise.resolve(null)),
+vi.mock("../utils/palette.js", () => ({
+  extractPalette: vi.fn(() => Promise.resolve(null)),
 }))
+import { extractPalette } from "../utils/palette.js"
 
 async function mountBar({ miniActive = false, router } = {}) {
   vi.resetModules()
@@ -180,10 +181,48 @@ describe("PlayerBar.vue", () => {
   })
 
   describe("cover tint", () => {
-    it("falls back to the default (no-tint) style when extractCoverColor resolves null", async () => {
+    it("has no tint when the cover yields no palette", async () => {
       const wrapper = await mountBar()
       const bar = wrapper.find(".player-bar")
       expect(bar.attributes("style")).toContain("--cover-tint-opacity: 0")
+    })
+
+    it("tints from the cover palette (read via the cover:pixels IPC path, not a canvas)", async () => {
+      extractPalette.mockResolvedValueOnce({ vibrant: { r: 12, g: 34, b: 56 }, muted: {}, dark: {}, avg: {} })
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.currentTrack = { file_path: "/a.flac", title: "a", cover: "/covers/a.jpg", coverDataUrl: "echovault:///covers/a.jpg" }
+      await flushPromises()
+      expect(extractPalette).toHaveBeenCalledWith("/covers/a.jpg")
+      const style = wrapper.find(".player-bar").attributes("style")
+      expect(style).toContain("--cover-tint: 12, 34, 56")
+      expect(style).toContain("--cover-tint-opacity: 0.25")
+    })
+
+    it("clears the tint when the next track has no cover", async () => {
+      extractPalette.mockResolvedValueOnce({ vibrant: { r: 1, g: 2, b: 3 }, muted: {}, dark: {}, avg: {} })
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.currentTrack = { file_path: "/a.flac", title: "a", cover: "/covers/a.jpg" }
+      await flushPromises()
+      player.currentTrack = { file_path: "/b.flac", title: "b" }
+      await flushPromises()
+      expect(wrapper.find(".player-bar").attributes("style")).toContain("--cover-tint-opacity: 0")
+    })
+
+    it("ignores a slow extraction that resolves after a newer track started", async () => {
+      let resolveSlow
+      extractPalette.mockImplementationOnce(() => new Promise((r) => (resolveSlow = r)))
+      extractPalette.mockResolvedValueOnce({ vibrant: { r: 9, g: 9, b: 9 }, muted: {}, dark: {}, avg: {} })
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.currentTrack = { file_path: "/a.flac", title: "a", cover: "/covers/a.jpg" }
+      await flushPromises()
+      player.currentTrack = { file_path: "/b.flac", title: "b", cover: "/covers/b.jpg" }
+      await flushPromises()
+      resolveSlow({ vibrant: { r: 200, g: 0, b: 0 }, muted: {}, dark: {}, avg: {} })
+      await flushPromises()
+      expect(wrapper.find(".player-bar").attributes("style")).toContain("--cover-tint: 9, 9, 9")
     })
   })
 
@@ -218,6 +257,82 @@ describe("PlayerBar.vue", () => {
 
       await repeatBtn.trigger("click")
       expect(repeatSpy).toHaveBeenCalledOnce()
+    })
+  })
+
+  describe("scrubber and chip (shell redesign)", () => {
+    it("drives the fill with a --p variable rather than an inline width", async () => {
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.progress = 0.25
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find(".progress-bar").attributes("style")).toContain("--p: 0.25")
+      expect(wrapper.find(".progress-fill").attributes("style") ?? "").not.toContain("width")
+    })
+
+    it("treats a NaN progress as 0", async () => {
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.progress = NaN
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find(".progress-bar").attributes("style")).toContain("--p: 0")
+    })
+
+    it("does not seek when nothing is loaded (duration 0)", async () => {
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      const seekSpy = vi.spyOn(player, "seekTo")
+      player.duration = 0
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, width: 200 })
+      await wrapper.find(".progress-bar").trigger("mousedown", { clientX: 100 })
+      expect(seekSpy).not.toHaveBeenCalled()
+    })
+
+    it("shows the signal chip only when a track is loaded", async () => {
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      expect(wrapper.find(".signal-chip").exists()).toBe(false)
+      player.currentTrack = { file_path: "/a.flac", title: "t" }
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find(".signal-chip").exists()).toBe(true)
+    })
+
+    it("requests a thumbnail for the cover art", async () => {
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.currentTrack = { file_path: "/a.flac", title: "t", coverDataUrl: "echovault:///a.jpg" }
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find(".song-info img").attributes("src")).toBe("echovault:///a.jpg?w=128")
+    })
+
+    it("falls back to the full cover when the thumbnail fails, and tries a thumbnail again for the next track", async () => {
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.currentTrack = { file_path: "/a.flac", title: "a", coverDataUrl: "echovault:///a.jpg" }
+      await wrapper.vm.$nextTick()
+      await wrapper.find(".song-info img").trigger("error")
+      expect(wrapper.find(".song-info img").attributes("src")).toBe("echovault:///a.jpg")
+
+      player.currentTrack = { file_path: "/b.flac", title: "b", coverDataUrl: "echovault:///b.jpg" }
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find(".song-info img").attributes("src")).toBe("echovault:///b.jpg?w=128")
+      await wrapper.find(".song-info img").trigger("error")
+      expect(wrapper.find(".song-info img").attributes("src")).toBe("echovault:///b.jpg")
+    })
+
+    it("never shows a broken image: a failing full cover ends on the default art", async () => {
+      const wrapper = await mountBar()
+      const player = usePlayerStore()
+      player.currentTrack = { file_path: "/a.flac", title: "a", coverDataUrl: "echovault:///a.jpg" }
+      await wrapper.vm.$nextTick()
+      await wrapper.find(".song-info img").trigger("error")
+      await wrapper.find(".song-info img").trigger("error")
+      expect(wrapper.find(".song-info img").attributes("src")).toContain("default-cover")
+    })
+
+    it("floats", async () => {
+      const wrapper = await mountBar()
+      expect(wrapper.find(".player-bar").classes()).toContain("floating")
     })
   })
 })

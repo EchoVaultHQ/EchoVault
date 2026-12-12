@@ -2,8 +2,8 @@
   <defs>
     <!-- 背景渐变 - 柔和的灰色调 -->
     <linearGradient id="backgroundGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#f8fafc;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#e2e8f0;stop-opacity:1" />
+      <stop offset="0%" style="stop-color:#2b2b2b;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#181818;stop-opacity:1" />
     </linearGradient>
     
     <!-- 音符渐变 - 主题蓝色 -->

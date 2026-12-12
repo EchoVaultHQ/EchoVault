@@ -25,6 +25,9 @@
       "night": "Good night"
     },
     "mostPlayed": "Most Played",
+    "jumpBackIn": "Jump back in",
+    "continue": "Continue listening",
+    "recentlyAdded": "Recently added",
     "yourPlaylists": "Your Playlists",
     "nowPlaying": "Now Playing",
     "dropAlbumArt": "Drop album art",
@@ -103,6 +106,20 @@
   },
 
   "nav": {
+
+    "mainNav": "Main navigation",
+
+    "browseAll": "Browse all playlists",
+
+    "yourLibrary": "Your Library",
+
+    "filter": {
+
+      "all": "All",
+
+      "playlists": "Playlists"
+
+    },
     "home": "Home",
     "allSongs": "All Songs",
     "artists": "Artists",
@@ -189,17 +206,37 @@
       "description": "Select where music is played."
     },
     "appearance": {
+      "ambient": {
+        "title": "Ambient glow",
+        "description": "Tint the background with colours from the playing album",
+        "toggle": "Show ambient glow"
+      },
       "title": "Appearance",
       "description": "Customize the look and feel of your music player",
       "themeMode": {
-        "title": "Theme Mode",
-        "description": "Choose between light and dark mode",
+        "title": "Theme",
+        "description": "Choose a look for the whole app",
         "light": "Light",
         "dark": "Dark"
       },
+      "themes": {
+        "obsidian": "Obsidian",
+        "paper": "Paper",
+        "amber": "Amber",
+        "midnight": "Midnight",
+        "oled": "OLED",
+        "album": "Album"
+      },
+      "motion": {
+        "title": "Motion",
+        "description": "Control animations and transitions",
+        "reduce": "Reduce motion"
+      },
       "accent": {
+        "albumNote": "The Album theme uses colours from the current album, so the accent colour is set automatically.",
         "title": "Accent Color",
         "description": "Select your preferred accent color",
+        "reset": "Use theme default",
         "accentNames": {
           "purple": "Purple",
           "blue": "Blue",
@@ -208,7 +245,9 @@
           "pink": "Pink",
           "red": "Red",
           "teal": "Teal",
-          "indigo": "Indigo"
+          "indigo": "Indigo",
+          "amber": "Amber",
+          "cyan": "Cyan"
         }
       }
     },
@@ -326,6 +365,7 @@
   },
 
   "playlist": {
+    "countPlaylists": "{count} playlist | {count} playlists",
     "create": "Create Playlist",
     "createNew": "Create New Playlist",
     "namePlaceholder": "Enter playlist name...",
@@ -390,5 +430,60 @@
     "available": "EchoVault v{version} is available",
     "download": "Download",
     "dismiss": "Dismiss"
+  },
+  "playlistPicker": {
+    "title": "Add to playlist",
+    "search": "Find a playlist",
+    "newPlaylist": "New playlist",
+    "namePlaceholder": "Playlist name",
+    "noMatch": "No playlists match your search",
+    "done": "Done",
+    "added": "Added to \"{name}\"",
+    "removed": "Removed from \"{name}\"",
+    "created": "Created \"{name}\" with this song",
+    "addSongs": "Add songs",
+    "findSongs": "Find songs for this playlist",
+    "searchLibrary": "Search your library",
+    "noSongsMatch": "No songs match your search",
+    "inPlaylist": "In playlist"
+  },
+  "signal": {
+    "title": "Signal path",
+    "source": "Source",
+    "eq": "Equalizer",
+    "output": "Output",
+    "defaultDevice": "System default",
+    "customEq": "Custom"
+  },
+  "command": {
+    "title": "Commands",
+    "empty": "No matching commands",
+    "hint": "↑↓ navigate · ↵ run · esc close",
+    "goHome": "Go to Home",
+    "goSongs": "Go to All Songs",
+    "goArtists": "Go to Artists",
+    "goLibrary": "Go to Albums",
+    "goPlaylists": "Go to Playlists",
+    "goSettings": "Open Settings",
+    "toggleTheme": "Toggle theme",
+    "toggleQueue": "Toggle queue",
+    "toggleLyrics": "Toggle lyrics",
+    "toggleNowPlaying": "Toggle now playing"
+  },
+  "topbar": {
+    "back": "Back",
+    "forward": "Forward"
+  },
+  "panel": {
+    "nowPlaying": "Now Playing",
+    "queue": "Queue",
+    "lyrics": "Lyrics",
+    "upNext": "Up next",
+    "nothingNext": "Nothing queued",
+    "close": "Close panel"
+  },
+  "albumPage": {
+    "label": "Album",
+    "notFound": "Album not found"
   }
 }

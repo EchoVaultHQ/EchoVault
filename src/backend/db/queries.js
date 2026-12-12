@@ -56,6 +56,12 @@ export const UPSERT_TRACK = `
     content_hash=excluded.content_hash
 `
 
+// Audio facts (bit depth, sample rate, bitrate) are written separately from
+// UPSERT_TRACK so that statement's positional callers stay unchanged.
+export const UPDATE_TRACK_AUDIO = `
+  UPDATE tracks SET bitDepth = ?, sampleRate = ?, bitrate = ? WHERE file_path = ?
+`
+
 //  Track dedup / locations
 export const GET_TRACK_BY_HASH = `
   SELECT * FROM tracks WHERE content_hash = ? ORDER BY id ASC LIMIT 1

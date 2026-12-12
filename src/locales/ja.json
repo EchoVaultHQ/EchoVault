@@ -25,6 +25,9 @@
       "night": "こんばんは"
     },
     "mostPlayed": "よく再生される曲",
+    "jumpBackIn": "続きから再生",
+    "continue": "続きを聴く",
+    "recentlyAdded": "最近追加した曲",
     "yourPlaylists": "あなたのプレイリスト",
     "nowPlaying": "再生中",
     "dropAlbumArt": "アルバムアートをドロップ",
@@ -103,6 +106,20 @@
   },
 
   "nav": {
+
+    "mainNav": "メインナビゲーション",
+
+    "browseAll": "すべてのプレイリストを見る",
+
+    "yourLibrary": "ライブラリ",
+
+    "filter": {
+
+      "all": "すべて",
+
+      "playlists": "プレイリスト"
+
+    },
     "home": "ホーム",
     "allSongs": "すべての曲",
     "artists": "アーティスト",
@@ -191,17 +208,37 @@
       "description": "音楽を再生する出力デバイスを選択します。"
     },
     "appearance": {
+      "ambient": {
+        "title": "アンビエントグロー",
+        "description": "再生中のアルバムの色で背景を彩ります",
+        "toggle": "アンビエントグローを表示"
+      },
       "title": "外観",
       "description": "音楽プレーヤーの見た目をカスタマイズします",
       "themeMode": {
-        "title": "テーマモード",
-        "description": "ライトモードとダークモードを切り替えます",
+        "title": "テーマ",
+        "description": "アプリ全体の外観を選択します",
         "light": "ライト",
         "dark": "ダーク"
       },
+      "themes": {
+        "obsidian": "オブシディアン",
+        "paper": "ペーパー",
+        "amber": "アンバー",
+        "midnight": "ミッドナイト",
+        "oled": "OLED",
+        "album": "アルバム"
+      },
+      "motion": {
+        "title": "モーション",
+        "description": "アニメーションとトランジションを調整します",
+        "reduce": "視覚効果を減らす"
+      },
       "accent": {
+        "albumNote": "アルバムテーマでは現在のアルバムの色が自動的に使われます。",
         "title": "アクセントカラー",
         "description": "好みのアクセントカラーを選択してください",
+        "reset": "テーマの既定色に戻す",
         "accentNames": {
           "purple": "パープル",
           "blue": "ブルー",
@@ -210,7 +247,9 @@
           "pink": "ピンク",
           "red": "レッド",
           "teal": "ティール",
-          "indigo": "インディゴ"
+          "indigo": "インディゴ",
+          "amber": "アンバー",
+          "cyan": "シアン"
         }
       }
     },
@@ -328,6 +367,7 @@
   },
 
   "playlist": {
+    "countPlaylists": "{count} 件のプレイリスト",
     "create": "プレイリストを作成",
     "createNew": "新規プレイリスト",
     "namePlaceholder": "プレイリスト名を入力...",
@@ -392,5 +432,60 @@
     "available": "EchoVault v{version} が利用可能です",
     "download": "ダウンロード",
     "dismiss": "閉じる"
+  },
+  "playlistPicker": {
+    "title": "プレイリストに追加",
+    "search": "プレイリストを検索",
+    "newPlaylist": "新しいプレイリスト",
+    "namePlaceholder": "プレイリスト名",
+    "noMatch": "一致するプレイリストがありません",
+    "done": "完了",
+    "added": "「{name}」に追加しました",
+    "removed": "「{name}」から削除しました",
+    "created": "「{name}」を作成し、この曲を追加しました",
+    "addSongs": "曲を追加",
+    "findSongs": "このプレイリストに曲を追加",
+    "searchLibrary": "ライブラリを検索",
+    "noSongsMatch": "一致する曲がありません",
+    "inPlaylist": "追加済み"
+  },
+  "signal": {
+    "title": "シグナルパス",
+    "source": "ソース",
+    "eq": "イコライザー",
+    "output": "出力",
+    "defaultDevice": "システム既定",
+    "customEq": "カスタム"
+  },
+  "command": {
+    "title": "コマンド",
+    "empty": "一致するコマンドがありません",
+    "hint": "↑↓ 移動 · ↵ 実行 · esc 閉じる",
+    "goHome": "ホームへ移動",
+    "goSongs": "すべての曲へ移動",
+    "goArtists": "アーティストへ移動",
+    "goLibrary": "アルバムへ移動",
+    "goPlaylists": "プレイリストへ移動",
+    "goSettings": "設定を開く",
+    "toggleTheme": "テーマを切り替え",
+    "toggleQueue": "キューを切り替え",
+    "toggleLyrics": "歌詞を切り替え",
+    "toggleNowPlaying": "再生中を切り替え"
+  },
+  "topbar": {
+    "back": "戻る",
+    "forward": "進む"
+  },
+  "panel": {
+    "nowPlaying": "再生中",
+    "queue": "キュー",
+    "lyrics": "歌詞",
+    "upNext": "次に再生",
+    "nothingNext": "キューは空です",
+    "close": "パネルを閉じる"
+  },
+  "albumPage": {
+    "label": "アルバム",
+    "notFound": "アルバムが見つかりません"
   }
 }

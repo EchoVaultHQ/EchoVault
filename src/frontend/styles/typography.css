@@ -1,0 +1,47 @@
+/* Type utilities. Faces are bundled in renderer.js via @fontsource. */
+.t-display-xl {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.75rem, 5vw, 4.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+
+.t-display-lg {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+
+.t-title {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: var(--font-size-lg);
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+}
+
+.t-body {
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.t-caption {
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+}
+
+.t-mono {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}

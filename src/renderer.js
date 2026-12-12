@@ -1,6 +1,14 @@
+import { normalizeThemeId, schemeOf } from "./frontend/utils/themes.js"
+
 // set theme before Vue app mounts (fixes white scrollbar flash)
-const savedTheme = localStorage.getItem("theme") || "dark"
+const savedTheme = normalizeThemeId(localStorage.getItem("theme") || "dark")
 document.documentElement.setAttribute("data-theme", savedTheme)
+document.documentElement.setAttribute("data-scheme", schemeOf(savedTheme))
+
+// apply reduced-motion preference before first paint
+if (localStorage.getItem("reduceMotion") === "1") {
+  document.documentElement.dataset.motion = "reduced"
+}
 
 // set accent color before Vue app mounts (fixes flash of default accent)
 const savedAccent = localStorage.getItem("accentColor")
@@ -12,10 +20,12 @@ import { createApp } from "vue"
 import { createPinia } from "pinia"
 import App from "./frontend/App.vue"
 import router from "./frontend/router"
-import "@fontsource/inter/400.css"
-import "@fontsource/inter/500.css"
-import "@fontsource/inter/600.css"
-import "@fontsource/inter/700.css"
+import "@fontsource/geist-sans/400.css"
+import "@fontsource/geist-sans/500.css"
+import "@fontsource/geist-sans/600.css"
+import "@fontsource/geist-sans/700.css"
+import "@fontsource/geist-mono/400.css"
+import "@fontsource/geist-mono/500.css"
 import "./frontend/assets/index.css"
 import "@fortawesome/fontawesome-free/css/all.css"
 import { createI18n } from "vue-i18n"

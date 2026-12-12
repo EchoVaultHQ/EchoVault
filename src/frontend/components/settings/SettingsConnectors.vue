@@ -107,7 +107,7 @@ function toggleFetchLyricsOnline(val) {
   margin-top: 0.25rem;
 }
 
-:root[data-theme="dark"] .icon {
+:root[data-scheme="dark"] .icon {
   filter: invert(100%) brightness(200%);
 }
 
@@ -148,7 +148,7 @@ function toggleFetchLyricsOnline(val) {
 .pill-button.active {
   border-color: var(--accent);
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
 }
 
 .row {

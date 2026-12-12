@@ -199,4 +199,56 @@ describe("ImmersiveMode.vue", () => {
       expect(wrapper.emitted("open-equalizer")).toBeTruthy()
     })
   })
+
+  describe("restyled chrome", () => {
+    it("has a visible close button that emits close-immersive-mode", async () => {
+      stubRaf()
+      const wrapper = mountWithPlugins(ImmersiveMode)
+      await wrapper.find(".top-left-cluster button").trigger("click")
+      expect(wrapper.emitted("close-immersive-mode")).toBeTruthy()
+    })
+
+    it("drives the progress fill from a --p variable (transform), not a width", async () => {
+      stubRaf()
+      const wrapper = mountWithPlugins(ImmersiveMode)
+      const player = usePlayerStore()
+      player.progress = 0.25
+      await wrapper.vm.$nextTick()
+      const bar = wrapper.find(".immersive-mode-progress")
+      expect(bar.attributes("style")).toContain("--p: 0.25")
+      expect(wrapper.find(".progress-fill").attributes("style") || "").not.toContain("width")
+    })
+
+    it("clamps a NaN progress to 0", async () => {
+      stubRaf()
+      const wrapper = mountWithPlugins(ImmersiveMode)
+      const player = usePlayerStore()
+      player.progress = NaN
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find(".immersive-mode-progress").attributes("style")).toContain("--p: 0")
+    })
+
+    it("shows the format badge for the current track", async () => {
+      stubRaf()
+      const wrapper = mountWithPlugins(ImmersiveMode)
+      const player = usePlayerStore()
+      player.currentTrack = { id: 1, title: "T", artist: "A", file_path: "/a.flac" }
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find(".format-badge").exists()).toBe(true)
+    })
+
+    it("the like button sits in the artwork column, toggles the like, and reflects the state", async () => {
+      stubRaf()
+      const wrapper = mountWithPlugins(ImmersiveMode)
+      const player = usePlayerStore()
+      player.currentTrack = { id: 1, title: "T", artist: "A", file_path: "/a.flac", isLiked: false }
+      await wrapper.vm.$nextTick()
+      const like = wrapper.find(".artwork-column .like-btn")
+      expect(like.classes()).not.toContain("liked")
+      await like.trigger("click")
+      await wrapper.vm.$nextTick()
+      expect(window.api.toggleLike).toHaveBeenCalledWith(1, true)
+      expect(wrapper.find(".artwork-column .like-btn").classes()).toContain("liked")
+    })
+  })
 })

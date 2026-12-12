@@ -4,6 +4,7 @@
     <p class="section-description">{{ t("settings.about.description") }}</p>
 
     <div class="about-card">
+      <ShaderBackground variant="rings" :intensity="0.34" :fade="false" />
       <img src="../../assets/icons/app-icon.png" alt="App Icon" class="app-icon" />
       <h3>{{ t("app.name") }}</h3>
       <p class="version">{{ t("settings.about.version", { version }) }}</p>
@@ -33,6 +34,7 @@
 </template>
 
 <script setup>
+import ShaderBackground from "../ui/ShaderBackground.vue"
 import { ref, onMounted } from "vue"
 import { useI18n } from "vue-i18n"
 import { useUpdateStore } from "../../store/update.js"

@@ -20,6 +20,9 @@ function buildApiMock() {
     getLikedTracks: vi.fn(),
     getEnhancedTracks: vi.fn(),
 
+    // covers
+    getCoverPixels: vi.fn(() => Promise.resolve(null)),
+
     // artists
     getArtists: vi.fn(),
     getTracksByArtist: vi.fn(),
@@ -72,6 +75,7 @@ function buildApiMock() {
     getPlaylists: vi.fn(),
     createPlaylist: vi.fn(),
     getPlaylistTracks: vi.fn(),
+    getPlaylistIdsForTrack: vi.fn(() => Promise.resolve([])),
     addTrackToPlaylist: vi.fn(),
     removeTrackFromPlaylist: vi.fn(),
     deletePlaylist: vi.fn(),
@@ -111,4 +115,9 @@ globalThis.window.api = buildApiMock()
 
 export function resetApiMocks() {
   globalThis.window.api = buildApiMock()
+}
+
+// jsdom has no canvas/WebGL; ShaderBackground falls back to rendering nothing.
+if (typeof HTMLCanvasElement !== "undefined") {
+  HTMLCanvasElement.prototype.getContext = () => null
 }
