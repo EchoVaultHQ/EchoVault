@@ -404,6 +404,8 @@
   },
 
   "enhanceStudio": {
+    "libraryLoading": "ライブラリを読み込み中…",
+    "libraryError": "ライブラリを読み込めませんでした",
     "download": "ダウンロード",
     "metaReady": "エンジン準備完了",
     "metaMissing": "エンジン未インストール",

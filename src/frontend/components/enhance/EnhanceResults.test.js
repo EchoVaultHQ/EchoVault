@@ -34,6 +34,8 @@ describe("EnhanceResults", () => {
     vi.clearAllMocks()
     player.currentTime = 42
     player.playTrack.mockResolvedValue(true)
+    player.currentTrack = { file_path: "/out/a_reconstructed.flac" }
+    window.api.getFileSize.mockResolvedValue(1234)
   })
 
   it("renders only done jobs", () => {
@@ -78,6 +80,28 @@ describe("EnhanceResults", () => {
     await w.find('[data-action="ab"]').trigger("click")
     await flushPromises()
     expect(player.seekTo).not.toHaveBeenCalled()
+    expect(w.find('[data-action="ab"]').text()).toContain("Enhanced")
+  })
+
+  it("missing file: no playTrack, toast shown, label unchanged", async () => {
+    window.api.getFileSize.mockRejectedValue(new Error("ENOENT"))
+    const w = mountIt([done()])
+    await w.find('[data-action="ab"]').trigger("click")
+    await flushPromises()
+    expect(window.api.getFileSize).toHaveBeenCalledWith("/in/a.mp3")
+    expect(player.playTrack).not.toHaveBeenCalled()
+    expect(player.seekTo).not.toHaveBeenCalled()
+    expect(window.api.showToast).toHaveBeenCalledWith("Original file can't be played", "error")
+    expect(w.find('[data-action="ab"]').text()).toContain("Enhanced")
+  })
+
+  it("label resets when the player moves to an unrelated file", async () => {
+    const w = mountIt([done()])
+    await w.find('[data-action="ab"]').trigger("click")
+    await flushPromises()
+    expect(w.find('[data-action="ab"]').text()).toContain("Original")
+    player.currentTrack = { file_path: "/other/song.mp3" }
+    await w.setProps({ jobs: [done()] })
     expect(w.find('[data-action="ab"]').text()).toContain("Enhanced")
   })
 

@@ -51,11 +51,15 @@ const player = usePlayerStore()
 const picker = usePlaylistPickerStore()
 
 const results = computed(() => props.jobs.filter((j) => j.state === "done"))
-// job id -> "original" | "enhanced" (absent = enhanced)
+// job id -> "original" | "enhanced"; only trusted while the player is on one of the job's files
 const sides = reactive({})
 const busy = reactive(new Set())
 
-const sideOf = (job) => sides[job.id] ?? "enhanced"
+function sideOf(job) {
+  const cur = player.currentTrack?.file_path
+  if (cur && cur !== job.inputPath && cur !== job.outputPath) return "enhanced"
+  return sides[job.id] ?? "enhanced"
+}
 
 function coverUrl(job) {
   const c = job.newTrack?.cover
@@ -77,6 +81,12 @@ async function toggleAB(job) {
   const saved = player.currentTime
   busy.add(job.id)
   try {
+    try {
+      await window.api.getFileSize(path)
+    } catch {
+      window.api.showToast?.(t("enhanceStudio.abFailed"), "error")
+      return
+    }
     const started = await player.playTrack(path)
     if (!started) {
       window.api.showToast?.(t("enhanceStudio.abFailed"), "error")

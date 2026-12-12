@@ -54,6 +54,20 @@ describe("EnhanceLibraryPicker", () => {
     expect(w.emitted("close")).toBeTruthy()
   })
 
+  it("shows an error state instead of the empty message when loading fails", async () => {
+    window.api.getTracks.mockRejectedValue(new Error("db"))
+    const w = await mountIt()
+    expect(w.find('[data-testid="load-error"]').text()).toContain("Couldn't load your library")
+    expect(w.text()).not.toContain("No tracks match")
+  })
+
+  it("shows a loading state while fetching", async () => {
+    window.api.getTracks.mockReturnValue(new Promise(() => {}))
+    const w = mount(EnhanceLibraryPicker, { global: { plugins: [i18n] } })
+    await flushPromises()
+    expect(w.find('[data-testid="loading"]').exists()).toBe(true)
+  })
+
   it("confirm is disabled with nothing selected", async () => {
     const w = await mountIt()
     expect(w.find('[data-action="confirm"]').attributes("disabled")).toBeDefined()

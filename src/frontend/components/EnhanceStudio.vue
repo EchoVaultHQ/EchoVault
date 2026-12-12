@@ -8,7 +8,7 @@
           size="sm"
           data-action="cancel-all"
           :disabled="!hasActive"
-          @click="store.cancel('all')"
+          @click="store.cancelAll()"
         >
           {{ t("enhanceStudio.cancelAll") }}
         </BaseButton>
@@ -61,7 +61,7 @@
     <section v-if="store.rejected.length" class="rejected" data-testid="rejected">
       <div class="rejected-head">
         <h2 class="section-title">{{ t("enhanceStudio.rejectedTitle") }}</h2>
-        <BaseButton size="sm" variant="ghost" data-action="dismiss-rejected" @click="store.rejected = []">
+        <BaseButton size="sm" variant="ghost" data-action="dismiss-rejected" @click="store.dismissRejected()">
           {{ t("enhanceStudio.dismiss") }}
         </BaseButton>
       </div>

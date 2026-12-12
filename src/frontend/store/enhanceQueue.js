@@ -142,6 +142,10 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
   }
 
   const cancel = (jobId) => window.api.enhanceQueueCancel(jobId)
+  const cancelAll = () => window.api.enhanceQueueCancel()
+  const dismissRejected = () => {
+    rejected.value = []
+  }
   const retry = (id) => window.api.enhanceQueueRetry(id)
   const remove = (id) => window.api.enhanceQueueRemove(id)
 
@@ -194,6 +198,8 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
     addLibraryTracks,
     start,
     cancel,
+    cancelAll,
+    dismissRejected,
     retry,
     remove,
     clearFinished,

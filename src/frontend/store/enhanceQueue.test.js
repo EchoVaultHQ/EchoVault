@@ -110,6 +110,16 @@ describe("useEnhanceQueueStore", () => {
     expect(localStorage.getItem("enhanceOutputDir")).toBe("/out")
   })
 
+  it("cancelAll sends no job id and dismissRejected clears rejected", async () => {
+    const store = useEnhanceQueueStore()
+    await store.cancelAll()
+    expect(window.api.enhanceQueueCancel).toHaveBeenCalledWith()
+    expect(window.api.enhanceQueueCancel.mock.calls[0]).toHaveLength(0)
+    store.rejected = [{ path: "/a", reason: "lossless" }]
+    store.dismissRejected()
+    expect(store.rejected).toEqual([])
+  })
+
   it("restores persisted settings and null removes the key", () => {
     localStorage.setItem("enhanceOutputDir", "/saved")
     localStorage.setItem("enhancePlaylistId", "7")

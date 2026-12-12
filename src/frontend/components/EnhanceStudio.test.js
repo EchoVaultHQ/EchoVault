@@ -106,6 +106,16 @@ describe("EnhanceStudio", () => {
     expect(w.find('[data-testid="rejected"]').exists()).toBe(false)
   })
 
+  it("Cancel all cancels with no job id", async () => {
+    const { w } = await mountPage((s) => {
+      s.engine.ready = true
+      s.jobs = [job()]
+    })
+    await w.find('[data-action="cancel-all"]').trigger("click")
+    expect(window.api.enhanceQueueCancel).toHaveBeenCalledTimes(1)
+    expect(window.api.enhanceQueueCancel.mock.calls[0]).toEqual([])
+  })
+
   it("From library opens the picker", async () => {
     const { w } = await mountPage((s) => { s.engine.ready = true })
     expect(w.find('[role="dialog"]').exists()).toBe(false)

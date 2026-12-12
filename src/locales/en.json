@@ -402,6 +402,8 @@
   },
 
   "enhanceStudio": {
+    "libraryLoading": "Loading your library…",
+    "libraryError": "Couldn't load your library",
     "download": "Download",
     "metaReady": "engine ready",
     "metaMissing": "engine not installed",

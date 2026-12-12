@@ -45,7 +45,9 @@
             <span class="lib-sub">{{ row.reasonText || row.track.artist }}</span>
           </span>
         </li>
-        <li v-if="!visible.length" class="lib-empty">{{ t("enhanceStudio.libraryEmpty") }}</li>
+        <li v-if="loading" class="lib-empty" data-testid="loading">{{ t("enhanceStudio.libraryLoading") }}</li>
+        <li v-else-if="loadError" class="lib-empty" role="alert" data-testid="load-error">{{ t("enhanceStudio.libraryError") }}</li>
+        <li v-else-if="!visible.length" class="lib-empty">{{ t("enhanceStudio.libraryEmpty") }}</li>
       </ul>
 
       <footer class="lib-foot">
@@ -88,6 +90,8 @@ const tracks = ref([])
 const query = ref("")
 const selected = ref(new Set())
 const searchEl = ref(null)
+const loading = ref(true)
+const loadError = ref(false)
 
 const rows = computed(() =>
   tracks.value.map((track) => {
@@ -127,7 +131,10 @@ onMounted(async () => {
   try {
     tracks.value = (await window.api.getTracks()) ?? []
   } catch (err) {
+    loadError.value = true
     window.api.error?.(`EnhanceLibraryPicker :: ${err?.message || err}`)
+  } finally {
+    loading.value = false
   }
   searchEl.value?.focus()
 })
