@@ -6,14 +6,20 @@ import en from "../../../locales/en.json"
 import EnhanceResults from "./EnhanceResults.vue"
 import { usePlaylistPickerStore } from "../../store/playlistPicker.js"
 
-const player = vi.hoisted(() => ({
-  currentTime: 42,
-  currentTrack: { file_path: "/out/a_reconstructed.flac" },
-  playTrack: vi.fn(),
-  setTrack: vi.fn(),
-  seekTo: vi.fn(),
-}))
-vi.mock("../../store/player.js", () => ({ usePlayerStore: () => player }))
+const holder = vi.hoisted(() => ({}))
+vi.mock("../../store/player.js", async () => {
+  const { reactive } = await import("vue")
+  // reactive like the real store; playTrack deliberately does not touch currentTrack
+  holder.player = reactive({
+    currentTime: 42,
+    currentTrack: { file_path: "/out/a_reconstructed.flac" },
+    playTrack: vi.fn(),
+    setTrack: vi.fn(),
+    seekTo: vi.fn(),
+  })
+  return { usePlayerStore: () => holder.player }
+})
+const player = holder.player
 
 const i18n = createI18n({ legacy: false, locale: "en", messages: { en } })
 const done = (o = {}) => ({
@@ -92,6 +98,28 @@ describe("EnhanceResults", () => {
     expect(player.playTrack).not.toHaveBeenCalled()
     expect(player.seekTo).not.toHaveBeenCalled()
     expect(window.api.showToast).toHaveBeenCalledWith("Original file can't be played", "error")
+    expect(w.find('[data-action="ab"]').text()).toContain("Enhanced")
+  })
+
+  it("with an unrelated track current, A/B still flips back and forth", async () => {
+    player.currentTrack = { file_path: "/other/song.mp3" }
+    const w = mountIt([done()])
+    await w.find('[data-action="ab"]').trigger("click")
+    await flushPromises()
+    expect(player.playTrack).toHaveBeenLastCalledWith("/in/a.mp3")
+    expect(w.find('[data-action="ab"]').text()).toContain("Original")
+    await w.find('[data-action="ab"]').trigger("click")
+    await flushPromises()
+    expect(player.playTrack).toHaveBeenLastCalledWith("/out/a_reconstructed.flac")
+    expect(w.find('[data-action="ab"]').text()).toContain("Enhanced")
+  })
+
+  it("Play resets the job's side", async () => {
+    const w = mountIt([done()])
+    await w.find('[data-action="ab"]').trigger("click")
+    await flushPromises()
+    expect(w.find('[data-action="ab"]').text()).toContain("Original")
+    await w.find('[data-action="play"]').trigger("click")
     expect(w.find('[data-action="ab"]').text()).toContain("Enhanced")
   })
 

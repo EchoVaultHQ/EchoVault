@@ -36,7 +36,7 @@
 </template>
 
 <script setup>
-import { computed, reactive } from "vue"
+import { computed, reactive, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import BaseButton from "../ui/BaseButton.vue"
 import Cover from "../ui/Cover.vue"
@@ -55,11 +55,16 @@ const results = computed(() => props.jobs.filter((j) => j.state === "done"))
 const sides = reactive({})
 const busy = reactive(new Set())
 
-function sideOf(job) {
-  const cur = player.currentTrack?.file_path
-  if (cur && cur !== job.inputPath && cur !== job.outputPath) return "enhanced"
-  return sides[job.id] ?? "enhanced"
-}
+const sideOf = (job) => sides[job.id] || "enhanced"
+
+// A/B swaps only change the audio source, never currentTrack. When the loaded
+// track itself changes, the audio is that track's own file: all sides reset.
+watch(
+  () => player.currentTrack?.file_path,
+  () => {
+    for (const k of Object.keys(sides)) delete sides[k]
+  },
+)
 
 function coverUrl(job) {
   const c = job.newTrack?.cover
@@ -68,7 +73,7 @@ function coverUrl(job) {
 }
 
 function play(job) {
-  sides[job.id] = "enhanced"
+  delete sides[job.id]
   const track = job.newTrack ?? { title: job.title, artist: job.artist, file_path: job.outputPath }
   player.setTrack(track)
 }
