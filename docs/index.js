@@ -311,6 +311,8 @@ railBtns.forEach((b, i) =>
 // Smoothed scroll value gives the page its Apple-like inertia without hijacking scrolling.
 function loop() {
   const target = scrollY
+  // a long jump (nav link, scrollbar drag) lands immediately instead of sweeping through every section
+  if (Math.abs(target - sy) > vh * 1.5) sy = target
   sy += (target - sy) * (reduce ? 1 : 0.14)
   if (Math.abs(target - sy) < 0.1) sy = target
   update()

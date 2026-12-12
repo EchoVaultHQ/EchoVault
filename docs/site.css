@@ -1,6 +1,6 @@
 /* Landing page layout. Tokens, themes and base come from index.css (same as the app). */
-html { overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: 88px; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* No smooth scrolling: nav links jump straight to their section instead of replaying every pinned animation on the way */
+html { overflow-x: clip; scroll-padding-top: 88px; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 
