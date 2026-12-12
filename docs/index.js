@@ -280,7 +280,7 @@ addEventListener("resize", () => {
   kick()
 })
 
-// ---------- Spectrogram: an MP3's missing top end filling back in ----------
+// ---------- Spectrogram: MP3 vs enhanced FLAC, split view ----------
 const cvs = document.getElementById("spectro")
 const sctx = cvs ? cvs.getContext("2d") : null
 const stateEl = $("[data-spectro-state]")
@@ -307,6 +307,11 @@ function scheduleSpectro() {
   })
 }
 
+// Split view: MP3 on the left of the divider, the enhanced FLAC on the right.
+// Scrolling sweeps the divider; dragging it takes over.
+let splitManual = null
+let dragging = false
+
 function drawSpectro() {
   if (!sctx) return
   const rect = cvs.getBoundingClientRect()
@@ -318,36 +323,94 @@ function drawSpectro() {
     cvs.width = w
     cvs.height = h
   }
-  // progress: card enters at the bottom -> fully restored when it reaches the upper third
-  const q = reduce ? 1 : ease(clamp((innerHeight * 0.92 - rect.top) / (innerHeight * 0.62)))
+  // card centre at the viewport bottom -> 0, at the top -> 1, so it sits mid-chart when centred
+  const sweep = reduce ? 0.5 : clamp((innerHeight - rect.top - rect.height * 0.5) / innerHeight)
+  const split = splitManual ?? (0.03 + 0.94 * sweep)
+  const divX = split * w
   const CUT = 16 / 22
-  const cut = CUT + (1 - CUT) * q
   const cell = 5 * dpr
   const cols = Math.ceil(w / cell)
   const rows = Math.ceil(h / cell)
   sctx.clearRect(0, 0, w, h)
+  sctx.fillStyle = `rgba(${spectroColors.rebuilt},0.07)`
+  sctx.fillRect(divX, 0, w - divX, h - CUT * h)
   for (let x = 0; x < cols; x++) {
+    const enhanced = x * cell >= divX
     const beat = 0.55 + 0.45 * Math.sin(x * 0.19) * Math.sin(x * 0.047 + 1.3)
     for (let y = 0; y < rows; y++) {
-      const f = 1 - y / rows // 0 bottom (low freq) -> 1 top (high freq)
+      const f = y / rows
       const harm = 0.6 + 0.4 * Math.sin(x * 0.31 + f * 17) * Math.sin(x * 0.07 - f * 9)
-      let e = Math.pow(1 - f, 1.25) * beat * harm
+      const e = Math.pow(1 - f * 0.85, 1.4) * beat * harm
       if (e < 0.04) continue
-      let col = spectroColors.lossy
-      if (f > CUT) {
-        if (f > cut) continue
-        col = spectroColors.rebuilt
-        e *= 0.8
-      }
-      sctx.fillStyle = `rgba(${col},${Math.min(0.9, e * 0.95).toFixed(3)})`
+      const added = f > CUT
+      if (added && !enhanced) continue
+      const col = added ? spectroColors.rebuilt : spectroColors.lossy
+      const a = added ? Math.min(1, 0.55 + e * 1.0) : Math.min(0.5, e * 0.6)
+      sctx.fillStyle = `rgba(${col},${a.toFixed(3)})`
       sctx.fillRect(x * cell, h - (y + 1) * cell, cell - 1.5 * dpr, cell - 1.5 * dpr)
     }
   }
-  // cutoff line
-  sctx.fillStyle = `rgba(${spectroColors.line},0.55)`
-  sctx.fillRect(0, h - cut * h, w, Math.max(1, dpr))
-  khzEl.textContent = (22 * cut).toFixed(1) + " kHz"
-  stateEl.textContent = q < 0.12 ? "MP3 · cut off at 16 kHz" : q > 0.94 ? "FLAC · full range restored" : "Rebuilding the top end…"
+  // 16 kHz cutoff guide across the whole width
+  const cy = h - CUT * h
+  sctx.fillStyle = `rgba(${spectroColors.line},0.35)`
+  for (let x = 0; x < w; x += 10 * dpr) sctx.fillRect(x, cy, 5 * dpr, Math.max(1, dpr))
+  // divider
+  sctx.fillStyle = `rgba(${spectroColors.line},0.9)`
+  sctx.fillRect(divX - dpr, 0, 2 * dpr, h)
+  sctx.beginPath()
+  sctx.arc(divX, h / 2, 14 * dpr, 0, Math.PI * 2)
+  sctx.fillStyle = `rgba(${spectroColors.line},1)`
+  sctx.fill()
+  sctx.strokeStyle = "rgba(0,0,0,.75)"
+  sctx.lineWidth = 2 * dpr
+  sctx.beginPath()
+  sctx.moveTo(divX - 4 * dpr, h / 2 - 5 * dpr); sctx.lineTo(divX - 8 * dpr, h / 2); sctx.lineTo(divX - 4 * dpr, h / 2 + 5 * dpr)
+  sctx.moveTo(divX + 4 * dpr, h / 2 - 5 * dpr); sctx.lineTo(divX + 8 * dpr, h / 2); sctx.lineTo(divX + 4 * dpr, h / 2 + 5 * dpr)
+  sctx.stroke()
+  // tags sit on dark pills so they stay legible over bright cells
+  sctx.font = `${11 * dpr}px "Geist Mono", ui-monospace, monospace`
+  sctx.textBaseline = "middle"
+  const tag = (text, x, y, right, rgb) => {
+    const tw = sctx.measureText(text).width
+    const pw = tw + 16 * dpr
+    const ph = 22 * dpr
+    const px = right ? x - pw : x
+    sctx.fillStyle = "rgba(0,0,0,0.78)"
+    sctx.fillRect(px, y, pw, ph)
+    sctx.fillStyle = `rgba(${rgb},1)`
+    sctx.textAlign = "left"
+    sctx.fillText(text, px + 8 * dpr, y + ph / 2)
+  }
+  if (divX > 150 * dpr) tag("MP3 · ORIGINAL", 10 * dpr, 10 * dpr, false, spectroColors.lossy)
+  if (w - divX > 190 * dpr) tag("FLAC · ENHANCED", w - 10 * dpr, 10 * dpr, true, spectroColors.rebuilt)
+  if (w - divX > 250 * dpr) tag("+ 16–22 kHz REBUILT", Math.max(divX + 10 * dpr, w - 230 * dpr), cy + 8 * dpr, false, spectroColors.rebuilt)
+  sctx.textBaseline = "alphabetic"
+  const full = split > 0.97
+  khzEl.textContent = split < 0.03 ? "16.0 kHz" : "22.0 kHz"
+  stateEl.textContent = splitManual === null && split < 0.03 ? "Original MP3 · nothing above 16 kHz" : full ? "Enhanced FLAC · full range" : "Drag or scroll · original vs enhanced"
+}
+
+function splitFromEvent(e) {
+  const r = cvs.getBoundingClientRect()
+  splitManual = clamp((e.clientX - r.left) / r.width, 0.02, 0.98)
+  drawSpectro()
+}
+if (cvs) {
+  cvs.style.touchAction = "pan-y"
+  cvs.style.cursor = "ew-resize"
+  cvs.addEventListener("pointerdown", (e) => {
+    dragging = true
+    cvs.setPointerCapture(e.pointerId)
+    splitFromEvent(e)
+  })
+  cvs.addEventListener("pointermove", (e) => dragging && splitFromEvent(e))
+  const end = () => (dragging = false)
+  cvs.addEventListener("pointerup", end)
+  cvs.addEventListener("pointercancel", end)
+  cvs.addEventListener("dblclick", () => {
+    splitManual = null
+    drawSpectro()
+  })
 }
 
 readSpectroColors()
