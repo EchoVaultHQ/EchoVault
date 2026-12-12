@@ -110,6 +110,25 @@ Everything runs on your machine. The library is a local SQLite database built by
 - macOS
 - Linux
 
+#### macOS first launch
+
+The macOS build is Apple Silicon only and is not yet signed or notarized by Apple, so macOS may say the app is "damaged" or from an unidentified developer the first time you open it. The app is fine; this is Gatekeeper reacting to an unsigned download.
+
+1. Open `EchoVault.dmg` and drag **EchoVault** into **Applications**.
+2. Right-click (or Control-click) EchoVault in Applications, choose **Open**, then click **Open** again.
+3. If macOS still says it is damaged, run this once in Terminal and open the app again:
+
+```bash
+xattr -cr /Applications/EchoVault.app
+```
+
+If the app then closes right after opening, sign it locally and clear the flag again:
+
+```bash
+codesign --force --deep --sign - /Applications/EchoVault.app
+xattr -cr /Applications/EchoVault.app
+```
+
 ---
 
 ## Screenshots

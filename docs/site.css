@@ -218,6 +218,14 @@ html { overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: 88px; }
 footer { text-align: center; padding: 2rem 1.5rem 2.5rem; border-top: 1px solid var(--border-subtle); color: var(--text-tertiary);
   font-size: .9rem; position: relative; background: var(--surface-0); }
 
+/* macOS first-launch note inside the install card */
+.install-note { margin-top: .4rem; border-top: 1px solid var(--border-subtle); padding-top: 1rem; color: var(--text-secondary); font-size: .95rem; }
+.install-note summary { cursor: pointer; color: var(--text-primary); font-weight: 500; list-style: none; display: flex; align-items: center; gap: .5rem; }
+.install-note summary::-webkit-details-marker { display: none; }
+.install-note summary::before { content: "+"; display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1px solid var(--border-strong); border-radius: 50%; font-size: 13px; line-height: 1; }
+.install-note[open] summary::before { content: "\2212"; }
+.install-note p { margin: .8rem 0; line-height: 1.55; }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
   .nav-links { position: absolute; top: calc(100% + 8px); left: 0; right: 0; flex-direction: column; padding: .6rem; display: none;

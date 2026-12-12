@@ -270,6 +270,12 @@
                 <a href="https://github.com/ACS-lessgo/EchoVault/releases/latest" data-os="linux"><i data-lucide="terminal"></i><span>Linux</span><small>.deb, .rpm, AppImage</small></a>
               </li>
             </ul>
+            <details class="install-note">
+              <summary>macOS says the app is damaged?</summary>
+              <p>The Apple Silicon build isn't signed by Apple yet, so macOS blocks it on first launch. The app is fine. Drag it into Applications, then run this once in Terminal and open it again:</p>
+              <div class="cmd"><code>xattr -cr /Applications/EchoVault.app</code><button class="copy-btn" data-copy="xattr -cr /Applications/EchoVault.app" aria-label="Copy command"><i data-lucide="copy"></i></button></div>
+              <p>You can also right-click the app, choose Open, then click Open again.</p>
+            </details>
           </div>
           <div class="card install-panel" data-reveal style="--i: 1">
             <h3>Command line</h3>
