@@ -74,7 +74,8 @@ describe("collectInputs", () => {
 
   it("dedupes case-insensitively on win32 but not linux", async () => {
     const f = touch(path.join(root, "a.mp3"))
-    const upper = path.join(root, "A.mp3")
+    // create it for real: on a case-sensitive filesystem (Linux CI) "A.mp3" is a different file
+    const upper = touch(path.join(root, "A.mp3"))
     const win = await collectInputs({ paths: [f, upper] }, deps(), "win32")
     expect(win.rejected.map((x) => x.reason)).toContain("duplicate")
     const lin = await collectInputs({ paths: [f, upper] }, deps(), "linux")
