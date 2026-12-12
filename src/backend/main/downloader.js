@@ -25,10 +25,17 @@ function readManifest() {
   throw new Error("enhancer-manifest.json not found in any known location")
 }
 
-/** platform key used inside the manifest's `binary` map */
-function platformKey() {
-  return process.platform === "win32" ? "win32" : "linux"
+/** platform key used inside the manifest's `binary` map; null when no binary ships for the OS */
+export function platformKey(platform = process.platform) {
+  return platform === "win32" || platform === "linux" ? platform : null
 }
+
+/** Whether an enhancer binary exists for this platform (none for macOS). */
+export function enhancerSupport(platform = process.platform) {
+  return platformKey(platform) ? { supported: true } : { supported: false, reason: "platform" }
+}
+
+const UNSUPPORTED_MSG = "AI enhancement is not available on this platform"
 
 function enhancerDir() {
   return path.join(app.getPath("userData"), "enhancer")
@@ -39,7 +46,9 @@ function enhancerDir() {
  */
 export function getEnhancerPaths() {
   const manifest = readManifest()
-  const bin = manifest.binary[platformKey()]
+  const key = platformKey()
+  if (!key) throw new Error(UNSUPPORTED_MSG)
+  const bin = manifest.binary[key]
   const dir = enhancerDir()
   return {
     dir,
@@ -69,9 +78,10 @@ async function isAssetValid(filePath, expectedSha) {
 
 /**
  * Builds the list of assets that still need downloading.
- * @returns {Promise<{ready: boolean, totalBytes: number, items: Array}>}
+ * @returns {Promise<{supported: boolean, ready: boolean, totalBytes: number, items: Array}>}
  */
 export async function checkReady() {
+  if (!platformKey()) return { supported: false, ready: false, totalBytes: 0, items: [] }
   const manifest = readManifest()
   const paths = getEnhancerPaths()
   const bin = manifest.binary[platformKey()]
@@ -87,7 +97,7 @@ export async function checkReady() {
     if (!(await isAssetValid(a.dest, a.sha256))) items.push(a)
   }
   const totalBytes = items.reduce((sum, a) => sum + a.bytes, 0)
-  return { ready: items.length === 0, totalBytes, items }
+  return { supported: true, ready: items.length === 0, totalBytes, items }
 }
 
 /**
@@ -137,6 +147,7 @@ function downloadTo(url, dest, onBytes, redirectsLeft = MAX_REDIRECTS) {
  * @returns {Promise<{binaryPath: string, modelPath: string, configPath: string}>}
  */
 export async function ensureEnhancerAssets(onProgress = () => {}) {
+  if (!platformKey()) throw new Error(UNSUPPORTED_MSG)
   const paths = getEnhancerPaths()
   const { ready, totalBytes, items } = await checkReady()
   if (ready) return paths

@@ -3,7 +3,7 @@ import path from "node:path"
 import { spawn } from "node:child_process"
 import { dialog, ipcMain } from "electron"
 import { extractMetadata } from "./scanner.js"
-import { checkReady, ensureEnhancerAssets, sha256File } from "./downloader.js"
+import { checkReady, ensureEnhancerAssets, sha256File, enhancerSupport } from "./downloader.js"
 import {
   GET_TRACK_BY_ID,
   GET_TRACK_BY_PATH,
@@ -149,6 +149,9 @@ export function registerEnhanceHandlers(mainWindow, db) {
     try {
       // First-run prompt: only when assets are actually missing.
       const status = await checkReady()
+      if (!status.supported) {
+        return { success: false, error: "AI enhancement is not available on this platform" }
+      }
       if (!status.ready) {
         const mb = status.totalBytes ? Math.round(status.totalBytes / 1e6) : null
         const detail = mb
@@ -200,7 +203,7 @@ export function registerEnhanceHandlers(mainWindow, db) {
       return await checkReady()
     } catch (err) {
       log.error("enhance :: check-ready failed :: ", err.message)
-      return { ready: false, totalBytes: 0, items: [] }
+      return { supported: enhancerSupport().supported, ready: false, totalBytes: 0, items: [] }
     }
   })
 }
