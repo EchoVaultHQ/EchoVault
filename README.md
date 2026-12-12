@@ -20,6 +20,7 @@ EchoVault is designed to provide a clean, responsive interface and rich playback
 2. [Features](#features)
 3. [Screenshots](#screenshots)
 4. [Architecture](#architecture)
+   - [Roadmap](#roadmap)
 5. [Installation (Development)](#installation-development)
 6. [Available Commands](#available-commands)
 7. [Testing](#testing)
@@ -31,7 +32,7 @@ EchoVault is designed to provide a clean, responsive interface and rich playback
 
 ## Overview
 
-EchoVault is a desktop music player for lossless audio (FLAC/WAV/ALAC) and everyday formats (MP3/M4A/AAC/OGG/Opus), built on Electron + Vite + Vue 3.
+EchoVault is a desktop music player for lossless audio (FLAC/WAV) and everyday formats (MP3/M4A-AAC/OGG/Opus), built on Electron + Vite + Vue 3. Apple Lossless (ALAC) files import but cannot be played yet (see [Format support](#format-support)).
 
 Everything runs on your machine. The library is a local SQLite database built by scanning your folders, audio is streamed straight from disk to the browser engine's own decoder, and the only network calls are the ones you opt into (synced-lyrics lookup, Last.fm, update check, and the one-time download of the AI enhancer).
 
@@ -41,13 +42,14 @@ Everything runs on your machine. The library is a local SQLite database built by
 
 ### Playback & Audio Engine
 
-- FLAC, WAV, ALAC, MP3, M4A, AAC, OGG, Opus (see [Format support](#format-support) for what the built-in decoder can and can't play)
+- FLAC, WAV, MP3, M4A (AAC), AAC, OGG, Opus. ALAC and other formats are not playable yet (see [Format support](#format-support))
 - Byte-range audio streaming with real seek support — no full-file decode before playback
 - 10-band graphic equalizer with 9 presets (Flat, Bass/Treble Booster & Reducer, Vocal Booster, Rock, Pop, Jazz, Classical, Electronic, Acoustic) plus manual per-band override
 - Adaptive loudness normalization (live RMS-based gain, peak-capped so it can't clip)
 - Output device selection, persisted across restarts, with automatic fallback when a device is unplugged
 - Playback at the output device's native sample rate
 - Perceptual (cubic) volume taper, remembered between launches
+- Not yet supported: gapless playback, crossfade, ReplayGain, bit-perfect/exclusive output, ALAC/APE/WavPack/DSD (see the [Roadmap](#roadmap))
 
 ### AI Audio Enhancement
 
@@ -66,7 +68,8 @@ Everything runs on your machine. The library is a local SQLite database built by
 
 - Automatic recursive folder scanning
 - Live folder watching — new/removed files are picked up automatically, no manual rescan
-- Metadata + embedded cover art indexing
+- Metadata + embedded cover art indexing, plus bit depth, sample rate and bitrate per track
+- Cached, downscaled cover thumbnails and a colour palette sampled from the playing cover
 - Duplicate-file detection by content hash
 - Instant startup through local SQLite caching
 - Listening stats: recently played, top played tracks & artists
@@ -99,7 +102,7 @@ Everything runs on your machine. The library is a local SQLite database built by
 
 ### Personalization
 
-- Light & dark themes with 8 accent colors
+- Six themes (Obsidian, Paper, Amber, Midnight, OLED and Album, which follows the playing cover) with 8 accent colors
 - English and Japanese interface
 - Customizable keyboard shortcuts
 - Local user profile with avatar
@@ -242,7 +245,8 @@ Every capability the renderer has is an explicit entry in `preload.js`, backed b
 | --- | --- | --- |
 | `tracks.js` | `tracks:*`, `increment-play-count` | Track lists, likes, recent, enhanced, **lyrics** |
 | `artists.js` | `artists:*`, `get-artist-by-name` | Artist list and per-artist tracks |
-| `library.js` | `library:*` | Add/remove folders, rescan, scan progress |
+| `library.js` | `library:*`, play-count and stats calls | Add/remove folders, rescan, scan progress, top/recent plays |
+| `covers.js` | `cover:pixels` | Decoded cover pixels for the palette extractor |
 | `playlists.js` | `create-playlist`, `get-playlists`, ... | Playlist CRUD and membership |
 | `search.js` | `search:*` | Track, artist and global search |
 | `player.js` | `player:*`, `enable-mini-player`, `restore-window-size` | File size/read helpers and mini-player window sizing |
@@ -271,13 +275,16 @@ To add a capability: write a `register*Handlers` function (or extend one), regis
 | `playlists`, `playlist_tracks` | Playlists and which tracks are in them |
 | `profile` | Single-row local profile (username, avatar) |
 
+`tracks` also stores `bitDepth`, `sampleRate` and `bitrate` (`NULL` = never probed, `0` = probed but the file didn't say). Columns added after the first release are applied by `db/migrations.js` (`addColumnIfMissing`, idempotent `ALTER TABLE`) and `db/index.js` on every startup. There is no schema version number yet. Albums are not a table: they are grouped from the `album` string on each track.
+
 ### Library pipeline
 
 1. **Scan** (`main/scanner.js`): walks each library folder recursively (up to 3 levels), keeps files with a supported audio extension, and reads tags with `music-metadata`. The container type is sniffed from the file's magic bytes rather than trusted from the extension, so a mislabeled download still parses.
 2. **Covers:** embedded art is written to `userData/covers/` and the path stored on the track; the artist's cover is set from the embedded art of their tracks.
 3. **Dedupe:** each file is hashed (SHA-256). A new path with a known hash becomes a `track_locations` row instead of a new track, and a second pass (`trackDedupe.js`) merges metadata duplicates and re-points playlists and play counts at the canonical row. All decide-and-write steps run through one serialized queue so a scan and the watcher can't insert the same song twice.
 4. **Watch** (`main/watcher.js`): `chokidar` watches the library folders and applies adds/removes through the same dedupe path, so no manual rescan is needed.
-5. **Supported extensions** come from one shared list, `backend/utils/audioFormats.js`, used by the scanner, the watcher and the stream handler so they can't drift apart.
+5. **Known limits:** the scan walks at most 3 folder levels, uses synchronous directory reads, and hashes every new file in full (slow on a first scan of a large lossless library). Embedded art is saved as `covers/<file name>.jpg`, so two tracks with the same file name can overwrite each other's cover. Only one `artist` string is kept (no album artist, track/disc number, year or genre yet).
+6. **Supported extensions** come from one shared list, `backend/utils/audioFormats.js`, used by the scanner, the watcher and the stream handler so they can't drift apart.
 
 ### Audio engine
 
@@ -298,6 +305,8 @@ Audio is decoded and played **in the renderer** by Chromium's own media stack, n
 - **Equalizer:** ten biquad peaking filters with presets and per-band override.
 - **Normalization:** the analyser measures about 1.5 s of audio, one RMS-based gain is computed (target -18 dBFS, clamped to +/-12 dB), then held for the track. Boosts are capped so the loudest measured sample stays under full scale, and each track's gain is remembered for the session so a replay starts at its correct level. This is a per-track estimate, not true EBU R128 loudness.
 - **Output device:** chosen with `AudioContext.setSinkId` and persisted. If the selected device disappears, the player falls back to the system default and says so. If the audio context is suspended or closed while playing, it is resumed or, failing that, playback is paused and the user is told, so the UI never shows a silent "playing" state.
+
+**Covers** are served by the `echovault://` protocol. Adding `?w=<px>` returns a cached, downscaled JPEG (`backend/utils/coverThumb.js`, snapped to 64-512 px, cached in `userData/covers/thumbs`). The `cover:pixels` IPC feeds `store/dynamicColor.js`, which sets the `--album-*` colour variables.
 
 **Playback state** lives in the `player` Pinia store: queue, current index, shuffle order, repeat mode, volume, EQ, progress (sampled every 200 ms) and the audio graph itself.
 
@@ -340,7 +349,7 @@ Enhances an MP3 into FLAC with an ONNX model run by an **external frozen inferen
 
 ### Frontend
 
-- **Routing** (`src/frontend/router`): Home `/`, All songs `/songs`, Artists `/artists[/:id]`, Library `/library[/album/:name]`, Media management `/media`, Playlists `/playlists[/:id]`, Search `/search`, Settings `/settings`.
+- **Routing** (`src/frontend/router`): Home `/`, All songs `/songs`, Artists `/artists[/:id]`, Library `/library[/album/:name]`, Enhance Studio `/enhance`, Media management `/media`, Playlists `/playlists[/:id]`, Search `/search`, Settings `/settings`.
 - **State** (`src/frontend/store`, Pinia):
 
 | Store | Owns |
@@ -348,11 +357,15 @@ Enhances an MP3 into FLAC with an ONNX model run by an **external frozen inferen
 | `player` | Queue, playback, audio graph, EQ, volume, normalization, output device |
 | `search` | Search query and results |
 | `playlists` | Playlist list and membership |
-| `enhance` | Per-track enhancement progress |
+| `enhance`, `enhanceQueue` | Per-track enhancement progress and the Enhance Studio batch queue |
+| `layout` | Which right panel is open (now playing, queue, lyrics) |
+| `dynamicColor` | Palette from the playing cover, drives the Album theme |
+| `playlistPicker` | The app-wide add-to-playlist dialog |
+| `motion` | Reduced-motion preference |
 | `libraryScan` | Add-folder / rescan progress |
 | `lastfm` | Last.fm connection state |
 | `profile` | Username and avatar |
-| `theme`, `accent` | Light/dark mode and the 8 accent colors |
+| `theme`, `accent` | Theme (see `utils/themes.js`) and the 8 accent colors |
 | `shortcuts` | Customizable keyboard shortcuts |
 | `update` | Update banner state |
 
@@ -401,6 +414,26 @@ Preferences such as volume, theme, output device, EQ and normalization are kept 
 - Logging with `electron-log`, tagged `"<module> :: <message>"`, no `console.log` in new code. The preload log bridge forwards a single argument, so build the message as one string.
 - New behaviour comes with tests; bug fixes start with a failing test.
 - `openspec/` holds spec-driven change proposals and `SPEC.md` is the project spec.
+
+---
+
+## Roadmap
+
+EchoVault aims to be a serious audiophile player. Playback runs through Chromium's media stack and Web Audio, which is why the gaps below exist. Compared with [foobar2000](https://www.foobar2000.org/), the main ones are:
+
+| Area | Today | Next |
+| --- | --- | --- |
+| Formats | FLAC, WAV, MP3, AAC, Vorbis, Opus | ALAC, AIFF, APE, WavPack, DSD, WMA, CUE sheets |
+| Gapless / crossfade | No | Gapless first, then crossfade |
+| Loudness | Per-track RMS estimate | ReplayGain tags and true EBU R128 |
+| Output | Shared system mixer, resampled to the device rate | Exclusive/bit-perfect output (WASAPI, CoreAudio, ALSA) and ASIO |
+| DSP | 10-band EQ | Resampler, parametric EQ, crossfeed, convolution |
+| Tagging | Read-only | Tag editor, album artist, track/disc, year, genre |
+| Library | Folder scan, depth 3 | Unlimited depth, background scan, smart playlists, duplicate cleanup |
+| Analysis | None | Spectrum/waveform, DR meter, ABX test, audio integrity check |
+| Integration | Last.fm | Remote control API, Discord presence, CD ripping/conversion |
+
+Decoding and output are the parts that need a native audio engine; everything else on this list can be built in the current stack.
 
 ---
 
@@ -505,8 +538,9 @@ EchoVault/
 │   │   │   ├── settings/        # Settings pages
 │   │   │   └── ui/              # Small shared controls
 │   │   └── utils/               # Playback errors, EQ presets, sorting, formatting
+│   ├── shared/                  # Code used by both processes (enhance eligibility)
 │   └── backend/
-│       ├── db/                  # schema.sql, queries.js, SQLite setup
+│       ├── db/                  # schema.sql, queries.js, migrations.js, SQLite setup
 │       ├── main/                # IPC handlers, scanner, watcher, enhance, lastfm, tray, updates
 │       └── utils/               # Audio streaming, FLAC header rebuild, format list,
 │                                #   Range parsing, LRC/LRCLIB, Last.fm client
