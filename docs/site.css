@@ -1,6 +1,6 @@
 /* Landing page layout. Tokens, themes and base come from index.css (same as the app). */
-html { overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: 88px; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* No smooth scrolling: nav links jump straight to their section instead of replaying every pinned animation on the way */
+html { overflow-x: clip; scroll-padding-top: 88px; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 
@@ -217,6 +217,10 @@ html { overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: 88px; }
 
 footer { text-align: center; padding: 2rem 1.5rem 2.5rem; border-top: 1px solid var(--border-subtle); color: var(--text-tertiary);
   font-size: .9rem; position: relative; background: var(--surface-0); }
+
+.install-more { font-size: .92rem; color: var(--text-tertiary); margin-top: -.2rem; }
+.install-more a { color: var(--text-secondary); text-underline-offset: 3px; }
+.install-more a:hover { color: var(--text-primary); }
 
 /* macOS first-launch note inside the install card */
 .install-note { margin-top: .4rem; border-top: 1px solid var(--border-subtle); padding-top: 1rem; color: var(--text-secondary); font-size: .95rem; }

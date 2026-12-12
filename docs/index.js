@@ -62,15 +62,63 @@ lightbox.addEventListener("click", (e) => {
 })
 document.addEventListener("keydown", (e) => e.key === "Escape" && lightbox.classList.add("hidden"))
 
-// ---------- Visitor's OS ----------
-;(() => {
+// ---------- Visitor's OS and direct downloads ----------
+const REPO = "EchoVaultHQ/EchoVault"
+const detectOS = () => {
   const ua = navigator.userAgent
-  const os = /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) ? "linux" : null
-  if (!os) return
-  document.querySelector(`[data-os="${os}"]`)?.classList.add("is-detected")
-  const names = { windows: "Windows", mac: "macOS", linux: "Linux" }
-  document.querySelectorAll("[data-os-cta]").forEach((c) => (c.textContent = "Download for " + names[os]))
-})()
+  if (/iPhone|iPad|iPod|Android/i.test(ua)) return null // desktop app only
+  return /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) ? "linux" : null
+}
+const osNow = detectOS()
+const osNames = { windows: "Windows", mac: "macOS", linux: "Linux" }
+if (osNow) {
+  document.querySelector(`[data-os="${osNow}"]`)?.classList.add("is-detected")
+  document.querySelectorAll("[data-os-cta]").forEach((c) => {
+    if (c.dataset.osCta !== "short") c.textContent = "Download for " + osNames[osNow]
+  })
+}
+
+// The Windows and Linux files carry the version in their name, so ask GitHub which
+// assets the latest release has and point each button straight at its file. Until that
+// answers (or if it fails) every button keeps working as a link to the install section.
+async function latestRelease() {
+  try {
+    const cached = JSON.parse(sessionStorage.getItem("ev-release") || "null")
+    if (cached && Date.now() - cached.t < 3600e3) return cached.r
+  } catch {}
+  const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } })
+  if (!res.ok) throw new Error(String(res.status))
+  const r = await res.json()
+  const slim = { tag: r.tag_name, assets: r.assets.map((a) => ({ name: a.name, size: a.size, url: a.browser_download_url })) }
+  try {
+    sessionStorage.setItem("ev-release", JSON.stringify({ t: Date.now(), r: slim }))
+  } catch {}
+  return slim
+}
+
+latestRelease()
+  .then((rel) => {
+    const pick = { windows: /\.Setup\.exe$/i, mac: /\.dmg$/i, linux: /\.AppImage$/i }
+    const mb = (n) => Math.round(n / 1048576) + " MB"
+    const found = {}
+    for (const os of Object.keys(pick)) {
+      const asset = rel.assets.find((a) => pick[os].test(a.name))
+      if (!asset) continue
+      found[os] = asset
+      const link = document.querySelector(`[data-os="${os}"]`)
+      if (!link) continue
+      link.href = asset.url
+      const small = link.querySelector("small")
+      if (small) small.textContent += " · " + mb(asset.size)
+    }
+    const deb = rel.assets.find((a) => /\.deb$/i.test(a.name))
+    const debLink = document.querySelector("[data-deb]")
+    if (deb && debLink) debLink.href = deb.url
+    if (osNow && found[osNow]) document.querySelectorAll("[data-os-cta]").forEach((c) => (c.href = found[osNow].url))
+    const v = document.querySelector("[data-version]")
+    if (v) v.textContent = "Latest: " + rel.tag + "."
+  })
+  .catch(() => {})
 
 // ---------- Word-by-word headline reveal ----------
 document.querySelectorAll("[data-split]").forEach((el) => {
@@ -263,6 +311,8 @@ railBtns.forEach((b, i) =>
 // Smoothed scroll value gives the page its Apple-like inertia without hijacking scrolling.
 function loop() {
   const target = scrollY
+  // a long jump (nav link, scrollbar drag) lands immediately instead of sweeping through every section
+  if (Math.abs(target - sy) > vh * 1.5) sy = target
   sy += (target - sy) * (reduce ? 1 : 0.14)
   if (Math.abs(target - sy) < 0.1) sy = target
   update()
