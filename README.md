@@ -361,7 +361,7 @@ Preferences such as volume, theme, output device, EQ and normalization are kept 
 - **`closeBundle` copy step:** `vite.main.config.mjs` copies `schema.sql`, `app-icon.png` and `enhancer-manifest.json` into `.vite/build/`, where they are resolved at runtime. Renaming or moving those files without updating the hook breaks the packaged app.
 - **Native module:** `better-sqlite3` is a Rollup external, rebuilt against Electron's ABI on install, and unpacked from the asar archive.
 - **CSP:** the renderer's Content-Security-Policy is set in `vite.main.config.mjs`; new external origins or schemes for media or images must be allowed there.
-- **Makers:** Squirrel (Windows `.exe`), zip (macOS), deb and AppImage (Linux). Electron Fuses harden the packaged binary.
+- **Makers:** Squirrel (Windows `.exe`), DMG (macOS), deb and AppImage (Linux). Electron Fuses harden the packaged binary.
 
 ### Testing and CI
 
@@ -458,7 +458,7 @@ out/make/
 Typical build outputs:
 
 - Windows: `.exe` installer
-- macOS: `.zip`
+- macOS: `.dmg`
 - Linux: `.AppImage` and `.deb`
 
 If you want to publish directly to GitHub Releases:

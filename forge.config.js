@@ -29,10 +29,14 @@ module.exports = {
       },
     },
 
-    // macOS ZIP (optional)
+    // macOS disk image: open it and drag EchoVault into Applications
     {
-      name: "@electron-forge/maker-zip",
+      name: "@electron-forge/maker-dmg",
       platforms: ["darwin"],
+      config: {
+        format: "ULFO",
+        name: "EchoVault",
+      },
     },
 
     // Linux .deb
