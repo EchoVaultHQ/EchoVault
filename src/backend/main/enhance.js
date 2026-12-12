@@ -13,12 +13,16 @@ import {
   MARK_TRACK_ENHANCED,
 } from "../db/queries.js"
 import log from "../../logger.js"
+import { getEnhanceEligibility } from "../../shared/enhanceEligibility.js"
 
 const OUTPUT_FILENAME_SUFFIX = "_reconstructed"
 const TITLE_SUFFIX = " (Enhanced)"
 
-// Enhancement only makes sense for lossy sources — reject already-lossless formats.
-const LOSSLESS_EXTENSIONS = new Set([".flac", ".wav", ".aiff", ".aif", ".m4a"])
+const INELIGIBLE_MESSAGES = {
+  lossless: "Can't enhance a lossless file",
+  "unsupported-format": "Only MP3 files can be enhanced",
+  "already-enhanced": "This is already an enhanced track",
+}
 
 /** Maps inference.py's ERROR <CODE> to a user-facing message. */
 const ERROR_MESSAGES = {
@@ -127,8 +131,12 @@ export function registerEnhanceHandlers(mainWindow, db) {
     const track = db.prepare(GET_TRACK_BY_ID).get(trackId)
     if (!track) return { success: false, error: "Track not found." }
 
-    if (LOSSLESS_EXTENSIONS.has(path.extname(track.file_path).toLowerCase())) {
-      return { success: false, error: "Can't enhance a lossless file" }
+    const eligibility = getEnhanceEligibility(track)
+    if (!eligibility.ok) {
+      return {
+        success: false,
+        error: INELIGIBLE_MESSAGES[eligibility.reason] || "This track can't be enhanced",
+      }
     }
 
     const outputPath = enhancedOutputPath(track.file_path)
