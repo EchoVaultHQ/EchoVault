@@ -21,6 +21,8 @@ export const useEnhanceStore = defineStore("enhance", () => {
     if (progressWired || !window.api?.onEnhanceProgress) return
     progressWired = true
     window.api.onEnhanceProgress((d) => {
+      // ignore queue jobs (e.g. Studio) that were not started through enhance()
+      if (!titles.has(d.trackId)) return
       progress.value = {
         ...progress.value,
         [d.trackId]: { phase: d.phase, pct: d.pct, message: d.message },

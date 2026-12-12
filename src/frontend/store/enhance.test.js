@@ -47,6 +47,39 @@ describe("useEnhanceStore", () => {
       expect(window.api.showToast).toHaveBeenCalledWith('"Song" enhanced.', "success")
     })
 
+    it("ignores progress and done events for tracks not started via enhance()", async () => {
+      const cbs = {}
+      window.api.onEnhanceProgress.mockImplementation((cb) => ((cbs.progress = cb), () => {}))
+      window.api.onEnhanceDone.mockImplementation((cb) => ((cbs.done = cb), () => {}))
+      window.api.enhanceTrack.mockResolvedValue({ success: true, queued: true })
+      const store = useEnhanceStore()
+      await store.enhance({ id: 1, title: "Song", file_path: "/a.mp3" })
+      cbs.progress({ trackId: 7, phase: "enhance", pct: 10, message: "" })
+      expect(store.progress[7]).toBeUndefined()
+      expect(store.isEnhancing(7)).toBe(false)
+      cbs.done({ trackId: 7, newTrack: { id: 8 } })
+      expect(window.api.showToast).not.toHaveBeenCalled()
+      expect(store.completedCount).toBe(0)
+    })
+
+    it("menu flow end to end: progress updates, one toast on done, and the track can be enhanced again", async () => {
+      const cbs = {}
+      window.api.onEnhanceProgress.mockImplementation((cb) => ((cbs.progress = cb), () => {}))
+      window.api.onEnhanceDone.mockImplementation((cb) => ((cbs.done = cb), () => {}))
+      window.api.enhanceTrack.mockResolvedValue({ success: true, queued: true })
+      const store = useEnhanceStore()
+      const t = { id: 1, title: "Song", file_path: "/a.mp3" }
+      await store.enhance(t)
+      cbs.progress({ trackId: 1, phase: "enhance", pct: 55, message: "m" })
+      expect(store.progress[1].pct).toBe(55)
+      cbs.done({ trackId: 1, newTrack: { id: 2 } })
+      expect(store.isEnhancing(1)).toBe(false)
+      expect(window.api.showToast).toHaveBeenCalledTimes(1)
+      await store.enhance(t)
+      expect(window.api.enhanceTrack).toHaveBeenCalledTimes(2)
+      expect(store.isEnhancing(1)).toBe(true)
+    })
+
     it("ignores legacy done/error events for tracks without a progress entry", async () => {
       const cbs = {}
       window.api.onEnhanceDone.mockImplementation((cb) => ((cbs.done = cb), () => {}))
