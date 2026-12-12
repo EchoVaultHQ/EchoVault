@@ -11,7 +11,7 @@
   letter-spacing: 0.04em;
   color: var(--text-tertiary);
 }
-.label-mono .sep { color: var(--border-strong); }
+.label-mono .sep { color: var(--text-tertiary); }
 .label-mono .count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
 /* Hairline raised card */
