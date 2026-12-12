@@ -115,17 +115,74 @@ describe("collectInputs", () => {
     expect(r.rejected).toEqual([{ name: "8", reason: "missing" }])
   })
 
-  it("flags tracks whose _reconstructed.flac is already in the library", async () => {
+  it("flags a library track whose enhanced copy in the output folder derives from it", async () => {
     const f = touch(path.join(root, "song.mp3"))
     const out = path.join(outDir, "song_reconstructed.flac")
-    const db = makeDb({ byPath: { [out]: { id: 1, file_path: out } } })
-    const r = await collectInputs({ paths: [f] }, deps({ db }))
+    const db = makeDb({
+      byId: { 5: { id: 5, file_path: f, title: "Song", artist: "Ann", album: "LP" } },
+      byPath: { [out]: { id: 1, file_path: out, title: "Song (Enhanced)", artist: "Ann", album: "LP" } },
+    })
+    const r = await collectInputs({ trackIds: [5] }, deps({ db }))
     expect(r.accepted).toEqual([])
     expect(r.rejected).toEqual([{ name: "song.mp3", reason: "already-enhanced" }])
+  })
 
+  it("flags a source whose sibling _reconstructed.flac already exists", async () => {
+    const f = touch(path.join(root, "song.mp3"))
     const sibling = path.join(root, "song_reconstructed.flac")
-    const db2 = makeDb({ byPath: { [sibling]: { id: 2 } } })
-    const r2 = await collectInputs({ paths: [f] }, deps({ db: db2 }))
-    expect(r2.rejected).toEqual([{ name: "song.mp3", reason: "already-enhanced" }])
+    const db = makeDb({ byPath: { [sibling]: { id: 2 } } })
+    const r = await collectInputs({ paths: [f] }, deps({ db }))
+    expect(r.rejected).toEqual([{ name: "song.mp3", reason: "already-enhanced" }])
+  })
+
+  it("does not mistake a same-named file from another album for already enhanced", async () => {
+    const a = touch(path.join(root, "Album A", "01 Intro.mp3"))
+    const b = touch(path.join(root, "Album B", "01 Intro.mp3"))
+    const out = path.join(outDir, "01 Intro_reconstructed.flac")
+    const enhancedA = { id: 1, file_path: out, title: "Intro (Enhanced)", artist: "Ann", album: "A" }
+    const db = makeDb({
+      byId: { 9: { id: 9, file_path: b, title: "Intro", artist: "Bob", album: "B" } },
+      byPath: { [out]: enhancedA },
+    })
+    const viaPath = await collectInputs({ paths: [b] }, deps({ db }))
+    expect(viaPath.accepted).toHaveLength(1)
+    const viaLibrary = await collectInputs({ trackIds: [9] }, deps({ db }))
+    expect(viaLibrary.accepted).toHaveLength(1)
+    expect(a).toBeTruthy()
+  })
+
+  it("reports a truncated folder expansion but keeps explicit files", async () => {
+    const dir = path.join(root, "big")
+    for (let i = 0; i < 502; i++) touch(path.join(dir, `t${i}.mp3`), 1)
+    const extra = touch(path.join(root, "extra.mp3"))
+    const r = await collectInputs({ paths: [dir, extra] }, deps())
+    expect(r.accepted).toHaveLength(501)
+    expect(r.rejected).toEqual([{ name: "big", reason: "truncated" }])
+  })
+
+  it("stops at the depth limit", async () => {
+    const deep = path.join(root, "d1", "d2", "d3", "d4", "d5", "d6", "deep.mp3")
+    touch(deep)
+    touch(path.join(root, "d1", "d2", "ok.mp3"))
+    const r = await collectInputs({ paths: [path.join(root, "d1")] }, deps())
+    expect(r.accepted.map((c) => path.basename(c.inputPath))).toEqual(["ok.mp3"])
+  })
+
+  it("skips symlinks inside a folder but accepts a symlinked top-level folder", async () => {
+    const real = path.join(root, "real")
+    touch(path.join(real, "a.mp3"))
+    const link = path.join(root, "link")
+    const inner = path.join(root, "outer")
+    fs.mkdirSync(inner, { recursive: true })
+    try {
+      fs.symlinkSync(real, link, "junction")
+      fs.symlinkSync(real, path.join(inner, "sub"), "junction")
+    } catch {
+      return // symlinks unavailable on this machine
+    }
+    const top = await collectInputs({ paths: [link] }, deps())
+    expect(top.accepted).toHaveLength(1)
+    const nested = await collectInputs({ paths: [inner] }, deps())
+    expect(nested.accepted).toEqual([])
   })
 })

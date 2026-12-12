@@ -16,8 +16,9 @@ function isMp3(p) {
 }
 
 // Recursively list .mp3 files (no symlink following), stopping at `limit` files.
-async function expandDir(fsp, dir, depth, out, limit) {
-  if (depth > MAX_DEPTH || out.length >= limit) return
+// `state.truncated` is set when more files existed than the limit allowed.
+async function expandDir(fsp, dir, depth, out, limit, state) {
+  if (depth > MAX_DEPTH) return
   let entries
   try {
     entries = await fsp.readdir(dir, { withFileTypes: true })
@@ -27,20 +28,52 @@ async function expandDir(fsp, dir, depth, out, limit) {
   }
   entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
   for (const entry of entries) {
-    if (out.length >= limit) return
+    if (state.truncated) return
     const full = path.join(dir, entry.name)
     if (entry.isSymbolicLink()) continue
-    if (entry.isDirectory()) await expandDir(fsp, full, depth + 1, out, limit)
-    else if (entry.isFile() && isMp3(entry.name)) out.push(full)
+    if (entry.isDirectory()) await expandDir(fsp, full, depth + 1, out, limit, state)
+    else if (entry.isFile() && isMp3(entry.name)) {
+      if (out.length >= limit) {
+        state.truncated = true
+        return
+      }
+      out.push(full)
+    }
   }
 }
 
-function alreadyEnhanced(db, inputPath, outputDir) {
+const ENHANCED_SUFFIX = " (Enhanced)"
+const norm = (v) => String(v ?? "").trim().toLowerCase()
+
+// An enhanced copy sits next to its source as <name>_reconstructed.flac. In the
+// shared output folder same-named files from different albums collide, so a
+// library track only counts as enhanced there when the existing row's tags
+// (title, artist, album) really derive from it. Plain file drops have no tags
+// to compare, so they are only checked against their own folder.
+function alreadyEnhanced(db, inputPath, outputDir, row) {
   const ext = path.extname(inputPath)
-  const base = `${path.basename(inputPath, ext)}_reconstructed.flac`
-  const dirs = [outputDir, path.dirname(inputPath)].filter(Boolean)
+  const stem = path.basename(inputPath, ext)
   const stmt = db.prepare(GET_TRACK_BY_PATH)
-  return dirs.some((d) => !!stmt.get(path.join(d, base)))
+  if (stmt.get(path.join(path.dirname(inputPath), `${stem}_reconstructed.flac`))) return true
+  if (!outputDir || !row) return false
+  const wantTitle = norm(row.title || stem)
+  for (let n = 1; n <= 10; n++) {
+    const name = n === 1 ? `${stem}_reconstructed.flac` : `${stem}_reconstructed (${n}).flac`
+    const hit = stmt.get(path.join(outputDir, name))
+    if (!hit) {
+      if (n > 1) break
+      continue
+    }
+    const title = String(hit.title ?? "")
+    const baseTitle = title.endsWith(ENHANCED_SUFFIX) ? title.slice(0, -ENHANCED_SUFFIX.length) : title
+    if (
+      norm(baseTitle) === wantTitle &&
+      norm(hit.artist) === norm(row.artist) &&
+      norm(hit.album) === norm(row.album)
+    )
+      return true
+  }
+  return false
 }
 
 /**
@@ -62,15 +95,17 @@ export async function collectInputs({ paths = [], trackIds = [] } = {}, deps, pl
   for (const p of paths) {
     let st
     try {
-      st = await fsp.lstat(p)
+      st = await fsp.stat(p)
     } catch {
       rejected.push({ name: path.basename(p), reason: "missing" })
       continue
     }
     if (st.isDirectory()) {
       const found = []
-      await expandDir(fsp, p, 1, found, MAX_FILES - expanded)
+      const state = { truncated: false }
+      await expandDir(fsp, p, 1, found, MAX_FILES - expanded, state)
       expanded += found.length
+      if (state.truncated) rejected.push({ name: path.basename(p) || p, reason: "truncated" })
       for (const f of found) items.push({ file: f, explicit: false })
     } else {
       items.push({ file: p, explicit: true })
@@ -117,7 +152,7 @@ export async function collectInputs({ paths = [], trackIds = [] } = {}, deps, pl
     }
     let enhanced = false
     try {
-      enhanced = alreadyEnhanced(db, inputPath, outputDir)
+      enhanced = alreadyEnhanced(db, inputPath, outputDir, row)
     } catch (err) {
       log.warn(`enhanceIntake :: already-enhanced lookup failed: ${err.message}`)
     }

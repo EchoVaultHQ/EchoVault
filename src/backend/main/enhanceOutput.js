@@ -29,6 +29,15 @@ async function defaultDeps() {
   return { app, fs, scanFolder, watchFolders }
 }
 
+/**
+ * Where the output folder will most likely be, with no side effects (no mkdir,
+ * no DB registration, no scan). Used for pre-checks such as "already enhanced".
+ */
+export function peekOutputFolder(requested, getPath = (k) => app.getPath(k)) {
+  if (requested) return requested
+  return defaultOutputCandidates(getPath)[0] ?? null
+}
+
 export async function resolveOutputFolder(db, requested, deps) {
   const d = deps ?? (await defaultDeps())
   const candidates = []

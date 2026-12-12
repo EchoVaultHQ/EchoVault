@@ -458,14 +458,8 @@
       "duplicate": "Already in the queue",
       "lossless": "Already lossless - nothing to enhance",
       "not-mp3": "Only MP3 files can be enhanced",
-      "already-enhanced": "This is already an enhanced track"
-    },
-    "notify": {
-      "done": "Enhanced {count} track(s)",
-      "failed": "{count} track(s) failed",
-      "canceled": "Enhancement canceled",
-      "added": "Added {count} track(s) to the queue",
-      "rejected": "{count} file(s) skipped"
+      "already-enhanced": "This is already an enhanced track",
+      "truncated": "Folder has more than 500 MP3s - only the first 500 were added"
     }
   },
 
