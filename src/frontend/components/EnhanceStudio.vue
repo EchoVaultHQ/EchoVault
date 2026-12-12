@@ -1,5 +1,7 @@
 <template>
   <div class="enhance-studio">
+    <div class="studio-hero glow-hero has-shader">
+    <ShaderBackground variant="aurora" :intensity="0.25" />
     <PageHeader :title="t('enhanceStudio.title')" :meta="meta">
       <template #actions>
         <BaseButton
@@ -23,8 +25,10 @@
         </BaseButton>
       </template>
     </PageHeader>
+    <p class="studio-sub">{{ t("enhanceStudio.subtitle") }}</p>
+    </div>
 
-    <div class="engine-card" :class="{ warn: unsupported }" data-testid="engine">
+    <div class="engine-card glass-card" :class="{ warn: unsupported }" style="--card-i: 0" data-testid="engine">
       <template v-if="unsupported">
         <span class="engine-text">{{ t("enhanceStudio.unsupported") }}</span>
       </template>
@@ -33,6 +37,9 @@
         <span v-if="store.engine.download.message" class="engine-sub">{{ store.engine.download.message }}</span>
         <div v-if="store.engine.download.pct != null" class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(store.engine.download.pct)">
           <div class="fill" :style="{ transform: `scaleX(${store.engine.download.pct / 100})` }"></div>
+        </div>
+        <div v-else class="bar" role="progressbar" aria-busy="true">
+          <div class="fill indeterminate"></div>
         </div>
       </template>
       <template v-else-if="store.engine.ready">
@@ -58,7 +65,7 @@
       @update:concurrency="store.setConcurrency($event)"
     />
 
-    <section v-if="store.rejected.length" class="rejected" data-testid="rejected">
+    <section v-if="store.rejected.length" class="rejected glass-card" data-testid="rejected">
       <div class="rejected-head">
         <h2 class="section-title">{{ t("enhanceStudio.rejectedTitle") }}</h2>
         <BaseButton size="sm" variant="ghost" data-action="dismiss-rejected" @click="store.dismissRejected()">
@@ -113,6 +120,7 @@
 import { ref, computed, onMounted } from "vue"
 import { useI18n } from "vue-i18n"
 import PageHeader from "./ui/PageHeader.vue"
+import ShaderBackground from "./ui/ShaderBackground.vue"
 import BaseButton from "./ui/BaseButton.vue"
 import EnhanceDropZone from "./enhance/EnhanceDropZone.vue"
 import EnhanceOutputBar from "./enhance/EnhanceOutputBar.vue"
@@ -169,15 +177,26 @@ const reasonText = (code) => (te(`enhanceStudio.reasons.${code}`) ? t(`enhanceSt
   padding: var(--space-4) var(--space-6, 24px) var(--space-8, 32px);
   min-width: 0;
 }
+.studio-hero {
+  /* bleed to the shell card edge: cancel own padding plus .content-area's */
+  margin: calc((var(--space-4) + var(--space-5)) * -1) calc((var(--space-6, 24px) + var(--space-5)) * -1) 0;
+  padding: calc(var(--space-4) + var(--space-5)) calc(var(--space-6, 24px) + var(--space-5)) var(--space-2);
+}
+.studio-sub {
+  margin: 0;
+  max-width: 52ch;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
 .engine-card {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: var(--surface-1);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
@@ -195,6 +214,14 @@ const reasonText = (code) => (te(`enhanceStudio.reasons.${code}`) ? t(`enhanceSt
   border-radius: var(--radius-full);
   background: var(--surface-3);
   overflow: hidden;
+}
+.bar {
+  position: relative;
+}
+.fill.indeterminate {
+  width: 40%;
+  transform-origin: left center;
+  animation: indeterminate 1.4s var(--ease-in-out) infinite;
 }
 .fill {
   height: 100%;
@@ -214,9 +241,6 @@ const reasonText = (code) => (te(`enhanceStudio.reasons.${code}`) ? t(`enhanceSt
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  background: var(--surface-1);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
 }
 .rejected-head {
   display: flex;
@@ -273,8 +297,13 @@ const reasonText = (code) => (te(`enhanceStudio.reasons.${code}`) ? t(`enhanceSt
   color: var(--surface-0);
   font: inherit;
   font-weight: 600;
+  letter-spacing: 0.01em;
   cursor: pointer;
+  box-shadow: var(--elev-1);
   transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.start-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 .start-btn:active:not(:disabled) {
   transform: scale(0.97);
@@ -292,4 +321,9 @@ const reasonText = (code) => (te(`enhanceStudio.reasons.${code}`) ? t(`enhanceSt
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }
+@media (prefers-reduced-motion: reduce) {
+  .fill.indeterminate { animation: none; width: 100%; opacity: 0.5; }
+  .start-btn:hover:not(:disabled) { transform: none; }
+}
+:root[data-motion="reduced"] .fill.indeterminate { animation: none; width: 100%; opacity: 0.5; }
 </style>

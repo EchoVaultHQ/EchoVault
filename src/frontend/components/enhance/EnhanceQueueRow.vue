@@ -28,7 +28,8 @@
         :aria-valuenow="pct"
         :aria-label="job.title"
       >
-        <div class="fill" :style="{ transform: `scaleX(${pct / 100})` }"></div>
+        <div v-if="job.pct == null" class="fill indeterminate"></div>
+        <div v-else class="fill" :style="{ transform: `scaleX(${pct / 100})` }"></div>
       </div>
       <span class="eta">{{ eta }}</span>
     </div>
@@ -129,6 +130,7 @@ const eta = computed(() => {
 .bar {
   flex: 1;
   height: 3px;
+  position: relative;
   border-radius: var(--radius-full);
   background: var(--surface-3);
   overflow: hidden;
@@ -138,6 +140,10 @@ const eta = computed(() => {
   background: var(--accent);
   transform-origin: left;
   transition: transform var(--dur-base, 240ms) var(--ease-out);
+}
+.fill.indeterminate {
+  width: 40%;
+  animation: indeterminate 1.4s var(--ease-in-out) infinite;
 }
 .error {
   margin: var(--space-2) 0 0;
@@ -152,5 +158,6 @@ const eta = computed(() => {
 @media (prefers-reduced-motion: reduce) {
   .queue-row { animation: none; }
   .fill { transition: none; }
+  .fill.indeterminate { animation: none; width: 100%; opacity: 0.5; }
 }
 </style>

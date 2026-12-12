@@ -2,7 +2,7 @@
   <section v-if="results.length" class="results" :aria-label="t('enhanceStudio.results')">
     <h2 class="results-title">{{ t("enhanceStudio.results") }}</h2>
     <ul class="results-list">
-      <li v-for="job in results" :key="job.id" class="result" data-result>
+      <li v-for="(job, i) in results" :key="job.id" class="result glass-card" :style="{ '--card-i': i }" data-result>
         <Cover class="art" :src="coverUrl(job)" :alt="job.title" :size="48" :thumb-width="96" />
         <div class="text">
           <span class="title">{{ job.title }}</span>
@@ -139,8 +139,6 @@ function reveal(job) {
   gap: var(--space-3);
   flex-wrap: wrap;
   padding: var(--space-3) var(--space-4);
-  background: var(--surface-1);
-  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
 }
 .art {

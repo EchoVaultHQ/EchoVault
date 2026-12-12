@@ -1,6 +1,7 @@
 <template>
   <div
-    class="drop-zone"
+    class="drop-zone glass-card"
+    style="--card-i: 1"
     :data-dragover="dragging ? '' : undefined"
     :data-disabled="disabled ? '' : undefined"
     role="button"
@@ -86,9 +87,8 @@ onBeforeUnmount(() => {
   gap: var(--space-2);
   padding: var(--space-8, 32px) var(--space-6, 24px);
   text-align: center;
-  background: var(--surface-1);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-lg);
+  border-style: dashed;
+  border-color: var(--border-strong);
   color: var(--text-secondary);
   outline: none;
   transition: background-color var(--dur-fast) var(--ease-out),
@@ -101,6 +101,7 @@ onBeforeUnmount(() => {
 .drop-zone[data-dragover] {
   border-style: solid;
   border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
   background: color-mix(in srgb, var(--accent) 6%, var(--surface-1));
 }
 .drop-zone[data-disabled] {

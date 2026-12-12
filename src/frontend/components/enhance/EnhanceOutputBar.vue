@@ -1,5 +1,5 @@
 <template>
-  <div class="output-bar">
+  <div class="output-bar glass-card" style="--card-i: 2">
     <div class="field folder">
       <span class="label">{{ t("enhanceStudio.outputFolder") }}</span>
       <div class="folder-row">
@@ -62,9 +62,6 @@ function onPlaylist(e) {
   gap: var(--space-4);
   align-items: flex-end;
   padding: var(--space-3) var(--space-4);
-  background: var(--surface-1);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
 }
 .field {
   display: flex;
