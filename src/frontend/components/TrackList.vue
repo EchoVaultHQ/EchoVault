@@ -18,7 +18,10 @@
           <!-- Index / now-playing indicator -->
           <td class="index-col">
             <AudioLines v-if="currentTrack?.file_path === track.file_path" :size="16" class="playing-icon" />
-            <span v-else class="index-number">{{ index + 1 }}</span>
+            <template v-else>
+              <span class="index-number">{{ index + 1 }}</span>
+              <Play :size="14" fill="currentColor" class="row-play" />
+            </template>
           </td>
 
           <!-- Title + Cover -->
@@ -81,7 +84,7 @@ import { useI18n } from "vue-i18n"
 import { useEnhanceStore } from "../store/enhance.js"
 import { usePlayerStore } from "../store/player.js"
 import { useTrackLike } from "../utils/playerUtils.js"
-import { Ellipsis, Heart, Sparkles, ListPlus, Trash2, AudioLines, Clock } from "@lucide/vue"
+import { Ellipsis, Heart, Sparkles, ListPlus, Trash2, AudioLines, Clock, Play } from "@lucide/vue"
 import { usePlaylistPickerStore } from "../store/playlistPicker.js"
 
 const { t } = useI18n()
@@ -228,12 +231,18 @@ onUnmounted(() => {
   width: 100%;
   table-layout: fixed;
   border-collapse: separate;
-  border-spacing: 0 4px;
+  border-spacing: 0;
 }
 
 .track-table th {
+  position: sticky;
+  top: calc(var(--space-5) * -1);
+  z-index: 2;
+  background: color-mix(in srgb, var(--surface-1) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   text-align: left;
-  padding: 10px 12px;
+  padding: 8px 12px;
   color: var(--text-tertiary);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -244,9 +253,14 @@ onUnmounted(() => {
 }
 
 .track-table td {
-  padding: 10px 12px;
-  font-size: 14px;
+  padding: 8px 12px;
+  font-size: var(--font-size-sm);
   vertical-align: middle;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 70%, transparent);
+}
+
+.track-table tbody tr:last-child td {
+  border-bottom-color: transparent;
 }
 
 .track-table tbody td:first-child {
@@ -259,10 +273,37 @@ onUnmounted(() => {
 
 /* Columns */
 .index-col {
-  width: 40px;
-  text-align: center;
-  color: var(--muted-text);
+  width: 56px;
+  text-align: center !important;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
+  position: relative;
+}
+
+/* number swaps for a play glyph on hover */
+.row-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: var(--text-primary);
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-spring);
+}
+
+.index-number {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.track-row:hover .row-play {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.track-row:hover .index-number {
+  opacity: 0;
 }
 
 .playing-icon {
@@ -270,7 +311,7 @@ onUnmounted(() => {
 }
 
 .title-col {
-  width: 33%;
+  width: 38%;
 }
 
 .artist-col {
@@ -279,8 +320,8 @@ onUnmounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  color: var(--accent);
-  font-size: 13px;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
 }
 
 .album-col {
@@ -289,8 +330,8 @@ onUnmounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  color: var(--muted-text);
-  font-size: 13px;
+  color: var(--text-tertiary);
+  font-size: var(--font-size-sm);
 }
 
 .duration-col {
@@ -343,6 +384,9 @@ onUnmounted(() => {
 .duration-text {
   min-width: 38px;
   text-align: right;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -371,14 +415,14 @@ onUnmounted(() => {
 
 .cover-wrapper {
   position: relative;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
 }
 
 .track-cover {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   object-fit: cover;
   border-radius: var(--radius-sm);
 }
@@ -391,14 +435,10 @@ onUnmounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
-  color: var(--text-color);
-}
-
-.artist-col {
-  font-size: 12px;
-  color: var(--accent);
+  letter-spacing: -0.005em;
+  color: var(--text-primary);
 }
 
 /* === 3 DOTS BUTTON === */
@@ -482,7 +522,11 @@ onUnmounted(() => {
 
 /* Hover and active states */
 .track-table tbody tr.track-row:hover td {
-  background-color: var(--hover-bg);
+  background-color: var(--surface-2);
+}
+
+.track-row:active td {
+  background-color: var(--surface-3);
 }
 
 .track-row.playing td {
@@ -491,9 +535,14 @@ onUnmounted(() => {
   transition: background-color 0.3s;
 }
 
-.track-row.playing .artist-col {
-  color: var(--text-color);
+.track-row.playing .artist-col,
+.track-row.playing .duration-text {
+  color: var(--text-primary);
   opacity: 0.85;
+}
+
+.track-row.playing .track-title {
+  color: var(--accent);
 }
 
 .track-row.playing td:first-child {

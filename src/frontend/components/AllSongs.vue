@@ -1,6 +1,7 @@
 <template>
   <div class="music-container">
     <PageHeader
+      class="songs-header glow-hero"
       :title="t('tracks.all')"
       :meta="tracks.length ? `${t('tracks.count', tracks.length)} · ${formatTotalDuration(totalDurationSeconds)}` : ''"
     >
@@ -213,6 +214,11 @@ function playCurrentTrack(track) {
 .music-container {
   /* padding: 20px; */
   color: var(--text-color);
+}
+
+.songs-header {
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-2);
+  padding: var(--space-6) var(--space-5) var(--space-4);
 }
 
 /* Header & view toggle controls (title lives in ui/PageHeader) */

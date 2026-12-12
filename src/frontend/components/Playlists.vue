@@ -79,12 +79,6 @@
 
     <!-- Playlist Tracks View -->
     <div v-else class="playlist-view">
-      <div class="playlist-view-header">
-        <button class="back-button" :title="t('common.back')" @click="router.push('/playlists')">
-          <ArrowLeft :size="20" />
-        </button>
-      </div>
-
       <div class="playlist-hero glow-hero glow-open">
         <div class="hero-cover">
           <div v-if="selectedPlaylist === 'liked'" class="liked-hero-cover">
@@ -182,6 +176,10 @@
         </div>
         <template v-else-if="sortedTracks.length">
           <div class="tracks-toolbar">
+            <span class="label-mono toolbar-label">
+              {{ t("playlist.tracks") }} <span class="sep">/</span>
+              <span class="count">{{ sortedTracks.length }}</span>
+            </span>
             <TrackSortControls
               v-model:sortField="sortField"
               v-model:sortDirection="sortDirection"
@@ -276,7 +274,7 @@
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
-import { Play, Shuffle, Sparkles, ListMusic, ImagePlus, Ellipsis, PencilLine, Trash2, ArrowLeft, Plus } from "@lucide/vue"
+import { Play, Shuffle, Sparkles, ListMusic, ImagePlus, Ellipsis, PencilLine, Trash2, Plus } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
 import { usePlaylistsStore } from "../store/playlists.js"
 import { useEnhanceStore } from "../store/enhance.js"
@@ -758,46 +756,6 @@ onUnmounted(() => {
   min-height: 100%;
 }
 
-.playlist-view-header {
-  display: flex;
-  align-items: center;
-  /* floats over the hero, a gutter below the card's top edge */
-  position: absolute;
-  top: calc(var(--space-3) - var(--space-5));
-  left: 0;
-  z-index: 1;
-}
-
-.back-button {
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-full);
-  color: var(--muted-text);
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    transform 0.15s ease;
-}
-
-.back-button:hover {
-  background: var(--hover-bg);
-  color: var(--text-color);
-}
-
-.back-button:active {
-  transform: scale(0.92);
-}
-
-.back-button svg {
-  stroke-width: 2;
-}
-
 /* fav icons (grid view) */
 i.fa-plus,
 .fa-trash {
@@ -816,9 +774,9 @@ i.fa-plus,
   display: flex;
   align-items: flex-end;
   gap: var(--space-5);
-  /* bleed to the card edges and tuck under the back button, like the album page */
+  /* bleed to the card edges, like the album page */
   margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
-  padding: calc(var(--space-8) + var(--space-4)) var(--space-5) var(--space-5);
+  padding: var(--space-6) var(--space-5) var(--space-5);
   background: linear-gradient(
     to bottom,
     color-mix(in srgb, var(--accent) 26%, transparent),
@@ -1055,8 +1013,23 @@ i.fa-plus,
 
 .tracks-toolbar {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   margin-bottom: var(--space-2);
+}
+
+.toolbar-label {
+  flex: 1;
+  align-items: center;
+  text-transform: lowercase;
+}
+
+.toolbar-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border-strong), transparent);
 }
 
 .tracks-toolbar :deep(.sort-controls) {

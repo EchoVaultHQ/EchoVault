@@ -51,30 +51,53 @@ const emit = defineEmits(["select"])
 <style scoped>
 .grid-view {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: var(--space-1);
+  margin: 0 calc(var(--space-3) * -1);
 }
 
-/* Individual track card */
+/* Matches ui/EntityCard: hairline lift card, circular play, mono artist */
 .track-card {
-  background: var(--side-nav-bg);
-  border-radius: 8px;
-  padding: 16px;
-  transition: all 0.3s;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
   cursor: pointer;
+  min-width: 0;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+  animation: rise-in var(--dur-base) var(--ease-out) backwards;
 }
+
+.track-card:nth-child(2) { animation-delay: 30ms; }
+.track-card:nth-child(3) { animation-delay: 60ms; }
+.track-card:nth-child(4) { animation-delay: 90ms; }
+.track-card:nth-child(5) { animation-delay: 120ms; }
+.track-card:nth-child(6) { animation-delay: 150ms; }
+.track-card:nth-child(n + 7) { animation-delay: 180ms; }
 
 .track-card:hover {
-  background: var(--topbar-bg);
-  transform: translateY(-4px);
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-float);
 }
 
-/* Album art container */
+.track-card:active {
+  transform: translateY(0) scale(0.98);
+}
+
 .card-cover {
   position: relative;
-  margin-bottom: 16px;
-  border-radius: 8px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-md);
   overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 .card-cover img {
@@ -82,75 +105,81 @@ const emit = defineEmits(["select"])
   aspect-ratio: 1;
   object-fit: cover;
   display: block;
+  transition: transform var(--dur-slow) var(--ease-out);
 }
 
-/* Play overlay (on hover) */
+.track-card:hover .card-cover img {
+  transform: scale(1.05);
+}
+
+/* Play button sits bottom-right and springs in on hover */
 .play-overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  inset: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.3s;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: var(--space-2);
+  pointer-events: none;
 }
 
-.track-card:hover .play-overlay {
-  opacity: 1;
-}
-
-/* Play button inside overlay */
 .play-btn {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: var(--accent);
   border: none;
-  color: var(--text-color);
+  color: var(--accent-contrast);
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-spring);
+}
+
+.track-card:hover .play-btn,
+.track-card:focus-within .play-btn {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .play-btn:hover {
-  background: var(--accent-hover);
-  transform: scale(1.1);
+  transform: scale(1.08);
 }
 
-/* Card info text */
 .card-info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .card-title {
-  font-size: 15px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
-  color: var(--text-color);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .card-artist {
-  font-size: 13px;
-  color: var(--muted-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Currently playing card (grid view) */
 .track-card.playing {
-  outline: 2px solid var(--accent);
-  background: var(--hover-bg);
-  transition: background 0.3s;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-1));
+  border-color: var(--accent);
+  box-shadow: 0 8px 24px -14px var(--accent);
 }
 </style>
