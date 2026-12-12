@@ -2,15 +2,22 @@
   <div class="playlists-wrapper">
     <!-- Playlists Grid View -->
     <div v-if="!selectedPlaylist" class="playlists-page">
-    <PageHeader :title="t('nav.playlists')" :meta="t('playlist.countPlaylists', playlists.length)" />
+    <div class="grid-hero glow-hero has-shader">
+      <ShaderBackground variant="clouds" :intensity="0.3" />
+      <PageHeader :title="t('nav.playlists')" :meta="t('playlist.countPlaylists', playlists.length)">
+        <button type="button" class="new-playlist-pill" @click="showCreateDialog = true">
+          <Plus :size="15" />
+          {{ t("playlist.create") }}
+        </button>
+      </PageHeader>
+    </div>
     <div class="playlists-container">
       <!-- Create New Playlist Card -->
       <div class="playlist-card create-card" @click="showCreateDialog = true">
-        <div class="card-content">
-          <div class="create-icon">
-            <i class="fa-solid fa-plus"></i>
-          </div>
-            <h3>{{ t("playlist.create") }}</h3>
+        <div class="card-cover create-cover"><Plus :size="30" /></div>
+        <div class="card-info">
+          <h3>{{ t("playlist.create") }}</h3>
+          <p class="track-count">{{ t("playlist.createNew") }}</p>
         </div>
       </div>
 
@@ -571,24 +578,55 @@ onUnmounted(() => {
   width: 100%;
 }
 
+.grid-hero {
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-4);
+  padding: var(--space-5) var(--space-5) var(--space-3);
+}
+
+.new-playlist-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 16px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--dur-base) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+.new-playlist-pill:hover {
+  background: var(--accent-hover);
+  transform: translateY(-2px);
+}
+
+.new-playlist-pill:active {
+  transform: scale(0.97);
+}
+
 .playlists-container {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: var(--space-1);
   max-width: 100%;
 }
 
+/* Cards match EntityCard: borderless until hovered, then a ring + lift */
 .playlist-card {
-  background: var(--surface-1);
-  border-radius: var(--radius-lg);
-  padding: var(--space-3);
-  cursor: pointer;
-  transition: transform var(--dur-base) var(--ease-out), background var(--dur-base) var(--ease-out),
-    box-shadow var(--dur-base) var(--ease-out);
-  box-shadow: var(--shadow-raised);
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: transform var(--dur-base) var(--ease-out), background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
   animation: rise-in var(--dur-slow) var(--ease-out) backwards;
 }
 
@@ -601,8 +639,9 @@ onUnmounted(() => {
 
 .playlist-card:hover {
   background: var(--surface-2);
+  border-color: var(--border-strong);
   box-shadow: var(--shadow-float);
-  transform: translateY(-4px);
+  transform: translateY(-3px);
 }
 
 .playlist-card:active {
@@ -614,93 +653,70 @@ onUnmounted(() => {
 }
 
 .playlist-card:hover .card-cover {
-  transform: scale(1.04);
+  transform: scale(1.03);
 }
 
-/* Create Card */
-.create-card {
-  box-shadow: none;
-  border: 1px dashed var(--border-strong);
+/* Create card: a dashed cover tile, same footprint as the others */
+.create-cover {
+  display: grid;
+  place-items: center;
   background: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 220px;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-secondary);
+  transition: transform var(--dur-slow) var(--ease-out), color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
-.create-card:hover {
-  border-color: var(--accent);
-  box-shadow: none;
-  background: var(--surface-1);
+.create-card:hover .create-cover {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
 }
 
-.create-card .create-icon {
+.create-cover svg {
   transition: transform var(--dur-base) var(--ease-spring);
 }
 
-.create-card:hover .create-icon {
-  transform: rotate(90deg) scale(1.15);
+.create-card:hover .create-cover svg {
+  transform: rotate(90deg) scale(1.1);
 }
 
-.card-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.create-icon {
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent);
-}
-
-.create-icon svg {
-  width: 32px;
-  height: 32px;
-  stroke-width: 2;
-}
-
-/* Liked Card */
+/* Liked / Enhanced covers */
 .liked-card .liked-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: linear-gradient(135deg, #ff7a93 0%, #b8326f 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   color: #fff;
 }
 
-.liked-cover svg {
-  width: 60px;
-  height: 60px;
-}
-
-/* Enhanced Card */
 .enhanced-card .enhanced-cover {
-  background: linear-gradient(135deg, #8b6cff 0%, #3b82f6 100%);
   display: flex;
   align-items: center;
   justify-content: center;
+  background: linear-gradient(135deg, #8b6cff 0%, #3b82f6 100%);
   color: #fff;
 }
 
-.enhanced-cover svg {
-  width: 48px;
-  height: 48px;
-}
+.liked-cover svg { width: 56px; height: 56px; }
+.enhanced-cover svg { width: 48px; height: 48px; }
 
-/* Card Cover */
+/* Card cover */
 .card-cover {
+  position: relative;
   width: 100%;
   aspect-ratio: 1;
+  margin-bottom: var(--space-2);
   border-radius: var(--radius-md);
   background-color: var(--surface-3);
   background-size: cover;
   background-position: center;
   overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+img.card-cover {
+  object-fit: cover;
 }
 
 .default-cover {
@@ -709,7 +725,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--muted-text);
+  color: var(--text-tertiary);
 }
 
 .default-cover svg {
@@ -718,29 +734,30 @@ onUnmounted(() => {
   stroke-width: 1.5;
 }
 
-/* Card Info */
 .card-info {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 2px;
+  min-width: 0;
 }
 
 .card-info h3 {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-color);
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--text-primary);
 }
 
 .track-count {
+  margin: 0;
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.02em;
   color: var(--text-tertiary);
-  margin: 0;
 }
 
 /* Playlist View */
@@ -1140,53 +1157,54 @@ i.fa-plus,
   cursor: not-allowed;
 }
 
-.delete-btn:hover .fa-trash {
-  color: var(--accent-hover);
-}
-
+/* Delete: a round chip in the cover's corner, revealed on hover */
 .delete-btn {
   position: absolute;
-  /* top: 6px; */
-  right: 10px;
-  width: 28px;
-  height: 28px;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
   border: none;
-  color: var(--text-color);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--text-primary);
   opacity: 0;
+  transform: scale(0.85);
   cursor: pointer;
-  transition:
-    opacity 0.15s,
-    background 0.2s;
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-spring),
+    background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
   z-index: 5;
-  bottom: 20px;
 }
 
-.delete-btn svg {
-  width: 16px;
-  height: 16px;
-  stroke-width: 2;
+.delete-btn:hover {
+  background: var(--danger);
+  color: #fff;
 }
 
-.playlist-card:hover .delete-btn {
+.delete-btn svg,
+.delete-btn .fa-trash {
+  width: 14px;
+  height: 14px;
+  font-size: 13px;
+}
+
+.playlist-card:hover .delete-btn,
+.delete-btn:focus-visible {
   opacity: 1;
+  transform: scale(1);
 }
 
 @media (max-width: 768px) {
   .playlists-container {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 1rem;
-    padding: 1rem;
   }
 
   .playlist-card {
-    padding: 0.75rem;
-  }
-
-  .create-card {
-    min-height: 180px;
+    padding: var(--space-2);
   }
 
   .playlist-hero {
