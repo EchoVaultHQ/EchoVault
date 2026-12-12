@@ -32,13 +32,14 @@
         :thumb-width="384"
       />
       <div class="featured-info">
-        <p class="featured-kicker">{{ t("home.continue") }}</p>
+        <p class="featured-kicker">{{ featuredIsPlaying ? t("home.nowPlaying") : t("home.continue") }}</p>
         <h2 class="featured-title">{{ featured.track.title }}</h2>
         <p class="featured-artist">{{ featured.track.artist || t("labels.unknownArtist") }}</p>
         <div class="featured-actions">
-          <button class="featured-play" type="button" @click="playFromShelf(featured.shelf, featured.track)">
-            <Play :size="18" fill="currentColor" />
-            <span>{{ t("playlist.play") }}</span>
+          <button class="featured-play" type="button" @click="onFeaturedClick">
+            <Pause v-if="featuredIsPlaying" :size="18" fill="currentColor" />
+            <Play v-else :size="18" fill="currentColor" />
+            <span>{{ featuredIsPlaying ? t("home.pause") : t("playlist.play") }}</span>
           </button>
           <FormatBadge :track="featured.track" />
         </div>
@@ -90,7 +91,7 @@
 <script setup>
 import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, onMounted, watch } from "vue"
-import { Play, Music, Users, Disc3, ListMusic } from "@lucide/vue"
+import { Play, Pause, Music, Users, Disc3, ListMusic } from "@lucide/vue"
 import StatTile from "./ui/StatTile.vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
@@ -155,6 +156,26 @@ const featured = computed(() => {
   const shelf = trackShelves.value[0]
   return shelf ? { shelf, track: shelf.tracks[0] } : null
 })
+
+// True while the banner's track is the one currently audible.
+const featuredIsPlaying = computed(
+  () =>
+    !!featured.value &&
+    player.isPlaying &&
+    !!player.currentTrack?.file_path &&
+    player.currentTrack.file_path === featured.value.track.file_path
+)
+
+// Banner button: pause/resume if its track is already loaded, otherwise start it.
+function onFeaturedClick() {
+  const f = featured.value
+  if (!f) return
+  if (player.currentTrack?.file_path === f.track.file_path) {
+    player.togglePlay()
+  } else {
+    playFromShelf(f.shelf, f.track)
+  }
+}
 
 const palette = ref(null)
 let paletteToken = 0
