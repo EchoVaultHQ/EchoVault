@@ -455,6 +455,21 @@
     "defaultDevice": "System default",
     "customEq": "Custom"
   },
+  "command": {
+    "title": "Commands",
+    "empty": "No matching commands",
+    "hint": "↑↓ navigate · ↵ run · esc close",
+    "goHome": "Go to Home",
+    "goSongs": "Go to All Songs",
+    "goArtists": "Go to Artists",
+    "goLibrary": "Go to Albums",
+    "goPlaylists": "Go to Playlists",
+    "goSettings": "Open Settings",
+    "toggleTheme": "Toggle theme",
+    "toggleQueue": "Toggle queue",
+    "toggleLyrics": "Toggle lyrics",
+    "toggleNowPlaying": "Toggle now playing"
+  },
   "topbar": {
     "back": "Back",
     "forward": "Forward"

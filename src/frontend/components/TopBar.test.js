@@ -1,3 +1,4 @@
+import "../store/player.audio-mocks.js"
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
 import { flushPromises } from "@vue/test-utils"

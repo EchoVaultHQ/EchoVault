@@ -8,6 +8,18 @@
       </p>
     </header>
 
+    <section v-if="stats.totalTracks > 0" class="stat-tiles" aria-label="Library stats">
+      <StatTile
+        v-for="(tile, i) in statTiles"
+        :key="tile.key"
+        :icon="tile.icon"
+        :value="tile.value"
+        :label="tile.label"
+        :tone="tile.tone"
+        :index="i"
+      />
+    </section>
+
     <section v-if="featured && folders.length" class="featured" :style="featuredStyle">
       <Cover
         class="featured-cover"
@@ -75,7 +87,8 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from "vue"
-import { Play } from "@lucide/vue"
+import { Play, Music, Users, Disc3, ListMusic } from "@lucide/vue"
+import StatTile from "./ui/StatTile.vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
@@ -115,6 +128,13 @@ const stats = ref({ totalTracks: 0, totalArtists: 0, totalAlbums: 0 })
 const jumpBackIn = ref([])
 const recentlyAdded = ref([])
 const mostPlayed = ref([])
+
+const statTiles = computed(() => [
+  { key: "tracks", icon: Music, value: stats.value.totalTracks, label: t("labels.tracks"), tone: "#4f9cf5" },
+  { key: "artists", icon: Users, value: stats.value.totalArtists, label: t("nav.artists"), tone: "#3fcf6e" },
+  { key: "albums", icon: Disc3, value: stats.value.totalAlbums, label: t("library.albums"), tone: "#e5b84a" },
+  { key: "playlists", icon: ListMusic, value: playlists.value.length, label: t("nav.filter.playlists"), tone: "#a78bfa" },
+])
 
 const quickPlaylists = computed(() => playlists.value.slice(0, 12))
 
@@ -235,6 +255,13 @@ onMounted(async () => {
   font-size: var(--font-size-xs);
   letter-spacing: 0.04em;
   color: var(--text-secondary);
+}
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+  margin: 0 var(--space-3);
 }
 
 .featured {

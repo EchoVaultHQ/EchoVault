@@ -457,6 +457,21 @@
     "defaultDevice": "システム既定",
     "customEq": "カスタム"
   },
+  "command": {
+    "title": "コマンド",
+    "empty": "一致するコマンドがありません",
+    "hint": "↑↓ 移動 · ↵ 実行 · esc 閉じる",
+    "goHome": "ホームへ移動",
+    "goSongs": "すべての曲へ移動",
+    "goArtists": "アーティストへ移動",
+    "goLibrary": "アルバムへ移動",
+    "goPlaylists": "プレイリストへ移動",
+    "goSettings": "設定を開く",
+    "toggleTheme": "テーマを切り替え",
+    "toggleQueue": "キューを切り替え",
+    "toggleLyrics": "歌詞を切り替え",
+    "toggleNowPlaying": "再生中を切り替え"
+  },
   "topbar": {
     "back": "戻る",
     "forward": "進む"

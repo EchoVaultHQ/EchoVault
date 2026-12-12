@@ -21,42 +21,47 @@ defineProps({
 
 <style scoped>
 .setting-card {
-  background: var(--side-nav-bg);
-  border: 1px solid var(--border-color);
+  background: var(--surface-1);
   border-radius: var(--radius-lg);
-  padding: 2rem;
-  margin-bottom: 1.5rem;
-  transition: all 0.2s ease;
+  box-shadow: var(--shadow-raised);
+  padding: var(--space-5);
+  margin-bottom: var(--space-4);
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
 
 .setting-card:hover {
-  border-color: var(--accent);
-  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-float);
 }
 
 .setting-label {
   display: flex;
   align-items: flex-start;
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
+/* icon becomes a tinted chip */
 .setting-label :deep(svg) {
+  box-sizing: content-box;
+  padding: 9px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-0));
   color: var(--accent);
-  margin-top: 0.25rem;
   flex-shrink: 0;
 }
 
 .setting-label h3 {
-  font-size: 1.125rem;
+  font-size: var(--font-size-lg);
   font-weight: 600;
-  color: var(--text-color);
+  letter-spacing: -0.005em;
+  color: var(--text-primary);
   margin: 0 0 0.25rem 0;
 }
 
 .setting-label p {
-  font-size: 0.9rem;
-  color: var(--muted-text);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
   margin: 0;
 }
 

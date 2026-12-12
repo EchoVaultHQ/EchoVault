@@ -57,6 +57,7 @@
           @focus="searchFocused = true"
           @blur="searchFocused = false"
           @keyup.esc="clearSearch"
+          @keydown="onCmdKey"
         />
         <kbd v-if="!localQuery && !searchFocused" class="kbd-hint">{{ shortcutHint }}</kbd>
         <button
@@ -67,6 +68,16 @@
         >
           <img :src="X" :style="iconFilter" />
         </button>
+        <CommandMenu
+          :open="cmdOpen"
+          :items="cmdItems"
+          :active="cmdActive"
+          :title="t('command.title')"
+          :empty="t('command.empty')"
+          :hint="t('command.hint')"
+          @hover="cmdActive = $event"
+          @run="runCommand"
+        />
       </div>
 
       <div class="actions">
@@ -111,7 +122,22 @@
 import { ref, watch, onMounted, computed, onBeforeUnmount } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter, useRoute } from "vue-router"
-import { ChevronLeft, ChevronRight } from "@lucide/vue"
+import {
+  ChevronLeft,
+  ChevronRight,
+  House,
+  Music,
+  Users,
+  Disc3,
+  ListMusic,
+  Cog,
+  Palette,
+  ListOrdered,
+  MicVocal,
+  PanelRight,
+} from "@lucide/vue"
+import CommandMenu from "./ui/CommandMenu.vue"
+import { useLayoutStore } from "../store/layout.js"
 import { debounce } from "../../backend/utils/debounce.js"
 import { useSearchStore } from "../store/search.js"
 import { useThemeStore } from "../store/theme.js"
@@ -157,6 +183,56 @@ function onShortcut(e) {
 const showDropdown = ref(false)
 const searchStore = useSearchStore()
 const localQuery = ref(searchStore.query)
+
+// Command menu: shown under the focused search box while it is empty or the
+// query starts with ">". Arrow keys move, Enter runs, Esc closes.
+const layout = useLayoutStore()
+const cmdActive = ref(0)
+const cmdDismissed = ref(false)
+const allCommands = computed(() => [
+  { id: "home", label: t("command.goHome"), icon: House, run: () => router.push("/") },
+  { id: "songs", label: t("command.goSongs"), icon: Music, run: () => router.push("/songs") },
+  { id: "artists", label: t("command.goArtists"), icon: Users, run: () => router.push("/artists") },
+  { id: "library", label: t("command.goLibrary"), icon: Disc3, run: () => router.push("/library") },
+  { id: "playlists", label: t("command.goPlaylists"), icon: ListMusic, run: () => router.push("/playlists") },
+  { id: "settings", label: t("command.goSettings"), icon: Cog, run: () => router.push("/settings") },
+  { id: "theme", label: t("command.toggleTheme"), icon: Palette, run: () => themeStore.toggleTheme() },
+  { id: "now", label: t("command.toggleNowPlaying"), icon: PanelRight, run: () => layout.togglePanel("now") },
+  { id: "queue", label: t("command.toggleQueue"), icon: ListOrdered, run: () => layout.togglePanel("queue") },
+  { id: "lyrics", label: t("command.toggleLyrics"), icon: MicVocal, run: () => layout.togglePanel("lyrics") },
+])
+const cmdMode = computed(() => localQuery.value === "" || localQuery.value.startsWith(">"))
+const cmdOpen = computed(() => searchFocused.value && cmdMode.value && !cmdDismissed.value)
+const cmdItems = computed(() => {
+  const q = localQuery.value.replace(/^>\s*/, "").trim().toLowerCase()
+  return allCommands.value.filter((c) => c.label.toLowerCase().includes(q))
+})
+watch([localQuery, searchFocused], () => {
+  cmdActive.value = 0
+  cmdDismissed.value = false
+})
+function runCommand(cmd) {
+  cmd.run()
+  localQuery.value = ""
+  cmdDismissed.value = true
+  document.getElementById("global-search-input")?.blur()
+}
+function onCmdKey(e) {
+  if (!cmdOpen.value) return
+  const n = cmdItems.value.length
+  if (e.key === "ArrowDown" && n) {
+    e.preventDefault()
+    cmdActive.value = (cmdActive.value + 1) % n
+  } else if (e.key === "ArrowUp" && n) {
+    e.preventDefault()
+    cmdActive.value = (cmdActive.value - 1 + n) % n
+  } else if (e.key === "Enter" && n) {
+    e.preventDefault()
+    runCommand(cmdItems.value[cmdActive.value])
+  } else if (e.key === "Escape") {
+    cmdDismissed.value = true
+  }
+}
 
 // Localize
 const { locale, t } = useI18n()
@@ -324,6 +400,7 @@ const toggleSettingMenuView = () => {
 }
 
 .search-bar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -334,13 +411,14 @@ const toggleSettingMenuView = () => {
   padding: 0.5rem 1rem;
   flex: 1;
   max-width: 520px;
+  box-shadow: var(--shadow-raised);
   transition: border-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .search-bar:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px var(--accent-soft);
 }
 
 .kbd-hint {
