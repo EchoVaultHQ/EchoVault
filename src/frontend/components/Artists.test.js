@@ -84,7 +84,7 @@ describe("Artists.vue", () => {
     const { wrapper } = await mountAt()
     useSearchStore().query = "zzz"
     await flushPromises()
-    expect(wrapper.findAllComponents(EntityCard)).toHaveLength(0)
+    expect(wrapper.findAll(".artist-tile")).toHaveLength(0)
     expect(wrapper.find(".empty-state").exists()).toBe(true)
   })
 })
