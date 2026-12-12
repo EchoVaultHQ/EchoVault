@@ -124,6 +124,7 @@
     "allSongs": "All Songs",
     "artists": "Artists",
     "library": "Library",
+    "enhance": "Enhance Studio",
     "media": "Media Management",
     "playlists": "Playlists",
     "section": {
@@ -400,8 +401,121 @@
     "title": "Title"
   },
 
+  "enhanceStudio": {
+    "libraryLoading": "Loading your library…",
+    "libraryError": "Couldn't load your library",
+    "download": "Download",
+    "metaReady": "engine ready",
+    "metaMissing": "engine not installed",
+    "metaQueued": "{count} queued",
+    "overall": "{pct}% overall",
+    "results": "Finished",
+    "play": "Play",
+    "original": "Original",
+    "enhanced": "Enhanced",
+    "abLabel": "A/B compare",
+    "abFailed": "Original file can't be played",
+    "rejectedTitle": "Skipped files",
+    "dismiss": "Dismiss",
+    "libraryTitle": "Add from library",
+    "librarySearch": "Search your library",
+    "librarySubtitle": "Search for the MP3s you want to enhance",
+    "libraryHint": "Type a song, artist or album to find tracks",
+    "libraryClear": "Clear search",
+    "libraryMore": "Showing the first {count} matches. Keep typing to narrow it down.",
+    "libraryEmpty": "No tracks match",
+    "libraryAdd": "Add {count} to queue",
+    "libraryNone": "Select tracks to add",
+    "queueTitle": "Queue",
+    "title": "Enhance Studio",
+    "subtitle": "Turn MP3s into lossless-quality FLAC with AI, in bulk",
+    "dropTitle": "Drop MP3 files here",
+    "dropHint": "or choose files to add them to the queue",
+    "chooseFiles": "Choose files",
+    "fromLibrary": "From library",
+    "outputFolder": "Output folder",
+    "change": "Change",
+    "addToPlaylist": "Add enhanced tracks to playlist",
+    "enhancedOnly": "Enhanced only",
+    "parallel": "Parallel jobs",
+    "start": "Start enhancing",
+    "cancelAll": "Cancel all",
+    "clearFinished": "Clear finished",
+    "retry": "Retry",
+    "reveal": "Show in folder",
+    "compare": "Compare",
+    "eta": "{time} left",
+    "engineReady": "Enhancement engine ready",
+    "engineMissing": "Enhancement engine not installed",
+    "engineDownload": "Downloading enhancement engine ({size})",
+    "unsupported": "Enhancement isn't available on this platform yet",
+    "parallelHint": "More at once is faster but uses more CPU",
+    "parallelLevels": {
+      "1": "Quiet",
+      "2": "Balanced",
+      "3": "Fast",
+      "4": "Max"
+    },
+    "noPlaylist": "None",
+    "newPlaylist": "New",
+    "newPlaylistName": "Playlist name",
+    "showResults": "Show finished tracks",
+    "hideResults": "Hide finished tracks",
+    "engine": {
+      "label": "Enhancement engine",
+      "checking": {
+        "title": "Checking the enhancement engine",
+        "chip": "Checking",
+        "desc": "Looking for the on-device model and engine…"
+      },
+      "missing": {
+        "title": "One-time setup needed",
+        "chip": "Not installed",
+        "desc": "Enhancement runs entirely on your device, so your music is never uploaded. It needs a one-time download ({size}) of the AI model and engine."
+      },
+      "downloading": {
+        "title": "Downloading the engine",
+        "chip": "Downloading",
+        "desc": "Keep the app open. You can already add files to the queue while this finishes."
+      },
+      "ready": {
+        "title": "Engine ready",
+        "chip": "Ready",
+        "desc": "Everything runs on your device. Your music never leaves your computer."
+      },
+      "unsupported": {
+        "title": "Not available on this platform yet",
+        "chip": "Unavailable",
+        "desc": "You can still build a queue, but enhancing needs an engine that isn't published for this system yet."
+      }
+    },
+    "states": {
+      "queued": "Queued",
+      "running": "Enhancing",
+      "done": "Done",
+      "error": "Failed",
+      "canceled": "Canceled"
+    },
+    "reasons": {
+      "missing": "File not found",
+      "unreadable": "File can't be read",
+      "duplicate": "Already in the queue",
+      "lossless": "Already lossless - nothing to enhance",
+      "not-mp3": "Only MP3 files can be enhanced",
+      "already-enhanced": "This is already an enhanced track",
+      "truncated": "Folder has more than 500 MP3s - only the first 500 were added"
+    }
+  },
+
   "enhance": {
-    "enhanceToFlac": "Enhance to FLAC (AI)"
+    "enhanceToFlac": "Enhance to FLAC (AI)",
+    "disabled": {
+      "lossless": "Already lossless — nothing to enhance",
+      "unsupportedFormat": "Only MP3 files can be enhanced",
+      "alreadyEnhanced": "This is already an enhanced track",
+      "busy": "Enhancing…",
+      "platform": "Enhancement isn't available on this platform yet"
+    }
   },
 
   "miniPlayer": {
@@ -464,6 +578,7 @@
     "goArtists": "Go to Artists",
     "goLibrary": "Go to Albums",
     "goPlaylists": "Go to Playlists",
+    "goEnhance": "Open Enhance Studio",
     "goSettings": "Open Settings",
     "toggleTheme": "Toggle theme",
     "toggleQueue": "Toggle queue",

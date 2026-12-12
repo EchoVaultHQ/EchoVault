@@ -3,7 +3,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import crypto from "node:crypto"
-import { sha256File, pctOf, isTransient, withRetry } from "./downloader.js"
+import { sha256File, pctOf, isTransient, withRetry, enhancerSupport, platformKey } from "./downloader.js"
 
 describe("sha256File", () => {
   it("computes the sha256 hex digest of a file's contents", async () => {
@@ -80,5 +80,22 @@ describe("withRetry", () => {
     const fn = vi.fn().mockRejectedValue(new Error("HTTP 400"))
     await expect(withRetry(fn, { attempts: 3, baseMs: 1 })).rejects.toThrow("HTTP 400")
     expect(fn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("enhancerSupport / platformKey", () => {
+  it("supports win32 and linux", () => {
+    expect(enhancerSupport("win32")).toEqual({ supported: true })
+    expect(enhancerSupport("linux")).toEqual({ supported: true })
+  })
+
+  it("does not support macOS", () => {
+    expect(enhancerSupport("darwin")).toEqual({ supported: false, reason: "platform" })
+  })
+
+  it("platformKey is null for platforms without a binary", () => {
+    expect(platformKey("darwin")).toBeNull()
+    expect(platformKey("win32")).toBe("win32")
+    expect(platformKey("linux")).toBe("linux")
   })
 })

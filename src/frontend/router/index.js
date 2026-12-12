@@ -11,6 +11,7 @@ import AlbumPage from "../components/AlbumPage.vue"
 import MediaManagement from "../components/MediaManagement.vue"
 import Playlists from "../components/Playlists.vue"
 import SearchResults from "../components/SearchResults.vue"
+import EnhanceStudio from "../components/EnhanceStudio.vue"
 import SettingsPage from "../components/settings/SettingsPage.vue"
 
 const routes = [
@@ -20,6 +21,7 @@ const routes = [
   { path: "/artists/:id", component: Artists },
   { path: "/library", component: Library },
   { path: "/library/album/:name", component: AlbumPage },
+  { path: "/enhance", component: EnhanceStudio },
   { path: "/media", component: MediaManagement },
   { path: "/playlists", component: Playlists },
   { path: "/playlists/:id", component: Playlists },

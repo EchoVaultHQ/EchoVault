@@ -37,7 +37,7 @@ describe("SideNav.vue (spine)", () => {
   it("is an icon rail with an accessible name and tooltip on every link", async () => {
     const { wrapper } = await mountNav()
     const items = wrapper.findAll(".nav-item")
-    expect(items.length).toBe(5)
+    expect(items.length).toBe(6)
     for (const item of items) {
       expect(item.attributes("aria-label")).toBeTruthy()
       expect(item.find(".tip").text()).toBe(item.attributes("aria-label"))

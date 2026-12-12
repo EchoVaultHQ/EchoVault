@@ -1,19 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="obsidian">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EchoVault: a lossless music player for your own library</title>
     <meta
       name="description"
-      content="EchoVault plays FLAC, WAV, ALAC and MP3 from your own folders. Free, offline and open source for Windows, macOS and Linux."
+      content="EchoVault plays FLAC, WAV, ALAC and MP3 from your own folders, and can enhance MP3s to FLAC on your own machine. Free, offline and open source for Windows, macOS and Linux."
     />
-    <meta name="theme-color" content="#07080a" />
+    <script>document.documentElement.classList.add("js")</script>
+    <meta name="theme-color" content="#000000" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="EchoVault: a lossless music player for your own library" />
     <meta
       property="og:description"
-      content="Play FLAC, WAV, ALAC and MP3 from your own folders. Free, offline and open source."
+      content="Play FLAC, WAV, ALAC and MP3 from your own folders. Enhance MP3s to FLAC on your own machine. Free, offline and open source."
     />
     <meta property="og:image" content="./assests/screenshots/home.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -23,292 +24,282 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   </head>
   <body>
+    <canvas id="bg-gl" aria-hidden="true"></canvas>
     <a class="skip-link" href="#main">Skip to content</a>
+
     <header class="site-nav">
       <a class="nav-brand" href="#top" aria-label="EchoVault home">
         <img src="./assests/app-icon.png" alt="" width="28" height="28" />
         <span>EchoVault</span>
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a href="#features">Features</a>
+        <a href="#tour">Tour</a>
+        <a href="#enhance">Enhance</a>
+        <a href="#themes">Themes</a>
         <a href="#install">Install</a>
         <a href="https://github.com/ACS-lessgo/EchoVault/releases">Changelog</a>
       </nav>
       <div class="nav-actions">
-        <a
-          class="star-link"
-          href="https://github.com/ACS-lessgo/EchoVault"
-          target="_blank"
-          rel="noopener"
-          aria-label="Star EchoVault on GitHub"
-          data-tip="Star EchoVault on GitHub"
-        >
+        <a class="star-link" href="https://github.com/ACS-lessgo/EchoVault" target="_blank" rel="noopener" aria-label="Star EchoVault on GitHub">
           <svg class="gh" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12.297c0-6.627-5.373-12-12-12"/></svg>
-          <svg class="star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z"/></svg>
         </a>
         <a class="nav-cta" href="#install">Download</a>
-        <button
-          class="nav-toggle"
-          aria-label="Toggle navigation"
-          aria-expanded="false"
-          aria-controls="nav-links"
-        >
+        <button class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">
           <i data-lucide="menu"></i>
         </button>
       </div>
     </header>
 
     <main id="main">
-    <section class="hero" id="top">
-      <canvas class="hero-canvas" id="spectrum" aria-hidden="true"></canvas>
-      <div class="hero-inner">
-        <h1>Your lossless library, played properly.</h1>
-        <p class="hero-lead">
-          EchoVault plays FLAC, WAV, ALAC and MP3 straight from your own
-          folders. No account, no streaming, no compression you didn't choose.
-        </p>
-        <div class="hero-actions">
-          <a class="btn-solid" href="#install" data-os-cta>Download EchoVault</a>
-          <a class="btn-ghost" href="#install">Install the CLI</a>
-        </div>
-        <dl class="spec-card">
-          <div><dt>Formats</dt><dd>FLAC, WAV, ALAC, MP3</dd></div>
-          <div><dt>Platforms</dt><dd>Windows, macOS, Linux</dd></div>
-          <div><dt>Where it runs</dt><dd>Offline, on your machine</dd></div>
-        </dl>
-      </div>
-      <figure class="hero-shot">
-        <div class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img
-            src="./assests/screenshots/home.png"
-            alt="EchoVault home screen showing the now playing track, most played songs and playlists"
-            width="1918"
-            height="1045"
-          />
-        </div>
-      </figure>
-    </section>
-
-    <section class="story" id="story" data-story-runway aria-labelledby="story-title">
-      <div class="story-stage" data-story-stage>
-        <div class="story-glow" aria-hidden="true"></div>
-        <div class="story-objects" aria-hidden="true">
-          <img class="story-obj" data-story-object data-x="-24" data-y="-16" data-s="0.03" data-e="0.5" style="--w:46vw" src="./assests/screenshots/library.png" alt="" loading="lazy" />
-          <img class="story-obj" data-story-object data-x="25" data-y="12" data-s="0.14" data-e="0.62" style="--w:42vw" src="./assests/screenshots/now-playing.png" alt="" loading="lazy" />
-          <img class="story-obj" data-story-object data-x="-22" data-y="18" data-s="0.26" data-e="0.74" style="--w:44vw" src="./assests/screenshots/lyrics.png" alt="" loading="lazy" />
-          <img class="story-obj" data-story-object data-x="24" data-y="-18" data-s="0.38" data-e="0.86" style="--w:42vw" src="./assests/screenshots/queue.png" alt="" loading="lazy" />
-          <img class="story-obj" data-story-object data-x="31" data-y="2" data-s="0.5" data-e="0.92" style="--w:15vw" src="./assests/screenshots/mini-player.png" alt="" loading="lazy" />
-        </div>
-        <div class="story-copy">
-          <h2 id="story-title" data-story-title>Your music stays yours.</h2>
-          <div class="beats">
-            <p class="beat" data-beat>Point EchoVault at the folders you already have. There is nothing to import or upload.</p>
-            <p class="beat" data-beat>FLAC, WAV and MP3 files play straight from disk. Nothing is re-encoded, converted or uploaded.</p>
-            <p class="beat" data-beat>No account, no analytics. Your library and listening history stay on your computer.</p>
+      <!-- HERO -->
+      <section class="hero" id="top" data-hero>
+        <div class="hero-copy" data-hero-copy>
+          <p class="label" data-reveal>Lossless · Offline · Open source</p>
+          <h1 class="display" data-split>Your lossless library, played properly.</h1>
+          <p class="lead" data-reveal style="--i: 4">
+            EchoVault plays FLAC, WAV, ALAC and MP3 straight from your own folders. No account, no streaming, no
+            compression you didn't choose.
+          </p>
+          <div class="cta-row" data-reveal style="--i: 5">
+            <a class="btn btn-solid" href="#install" data-os-cta>Download EchoVault</a>
+            <a class="btn btn-ghost" href="#tour">Take the tour</a>
           </div>
         </div>
-        <div class="story-mark" data-story-closing>
-          <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <p class="mark-title">EchoVault</p>
-          <p class="mark-sub">Free, open source and offline.</p>
-          <a class="btn-solid" href="#install" data-os-cta>Download EchoVault</a>
-        </div>
-      </div>
-    </section>
+        <figure class="hero-stage" data-hero-stage>
+          <div class="window">
+            <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+            <img
+              src="./assests/screenshots/home.png"
+              alt="EchoVault home screen showing the now playing track, most played songs and playlists"
+              width="2400"
+              height="1308"
+            />
+          </div>
+        </figure>
+        <dl class="spec-row" data-reveal>
+          <div><dt class="label">Formats</dt><dd>FLAC, WAV, ALAC, MP3</dd></div>
+          <div><dt class="label">Platforms</dt><dd>Windows, macOS, Linux</dd></div>
+          <div><dt class="label">Where it runs</dt><dd>Offline, on your machine</dd></div>
+        </dl>
+      </section>
 
-    <section class="showcase" id="features">
-      <h2>Made for listening</h2>
-      <article class="row">
-        <div class="row-text">
-          <h3>Every format, one place</h3>
-          <p>Point EchoVault at your folders and it reads FLAC, WAV, MP3, OGG, M4A and AAC files into one searchable library. It keeps watching, so new files appear on their own.</p>
+      <!-- STORY: pinned, scroll-scrubbed -->
+      <section class="story" id="story" data-story aria-labelledby="story-title">
+        <div class="story-stage">
+          <div class="story-objects" aria-hidden="true">
+            <img class="story-obj" data-obj data-x="-24" data-y="-16" data-s="0.03" data-e="0.5" style="--w:44vw" src="./assests/screenshots/library.png" alt="" loading="lazy" />
+            <img class="story-obj" data-obj data-x="25" data-y="12" data-s="0.14" data-e="0.62" style="--w:40vw" src="./assests/screenshots/now-playing.png" alt="" loading="lazy" />
+            <img class="story-obj" data-obj data-x="-22" data-y="18" data-s="0.26" data-e="0.74" style="--w:42vw" src="./assests/screenshots/lyrics.png" alt="" loading="lazy" />
+            <img class="story-obj" data-obj data-x="24" data-y="-18" data-s="0.38" data-e="0.86" style="--w:40vw" src="./assests/screenshots/queue.png" alt="" loading="lazy" />
+            <img class="story-obj" data-obj data-x="31" data-y="2" data-s="0.5" data-e="0.92" style="--w:15vw" src="./assests/screenshots/mini-player.png" alt="" loading="lazy" />
+          </div>
+          <div class="story-copy">
+            <h2 class="display" id="story-title" data-story-title>Your music stays yours.</h2>
+            <div class="beats">
+              <p class="beat" data-beat>Point EchoVault at the folders you already have. There is nothing to import or upload.</p>
+              <p class="beat" data-beat>FLAC, WAV and MP3 files play straight from disk. Nothing is re-encoded, converted or uploaded.</p>
+              <p class="beat" data-beat>No account, no analytics. Your library and listening history stay on your computer.</p>
+            </div>
+          </div>
+          <div class="story-mark" data-mark>
+            <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p class="mark-title display">EchoVault</p>
+            <p class="mark-sub">Free, open source and offline.</p>
+            <a class="btn btn-solid" href="#install" data-os-cta>Download EchoVault</a>
+          </div>
         </div>
-        <div class="window row-shot">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="./assests/screenshots/library.png" alt="Library screen in EchoVault" loading="lazy" />
-        </div>
-      </article>
-      <article class="row">
-        <div class="row-text">
-          <h3>Browse by artist</h3>
-          <p>Every artist in your library appears as a portrait tile. Open one to play their tracks or shuffle them.</p>
-        </div>
-        <div class="window row-shot">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="./assests/screenshots/artists.png" alt="Artists screen in EchoVault" loading="lazy" />
-        </div>
-      </article>
-      <article class="row">
-        <div class="row-text">
-          <h3>Playlists you can shape</h3>
-          <p>Build playlists, add songs with the built-in finder, and keep your liked songs in one automatic list.</p>
-        </div>
-        <div class="window row-shot">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="./assests/screenshots/playlists.png" alt="Playlist screen in EchoVault" loading="lazy" />
-        </div>
-      </article>
-      <article class="row">
-        <div class="row-text">
-          <h3>Search that keeps up</h3>
-          <p>Songs, artists and playlists show up as you type. Press Ctrl K to jump to the search box, or type &gt; to run a command.</p>
-        </div>
-        <div class="window row-shot">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="./assests/screenshots/search.png" alt="Search results screen in EchoVault" loading="lazy" />
-        </div>
-      </article>
-      <article class="row">
-        <div class="row-text">
-          <h3>You choose the folders</h3>
-          <p>Add the folders you want watched and see the tracks and size in each one, with live progress while it scans.</p>
-        </div>
-        <div class="window row-shot">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="./assests/screenshots/media.png" alt="Media management screen in EchoVault" loading="lazy" />
-        </div>
-      </article>
-      <article class="row">
-        <div class="row-text">
-          <h3>Album art first</h3>
-          <p>Now Playing goes full screen and puts the cover front and center, so nothing competes with the track.</p>
-        </div>
-        <div class="window row-shot">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="./assests/screenshots/now-playing.png" alt="Now Playing screen in EchoVault" loading="lazy" />
-        </div>
-      </article>
-      <article class="row">
-        <div class="row-text">
-          <h3>Lyrics that follow the song</h3>
-          <p>Timestamped lyrics highlight line by line as the track plays, so you can sing along without looking anything up.</p>
-        </div>
-        <div class="window row-shot">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="./assests/screenshots/lyrics.png" alt="Synced lyrics screen in EchoVault" loading="lazy" />
-        </div>
-      </article>
-      <article class="row">
-        <div class="row-text">
-          <h3>See what's coming up</h3>
-          <p>Open the queue to see which tracks are coming up next.</p>
-        </div>
-        <div class="window row-shot">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="./assests/screenshots/queue.png" alt="Queue screen in EchoVault" loading="lazy" />
-        </div>
-      </article>
-      <article class="row">
-        <div class="row-text">
-          <h3>Small enough to stay out of the way</h3>
-          <p>The mini player shrinks to a compact overlay you can keep beside your work.</p>
-        </div>
-        <div class="window row-shot row-shot-tall">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="./assests/screenshots/mini-player.png" alt="Mini player screen in EchoVault" loading="lazy" />
-        </div>
-      </article>
-      <article class="row">
-        <div class="row-text">
-          <h3>Make it yours</h3>
-          <p>Pick a theme and accent color, set your language, tune the equalizer and remap the shortcuts.</p>
-        </div>
-        <div class="window row-shot">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="./assests/screenshots/settings.png" alt="Settings screen in EchoVault" loading="lazy" />
-        </div>
-      </article>
-    </section>
+      </section>
 
-    <section class="more">
-      <h2>And the details</h2>
-      <ul>
-        <li><i data-lucide="sparkles"></i><div><h3>Enhance MP3s to FLAC</h3><p>Upscale lossy tracks into lossless FLAC on your own machine. Nothing is uploaded, your original stays untouched, and you see live progress.</p></div></li>
-        <li><i data-lucide="history"></i><div><h3>Last.fm scrobbling</h3><p>Scrobble every track straight to Last.fm using your own API credentials. No cloud service in between.</p></div></li>
-        <li><i data-lucide="sliders-horizontal"></i><div><h3>Built-in equalizer</h3><p>Shape the sound with the equalizer and audio enhancements.</p></div></li>
-        <li><i data-lucide="palette"></i><div><h3>Themes and accent colors</h3><p>Switch between light and dark and pick your own accent color.</p></div></li>
-        <li><i data-lucide="list-music"></i><div><h3>Playlists</h3><p>Build playlists, and keep your liked songs in one automatic list.</p></div></li>
-        <li><i data-lucide="lock"></i><div><h3>Private by default</h3><p>Offline-first with no analytics. Your library and data stay on your computer.</p></div></li>
-        <li><i data-lucide="terminal"></i><div><h3>Command line</h3><p>Manage your library and playback from the terminal with the EchoVault CLI on PyPI.</p></div></li>
-      </ul>
-    </section>
+      <!-- TOUR: sticky chapters -->
+      <section class="tour" id="tour" data-tour aria-label="Feature tour">
+        <div class="tour-stage">
+          <div class="tour-text">
+            <p class="label" data-tour-count>01 / 07</p>
+            <div class="tour-copy">
+              <article class="chapter is-on" data-chapter>
+                <h2 class="display">Every format, one place.</h2>
+                <p>FLAC, WAV, MP3, OGG, M4A and AAC files are read into one searchable library. It keeps watching your folders, so new files appear on their own.</p>
+              </article>
+              <article class="chapter" data-chapter>
+                <h2 class="display">Browse by artist.</h2>
+                <p>Every artist in your library gets a page with their albums and tracks, so a long discography is a scroll away.</p>
+              </article>
+              <article class="chapter" data-chapter>
+                <h2 class="display">Playlists that keep up.</h2>
+                <p>Build playlists with cover art, and keep your liked songs in one automatic list. Add songs from anywhere in a click.</p>
+              </article>
+              <article class="chapter" data-chapter>
+                <h2 class="display">Search that's instant.</h2>
+                <p>Songs, albums and artists as you type. Press Ctrl+K anywhere for a command menu to jump to any page.</p>
+              </article>
+              <article class="chapter" data-chapter>
+                <h2 class="display">Now Playing, immersive.</h2>
+                <p>Full-screen artwork with colours pulled from the cover, and the app follows along.</p>
+              </article>
+              <article class="chapter" data-chapter>
+                <h2 class="display">Lyrics in sync.</h2>
+                <p>Timestamped lyrics scroll with the song, fetched on request and saved beside the track.</p>
+              </article>
+              <article class="chapter" data-chapter>
+                <h2 class="display">A queue you control.</h2>
+                <p>Reorder, remove and jump around. Plus a mini player when you want the music out of your way.</p>
+              </article>
+            </div>
+            <ol class="rail" aria-label="Chapters">
+              <li><button type="button" data-goto="0">Library</button></li>
+              <li><button type="button" data-goto="1">Artists</button></li>
+              <li><button type="button" data-goto="2">Playlists</button></li>
+              <li><button type="button" data-goto="3">Search</button></li>
+              <li><button type="button" data-goto="4">Now Playing</button></li>
+              <li><button type="button" data-goto="5">Lyrics</button></li>
+              <li><button type="button" data-goto="6">Queue</button></li>
+            </ol>
+          </div>
+          <div class="tour-shots">
+            <div class="window row-shot">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="shot-stack">
+                <img class="is-on" data-shot src="./assests/screenshots/library.png" alt="Library screen in EchoVault" loading="lazy" />
+                <img data-shot src="./assests/screenshots/artists.png" alt="Artists screen in EchoVault" loading="lazy" />
+                <img data-shot src="./assests/screenshots/playlists.png" alt="Playlist screen in EchoVault" loading="lazy" />
+                <img data-shot src="./assests/screenshots/search.png" alt="Search results screen in EchoVault" loading="lazy" />
+                <img data-shot src="./assests/screenshots/now-playing.png" alt="Now Playing screen in EchoVault" loading="lazy" />
+                <img data-shot src="./assests/screenshots/lyrics.png" alt="Synced lyrics screen in EchoVault" loading="lazy" />
+                <img data-shot src="./assests/screenshots/queue.png" alt="Queue screen in EchoVault" loading="lazy" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-    <section class="install" id="install">
-      <div class="install-head">
-        <h2>Get EchoVault</h2>
-        <p>Free and open source. Pick the app, or run it from the terminal.</p>
-      </div>
-      <div class="install-grid">
-        <div class="install-panel">
-          <h3>Desktop app</h3>
-          <p>Download the installer for your system from GitHub Releases.</p>
-          <ul class="os-list">
-            <li>
-              <a href="https://github.com/ACS-lessgo/EchoVault/releases/latest" data-os="windows">
-                <i data-lucide="monitor"></i><span>Windows</span>
-                <small>.exe installer</small>
-              </a>
-            </li>
-            <li>
-              <a href="https://github.com/ACS-lessgo/EchoVault/releases/latest" data-os="mac">
-                <i data-lucide="laptop"></i><span>macOS</span>
-                <small>.dmg</small>
-              </a>
-            </li>
-            <li>
-              <a href="https://github.com/ACS-lessgo/EchoVault/releases/latest" data-os="linux">
-                <i data-lucide="terminal"></i><span>Linux</span>
-                <small>.deb, .rpm, AppImage</small>
-              </a>
-            </li>
+      <!-- ENHANCE: sticky spectrogram -->
+      <section class="enhance" id="enhance" data-enhance aria-labelledby="enhance-title">
+        <div class="enhance-stage">
+          <div class="enhance-head">
+            <p class="label">Enhance Studio</p>
+            <h2 class="display" id="enhance-title">MP3 in. Lossless out.</h2>
+            <p class="lead">
+              Drop in a batch of MP3s and an on-device model rebuilds the detail a lossy file threw away. Nothing is
+              uploaded, and your originals are never touched.
+            </p>
+          </div>
+          <div class="spectro card" data-spectro>
+            <div class="spectro-top">
+              <span class="label" data-spectro-state>Original MP3 · nothing above 16 kHz</span>
+              <span class="label spectro-khz" data-spectro-khz>16 kHz</span>
+            </div>
+            <canvas id="spectro" aria-label="Before and after spectrogram. Drag the divider to compare the original MP3 with the enhanced FLAC" role="img"></canvas>
+            <div class="spectro-axis label" aria-hidden="true"><span>0 kHz</span><span>22 kHz</span></div>
+          </div>
+          <ul class="enhance-points">
+            <li data-reveal><i data-lucide="mouse-pointer-click"></i><span>Drag and drop files or folders</span></li>
+            <li data-reveal style="--i: 1"><i data-lucide="layers"></i><span>Queue with cancel, retry and ETA</span></li>
+            <li data-reveal style="--i: 2"><i data-lucide="cpu"></i><span>1 to 4 tracks at once</span></li>
+            <li data-reveal style="--i: 3"><i data-lucide="list-music"></i><span>Lands in your Enhanced playlist</span></li>
           </ul>
         </div>
-
-        <div class="install-panel">
-          <h3>Command line</h3>
-          <p>A terminal interface for your library, published on PyPI.</p>
-          <ol class="steps">
-            <li>
-              <span class="step-label">Install</span>
-              <div class="cmd">
-                <code>pip install EchoVault-CLI</code>
-                <button class="copy-btn" data-copy="pip install EchoVault-CLI" aria-label="Copy install command">
-                  <i data-lucide="copy"></i>
-                </button>
-              </div>
-            </li>
-            <li>
-              <span class="step-label">Run</span>
-              <div class="cmd">
-                <code>echovault</code>
-                <button class="copy-btn" data-copy="echovault" aria-label="Copy run command">
-                  <i data-lucide="copy"></i>
-                </button>
-              </div>
-            </li>
-          </ol>
-          <a class="text-link" href="https://pypi.org/project/EchoVault-CLI/" target="_blank" rel="noopener">View on PyPI</a>
+        <div class="enhance-shots">
+          <figure class="window row-shot" data-reveal>
+            <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+            <img src="./assests/screenshots/enhance-queue.png" alt="Enhance Studio queue in EchoVault" loading="lazy" />
+          </figure>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <!-- THEMES -->
+      <section class="themes" id="themes" data-themes>
+        <div class="section-head">
+          <p class="label" data-reveal>Themes</p>
+          <h2 class="display" data-split>Make it yours.</h2>
+          <p class="lead" data-reveal style="--i: 3">This page uses the app's default theme. Try the others, they change the whole thing.</p>
+        </div>
+        <div class="theme-chips" role="radiogroup" aria-label="Preview a theme" data-reveal>
+          <button type="button" role="radio" aria-checked="true" data-theme-pick="obsidian"><i style="--c:#ededed;--b:#000"></i>Obsidian</button>
+          <button type="button" role="radio" aria-checked="false" data-theme-pick="paper"><i style="--c:#6c5ce7;--b:#f6f3ee"></i>Paper</button>
+          <button type="button" role="radio" aria-checked="false" data-theme-pick="amber"><i style="--c:#e8a24a;--b:#0d0906"></i>Amber</button>
+          <button type="button" role="radio" aria-checked="false" data-theme-pick="midnight"><i style="--c:#22d3ee;--b:#0a0e17"></i>Midnight</button>
+          <button type="button" role="radio" aria-checked="false" data-theme-pick="oled"><i style="--c:#3498db;--b:#000"></i>OLED</button>
+        </div>
+        <figure class="window row-shot themes-shot" data-reveal>
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <img src="./assests/screenshots/settings.png" alt="Settings screen in EchoVault with theme choices" loading="lazy" />
+        </figure>
+      </section>
+
+      <!-- DETAILS -->
+      <section class="details" aria-labelledby="details-title">
+        <div class="section-head">
+          <p class="label" data-reveal>And the details</p>
+          <h2 class="display" id="details-title" data-split>Small things, done properly.</h2>
+        </div>
+        <ul class="bento">
+          <li class="card" data-reveal><i data-lucide="sparkles"></i><h3>Enhance MP3s to FLAC</h3><p>Upscale lossy tracks into lossless FLAC on your own machine, one at a time or in bulk. Nothing is uploaded.</p></li>
+          <li class="card" data-reveal style="--i: 1"><i data-lucide="history"></i><h3>Last.fm scrobbling</h3><p>Scrobble every track using your own API credentials. No cloud service in between.</p></li>
+          <li class="card" data-reveal style="--i: 2"><i data-lucide="sliders-horizontal"></i><h3>Built-in equalizer</h3><p>Shape the sound with the equalizer and audio enhancements.</p></li>
+          <li class="card" data-reveal style="--i: 3"><i data-lucide="lock"></i><h3>Private by default</h3><p>Offline-first with no analytics. Your library and data stay on your computer.</p></li>
+          <li class="card" data-reveal style="--i: 4"><i data-lucide="command"></i><h3>Command menu</h3><p>Press Ctrl+K to jump to any page, including Enhance Studio, without touching the mouse.</p></li>
+          <li class="card" data-reveal style="--i: 5"><i data-lucide="terminal"></i><h3>Command line</h3><p>Manage your library and playback from the terminal with the EchoVault CLI on PyPI.</p></li>
+        </ul>
+      </section>
+
+      <!-- INSTALL -->
+      <section class="install" id="install">
+        <div class="section-head">
+          <p class="label" data-reveal>Install</p>
+          <h2 class="display" data-split>Get EchoVault.</h2>
+          <p class="lead" data-reveal style="--i: 2">Free and open source. Pick the app, or run it from the terminal.</p>
+        </div>
+        <div class="install-grid">
+          <div class="card install-panel" data-reveal>
+            <h3>Desktop app</h3>
+            <p>Download the installer for your system from GitHub Releases.</p>
+            <ul class="os-list">
+              <li>
+                <a href="https://github.com/ACS-lessgo/EchoVault/releases/latest" data-os="windows"><i data-lucide="monitor"></i><span>Windows</span><small>.exe installer</small></a>
+              </li>
+              <li>
+                <a href="https://github.com/ACS-lessgo/EchoVault/releases/latest" data-os="mac"><i data-lucide="laptop"></i><span>macOS</span><small>.dmg</small></a>
+              </li>
+              <li>
+                <a href="https://github.com/ACS-lessgo/EchoVault/releases/latest" data-os="linux"><i data-lucide="terminal"></i><span>Linux</span><small>.deb, .rpm, AppImage</small></a>
+              </li>
+            </ul>
+          </div>
+          <div class="card install-panel" data-reveal style="--i: 1">
+            <h3>Command line</h3>
+            <p>A terminal interface for your library, published on PyPI.</p>
+            <ol class="steps">
+              <li>
+                <span class="label">Install</span>
+                <div class="cmd"><code>pip install EchoVault-CLI</code><button class="copy-btn" data-copy="pip install EchoVault-CLI" aria-label="Copy install command"><i data-lucide="copy"></i></button></div>
+              </li>
+              <li>
+                <span class="label">Run</span>
+                <div class="cmd"><code>echovault</code><button class="copy-btn" data-copy="echovault" aria-label="Copy run command"><i data-lucide="copy"></i></button></div>
+              </li>
+            </ol>
+            <a class="text-link" href="https://pypi.org/project/EchoVault-CLI/" target="_blank" rel="noopener">View on PyPI</a>
+          </div>
+        </div>
+      </section>
     </main>
+
     <footer>
       <p>&copy; 2026 EchoVault. Built for music lovers.</p>
     </footer>
+
+    <div id="lightbox" class="lightbox hidden">
+      <span class="lightbox-close">&times;</span>
+      <img id="lightbox-img" src="" alt="Preview" />
+    </div>
+
+    <script src="./gl.js"></script>
+    <script src="./index.js"></script>
   </body>
-
-  <!-- Lightbox Modal -->
-  <div id="lightbox" class="lightbox hidden">
-    <span class="lightbox-close">&times;</span>
-    <img id="lightbox-img" src="" alt="Preview" />
-  </div>
-
-  <script src="./index.js"></script>
 </html>

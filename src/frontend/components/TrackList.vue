@@ -66,6 +66,7 @@
               :style="{ top: menuPos.y + 'px', right: menuPos.x + 'px' }">
               <div v-for="item in buildMenuItems(track)" :key="item.key" class="dropdown-item"
                 :class="{ danger: item.danger, disabled: item.disabled }"
+                :title="item.disabledReason || undefined"
                 @click.stop="!item.disabled && item.onClick?.()">
                 <component :is="item.icon" :size="16" v-bind="item.iconProps" />
                 <span class="dropdown-label">{{ item.label }}</span>
@@ -82,6 +83,8 @@
 import { ref, computed, onMounted, onUnmounted } from "vue"
 import { useI18n } from "vue-i18n"
 import { useEnhanceStore } from "../store/enhance.js"
+import { useEnhanceQueueStore } from "../store/enhanceQueue.js"
+import { getEnhanceEligibility } from "../../shared/enhanceEligibility.js"
 import { usePlayerStore } from "../store/player.js"
 import { useTrackLike } from "../utils/playerUtils.js"
 import { Ellipsis, Heart, Sparkles, ListPlus, Trash2, AudioLines, Clock, Play } from "@lucide/vue"
@@ -89,6 +92,7 @@ import { usePlaylistPickerStore } from "../store/playlistPicker.js"
 
 const { t } = useI18n()
 const enhanceStore = useEnhanceStore()
+const enhanceQueue = useEnhanceQueueStore()
 const player = usePlayerStore()
 const picker = usePlaylistPickerStore()
 const { toggleLikedSong } = useTrackLike(player)
@@ -143,6 +147,14 @@ function openPicker(track) {
   picker.show(track)
 }
 
+const ENHANCE_REASON_KEYS = {
+  lossless: "lossless",
+  "unsupported-format": "unsupportedFormat",
+  "already-enhanced": "alreadyEnhanced",
+  busy: "busy",
+  platform: "platform",
+}
+
 function enhanceTrack(track) {
   closeMenu()
   enhanceStore.enhance(track)
@@ -171,6 +183,10 @@ function removeFromPlaylist(track) {
 // Declarative menu-item list: adding a future operation means pushing one
 // object here, not writing a new template block.
 function buildMenuItems(track) {
+  const elig = getEnhanceEligibility(track, {
+    platformSupported: enhanceQueue.engine?.supported !== false,
+    busy: enhanceStore.isEnhancing(track.id),
+  })
   const items = [
     {
       key: "like",
@@ -186,7 +202,8 @@ function buildMenuItems(track) {
       key: "enhance",
       label: t("enhance.enhanceToFlac"),
       icon: Sparkles,
-      disabled: enhanceStore.isEnhancing(track.id),
+      disabled: !elig.ok,
+      disabledReason: elig.ok ? undefined : t(`enhance.disabled.${ENHANCE_REASON_KEYS[elig.reason]}`),
       onClick: () => enhanceTrack(track),
     },
     {

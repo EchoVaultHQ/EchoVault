@@ -52,6 +52,7 @@ import { usePlayerStore } from "./store/player.js"
 import { useShortcutsStore } from "./store/shortcuts.js"
 import { useProfileStore } from "./store/profile.js"
 import { useAccentStore } from "./store/accent.js"
+import { useEnhanceQueueStore } from "./store/enhanceQueue.js"
 import { useLayoutStore } from "./store/layout.js"
 import { useDynamicColorStore } from "./store/dynamicColor.js"
 import { normalizeKeyEvent, isEditableTarget } from "./utils/keyCombo.js"
@@ -120,6 +121,7 @@ function handleGlobalKeydown(e) {
 
 onMounted(() => {
   profileStore.load()
+  useEnhanceQueueStore().init()
   unsubscribeUpdate = window.api.onUpdateAvailable((data) => updateStore.setResult(data))
   unsubscribeTrayControl = window.api.onTrayControl((action) => {
     if (action === "toggle-play") playerStore.togglePlay()
