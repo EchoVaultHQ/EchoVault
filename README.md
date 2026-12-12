@@ -51,9 +51,16 @@ Everything runs on your machine. The library is a local SQLite database built by
 
 ### AI Audio Enhancement
 
-- One-click MP3 → FLAC upscaling via a locally-downloaded ONNX model
-- Inline per-track progress (download + inference phases) right in the song list
-- Enhanced result is added as a new track alongside the original
+- **Enhance Studio** (`/enhance`, in the sidebar and the Ctrl+K menu): drag and drop MP3 files or folders, pick files, or choose tracks from your library, then press Start
+- A real queue with cancel, retry, overall progress and ETA, running 1 to 4 tracks at once (lane picker)
+- Finished tracks are written to a default `EchoVault Enhanced` folder in your Music folder (created for you, on Windows, macOS and Linux) or any folder you choose, and are added to the Enhanced playlist automatically
+- Optionally add every finished track to one of your playlists, using a cover strip that also lets you create a new playlist on the spot
+- A collapsible **Finished** list with Play, A/B compare against the original, add to playlist and show in folder
+- A clear engine status card: one-time download size, live download progress, and "runs on your device, nothing is uploaded"
+- One-click MP3 → FLAC upscaling from any track's context menu still works, and now goes through the same queue
+- The Enhance action is disabled, with a reason, for tracks that can't benefit (FLAC/WAV/AIFF/M4A, already-enhanced tracks, or a track that is currently enhancing) instead of failing with an error toast
+- Originals are never moved or modified
+- Fixed: choosing Enhance on a lossless track used to show an error toast, and macOS builds would try to download and run the Linux enhancer binary. macOS now reports that enhancement isn't available yet instead
 
 ### Library
 
@@ -124,6 +131,12 @@ Everything runs on your machine. The library is a local SQLite database built by
 #### Playlists
 
 ![Playlists](screenshots/playlists.png)
+
+#### Enhance Studio
+
+![Enhance Studio](screenshots/enhance.png)
+
+![Enhance Studio queue](screenshots/enhance-queue.png)
 
 #### Search
 
@@ -216,7 +229,7 @@ Every capability the renderer has is an explicit entry in `preload.js`, backed b
 | `player.js` | `player:*`, `enable-mini-player`, `restore-window-size` | File size/read helpers and mini-player window sizing |
 | `window.js` | `win:*` | Minimize, maximize, close, immersive mode |
 | `tray.js` | `tray:*` | Tray icon and its playback menu |
-| `enhance.js` | `enhance:*` | AI enhancement (check, run, progress) |
+| `enhance.js`, `enhanceQueueHandlers.js` | `enhance:*` | AI enhancement: readiness check, the batch queue (add, start, cancel, retry, concurrency), output folder, progress events |
 | `lastfm.js` | `lastfm:*` | Account connect, now-playing, scrobble |
 | `update.js` | `update:*`, `app:get-version` | Update check |
 | `profile.js` | `profile:*` | Username and avatar |
@@ -295,6 +308,7 @@ Enhances an MP3 into FLAC with an ONNX model run by an **external frozen inferen
 - `main/downloader.js` downloads them on first use into `userData/enhancer/`, following redirects, retrying transient failures, verifying checksums and marking the binary executable on Unix.
 - `main/enhance.js` spawns the binary and speaks a small stdout/stderr contract: `PROGRESS <0-100>` and `DONE <path>` on stdout, `ERROR <CODE> <message>` on stderr, exit code 0 on success. Progress and results are pushed to the renderer over `enhance:*` events.
 - The enhanced FLAC is scanned and inserted as a new track named `"<title> (Enhanced)"` with `isEnhanced` set.
+- `main/enhanceQueue.js` is the main-process batch queue (up to 4 concurrent jobs, cancel/retry, reserved output paths, temp-file output moved into place on success). `main/enhanceIntake.js` validates dropped files and folders, `main/enhanceOutput.js` resolves and creates the output folder, and `src/shared/enhanceEligibility.js` is the single rule the UI and backend share for which tracks can be enhanced. `platformKey()` returns no binary on unsupported platforms such as macOS.
 - The model and binary are built in `onnx/` and released by the `Build Audio Enhancer` workflow.
 
 ### Last.fm, updates, tray and profile
