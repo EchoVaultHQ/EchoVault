@@ -64,9 +64,19 @@
       </ul>
     </section>
 
-    <section v-if="hasQueue" class="queue">
-      <h2 class="section-title">{{ t("enhanceStudio.queueTitle") }}</h2>
-      <ul class="queue-list">
+    <section class="queue">
+      <div class="queue-head">
+        <h2 v-if="hasQueue" class="section-title">{{ t("enhanceStudio.queueTitle") }}</h2>
+        <div class="queue-actions">
+          <span v-if="store.running" class="overall">
+            {{ t("enhanceStudio.overall", { pct: Math.round(store.overallPct) }) }}<template v-if="etaText"> · {{ t("enhanceStudio.eta", { time: etaText }) }}</template>
+          </span>
+          <BaseButton variant="primary" size="md" data-action="start" :disabled="!canStart" @click="store.start()">
+            {{ t("enhanceStudio.start") }}
+          </BaseButton>
+        </div>
+      </div>
+      <ul v-if="hasQueue" class="queue-list">
         <EnhanceQueueRow
           v-for="(job, i) in store.jobs"
           :key="job.id"
@@ -78,21 +88,6 @@
         />
       </ul>
     </section>
-
-    <div class="start-row">
-      <button
-        type="button"
-        class="start-btn"
-        data-action="start"
-        :disabled="!canStart"
-        @click="store.start()"
-      >
-        {{ t("enhanceStudio.start") }}
-      </button>
-      <span v-if="store.running" class="overall">
-        {{ t("enhanceStudio.overall", { pct: Math.round(store.overallPct) }) }}<template v-if="etaText"> · {{ t("enhanceStudio.eta", { time: etaText }) }}</template>
-      </span>
-    </div>
 
     <EnhanceResults :jobs="store.jobs" />
 
@@ -246,44 +241,23 @@ const reasonText = (code) => (te(`enhanceStudio.reasons.${code}`) ? t(`enhanceSt
   flex-direction: column;
   gap: var(--space-2);
 }
-.start-row {
+.queue-head {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
-.start-btn {
-  padding: 14px 32px;
-  border: none;
-  border-radius: var(--radius-full);
-  background: var(--text-primary);
-  color: var(--surface-0);
-  font: inherit;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  box-shadow: var(--elev-1);
-  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
-}
-.start-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-.start-btn:active:not(:disabled) {
-  transform: scale(0.97);
-}
-.start-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-.start-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.queue-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
 }
 .overall {
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }
-@media (prefers-reduced-motion: reduce) {
-  .start-btn:hover:not(:disabled) { transform: none; }
-}
+
 </style>
