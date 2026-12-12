@@ -1,0 +1,302 @@
+import { describe, it, expect, vi } from "vitest";
+import { createEnhanceQueue } from "./enhanceQueue.js";
+
+const flush = async () => {
+  for (let i = 0; i < 30; i++) await Promise.resolve();
+};
+
+const cand = (n) => ({
+  inputPath: `/in/${n}.mp3`,
+  title: `T${n}`,
+  artist: `A${n}`,
+  sizeBytes: 1000,
+  trackId: n,
+});
+
+function setup() {
+  const inferences = []; // one per startInference call
+  let clock = 0;
+  const events = [];
+  const powerLog = [];
+  const deps = {
+    startInference: vi.fn((args, onProgress) => {
+      let resolve, reject;
+      const promise = new Promise((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      const inf = {
+        args,
+        onProgress,
+        resolve,
+        reject,
+        cancel: vi.fn(() => {
+          const e = new Error("canceled");
+          e.canceled = true;
+          reject(e);
+        }),
+      };
+      inferences.push(inf);
+      return { promise, cancel: inf.cancel };
+    }),
+    addEnhancedTrack: vi.fn(async ({ flacPath, trackId }) => ({ id: 1000 + trackId, path: flacPath })),
+    uniqueOutputPath: vi.fn((dir, input) => `${dir}/${input.split("/").pop()}.flac`),
+    getPaths: vi.fn(async () => ({ binaryPath: "b", modelPath: "m", configPath: "c" })),
+    resolveOutput: vi.fn(async () => ({ path: "/out", folderId: 7 })),
+    emit: vi.fn((type, payload) => events.push({ type, payload })),
+    power: {
+      start: vi.fn(() => powerLog.push("start")),
+      stop: vi.fn(() => powerLog.push("stop")),
+    },
+    rm: vi.fn(),
+    now: vi.fn(() => clock),
+  };
+  const q = createEnhanceQueue(deps);
+  return {
+    q,
+    deps,
+    inferences,
+    events,
+    powerLog,
+    tick: (ms) => {
+      clock += ms;
+    },
+    stateOf: () => Object.fromEntries(q.snapshot().jobs.map((j) => [j.title, j.state])),
+  };
+}
+
+describe("enhanceQueue", () => {
+  it("runs jobs FIFO with concurrency 1", async () => {
+    const s = setup();
+    s.q.add([cand(1), cand(2), cand(3)]);
+    s.q.start();
+    await flush();
+    expect(s.inferences).toHaveLength(1);
+    expect(s.inferences[0].args.inputPath).toBe("/in/1.mp3");
+    s.inferences[0].resolve();
+    await flush();
+    expect(s.inferences).toHaveLength(2);
+    expect(s.inferences[1].args.inputPath).toBe("/in/2.mp3");
+    s.inferences[1].resolve();
+    await flush();
+    expect(s.inferences[2].args.inputPath).toBe("/in/3.mp3");
+    expect(s.deps.resolveOutput).toHaveBeenCalledTimes(1);
+    expect(s.deps.getPaths).toHaveBeenCalledTimes(1);
+    expect(s.inferences[0].args.outputPath).toBe("/out/1.mp3.flac");
+  });
+
+  it("runs two at once with concurrency 2 and holds the third", async () => {
+    const s = setup();
+    s.q.setConcurrency(2);
+    s.q.add([cand(1), cand(2), cand(3)]);
+    s.q.start();
+    await flush();
+    expect(s.inferences).toHaveLength(2);
+    expect(s.stateOf()).toEqual({ T1: "running", T2: "running", T3: "queued" });
+    s.inferences[1].resolve();
+    await flush();
+    expect(s.inferences).toHaveLength(3);
+    expect(s.stateOf()).toEqual({ T1: "running", T2: "done", T3: "running" });
+  });
+
+  it("applies progress to pct and emits job events", async () => {
+    const s = setup();
+    s.q.add([cand(1)]);
+    s.q.start();
+    await flush();
+    s.inferences[0].onProgress(40);
+    expect(s.q.snapshot().jobs[0].pct).toBe(40);
+    const last = [...s.events].reverse().find((e) => e.type === "job");
+    expect(last.payload).toMatchObject({ state: "running", pct: 40 });
+  });
+
+  it("completes a job, sets newTrack and emits batch-done once with counts", async () => {
+    const s = setup();
+    s.q.add([cand(1), cand(2)]);
+    s.q.start();
+    await flush();
+    s.inferences[0].resolve();
+    await flush();
+    s.inferences[1].resolve();
+    await flush();
+    const jobs = s.q.snapshot().jobs;
+    expect(jobs.map((j) => j.state)).toEqual(["done", "done"]);
+    expect(jobs[0].newTrack).toEqual({ id: 1001, path: "/out/1.mp3.flac" });
+    expect(s.deps.addEnhancedTrack).toHaveBeenCalledWith({
+      flacPath: "/out/1.mp3.flac",
+      folderId: 7,
+      sourceTitle: "T1",
+      sourceArtist: "A1",
+      trackId: 1,
+    });
+    const done = s.events.filter((e) => e.type === "batch-done");
+    expect(done).toHaveLength(1);
+    expect(done[0].payload).toEqual({ done: 2, failed: 0, canceled: 0 });
+    expect(s.q.snapshot().running).toBe(false);
+  });
+
+  it("records inference errors, cleans up, and continues with the next job", async () => {
+    const s = setup();
+    s.q.add([cand(1), cand(2)]);
+    s.q.start();
+    await flush();
+    s.inferences[0].reject(new Error("boom"));
+    await flush();
+    const jobs = s.q.snapshot().jobs;
+    expect(jobs[0]).toMatchObject({ state: "error", error: "boom" });
+    expect(s.deps.rm).toHaveBeenCalledWith("/out/1.mp3.flac");
+    expect(jobs[1].state).toBe("running");
+    s.inferences[1].resolve();
+    await flush();
+    const done = s.events.filter((e) => e.type === "batch-done");
+    expect(done.map((e) => e.payload)).toEqual([{ done: 1, failed: 1, canceled: 0 }]);
+  });
+
+  it("fails the job when addEnhancedTrack throws", async () => {
+    const s = setup();
+    s.deps.addEnhancedTrack.mockRejectedValueOnce(new Error("db down"));
+    s.q.add([cand(1), cand(2)]);
+    s.q.start();
+    await flush();
+    s.inferences[0].resolve();
+    await flush();
+    expect(s.q.snapshot().jobs[0]).toMatchObject({ state: "error", error: "db down" });
+    expect(s.deps.rm).toHaveBeenCalledWith("/out/1.mp3.flac");
+    expect(s.q.snapshot().jobs[1].state).toBe("running");
+  });
+
+  it("cancels a running job: cancel handle, rm partial, canceled, next starts", async () => {
+    const s = setup();
+    s.q.add([cand(1), cand(2)]);
+    s.q.start();
+    await flush();
+    const id = s.q.snapshot().jobs[0].id;
+    s.q.cancel(id);
+    await flush();
+    expect(s.inferences[0].cancel).toHaveBeenCalledTimes(1);
+    expect(s.deps.rm).toHaveBeenCalledWith("/out/1.mp3.flac");
+    const jobs = s.q.snapshot().jobs;
+    expect(jobs[0]).toMatchObject({ state: "canceled", error: null });
+    expect(jobs[1].state).toBe("running");
+    expect(s.inferences).toHaveLength(2);
+  });
+
+  it("cancel() with no id cancels queued and running jobs", async () => {
+    const s = setup();
+    s.q.add([cand(1), cand(2), cand(3)]);
+    s.q.start();
+    await flush();
+    s.q.cancel();
+    await flush();
+    expect(s.q.snapshot().jobs.map((j) => j.state)).toEqual(["canceled", "canceled", "canceled"]);
+    expect(s.inferences).toHaveLength(1);
+    const done = s.events.filter((e) => e.type === "batch-done");
+    expect(done.map((e) => e.payload)).toEqual([{ done: 0, failed: 0, canceled: 3 }]);
+  });
+
+  it("retry requeues error/canceled jobs and start() runs them", async () => {
+    const s = setup();
+    s.q.add([cand(1)]);
+    s.q.start();
+    await flush();
+    s.inferences[0].reject(new Error("boom"));
+    await flush();
+    const id = s.q.snapshot().jobs[0].id;
+    s.q.retry(id);
+    expect(s.q.snapshot().jobs[0]).toMatchObject({ state: "queued", error: null, pct: 0 });
+    s.q.start();
+    await flush();
+    expect(s.inferences).toHaveLength(2);
+    s.inferences[1].resolve();
+    await flush();
+    expect(s.q.snapshot().jobs[0].state).toBe("done");
+    // retry of a done job is ignored
+    s.q.retry(id);
+    expect(s.q.snapshot().jobs[0].state).toBe("done");
+  });
+
+  it("remove only affects queued jobs", async () => {
+    const s = setup();
+    s.q.add([cand(1), cand(2)]);
+    s.q.start();
+    await flush();
+    const [a, b] = s.q.snapshot().jobs;
+    s.q.remove(a.id);
+    expect(s.q.snapshot().jobs).toHaveLength(2);
+    s.q.remove(b.id);
+    expect(s.q.snapshot().jobs.map((j) => j.id)).toEqual([a.id]);
+  });
+
+  it("balances power start/stop across success, error and cancel", async () => {
+    const s = setup();
+    s.q.add([cand(1), cand(2), cand(3)]);
+    s.q.start();
+    await flush();
+    expect(s.powerLog).toEqual(["start"]);
+    s.inferences[0].resolve();
+    await flush();
+    // job 2 starts right after job 1 finishes; power stays on throughout
+    expect(s.powerLog.filter((x) => x === "start").length).toBe(
+      s.powerLog.filter((x) => x === "stop").length + 1,
+    );
+    s.inferences[1].reject(new Error("x"));
+    await flush();
+    s.q.cancel();
+    await flush();
+    expect(s.powerLog.filter((x) => x === "start")).toHaveLength(
+      s.powerLog.filter((x) => x === "stop").length,
+    );
+    expect(s.powerLog.at(-1)).toBe("stop");
+  });
+
+  it("ETA is null before two ticks, then finite", async () => {
+    const s = setup();
+    s.q.add([cand(1)]);
+    s.q.start();
+    await flush();
+    s.tick(1000);
+    s.inferences[0].onProgress(10);
+    expect(s.q.snapshot().jobs[0].etaSec).toBeNull();
+    expect(s.q.snapshot().etaSec).toBeNull();
+    s.tick(1000);
+    s.inferences[0].onProgress(20);
+    const job = s.q.snapshot().jobs[0];
+    expect(Number.isFinite(job.etaSec)).toBe(true);
+    // 0.1 s/pct * 80 remaining pct = 8 s? first rate 0.1, second 0.1
+    expect(job.etaSec).toBeCloseTo(8, 5);
+    expect(s.q.snapshot().etaSec).toBeCloseTo(8, 5);
+  });
+
+  it("start() twice does not double-run jobs", async () => {
+    const s = setup();
+    s.q.add([cand(1), cand(2)]);
+    s.q.start();
+    s.q.start();
+    await flush();
+    s.q.start();
+    await flush();
+    expect(s.inferences).toHaveLength(1);
+    expect(s.deps.resolveOutput).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats a rejection with err.canceled as canceled even without queue cancel", async () => {
+    const s = setup();
+    s.q.add([cand(1)]);
+    s.q.start();
+    await flush();
+    const e = new Error("killed");
+    e.canceled = true;
+    s.inferences[0].reject(e);
+    await flush();
+    expect(s.q.snapshot().jobs[0]).toMatchObject({ state: "canceled", error: null });
+  });
+
+  it("returns snapshot copies that cannot mutate internals", async () => {
+    const s = setup();
+    s.q.add([cand(1)]);
+    const snap = s.q.snapshot();
+    snap.jobs[0].state = "done";
+    snap.jobs.length = 0;
+    expect(s.q.snapshot().jobs[0].state).toBe("queued");
+  });
+});
