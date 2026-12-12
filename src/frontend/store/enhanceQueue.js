@@ -1,0 +1,206 @@
+import { defineStore } from "pinia"
+import { ref } from "vue"
+import { useEnhanceStore } from "./enhance.js"
+import { usePlaylistsStore } from "./playlists.js"
+
+const OUTPUT_KEY = "enhanceOutputDir"
+const PLAYLIST_KEY = "enhancePlaylistId"
+
+function readStorage(key) {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    if (value === null || value === undefined) localStorage.removeItem(key)
+    else localStorage.setItem(key, String(value))
+  } catch {
+    // storage unavailable - setting just won't persist
+  }
+}
+
+function logError(err) {
+  window.api.error?.(`enhanceQueue store :: ${err?.message || err}`)
+}
+
+/**
+ * Renderer side of the Enhance Studio queue. The main process owns the queue;
+ * this store mirrors its snapshot and live job events, and holds the user's
+ * output folder / auto-playlist preferences.
+ */
+export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
+  const jobs = ref([])
+  const running = ref(false)
+  const concurrency = ref(1)
+  const overallPct = ref(0)
+  const etaSec = ref(null)
+  const outputDir = ref(readStorage(OUTPUT_KEY))
+  const savedPlaylist = readStorage(PLAYLIST_KEY)
+  const playlistId = ref(savedPlaylist !== null && savedPlaylist !== "" ? Number(savedPlaylist) : null)
+  // download: { pct, message } while first-run assets download, else null
+  const engine = ref({ ready: false, supported: true, totalBytes: 0, download: null })
+  const rejected = ref([])
+
+  // job ids whose "done" side effects already ran
+  const handledDone = new Set()
+  let wired = false
+
+  function applySnapshot(s) {
+    if (!s) return
+    jobs.value = s.jobs ?? []
+    running.value = !!s.running
+    concurrency.value = s.concurrency ?? concurrency.value
+    overallPct.value = s.overallPct ?? 0
+    etaSec.value = s.etaSec ?? null
+    if (running.value && jobs.value.some((j) => j.state === "running")) engine.value.download = null
+  }
+
+  function onJob(job) {
+    if (!job) return
+    const i = jobs.value.findIndex((j) => j.id === job.id)
+    if (i === -1) jobs.value.push({ ...job })
+    else jobs.value[i] = { ...jobs.value[i], ...job }
+    if (job.state === "running") engine.value.download = null
+    if (job.state === "done" && !handledDone.has(job.id)) {
+      handledDone.add(job.id)
+      useEnhanceStore().completedCount++
+      if (playlistId.value !== null && job.newTrack) {
+        Promise.resolve(usePlaylistsStore().addTrack(playlistId.value, job.newTrack)).catch(logError)
+      }
+    }
+  }
+
+  async function init() {
+    if (wired) return
+    wired = true
+    window.api.onEnhanceJob(onJob)
+    window.api.onEnhanceState(applySnapshot)
+    window.api.onEnhanceBatchDone(() => {
+      engine.value.download = null
+    })
+    window.api.onEnhanceDownloadProgress((d) => {
+      engine.value.download = { pct: d?.pct ?? null, message: d?.message ?? "" }
+    })
+    try {
+      applySnapshot(await window.api.enhanceQueueState())
+    } catch (err) {
+      logError(err)
+    }
+    await refreshEngine()
+  }
+
+  async function refreshEngine() {
+    try {
+      const r = await window.api.enhanceCheckReady()
+      if (r) {
+        engine.value = {
+          ...engine.value,
+          ready: !!r.ready,
+          supported: r.supported !== false,
+          totalBytes: r.totalBytes ?? 0,
+        }
+      }
+    } catch (err) {
+      logError(err)
+    }
+  }
+
+  async function add(input) {
+    try {
+      const res = await window.api.enhanceQueueAdd(input)
+      rejected.value = res?.rejected ?? []
+      for (const job of res?.accepted ?? []) onJob(job)
+      return res
+    } catch (err) {
+      logError(err)
+      return null
+    }
+  }
+
+  function addFiles(files) {
+    const paths = Array.from(files).map((f) => window.api.pathForFile(f)).filter(Boolean)
+    return add({ paths })
+  }
+
+  async function pickFiles() {
+    const paths = await window.api.pickEnhanceFiles()
+    if (!paths?.length) return null
+    return add({ paths })
+  }
+
+  function addLibraryTracks(trackIds) {
+    return add({ trackIds })
+  }
+
+  async function start() {
+    await ensureOutputFolder()
+    return window.api.enhanceQueueStart()
+  }
+
+  const cancel = (jobId) => window.api.enhanceQueueCancel(jobId)
+  const retry = (id) => window.api.enhanceQueueRetry(id)
+  const remove = (id) => window.api.enhanceQueueRemove(id)
+
+  async function clearFinished() {
+    await window.api.enhanceQueueClearFinished()
+    jobs.value = jobs.value.filter((j) => j.state === "queued" || j.state === "running")
+  }
+
+  async function setConcurrency(n) {
+    concurrency.value = n
+    await window.api.enhanceQueueSetConcurrency(n)
+  }
+
+  function setOutputDir(dir) {
+    outputDir.value = dir ?? null
+    writeStorage(OUTPUT_KEY, outputDir.value)
+  }
+
+  function setPlaylistId(id) {
+    playlistId.value = id ?? null
+    writeStorage(PLAYLIST_KEY, playlistId.value)
+  }
+
+  async function chooseOutputFolder() {
+    const dir = await window.api.pickEnhanceOutputFolder()
+    if (dir) setOutputDir(dir)
+    return dir ?? null
+  }
+
+  async function ensureOutputFolder() {
+    const res = await window.api.resolveEnhanceOutputFolder(outputDir.value || null)
+    if (res?.path) setOutputDir(res.path)
+    return res
+  }
+
+  return {
+    jobs,
+    running,
+    concurrency,
+    overallPct,
+    etaSec,
+    outputDir,
+    playlistId,
+    engine,
+    rejected,
+    init,
+    refreshEngine,
+    addFiles,
+    pickFiles,
+    addLibraryTracks,
+    start,
+    cancel,
+    retry,
+    remove,
+    clearFinished,
+    setConcurrency,
+    setOutputDir,
+    setPlaylistId,
+    chooseOutputFolder,
+    ensureOutputFolder,
+  }
+})

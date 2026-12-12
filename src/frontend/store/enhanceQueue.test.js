@@ -1,0 +1,132 @@
+import { describe, it, expect, beforeEach, vi } from "vitest"
+import { setActivePinia, createPinia } from "pinia"
+import { useEnhanceQueueStore } from "./enhanceQueue.js"
+import { useEnhanceStore } from "./enhance.js"
+import { usePlaylistsStore } from "./playlists.js"
+import en from "../../locales/en.json"
+import ja from "../../locales/ja.json"
+
+function flatten(obj, prefix = "") {
+  return Object.entries(obj).flatMap(([k, v]) =>
+    v && typeof v === "object" ? flatten(v, `${prefix}${k}.`) : [`${prefix}${k}`],
+  )
+}
+
+describe("useEnhanceQueueStore", () => {
+  let handlers
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    localStorage.clear()
+    handlers = {}
+    for (const [name, key] of [
+      ["onEnhanceJob", "job"],
+      ["onEnhanceState", "state"],
+      ["onEnhanceBatchDone", "batch"],
+      ["onEnhanceDownloadProgress", "download"],
+    ]) {
+      window.api[name].mockImplementation((cb) => {
+        handlers[key] = cb
+        return () => {}
+      })
+    }
+    window.api.enhanceQueueState.mockResolvedValue({
+      jobs: [{ id: "a", state: "queued", pct: 0 }],
+      running: false,
+      concurrency: 2,
+      overallPct: 0,
+      etaSec: null,
+    })
+    window.api.enhanceCheckReady.mockResolvedValue({ ready: true, supported: true, totalBytes: 5, items: [] })
+  })
+
+  it("init wires listeners once and loads state", async () => {
+    const store = useEnhanceQueueStore()
+    await store.init()
+    await store.init()
+    expect(window.api.onEnhanceJob).toHaveBeenCalledTimes(1)
+    expect(window.api.onEnhanceState).toHaveBeenCalledTimes(1)
+    expect(window.api.onEnhanceBatchDone).toHaveBeenCalledTimes(1)
+    expect(window.api.onEnhanceDownloadProgress).toHaveBeenCalledTimes(1)
+    expect(store.jobs).toHaveLength(1)
+    expect(store.concurrency).toBe(2)
+  })
+
+  it("addFiles maps paths then adds and stores rejected", async () => {
+    window.api.pathForFile.mockImplementation((f) => `/m/${f.name}`)
+    window.api.enhanceQueueAdd.mockResolvedValue({
+      accepted: [{ id: "x", state: "queued" }],
+      rejected: [{ name: "b.flac", reason: "lossless" }],
+    })
+    const store = useEnhanceQueueStore()
+    await store.addFiles([{ name: "a.mp3" }, { name: "b.flac" }])
+    expect(window.api.pathForFile).toHaveBeenCalledTimes(2)
+    expect(window.api.enhanceQueueAdd).toHaveBeenCalledWith({ paths: ["/m/a.mp3", "/m/b.flac"] })
+    expect(store.rejected).toEqual([{ name: "b.flac", reason: "lossless" }])
+  })
+
+  it("job events update known jobs and insert unknown ones", async () => {
+    const store = useEnhanceQueueStore()
+    await store.init()
+    handlers.job({ id: "a", state: "running", pct: 40 })
+    expect(store.jobs.find((j) => j.id === "a").pct).toBe(40)
+    handlers.job({ id: "z", state: "queued", pct: 0 })
+    expect(store.jobs.map((j) => j.id)).toEqual(["a", "z"])
+  })
+
+  it("done triggers completedCount and addTrack once, only with playlistId", async () => {
+    const store = useEnhanceQueueStore()
+    const legacy = useEnhanceStore()
+    const playlists = usePlaylistsStore()
+    const addTrack = vi.spyOn(playlists, "addTrack").mockResolvedValue()
+    await store.init()
+    handlers.job({ id: "a", state: "done", pct: 100, newTrack: { id: 9 } })
+    expect(legacy.completedCount).toBe(1)
+    expect(addTrack).not.toHaveBeenCalled()
+
+    store.setPlaylistId(5)
+    handlers.job({ id: "b", state: "done", pct: 100, newTrack: { id: 10 } })
+    handlers.job({ id: "b", state: "done", pct: 100, newTrack: { id: 10 } })
+    expect(legacy.completedCount).toBe(2)
+    expect(addTrack).toHaveBeenCalledTimes(1)
+    expect(addTrack).toHaveBeenCalledWith(5, { id: 10 })
+  })
+
+  it("download progress is surfaced and cleared on batch-done", async () => {
+    const store = useEnhanceQueueStore()
+    await store.init()
+    handlers.download({ phase: "download", pct: 30, message: "m" })
+    expect(store.engine.download).toEqual({ pct: 30, message: "m" })
+    handlers.batch({ done: 1, failed: 0, canceled: 0 })
+    expect(store.engine.download).toBeNull()
+  })
+
+  it("ensureOutputFolder stores and persists the resolved path", async () => {
+    window.api.resolveEnhanceOutputFolder.mockResolvedValue({ path: "/out", folderId: 1, created: false, fellBack: false })
+    const store = useEnhanceQueueStore()
+    await store.ensureOutputFolder()
+    expect(window.api.resolveEnhanceOutputFolder).toHaveBeenCalledWith(null)
+    expect(store.outputDir).toBe("/out")
+    expect(localStorage.getItem("enhanceOutputDir")).toBe("/out")
+  })
+
+  it("restores persisted settings and null removes the key", () => {
+    localStorage.setItem("enhanceOutputDir", "/saved")
+    localStorage.setItem("enhancePlaylistId", "7")
+    const store = useEnhanceQueueStore()
+    expect(store.outputDir).toBe("/saved")
+    expect(store.playlistId).toBe(7)
+    store.setPlaylistId(null)
+    expect(localStorage.getItem("enhancePlaylistId")).toBeNull()
+  })
+})
+
+describe("locale parity", () => {
+  it("enhanceStudio, enhance.disabled and nav.enhance keys match", () => {
+    expect(flatten(ja.enhanceStudio).sort()).toEqual(flatten(en.enhanceStudio).sort())
+    expect(flatten(ja.enhance.disabled).sort()).toEqual(flatten(en.enhance.disabled).sort())
+    expect(flatten(en.enhance.disabled)).toHaveLength(5)
+    expect(typeof en.nav.enhance).toBe("string")
+    expect(typeof ja.nav.enhance).toBe("string")
+  })
+})

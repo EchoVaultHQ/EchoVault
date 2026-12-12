@@ -84,6 +84,11 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.on("enhance:batch-done", handler)
     return () => ipcRenderer.removeListener("enhance:batch-done", handler)
   },
+  onEnhanceDownloadProgress: (cb) => {
+    const handler = (_e, data) => cb(data)
+    ipcRenderer.on("enhance:download-progress", handler)
+    return () => ipcRenderer.removeListener("enhance:download-progress", handler)
+  },
 
   // toast
   showToast: (message, type = "info") => {

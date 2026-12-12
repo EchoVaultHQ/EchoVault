@@ -124,6 +124,7 @@
     "allSongs": "すべての曲",
     "artists": "アーティスト",
     "library": "ライブラリ",
+    "enhance": "エンハンススタジオ",
     "media": "メディア管理",
     "playlists": "プレイリスト",
     "section": {
@@ -402,8 +403,61 @@
     "title": "タイトル"
   },
 
+  "enhanceStudio": {
+    "title": "エンハンススタジオ",
+    "subtitle": "AI で MP3 をロスレス品質の FLAC にまとめて変換します",
+    "dropTitle": "MP3 ファイルをここにドロップ",
+    "dropHint": "またはファイルを選んでキューに追加します",
+    "chooseFiles": "ファイルを選択",
+    "fromLibrary": "ライブラリから",
+    "outputFolder": "出力フォルダ",
+    "addToPlaylist": "高音質化したトラックをプレイリストに追加",
+    "enhancedOnly": "高音質化済みのみ",
+    "parallel": "並列処理数",
+    "start": "高音質化を開始",
+    "cancelAll": "すべてキャンセル",
+    "clearFinished": "完了分をクリア",
+    "retry": "再試行",
+    "reveal": "フォルダで表示",
+    "compare": "比較",
+    "eta": "残り {time}",
+    "engineReady": "高音質化エンジンの準備ができました",
+    "engineMissing": "高音質化エンジンがインストールされていません",
+    "engineDownload": "高音質化エンジンをダウンロード中 ({size})",
+    "unsupported": "このプラットフォームではまだ高音質化を利用できません",
+    "states": {
+      "queued": "待機中",
+      "running": "処理中",
+      "done": "完了",
+      "error": "失敗",
+      "canceled": "キャンセル済み"
+    },
+    "reasons": {
+      "missing": "ファイルが見つかりません",
+      "unreadable": "ファイルを読み取れません",
+      "duplicate": "すでにキューにあります",
+      "lossless": "すでにロスレスです - 高音質化は不要です",
+      "not-mp3": "高音質化できるのは MP3 ファイルのみです",
+      "already-enhanced": "これはすでに高音質化されたトラックです"
+    },
+    "notify": {
+      "done": "{count} 曲を高音質化しました",
+      "failed": "{count} 曲が失敗しました",
+      "canceled": "高音質化をキャンセルしました",
+      "added": "{count} 曲をキューに追加しました",
+      "rejected": "{count} 件のファイルをスキップしました"
+    }
+  },
+
   "enhance": {
-    "enhanceToFlac": "FLAC に高音質化 (AI)"
+    "enhanceToFlac": "FLAC に高音質化 (AI)",
+    "disabled": {
+      "lossless": "すでにロスレスです — 高音質化は不要です",
+      "unsupportedFormat": "高音質化できるのは MP3 ファイルのみです",
+      "alreadyEnhanced": "これはすでに高音質化されたトラックです",
+      "busy": "高音質化中…",
+      "platform": "このプラットフォームではまだ高音質化を利用できません"
+    }
   },
 
   "miniPlayer": {
