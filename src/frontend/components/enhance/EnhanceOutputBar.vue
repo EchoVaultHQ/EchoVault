@@ -70,7 +70,7 @@ const { t } = useI18n()
   min-width: 0;
 }
 .path {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

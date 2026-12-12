@@ -4,6 +4,9 @@
     <ShaderBackground variant="aurora" :intensity="0.25" />
     <PageHeader :title="t('enhanceStudio.title')" :meta="meta">
       <template #actions>
+        <span v-if="store.running" class="overall">
+          {{ t("enhanceStudio.overall", { pct: Math.round(store.overallPct) }) }}<template v-if="etaText"> · {{ t("enhanceStudio.eta", { time: etaText }) }}</template>
+        </span>
         <BaseButton
           v-if="hasQueue"
           variant="ghost"
@@ -22,6 +25,9 @@
           @click="store.clearFinished()"
         >
           {{ t("enhanceStudio.clearFinished") }}
+        </BaseButton>
+        <BaseButton variant="primary" size="md" data-action="start" :disabled="!canStart" @click="store.start()">
+          {{ t("enhanceStudio.start") }}
         </BaseButton>
       </template>
     </PageHeader>
@@ -64,19 +70,9 @@
       </ul>
     </section>
 
-    <section class="queue">
-      <div class="queue-head">
-        <h2 v-if="hasQueue" class="section-title">{{ t("enhanceStudio.queueTitle") }}</h2>
-        <div class="queue-actions">
-          <span v-if="store.running" class="overall">
-            {{ t("enhanceStudio.overall", { pct: Math.round(store.overallPct) }) }}<template v-if="etaText"> · {{ t("enhanceStudio.eta", { time: etaText }) }}</template>
-          </span>
-          <BaseButton variant="primary" size="md" data-action="start" :disabled="!canStart" @click="store.start()">
-            {{ t("enhanceStudio.start") }}
-          </BaseButton>
-        </div>
-      </div>
-      <ul v-if="hasQueue" class="queue-list">
+    <section v-if="hasQueue" class="queue">
+      <h2 class="section-title">{{ t("enhanceStudio.queueTitle") }}</h2>
+      <ul class="queue-list">
         <EnhanceQueueRow
           v-for="(job, i) in store.jobs"
           :key="job.id"
@@ -240,19 +236,6 @@ const reasonText = (code) => (te(`enhanceStudio.reasons.${code}`) ? t(`enhanceSt
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-.queue-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-.queue-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-left: auto;
 }
 .overall {
   font-family: var(--font-mono);
