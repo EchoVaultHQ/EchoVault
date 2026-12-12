@@ -159,6 +159,8 @@ const { hasLyrics, plainLyricLines, visibleWindow } = useLyricsSync(player, 9)
   font-family: var(--font-display);
   font-size: 1.55rem;
   line-height: 1.22;
+  /* wrap at 1/1.06 of the width so the scaled active line fits exactly */
+  max-width: 94%;
   letter-spacing: -0.01em;
   color: var(--text-primary);
   transform-origin: left center;
