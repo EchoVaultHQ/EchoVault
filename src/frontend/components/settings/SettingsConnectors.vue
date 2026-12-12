@@ -148,7 +148,7 @@ function toggleFetchLyricsOnline(val) {
 .pill-button.active {
   border-color: var(--accent);
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
 }
 
 .row {

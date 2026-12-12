@@ -336,7 +336,7 @@ async function createWithSong() {
 }
 
 .row-art-liked {
-  background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+  background: linear-gradient(135deg, #ff7a93 0%, #b8326f 100%);
   color: #fff;
 }
 

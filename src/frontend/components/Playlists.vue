@@ -664,15 +664,11 @@ onUnmounted(() => {
 
 /* Liked Card */
 .liked-card .liked-cover {
-  background: linear-gradient(
-    135deg,
-    var(--accent) 0%,
-    var(--accent-hover) 100%
-  );
+  background: linear-gradient(135deg, #ff7a93 0%, #b8326f 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: #fff;
 }
 
 .liked-cover svg {
@@ -682,15 +678,11 @@ onUnmounted(() => {
 
 /* Enhanced Card */
 .enhanced-card .enhanced-cover {
-  background: linear-gradient(
-    135deg,
-    var(--accent) 0%,
-    var(--accent-hover) 100%
-  );
+  background: linear-gradient(135deg, #8b6cff 0%, #3b82f6 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: #fff;
 }
 
 .enhanced-cover svg {
@@ -797,15 +789,11 @@ i.fa-plus,
 .liked-hero-cover {
   width: 100%;
   height: 100%;
-  background: linear-gradient(
-    135deg,
-    var(--accent) 0%,
-    var(--accent-hover) 100%
-  );
+  background: linear-gradient(135deg, #ff7a93 0%, #b8326f 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: #fff;
 }
 
 .liked-hero-cover svg {
@@ -816,15 +804,11 @@ i.fa-plus,
 .enhanced-hero-cover {
   width: 100%;
   height: 100%;
-  background: linear-gradient(
-    135deg,
-    var(--accent) 0%,
-    var(--accent-hover) 100%
-  );
+  background: linear-gradient(135deg, #8b6cff 0%, #3b82f6 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: #fff;
 }
 
 .hero-cover-image {
@@ -1142,7 +1126,7 @@ i.fa-plus,
 
 .btn-primary {
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
 }
 
 .btn-primary:hover:not(:disabled) {

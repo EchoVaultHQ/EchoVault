@@ -28,7 +28,7 @@ onMounted(() => {
   bottom: 100px;
   right: 20px;
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
   padding: 10px 16px;
   border-radius: 8px;
   box-shadow: 0 0 8px rgba(0, 0, 0, 0.3);

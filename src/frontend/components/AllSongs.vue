@@ -268,7 +268,7 @@ function playCurrentTrack(track) {
 
 .pill.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
   border-color: var(--accent);
   cursor: default;
 }

@@ -377,7 +377,7 @@ onMounted(() => {
 
 .accent-btn {
   background-color: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
   border: none;
   padding: 10px 18px;
   border-radius: var(--radius-md);
@@ -449,7 +449,7 @@ onMounted(() => {
 
 .toggle-btn.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
 }
 
 /* Folder grid view */
@@ -656,7 +656,7 @@ onMounted(() => {
 
 .page-btn:hover:not(:disabled) {
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
   border-color: var(--accent);
 }
 

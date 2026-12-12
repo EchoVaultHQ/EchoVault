@@ -375,10 +375,14 @@ onUnmounted(() => {
   width: 22px;
   height: 22px;
   border-radius: var(--radius-full);
-  background: var(--hover-bg);
-  color: var(--accent);
-  font-size: 11px;
+  /* gold star on a soft tinted chip: readable on every theme, whatever the accent */
+  --star: #f2c14e;
+  background: color-mix(in srgb, var(--star) 14%, var(--surface-1));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--star) 35%, transparent);
+  color: var(--star);
+  font-size: 10px;
   flex-shrink: 0;
+  animation: rise-in var(--dur-base) var(--ease-spring);
 }
 
 .duration-text {
