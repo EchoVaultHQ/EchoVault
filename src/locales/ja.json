@@ -411,6 +411,7 @@
     "chooseFiles": "ファイルを選択",
     "fromLibrary": "ライブラリから",
     "outputFolder": "出力フォルダ",
+    "change": "変更",
     "addToPlaylist": "高音質化したトラックをプレイリストに追加",
     "enhancedOnly": "高音質化済みのみ",
     "parallel": "並列処理数",

@@ -409,6 +409,7 @@
     "chooseFiles": "Choose files",
     "fromLibrary": "From library",
     "outputFolder": "Output folder",
+    "change": "Change",
     "addToPlaylist": "Add enhanced tracks to playlist",
     "enhancedOnly": "Enhanced only",
     "parallel": "Parallel jobs",
