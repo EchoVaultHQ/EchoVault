@@ -1,226 +1,364 @@
-lucide.createIcons()
+if (window.lucide) lucide.createIcons()
 
-// Mobile nav toggle
+const root = document.documentElement
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+if (reduce) root.classList.add("reduce")
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+const ease = (t) => 1 - Math.pow(1 - t, 3)
+const lerp = (a, b, t) => a + (b - a) * t
+
+// ---------- Nav toggle ----------
 const navToggle = document.querySelector(".nav-toggle")
 const navLinks = document.querySelector(".nav-links")
-
 if (navToggle && navLinks) {
   navToggle.addEventListener("click", () => {
-    const isOpen = navLinks.classList.toggle("open")
-    navToggle.setAttribute("aria-expanded", String(isOpen))
+    const open = navLinks.classList.toggle("open")
+    navToggle.setAttribute("aria-expanded", String(open))
   })
-
-  navLinks.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => {
+  navLinks.querySelectorAll("a").forEach((a) =>
+    a.addEventListener("click", () => {
       navLinks.classList.remove("open")
       navToggle.setAttribute("aria-expanded", "false")
-    })
-  })
+    }),
+  )
 }
 
-// Copy CLI install command
+// ---------- Copy buttons ----------
 document.querySelectorAll(".copy-btn").forEach((btn) => {
   btn.addEventListener("click", async () => {
     const text = btn.dataset.copy
     try {
       await navigator.clipboard.writeText(text)
     } catch {
-      const textarea = document.createElement("textarea")
-      textarea.value = text
-      textarea.style.position = "fixed"
-      textarea.style.opacity = "0"
-      document.body.appendChild(textarea)
-      textarea.select()
+      const ta = document.createElement("textarea")
+      ta.value = text
+      ta.style.cssText = "position:fixed;opacity:0"
+      document.body.appendChild(ta)
+      ta.select()
       document.execCommand("copy")
-      document.body.removeChild(textarea)
+      ta.remove()
     }
-
     btn.classList.add("copied")
-    const originalLabel = btn.getAttribute("aria-label")
+    const label = btn.getAttribute("aria-label")
     btn.setAttribute("aria-label", "Copied!")
     setTimeout(() => {
       btn.classList.remove("copied")
-      btn.setAttribute("aria-label", originalLabel)
+      btn.setAttribute("aria-label", label)
     }, 1500)
   })
 })
 
-// Screenshot Lightbox
+// ---------- Lightbox ----------
 const lightbox = document.getElementById("lightbox")
 const lightboxImg = document.getElementById("lightbox-img")
-const closeBtn = document.querySelector(".lightbox-close")
-
-document.querySelectorAll(".row-shot img").forEach((img) => {
+document.querySelectorAll(".row-shot img").forEach((img) =>
   img.addEventListener("click", () => {
     lightboxImg.src = img.src
     lightbox.classList.remove("hidden")
-  })
-})
-
-// Close on X click
-closeBtn.addEventListener("click", () => {
-  lightbox.classList.add("hidden")
-})
-
-// Close on outside click
+  }),
+)
 lightbox.addEventListener("click", (e) => {
-  if (e.target === lightbox) {
-    lightbox.classList.add("hidden")
-  }
+  if (e.target === lightbox || e.target.classList.contains("lightbox-close")) lightbox.classList.add("hidden")
 })
+document.addEventListener("keydown", (e) => e.key === "Escape" && lightbox.classList.add("hidden"))
 
-// Close on ESC key
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
-    lightbox.classList.add("hidden")
-  }
-})
-
-// ---- Hero spectrogram background ----
-;(function () {
-  const canvas = document.getElementById("spectrum")
-  if (!canvas) return
-  const ctx = canvas.getContext("2d")
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
-  const CELL = 7
-  let w = 0, h = 0, cols = 0, rows = 0, raf = 0, t = 0
-  const paused = reduce.matches
-  let visible = true
-
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    w = canvas.clientWidth
-    h = canvas.clientHeight
-    canvas.width = w * dpr
-    canvas.height = h * dpr
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    cols = Math.ceil(w / CELL)
-    rows = Math.ceil(h / CELL)
-    draw()
-  }
-
-  // Smooth pseudo-noise from layered sines, cheap and deterministic
-  function energy(x, y, time) {
-    const fy = y / rows // 0 top (high freq) -> 1 bottom (low freq)
-    const beat = 0.55 + 0.45 * Math.sin(x * 0.045 - time * 1.4)
-    const band = Math.sin(x * 0.11 + y * 0.35 - time * 0.9) * Math.sin(x * 0.021 + y * 0.12 + time * 0.4)
-    const body = Math.pow(Math.max(0, 1 - Math.abs(fy - 0.38) * 2.1), 1.6)
-    return Math.max(0, (0.5 + 0.5 * band) * beat * body)
-  }
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h)
-    for (let x = 0; x < cols; x++) {
-      for (let y = 0; y < rows; y++) {
-        const e = energy(x, y, t)
-        if (e < 0.08) continue
-        const hue = 190 + e * 30 // cyan to indigo
-        ctx.fillStyle = "hsla(" + hue + ",85%," + (38 + e * 30) + "%," + Math.min(0.4, e * 0.45) + ")"
-        const s = CELL - 2
-        ctx.fillRect(x * CELL, y * CELL, s, s)
-      }
-    }
-  }
-
-  function loop() {
-    if (!paused && visible) {
-      t += 0.012
-      draw()
-    }
-    raf = requestAnimationFrame(loop)
-  }
-
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver((e) => { visible = e[0].isIntersecting }).observe(canvas)
-  }
-  window.addEventListener("resize", resize)
-  resize()
-  loop()
-})()
-
-// ---- Highlight the visitor's OS in the install section ----
-;(function () {
+// ---------- Visitor's OS ----------
+;(() => {
   const ua = navigator.userAgent
   const os = /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) ? "linux" : null
   if (!os) return
-  const link = document.querySelector('[data-os="' + os + '"]')
-  if (link) link.classList.add("is-detected")
+  document.querySelector(`[data-os="${os}"]`)?.classList.add("is-detected")
   const names = { windows: "Windows", mac: "macOS", linux: "Linux" }
-  document.querySelectorAll("[data-os-cta]").forEach((cta) => (cta.textContent = "Download for " + names[os]))
+  document.querySelectorAll("[data-os-cta]").forEach((c) => (c.textContent = "Download for " + names[os]))
 })()
 
-// ---- Scroll-scrubbed story ----
-;(function () {
-  const runway = document.querySelector("[data-story-runway]")
-  if (!runway || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-  runway.classList.add("is-live")
-  const title = runway.querySelector("[data-story-title]")
-  const beats = [...runway.querySelectorAll("[data-beat]")]
-  const objs = [...runway.querySelectorAll("[data-story-object]")].map((el) => ({
-    el, x: +el.dataset.x, y: +el.dataset.y, s: +el.dataset.s, e: +el.dataset.e,
-  }))
-  const mark = runway.querySelector("[data-story-closing]")
-  const rings = [...mark.querySelectorAll(".rings i")]
-  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
-  const ease = (t) => 1 - Math.pow(1 - t, 3)
-  // Window [a,b] with soft fade in over `fi` and out over `fo`
-  const pulse = (p, a, b, fi, fo) => clamp((p - a) / fi) * clamp((b - p) / fo)
-  let ticking = false
+// ---------- Word-by-word headline reveal ----------
+document.querySelectorAll("[data-split]").forEach((el) => {
+  const text = el.textContent.trim()
+  el.setAttribute("aria-label", text)
+  el.textContent = ""
+  text.split(/\s+/).forEach((word, i, arr) => {
+    const s = document.createElement("span")
+    s.className = "w"
+    s.style.setProperty("--wi", i)
+    s.setAttribute("aria-hidden", "true")
+    s.textContent = word
+    el.append(s, i < arr.length - 1 ? " " : "")
+  })
+})
 
-  function update() {
-    ticking = false
-    const rect = runway.getBoundingClientRect()
-    const span = runway.offsetHeight - window.innerHeight
-    const p = clamp(-rect.top / span)
-    runway.style.setProperty("--p", p.toFixed(3))
+// ---------- Reveal on scroll ----------
+const revealEls = document.querySelectorAll("[data-reveal], [data-split]")
+if (reduce || !("IntersectionObserver" in window)) {
+  revealEls.forEach((el) => el.classList.add("in"))
+} else {
+  const io = new IntersectionObserver(
+    (entries) =>
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add("in")
+          io.unobserve(e.target)
+        }
+      }),
+    { threshold: 0.18, rootMargin: "0px 0px -6% 0px" },
+  )
+  revealEls.forEach((el) => io.observe(el))
+}
 
-    // Title: blurs in, then lifts away before the closing mark
+// ---------- Theme preview (same themes as the app) ----------
+const chips = [...document.querySelectorAll("[data-theme-pick]")]
+const themeColors = { obsidian: "#000000", paper: "#f6f3ee", amber: "#0d0906", midnight: "#0a0e17", oled: "#000000" }
+chips.forEach((chip) =>
+  chip.addEventListener("click", () => {
+    const id = chip.dataset.themePick
+    root.dataset.theme = id
+    chips.forEach((c) => c.setAttribute("aria-checked", String(c === chip)))
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColors[id] || "#000000")
+    window.__bg?.refresh()
+    readSpectroColors()
+    scheduleSpectro()
+  }),
+)
+
+// ---------- Scroll engine ----------
+const $ = (s, r = document) => r.querySelector(s)
+const hero = $("[data-hero]")
+const heroCopy = $("[data-hero-copy]")
+const heroStage = $("[data-hero-stage] .window")
+const story = $("[data-story]")
+const storyTitle = $("[data-story-title]")
+const beats = [...document.querySelectorAll("[data-beat]")]
+const objs = [...document.querySelectorAll("[data-obj]")].map((el) => ({ el, x: +el.dataset.x, y: +el.dataset.y, s: +el.dataset.s, e: +el.dataset.e }))
+const mark = $("[data-mark]")
+const rings = [...document.querySelectorAll(".rings i")]
+const tour = $("[data-tour]")
+const chapters = [...document.querySelectorAll("[data-chapter]")]
+const shots = [...document.querySelectorAll("[data-shot]")]
+const railBtns = [...document.querySelectorAll("[data-goto]")]
+const tourCount = $("[data-tour-count]")
+const enhance = $("[data-enhance]")
+const spectroCard = $("[data-spectro]")
+
+let sy = scrollY
+let vh = innerHeight
+let tops = {}
+let tourIdx = -1
+let ticking = false
+
+function measure() {
+  vh = innerHeight
+  const abs = (el) => (el ? el.getBoundingClientRect().top + scrollY : 0)
+  tops = {
+    story: abs(story),
+    tour: abs(tour),
+    enhance: abs(enhance),
+    themes: abs($("[data-themes]")),
+    install: abs($(".install")),
+    storyH: story ? story.offsetHeight : 0,
+    tourH: tour ? tour.offsetHeight : 0,
+    heroStage: abs($("[data-hero-stage]")),
+  }
+  scheduleSpectro()
+}
+
+// background mode: aurora -> clouds -> rings -> clouds -> aurora, tied to sections
+function bgMode(y) {
+  const c = y + vh * 0.5
+  const stops = [
+    [0, 0],
+    [tops.story, 0.3],
+    [tops.tour, 1],
+    [tops.enhance - vh * 0.2, 1],
+    [tops.enhance + vh * 0.6, 2],
+    [tops.themes, 1],
+    [tops.install, 0.2],
+  ]
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [a, ma] = stops[i]
+    const [b, mb] = stops[i + 1]
+    if (c <= b) return lerp(ma, mb, ease(clamp((c - a) / Math.max(1, b - a))))
+  }
+  return stops[stops.length - 1][1]
+}
+
+function update() {
+  const y = sy
+  window.__bg?.set(bgMode(y), y / vh)
+
+  // Hero: copy drifts and fades, the product window settles flat as it arrives
+  if (hero && !reduce) {
+    const out = clamp(y / (vh * 0.8))
+    heroCopy.style.transform = `translate3d(0, ${(y * 0.22).toFixed(1)}px, 0)`
+    heroCopy.style.opacity = (1 - out * 0.9).toFixed(3)
+    const t = ease(clamp((y + vh * 0.95 - tops.heroStage) / (vh * 0.85)))
+    heroStage.style.setProperty("--hr", (16 * (1 - t)).toFixed(2) + "deg")
+    heroStage.style.setProperty("--hs", (0.86 + 0.14 * t).toFixed(4))
+    heroStage.style.setProperty("--hy", (40 * (1 - t)).toFixed(1) + "px")
+  }
+
+  if (reduce) return
+
+  // Story: pinned, screens fly toward you, three beats, closing mark with echo rings
+  if (story) {
+    const span = tops.storyH - vh
+    const p = clamp((y - tops.story) / span)
     const tIn = clamp(p / 0.06)
     const tOut = clamp((p - 0.84) / 0.08)
-    title.style.opacity = (tIn * (1 - tOut)).toFixed(3)
-    title.style.filter = "blur(" + ((1 - tIn) * 12 + tOut * 10).toFixed(1) + "px)"
-    title.style.transform = "translateY(" + ((1 - tIn) * 14 - tOut * 24).toFixed(1) + "px)"
-
-    // Beats: three equal slots between 6% and 84%
-    const start = 0.06, end = 0.84, slot = (end - start) / beats.length
+    storyTitle.style.opacity = (tIn * (1 - tOut)).toFixed(3)
+    storyTitle.style.filter = `blur(${((1 - tIn) * 12 + tOut * 10).toFixed(1)}px)`
+    storyTitle.style.transform = `translateY(${((1 - tIn) * 14 - tOut * 24).toFixed(1)}px)`
+    const start = 0.06
+    const end = 0.84
+    const slot = (end - start) / beats.length
     beats.forEach((b, i) => {
       const a = start + i * slot
-      const v = pulse(p, a, a + slot, 0.04, 0.04)
+      const v = clamp((p - a) / 0.04) * clamp((a + slot - p) / 0.04)
       b.style.opacity = v.toFixed(3)
-      b.style.filter = "blur(" + ((1 - v) * 8).toFixed(1) + "px)"
-      b.style.transform = "translateY(" + ((1 - v) * 12).toFixed(1) + "px)"
+      b.style.filter = `blur(${((1 - v) * 8).toFixed(1)}px)`
+      b.style.transform = `translateY(${((1 - v) * 12).toFixed(1)}px)`
     })
-
-    // Screens fly toward the viewer
     objs.forEach((o) => {
       const q = clamp((p - o.s) / (o.e - o.s))
       const scale = 0.08 + Math.pow(q, 2.1) * 1.55
       const op = clamp(q / 0.15) * clamp((1 - q) / 0.3) * 0.62
       const spread = 0.35 + ease(q) * 1.15
       o.el.style.opacity = op.toFixed(3)
-      o.el.style.transform =
-        "translate(" + (o.x * spread).toFixed(2) + "vw," + (o.y * spread).toFixed(2) + "svh) scale(" + scale.toFixed(3) + ")"
+      o.el.style.transform = `translate(${(o.x * spread).toFixed(2)}vw, ${(o.y * spread).toFixed(2)}svh) scale(${scale.toFixed(3)})`
     })
-
-    // Closing moment: rings expand like an echo, wordmark and button settle in
     const m = clamp((p - 0.88) / 0.1)
     mark.style.opacity = clamp(m * 2).toFixed(3)
     mark.style.pointerEvents = m > 0.6 ? "auto" : "none"
-    mark.style.filter = "blur(" + ((1 - clamp(m * 1.6)) * 10).toFixed(1) + "px)"
+    mark.style.filter = `blur(${((1 - clamp(m * 1.6)) * 10).toFixed(1)}px)`
     rings.forEach((r, i) => {
-      const scale = 0.08 + ease(m) * (0.45 + i * 0.3)
-      r.style.transform = "scale(" + scale.toFixed(3) + ")"
+      r.style.transform = `scale(${(0.08 + ease(m) * (0.45 + i * 0.3)).toFixed(3)})`
       r.style.opacity = (clamp(m * 3) * (1 - i * 0.2) * (1 - m * 0.55)).toFixed(3)
     })
   }
 
-  function onScroll() {
-    if (!ticking) {
-      ticking = true
-      requestAnimationFrame(update)
+  // Tour: pinned stage that steps through chapters as you scroll
+  if (tour) {
+    const span = tops.tourH - vh
+    const p = clamp((y - tops.tour) / span)
+    const idx = Math.min(chapters.length - 1, Math.floor(p * chapters.length))
+    if (idx !== tourIdx) {
+      tourIdx = idx
+      chapters.forEach((c, i) => c.classList.toggle("is-on", i === idx))
+      shots.forEach((s, i) => s.classList.toggle("is-on", i === idx))
+      railBtns.forEach((b, i) => b.classList.toggle("is-on", i === idx))
+      tourCount.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(chapters.length).padStart(2, "0")}`
     }
   }
-  window.addEventListener("scroll", onScroll, { passive: true })
-  window.addEventListener("resize", onScroll)
+
+  scheduleSpectro()
+}
+
+railBtns.forEach((b, i) =>
+  b.addEventListener("click", () => {
+    if (reduce) return
+    const span = tops.tourH - vh
+    scrollTo({ top: tops.tour + ((i + 0.5) / chapters.length) * span, behavior: "smooth" })
+  }),
+)
+
+// Smoothed scroll value gives the page its Apple-like inertia without hijacking scrolling.
+function loop() {
+  const target = scrollY
+  sy += (target - sy) * (reduce ? 1 : 0.14)
+  if (Math.abs(target - sy) < 0.1) sy = target
   update()
-})()
+  if (sy !== target) requestAnimationFrame(loop)
+  else ticking = false
+}
+function kick() {
+  if (ticking) return
+  ticking = true
+  requestAnimationFrame(loop)
+}
+addEventListener("scroll", kick, { passive: true })
+addEventListener("resize", () => {
+  measure()
+  kick()
+})
+
+// ---------- Spectrogram: an MP3's missing top end filling back in ----------
+const cvs = document.getElementById("spectro")
+const sctx = cvs ? cvs.getContext("2d") : null
+const stateEl = $("[data-spectro-state]")
+const khzEl = $("[data-spectro-khz]")
+let spectroColors = { lossy: "160,160,160", rebuilt: "237,237,237", line: "237,237,237" }
+let spectroQueued = false
+
+function readSpectroColors() {
+  const cs = getComputedStyle(root)
+  const rgb = (v) => {
+    let h = (cs.getPropertyValue(v).trim() || "#ededed").replace("#", "")
+    if (h.length === 3) h = h.split("").map((x) => x + x).join("")
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).join(",")
+  }
+  spectroColors = { lossy: rgb("--text-secondary"), rebuilt: rgb("--accent"), line: rgb("--text-primary") }
+}
+
+function scheduleSpectro() {
+  if (spectroQueued || !sctx) return
+  spectroQueued = true
+  requestAnimationFrame(() => {
+    spectroQueued = false
+    drawSpectro()
+  })
+}
+
+function drawSpectro() {
+  if (!sctx) return
+  const rect = cvs.getBoundingClientRect()
+  if (rect.bottom < -50 || rect.top > innerHeight + 50) return
+  const dpr = Math.min(devicePixelRatio || 1, 2)
+  const w = Math.round(rect.width * dpr)
+  const h = Math.round(rect.height * dpr)
+  if (cvs.width !== w || cvs.height !== h) {
+    cvs.width = w
+    cvs.height = h
+  }
+  // progress: card enters at the bottom -> fully restored when it reaches the upper third
+  const q = reduce ? 1 : ease(clamp((innerHeight * 0.92 - rect.top) / (innerHeight * 0.62)))
+  const CUT = 16 / 22
+  const cut = CUT + (1 - CUT) * q
+  const cell = 5 * dpr
+  const cols = Math.ceil(w / cell)
+  const rows = Math.ceil(h / cell)
+  sctx.clearRect(0, 0, w, h)
+  for (let x = 0; x < cols; x++) {
+    const beat = 0.55 + 0.45 * Math.sin(x * 0.19) * Math.sin(x * 0.047 + 1.3)
+    for (let y = 0; y < rows; y++) {
+      const f = 1 - y / rows // 0 bottom (low freq) -> 1 top (high freq)
+      const harm = 0.6 + 0.4 * Math.sin(x * 0.31 + f * 17) * Math.sin(x * 0.07 - f * 9)
+      let e = Math.pow(1 - f, 1.25) * beat * harm
+      if (e < 0.04) continue
+      let col = spectroColors.lossy
+      if (f > CUT) {
+        if (f > cut) continue
+        col = spectroColors.rebuilt
+        e *= 0.8
+      }
+      sctx.fillStyle = `rgba(${col},${Math.min(0.9, e * 0.95).toFixed(3)})`
+      sctx.fillRect(x * cell, h - (y + 1) * cell, cell - 1.5 * dpr, cell - 1.5 * dpr)
+    }
+  }
+  // cutoff line
+  sctx.fillStyle = `rgba(${spectroColors.line},0.55)`
+  sctx.fillRect(0, h - cut * h, w, Math.max(1, dpr))
+  khzEl.textContent = (22 * cut).toFixed(1) + " kHz"
+  stateEl.textContent = q < 0.12 ? "MP3 · cut off at 16 kHz" : q > 0.94 ? "FLAC · full range restored" : "Rebuilding the top end…"
+}
+
+readSpectroColors()
+measure()
+sy = scrollY
+update()
+document.fonts?.ready.then(() => {
+  measure()
+  update()
+})
+addEventListener("load", () => {
+  measure()
+  kick()
+})

@@ -1,37 +1,102 @@
+/* Design tokens: mirrored from the app (src/frontend/styles/tokens.css + themes.css).
+   Default theme is "obsidian", exactly like the desktop app. */
 :root {
-  /* Surface scale */
-  --bg-color: #07080a;
-  --side-nav-bg: #0e1013;
-  --topbar-bg: #12151a;
-  --border-color: #22262d;
-  --text-color: #e5e5e5;
-  --muted-text: #a0a0a0;
+  --font-display: "Iowan Old Style", "Charter", "Georgia", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, serif;
+  --font-ui: "Geist", "Geist Sans", -apple-system, "Segoe UI", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Consolas, "Noto Sans JP", monospace;
 
-  /* Accent — default cyan/blue, matches app icon (single fixed choice, no picker on landing page) */
-  --accent: #25b4d2;
-  --accent-hover: #03aae1;
-  --hover-bg: rgba(37, 180, 210, 0.25);
-
-  /* Glass */
-  --glass-bg: color-mix(in srgb, var(--bg-color) 55%, transparent);
-  --glass-blur: blur(20px) saturate(1.2);
-
-  /* Radius scale */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
   --radius-xl: 22px;
   --radius-full: 999px;
 
-  /* Shadow scale */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.4);
-  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --gutter: 8px;
 
-  /* Typography */
-  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    Oxygen, Ubuntu, Cantarell, sans-serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 160ms;
+  --dur-base: 280ms;
+  --dur-slow: 700ms;
+
+  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-raised: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.4),
+    0 6px 16px -6px rgba(0, 0, 0, 0.6);
+  --shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 30px 80px -20px rgba(0, 0, 0, 0.85);
+  --glass-blur: blur(20px) saturate(1.2);
+}
+
+:root,
+:root[data-theme="obsidian"] {
+  color-scheme: dark;
+  --surface-0: #000000;
+  --surface-1: #0a0a0a;
+  --surface-2: #141414;
+  --surface-3: #1a1a1a;
+  --text-primary: #ededed;
+  --text-secondary: #a0a0a0;
+  --text-tertiary: #828282;
+  --border-subtle: #232323;
+  --border-strong: #333333;
+  --accent: #ededed;
+  --accent-contrast: #000000;
+  --success: #3fcf6e;
+}
+:root[data-theme="paper"] {
+  color-scheme: light;
+  --surface-0: #f6f3ee;
+  --surface-1: #efebe4;
+  --surface-2: #ffffff;
+  --surface-3: #e6e1d8;
+  --text-primary: #1c1a17;
+  --text-secondary: #5c574f;
+  --text-tertiary: #8f897f;
+  --border-subtle: #ddd7cc;
+  --border-strong: #c5beb0;
+  --accent: #6c5ce7;
+  --accent-contrast: #ffffff;
+}
+:root[data-theme="amber"] {
+  color-scheme: dark;
+  --surface-0: #0d0906;
+  --surface-1: #130e09;
+  --surface-2: #1b140e;
+  --surface-3: #241a12;
+  --text-primary: #f6efe4;
+  --text-secondary: #b3a591;
+  --text-tertiary: #8a7d6b;
+  --border-subtle: #2a2017;
+  --border-strong: #3a2c1f;
+  --accent: #e8a24a;
+  --accent-contrast: #140c03;
+}
+:root[data-theme="midnight"] {
+  color-scheme: dark;
+  --surface-0: #0a0e17;
+  --surface-1: #0e1420;
+  --surface-2: #151c2c;
+  --surface-3: #1b2438;
+  --text-primary: #e4ecf7;
+  --text-secondary: #94a3bb;
+  --text-tertiary: #6f7e97;
+  --border-subtle: #1b2438;
+  --border-strong: #2a3650;
+  --accent: #22d3ee;
+  --accent-contrast: #031418;
+}
+:root[data-theme="oled"] {
+  color-scheme: dark;
+  --surface-0: #000000;
+  --surface-1: #050505;
+  --surface-2: #0a0a0a;
+  --surface-3: #141414;
+  --text-primary: #f2f2f2;
+  --text-secondary: #a0a0a0;
+  --text-tertiary: #828282;
+  --border-subtle: #262626;
+  --border-strong: #363636;
+  --accent: #3498db;
+  --accent-contrast: #ffffff;
 }
 
 * {
@@ -40,72 +105,52 @@
   box-sizing: border-box;
 }
 
-body {
-  font-family: var(--font-sans);
-  background: var(--bg-color);
-  color: var(--text-color);
-  min-height: 100vh;
-  overflow-x: hidden;
+html {
+  background: var(--surface-0);
+  -webkit-text-size-adjust: 100%;
 }
 
-footer {
-  text-align: center;
-  padding: 1.5rem;
-  border-top: 1px solid var(--border-color);
-  color: var(--muted-text);
-  font-size: 0.9rem;
+body {
+  font-family: var(--font-ui);
+  /* transparent on purpose: the fixed WebGL canvas (z-index -1) paints between html's background and the content */
+  background: transparent;
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: clip;
+  transition: color var(--dur-slow) var(--ease-out);
+}
+
+img {
+  display: block;
+  max-width: 100%;
 }
 
 /* Lightbox */
 .lightbox {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(10, 10, 20, 0.9);
-  backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  transition: opacity 0.3s ease;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.86);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
-
 .lightbox.hidden {
   display: none;
 }
-
-#lightbox-img {
-  max-width: 90%;
-  max-height: 85vh;
+.lightbox img {
+  max-height: 90vh;
   border-radius: var(--radius-lg);
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
-  animation: zoomIn 0.3s ease;
+  box-shadow: var(--shadow-float);
 }
-
 .lightbox-close {
   position: absolute;
-  top: 25px;
-  right: 35px;
-  font-size: 3rem;
-  color: white;
+  top: 18px;
+  right: 26px;
+  font-size: 2.4rem;
+  line-height: 1;
+  color: #fff;
   cursor: pointer;
-  user-select: none;
-  transition: opacity 0.2s;
-}
-
-.lightbox-close:hover {
-  opacity: 0.7;
-}
-
-@keyframes zoomIn {
-  from {
-    transform: scale(0.9);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
 }
