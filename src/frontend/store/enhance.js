@@ -27,12 +27,14 @@ export const useEnhanceStore = defineStore("enhance", () => {
       }
     })
     window.api.onEnhanceDone?.((d) => {
+      // only tracks started via enhance() react; the queue store owns completedCount
+      if (!progress.value[d.trackId]) return
       const title = titles.get(d.trackId)
       clear(d.trackId)
-      completedCount.value++
       window.api.showToast?.(`"${title || "Track"}" enhanced.`, "success")
     })
     window.api.onEnhanceError?.((d) => {
+      if (!progress.value[d.trackId]) return
       clear(d.trackId)
       window.api.showToast?.(d.error || "Enhancement failed.", "error")
     })

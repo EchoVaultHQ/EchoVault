@@ -43,8 +43,24 @@ describe("useEnhanceStore", () => {
 
       cbs.done({ trackId: 1, newTrack: { id: 2 } })
       expect(store.isEnhancing(1)).toBe(false)
-      expect(store.completedCount).toBe(1)
+      expect(store.completedCount).toBe(0) // the queue store owns this counter
       expect(window.api.showToast).toHaveBeenCalledWith('"Song" enhanced.', "success")
+    })
+
+    it("ignores legacy done/error events for tracks without a progress entry", async () => {
+      const cbs = {}
+      window.api.onEnhanceDone.mockImplementation((cb) => ((cbs.done = cb), () => {}))
+      window.api.onEnhanceError.mockImplementation((cb) => ((cbs.error = cb), () => {}))
+      window.api.enhanceTrack.mockResolvedValue({ success: true, queued: true })
+      const store = useEnhanceStore()
+      await store.enhance({ id: 1, title: "Song", file_path: "/a.mp3" })
+      expect(() => {
+        cbs.done({ trackId: 99, newTrack: { id: 100 } })
+        cbs.error({ trackId: 99, error: "Studio failure" })
+      }).not.toThrow()
+      expect(window.api.showToast).not.toHaveBeenCalled()
+      expect(store.completedCount).toBe(0)
+      expect(store.isEnhancing(1)).toBe(true)
     })
 
     it("when queued: the error event clears progress and toasts the message", async () => {
