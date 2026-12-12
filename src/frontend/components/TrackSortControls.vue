@@ -106,13 +106,15 @@ function onDirectionBlur() {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: var(--side-nav-bg);
-  color: var(--text-color);
-  border: 1px solid var(--border-color);
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
   border-radius: var(--radius-full);
   padding: 6px 14px;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
   cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .sort-btn:disabled {
@@ -120,7 +122,8 @@ function onDirectionBlur() {
 }
 
 .sort-btn:hover:not(:disabled) {
-  background: var(--hover-bg);
+  background: var(--surface-2);
+  color: var(--text-primary);
 }
 
 .sort-menu {
@@ -128,22 +131,26 @@ function onDirectionBlur() {
   right: 0;
   top: calc(100% + 4px);
   min-width: 160px;
-  background: var(--side-nav-bg);
-  border: 1px solid var(--border-color);
+  background: var(--surface-glass);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  padding: 6px 0;
+  box-shadow: var(--shadow-float);
+  padding: 6px;
   z-index: 20;
+  transform-origin: top right;
+  animation: rise-in var(--dur-fast) var(--ease-out);
 }
 
 .sort-menu-item {
-  padding: 8px 14px;
-  font-size: 14px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
   cursor: pointer;
 }
 
 .sort-menu-item:hover {
-  background: var(--hover-bg);
+  background: var(--surface-3);
 }
 
 .sort-menu-item.active {

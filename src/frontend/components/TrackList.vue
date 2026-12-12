@@ -234,11 +234,13 @@ onUnmounted(() => {
 .track-table th {
   text-align: left;
   padding: 10px 12px;
-  color: var(--muted-text);
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  text-transform: lowercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .track-table td {
@@ -347,8 +349,18 @@ onUnmounted(() => {
 /* Track Row */
 .track-row {
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background var(--dur-fast) var(--ease-out);
+  animation: fade-in var(--dur-slow) var(--ease-out) backwards;
 }
+
+.track-row:nth-child(2) { animation-delay: 30ms; }
+.track-row:nth-child(3) { animation-delay: 60ms; }
+.track-row:nth-child(4) { animation-delay: 90ms; }
+.track-row:nth-child(5) { animation-delay: 120ms; }
+.track-row:nth-child(6) { animation-delay: 150ms; }
+.track-row:nth-child(7) { animation-delay: 180ms; }
+.track-row:nth-child(8) { animation-delay: 210ms; }
+.track-row:nth-child(n + 9) { animation-delay: 240ms; }
 
 /* Track Info */
 .track-info {
@@ -425,12 +437,14 @@ onUnmounted(() => {
 .dropdown-menu {
   position: fixed;
   min-width: 200px;
-  background: var(--side-nav-bg);
+  background: var(--surface-glass);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
   padding: 6px;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-float);
   z-index: 9999;
+  animation: rise-in var(--dur-fast) var(--ease-out);
 }
 
 .dropdown-item {
@@ -462,11 +476,7 @@ onUnmounted(() => {
 }
 
 /* Alternating row backgrounds */
-.track-table tbody tr:nth-child(odd) td {
-  background-color: var(--side-nav-bg);
-}
-
-.track-table tbody tr:nth-child(even) td {
+.track-table tbody tr td {
   background-color: transparent;
 }
 
@@ -476,7 +486,7 @@ onUnmounted(() => {
 }
 
 .track-row.playing td {
-  background-color: color-mix(in srgb, var(--accent) 35%, var(--side-nav-bg));
+  background-color: color-mix(in srgb, var(--accent) 16%, var(--surface-1));
   color: var(--text-color);
   transition: background-color 0.3s;
 }
@@ -488,6 +498,15 @@ onUnmounted(() => {
 
 .track-row.playing td:first-child {
   box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.track-cover {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.track-row:hover .track-cover {
+  transform: scale(1.06);
 }
 
 .track-card.playing {

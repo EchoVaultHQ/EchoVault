@@ -3,7 +3,7 @@
     <EmptyState v-if="loaded && !albumTracks.length" :title="t('albumPage.notFound')" />
 
     <template v-else-if="albumTracks.length">
-      <section class="album-hero" :style="heroStyle">
+      <section class="album-hero glow-hero glow-open" :style="heroStyle">
         <button class="album-back" type="button" :aria-label="t('common.back')" @click="router.back()">
           <ArrowLeft :size="18" />
         </button>
@@ -136,6 +136,7 @@ onMounted(async () => {
 
 .album-hero {
   --hero-tint: 120, 120, 120;
+  --tint: var(--hero-tint);
   position: relative;
   display: flex;
   align-items: flex-end;
@@ -168,7 +169,8 @@ onMounted(async () => {
 
 .album-cover {
   flex: none;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 24px 60px rgba(0, 0, 0, 0.55);
+  animation: rise-in var(--dur-hero) var(--ease-out) backwards;
 }
 
 .album-info {

@@ -95,3 +95,7 @@
 }
 :root[data-motion="reduced"] .glow-hero::before,
 :root[data-motion="reduced"] .live-dot { animation: none; }
+
+/* Variant for heroes that host dropdown menus: never clip children */
+.glow-hero.glow-open { overflow: visible; }
+.glow-hero.glow-open::before { inset: 0; }

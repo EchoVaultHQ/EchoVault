@@ -238,20 +238,26 @@ function playCurrentTrack(track) {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 7px 14px;
   border-radius: var(--radius-full);
-  background: var(--side-nav-bg);
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-  font-size: 14px;
-  font-weight: 600;
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
 }
 
 .pill:hover {
-  background: var(--hover-bg);
-  border-color: var(--accent);
+  background: var(--surface-2);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-float);
+}
+
+.pill:active {
+  transform: translateY(0) scale(0.97);
 }
 
 .pill.active {
@@ -262,7 +268,9 @@ function playCurrentTrack(track) {
 }
 
 .pill-count {
-  color: var(--muted-text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-tertiary);
   font-weight: 500;
 }
 
@@ -274,9 +282,11 @@ function playCurrentTrack(track) {
 .view-toggle {
   display: flex;
   gap: 8px;
-  background: var(--side-nav-bg);
+  gap: 2px;
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
   padding: 4px;
-  border-radius: 8px;
+  border-radius: var(--radius-full);
 }
 
 /* Individual toggle button */
@@ -284,10 +294,11 @@ function playCurrentTrack(track) {
   background: transparent;
   border: none;
   color: var(--muted-text);
-  padding: 8px 12px;
-  border-radius: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-spring);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -298,9 +309,14 @@ function playCurrentTrack(track) {
   color: var(--text-color);
 }
 
+.toggle-btn:active {
+  transform: scale(0.92);
+}
+
 .toggle-btn.active {
-  background: var(--accent);
-  color: white;
+  background: var(--surface-3);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-raised);
 }
 
 </style>

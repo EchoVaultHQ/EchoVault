@@ -1,6 +1,6 @@
 <template>
   <div class="library-page">
-      <header class="library-header">
+      <header class="library-header glow-hero">
         <div class="header-title">
           <h1>{{ t("library.title") }}</h1>
           <span v-if="totalAlbums > 0" class="header-count">
@@ -346,9 +346,10 @@ onMounted(async () => {
 }
 
 .header-count {
-  color: var(--muted-text);
-  font-size: 15px;
-  font-weight: 500;
+  font-family: var(--font-mono);
+  color: var(--text-tertiary);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.04em;
 }
 
 /* Pill row */
@@ -362,24 +363,32 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 7px 14px;
   border-radius: var(--radius-full);
-  background: var(--side-nav-bg);
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-  font-size: 14px;
-  font-weight: 600;
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
 }
 
 .pill:hover {
-  background: var(--hover-bg);
-  border-color: var(--accent);
+  background: var(--surface-2);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-float);
+}
+
+.pill:active {
+  transform: translateY(0) scale(0.97);
 }
 
 .pill-count {
-  color: var(--muted-text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-tertiary);
   font-weight: 500;
 }
 
@@ -399,34 +408,62 @@ onMounted(async () => {
 }
 
 .section-title h2 {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text-color);
-  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  margin: 0 var(--space-4) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--text-secondary);
+}
+
+.section-title h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border-strong), transparent);
 }
 
 .sort-toggle {
   display: flex;
-  gap: 4px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
 }
 
 .sort-toggle button {
   background: transparent;
   border: none;
-  color: var(--muted-text);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 4px 10px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 12px;
   cursor: pointer;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .sort-toggle button:hover {
-  color: var(--text-color);
+  color: var(--text-primary);
 }
 
 .sort-toggle button.active {
-  color: var(--accent);
+  background: var(--surface-3);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-raised);
+}
+
+.library-header {
+  /* glow bleeds to the card edge; text stays aligned with the content */
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
+  padding: var(--space-6) var(--space-5) var(--space-4);
 }
 
 .albums-grid {
@@ -443,15 +480,24 @@ onMounted(async () => {
 }
 
 .sidebar-panel {
-  background: var(--side-nav-bg);
+  background: var(--surface-1);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raised);
   padding: 18px;
+  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
+}
+
+.sidebar-panel:nth-child(2) {
+  animation-delay: 80ms;
 }
 
 .sidebar-panel h3 {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-color);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--text-secondary);
   margin: 0 0 12px;
 }
 
@@ -465,8 +511,13 @@ onMounted(async () => {
   border-radius: var(--radius-md);
 }
 
+.sidebar-row {
+  transition: background var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-out);
+}
+
 .sidebar-row:hover {
-  background: var(--hover-bg);
+  background: var(--surface-3);
+  transform: translateX(3px);
 }
 
 .sidebar-thumb {
@@ -508,7 +559,8 @@ onMounted(async () => {
 }
 
 .sidebar-row-time {
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   color: var(--muted-text);
   flex-shrink: 0;
 }
@@ -565,7 +617,7 @@ onMounted(async () => {
   border: none;
   border-radius: 12px;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
   cursor: pointer;
   font-size: 15px;
   font-weight: 600;
@@ -591,12 +643,13 @@ onMounted(async () => {
 }
 
 .dialog {
-  background: var(--side-nav-bg);
+  background: var(--surface-2);
   border-radius: var(--radius-lg);
   padding: 2rem;
   width: 90%;
   max-width: 400px;
-  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-float);
+  animation: rise-in var(--dur-base) var(--ease-out);
 }
 
 .dialog h2 {
@@ -648,7 +701,7 @@ onMounted(async () => {
 
 .btn-primary {
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
 }
 
 .btn-primary:hover:not(:disabled) {

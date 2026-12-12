@@ -85,7 +85,7 @@
         </button>
       </div>
 
-      <div class="playlist-hero">
+      <div class="playlist-hero glow-hero glow-open">
         <div class="hero-cover">
           <div v-if="selectedPlaylist === 'liked'" class="liked-hero-cover">
             <i class="fa-solid fa-heart"></i>
@@ -579,26 +579,47 @@ onUnmounted(() => {
 }
 
 .playlist-card {
-  background: var(--surface-2);
+  background: var(--surface-1);
   border-radius: var(--radius-lg);
   padding: var(--space-3);
   cursor: pointer;
   transition: transform var(--dur-base) var(--ease-out), background var(--dur-base) var(--ease-out),
-    border-color var(--dur-base) var(--ease-out);
-  border: 1px solid var(--border-subtle);
+    box-shadow var(--dur-base) var(--ease-out);
+  box-shadow: var(--shadow-raised);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
 }
 
+.playlist-card:nth-child(2) { animation-delay: 40ms; }
+.playlist-card:nth-child(3) { animation-delay: 80ms; }
+.playlist-card:nth-child(4) { animation-delay: 120ms; }
+.playlist-card:nth-child(5) { animation-delay: 160ms; }
+.playlist-card:nth-child(6) { animation-delay: 200ms; }
+.playlist-card:nth-child(n + 7) { animation-delay: 240ms; }
+
 .playlist-card:hover {
-  background: var(--surface-3);
-  border-color: var(--border-strong);
-  transform: translateY(-2px);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-float);
+  transform: translateY(-4px);
+}
+
+.playlist-card:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.playlist-card .card-cover {
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+.playlist-card:hover .card-cover {
+  transform: scale(1.04);
 }
 
 /* Create Card */
 .create-card {
+  box-shadow: none;
   border: 1px dashed var(--border-strong);
   background: transparent;
   display: flex;
@@ -609,7 +630,16 @@ onUnmounted(() => {
 
 .create-card:hover {
   border-color: var(--accent);
-  background: var(--surface-2);
+  box-shadow: none;
+  background: var(--surface-1);
+}
+
+.create-card .create-icon {
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+
+.create-card:hover .create-icon {
+  transform: rotate(90deg) scale(1.15);
 }
 
 .card-content {
@@ -714,8 +744,10 @@ onUnmounted(() => {
 }
 
 .track-count {
-  font-size: 0.85rem;
-  color: var(--muted-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--text-tertiary);
   margin: 0;
 }
 
@@ -882,11 +914,12 @@ i.fa-plus,
 }
 
 .playlist-type {
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted-text);
+  letter-spacing: 0.14em;
+  color: var(--text-secondary);
   margin: 0;
 }
 
@@ -901,8 +934,10 @@ i.fa-plus,
 }
 
 .playlist-meta {
-  font-size: 0.95rem;
-  color: var(--muted-text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
   margin: 0;
 }
 
@@ -926,7 +961,7 @@ i.fa-plus,
 
 .hero-actions .play-btn {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
   border: none;
   transition:
     background-color 0.2s ease,
@@ -939,14 +974,20 @@ i.fa-plus,
 }
 
 .hero-actions .shuffle-btn {
-  background: var(--hover-bg);
-  color: var(--text-color);
-  border: 1px solid var(--border-color);
-  transition: background-color 0.2s ease;
+  background: transparent;
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  border: none;
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-spring);
 }
 
 .hero-actions .shuffle-btn:hover:not(:disabled) {
-  background: var(--border-color);
+  background: var(--surface-3);
+}
+
+.hero-actions .shuffle-btn:active:not(:disabled),
+.hero-actions .play-btn:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .hero-actions button:disabled {

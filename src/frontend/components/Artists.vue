@@ -5,7 +5,7 @@
       <EmptyState v-if="loaded && !selectedArtist" :title="t('search.noResults')" />
 
       <template v-else-if="selectedArtist">
-        <section class="artist-hero">
+        <section class="artist-hero glow-hero">
           <button class="artist-back" type="button" :aria-label="t('common.back')" @click="router.push('/artists')">
             <ArrowLeft :size="18" />
           </button>
@@ -45,7 +45,10 @@
 
     <!-- Artist grid -->
     <template v-else>
-      <PageHeader :title="t('nav.artists')" />
+      <PageHeader
+        :title="t('nav.artists')"
+        :meta="loaded ? `${filteredArtists.length} ${t('nav.artists').toLowerCase()}` : ''"
+      />
       <EmptyState v-if="loaded && !filteredArtists.length" :title="t('search.noResults')" />
       <div v-else class="artists-grid">
         <EntityCard
@@ -203,6 +206,7 @@ function shuffle() {
   padding: calc(var(--space-8) + var(--space-4)) var(--space-5) var(--space-4);
   margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
   background: linear-gradient(to bottom, var(--accent-soft), transparent);
+  --tint: 190, 120, 70;
   animation: fade-in var(--dur-slow) var(--ease-out) both;
 }
 
@@ -217,13 +221,20 @@ function shuffle() {
   border: none;
   border-radius: 50%;
   background: var(--surface-glass);
+  box-shadow: var(--shadow-raised);
   color: var(--text-primary);
   cursor: pointer;
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+
+.artist-back:hover {
+  transform: translateX(-3px);
 }
 
 .artist-cover {
   flex: none;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 50px rgba(0, 0, 0, 0.5);
+  animation: rise-in var(--dur-hero) var(--ease-out) backwards;
 }
 
 .artist-info {
@@ -255,8 +266,10 @@ function shuffle() {
 
 .artist-meta {
   margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
 }
 
 .artist-actions {
@@ -285,7 +298,8 @@ function shuffle() {
 }
 
 .artist-shuffle {
-  background: var(--surface-3);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
   color: var(--text-primary);
 }
 
