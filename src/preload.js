@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron"
+import { contextBridge, ipcRenderer, webUtils } from "electron"
 import log from "electron-log/renderer"
 
 contextBridge.exposeInMainWorld("api", {
@@ -53,6 +53,36 @@ contextBridge.exposeInMainWorld("api", {
     const handler = (_e, data) => cb(data)
     ipcRenderer.on("enhance:error", handler)
     return () => ipcRenderer.removeListener("enhance:error", handler)
+  },
+
+  // enhance studio queue
+  enhanceQueueAdd: (input) => ipcRenderer.invoke("enhance:queue-add", input),
+  enhanceQueueStart: () => ipcRenderer.invoke("enhance:queue-start"),
+  enhanceQueueCancel: (jobId) => ipcRenderer.invoke("enhance:queue-cancel", jobId),
+  enhanceQueueRetry: (jobId) => ipcRenderer.invoke("enhance:queue-retry", jobId),
+  enhanceQueueRemove: (jobId) => ipcRenderer.invoke("enhance:queue-remove", jobId),
+  enhanceQueueClearFinished: () => ipcRenderer.invoke("enhance:queue-clear-finished"),
+  enhanceQueueSetConcurrency: (n) => ipcRenderer.invoke("enhance:queue-set-concurrency", n),
+  enhanceQueueState: () => ipcRenderer.invoke("enhance:queue-state"),
+  pickEnhanceFiles: () => ipcRenderer.invoke("enhance:pick-files"),
+  pickEnhanceOutputFolder: () => ipcRenderer.invoke("enhance:pick-output-folder"),
+  resolveEnhanceOutputFolder: (requested) => ipcRenderer.invoke("enhance:resolve-output-folder", requested),
+  revealInFolder: (filePath) => ipcRenderer.invoke("enhance:reveal", filePath),
+  pathForFile: (file) => webUtils.getPathForFile(file),
+  onEnhanceJob: (cb) => {
+    const handler = (_e, data) => cb(data)
+    ipcRenderer.on("enhance:job", handler)
+    return () => ipcRenderer.removeListener("enhance:job", handler)
+  },
+  onEnhanceState: (cb) => {
+    const handler = (_e, data) => cb(data)
+    ipcRenderer.on("enhance:state", handler)
+    return () => ipcRenderer.removeListener("enhance:state", handler)
+  },
+  onEnhanceBatchDone: (cb) => {
+    const handler = (_e, data) => cb(data)
+    ipcRenderer.on("enhance:batch-done", handler)
+    return () => ipcRenderer.removeListener("enhance:batch-done", handler)
   },
 
   // toast

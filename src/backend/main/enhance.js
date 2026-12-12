@@ -1,11 +1,10 @@
 import fs from "node:fs"
 import path from "node:path"
 import { spawn } from "node:child_process"
-import { dialog, ipcMain } from "electron"
+import { ipcMain } from "electron"
 import { extractMetadata } from "./scanner.js"
-import { checkReady, ensureEnhancerAssets, sha256File, enhancerSupport } from "./downloader.js"
+import { checkReady, sha256File, enhancerSupport } from "./downloader.js"
 import {
-  GET_TRACK_BY_ID,
   GET_TRACK_BY_PATH,
   INSERT_ARTIST_IF_NOT_EXISTS,
   GET_ARTIST_BY_NAME,
@@ -13,16 +12,9 @@ import {
   MARK_TRACK_ENHANCED,
 } from "../db/queries.js"
 import log from "../../logger.js"
-import { getEnhanceEligibility } from "../../shared/enhanceEligibility.js"
 
 const OUTPUT_FILENAME_SUFFIX = "_reconstructed"
 const TITLE_SUFFIX = " (Enhanced)"
-
-const INELIGIBLE_MESSAGES = {
-  lossless: "Can't enhance a lossless file",
-  "unsupported-format": "Only MP3 files can be enhanced",
-  "already-enhanced": "This is already an enhanced track",
-}
 
 /** Maps inference.py's ERROR <CODE> to a user-facing message. */
 const ERROR_MESSAGES = {
@@ -159,85 +151,7 @@ export async function addEnhancedTrack(
   return db.prepare(GET_TRACK_BY_PATH).get(flacPath)
 }
 
-export function registerEnhanceHandlers(mainWindow, db) {
-  const send = (channel, payload) => {
-    if (!mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
-  }
-
-  ipcMain.handle("enhance:track", async (_event, trackId) => {
-    const track = db.prepare(GET_TRACK_BY_ID).get(trackId)
-    if (!track) return { success: false, error: "Track not found." }
-
-    const eligibility = getEnhanceEligibility(track)
-    if (!eligibility.ok) {
-      return {
-        success: false,
-        error: INELIGIBLE_MESSAGES[eligibility.reason] || "This track can't be enhanced",
-      }
-    }
-
-    const outputPath = enhancedOutputPath(track.file_path)
-
-    // Already enhanced (file on disk + row in DB) — nothing to do.
-    if (fs.existsSync(outputPath) && db.prepare(GET_TRACK_BY_PATH).get(outputPath)) {
-      return { success: false, error: "This track has already been enhanced." }
-    }
-
-    try {
-      // First-run prompt: only when assets are actually missing.
-      const status = await checkReady()
-      if (!status.supported) {
-        return { success: false, error: "AI enhancement is not available on this platform" }
-      }
-      if (!status.ready) {
-        const mb = status.totalBytes ? Math.round(status.totalBytes / 1e6) : null
-        const detail = mb
-          ? `EchoVault needs a one-time ${mb} MB download (AI model + engine) to enhance audio.`
-          : "EchoVault needs a one-time download (AI model + engine) to enhance audio."
-        const { response } = await dialog.showMessageBox(mainWindow, {
-          type: "question",
-          buttons: ["Cancel", "Download"],
-          defaultId: 1,
-          cancelId: 0,
-          title: "Download enhancer",
-          message: "Enable AI audio enhancement?",
-          detail,
-        })
-        if (response !== 1) return { success: false, canceled: true }
-      }
-
-      const paths = await ensureEnhancerAssets((p) =>
-        send("enhance:progress", { trackId, phase: p.phase, pct: p.pct, message: p.message })
-      )
-
-      send("enhance:progress", { trackId, phase: "enhance", pct: 0, message: "Enhancing…" })
-      await runInference(
-        {
-          binaryPath: paths.binaryPath,
-          modelPath: paths.modelPath,
-          configPath: paths.configPath,
-          input: track.file_path,
-          output: outputPath,
-        },
-        (pct) => send("enhance:progress", { trackId, phase: "enhance", pct, message: "Enhancing…" })
-      )
-
-      const newTrack = await addEnhancedTrack(db, {
-        flacPath: outputPath,
-        folderId: track.folder_id,
-        sourceTrack: track,
-      })
-      send("enhance:done", { trackId, newTrack })
-      return { success: true, newTrack }
-    } catch (err) {
-      log.error("enhance :: failed :: ", err.message)
-      // Don't leave a half-written flac behind.
-      fs.rmSync(outputPath, { force: true })
-      send("enhance:error", { trackId, error: err.message })
-      return { success: false, error: err.message }
-    }
-  })
-
+export function registerEnhanceHandlers() {
   // Lets the renderer tailor copy (e.g. skip a spinner) when assets are already cached.
   ipcMain.handle("enhance:check-ready", async () => {
     try {
