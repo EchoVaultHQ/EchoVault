@@ -28,13 +28,13 @@ describe("MiniPlayer.vue", () => {
     expect(wrapper.find(".mini-player-overlay").exists()).toBe(false)
   })
 
-  it("shows the track title, artist and format badge", async () => {
+  it("shows the track title and artist (no format badge in the mini player)", async () => {
     const player = usePlayerStore()
     player.currentTrack = { id: 1, title: "Hymn", artist: "Coldplay", album: "Ghost Stories", file_path: "/a.flac" }
     const wrapper = await mountMini()
     expect(wrapper.find(".track-title").text()).toBe("Hymn")
     expect(wrapper.find(".track-subtitle").text()).toContain("Coldplay")
-    expect(wrapper.find(".format-badge").exists()).toBe(true)
+    expect(wrapper.find(".format-badge").exists()).toBe(false)
   })
 
   it("drives the progress fill from --p (transform) and clamps NaN to 0", async () => {
