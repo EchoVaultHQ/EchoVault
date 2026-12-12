@@ -160,7 +160,7 @@ const areaPath = computed(() => {
 
 .eq-preset-select:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .eq-preset-select:disabled {
@@ -226,7 +226,6 @@ const areaPath = computed(() => {
   stroke-width: 2;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 6px var(--accent-soft));
   transition: d var(--dur-base) var(--ease-out);
 }
 
@@ -308,7 +307,7 @@ const areaPath = computed(() => {
 
 .eq-slider:active:not(:disabled)::-webkit-slider-thumb {
   transform: scale(1.35);
-  box-shadow: 0 0 0 3px var(--surface-0), 0 0 0 4px var(--accent), 0 0 14px var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--surface-0), 0 0 0 4px var(--accent);
 }
 
 .eq-slider:focus-visible {

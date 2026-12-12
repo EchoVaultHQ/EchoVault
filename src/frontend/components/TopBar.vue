@@ -418,7 +418,7 @@ const toggleSettingMenuView = () => {
 
 .search-bar:focus-within {
   border-color: var(--border-strong);
-  box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .kbd-hint {
@@ -555,7 +555,7 @@ const toggleSettingMenuView = () => {
 
 .color-circle:hover {
   transform: scale(1.1);
-  box-shadow: 0 0 6px var(--accent);
+  box-shadow: none;
 }
 
 .color-circle.active {

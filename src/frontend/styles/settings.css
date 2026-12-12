@@ -7,23 +7,6 @@
   isolation: isolate;
 }
 
-/* Warm glow behind the panel heading */
-.settings-panel::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: -60px;
-  left: -40px;
-  width: 440px;
-  height: 220px;
-  pointer-events: none;
-  background:
-    radial-gradient(50% 60% at 30% 40%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
-    radial-gradient(40% 50% at 70% 30%, rgba(232, 162, 74, 0.14), transparent 70%);
-  filter: blur(28px);
-  animation: glow-drift 18s var(--ease-in-out) infinite;
-}
-
 /* Heading + description */
 .settings-panel .tab-content .section-title {
   font-family: var(--font-display);
@@ -58,7 +41,7 @@
 
 .settings-panel .text-input:focus {
   outline: none;
-  box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 /* Pill buttons */
@@ -85,7 +68,6 @@
 .settings-panel .pill-button.active {
   background: var(--accent);
   color: var(--accent-contrast);
-  box-shadow: 0 6px 18px -8px var(--accent);
 }
 
 /* Option lists (language, audio device) */
@@ -116,7 +98,7 @@
 .settings-panel .language-option.active,
 .settings-panel .device-option.active {
   background: color-mix(in srgb, var(--accent) 8%, var(--surface-1));
-  box-shadow: inset 0 0 0 1px var(--accent), 0 8px 24px -14px var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .settings-panel .language-option svg,
@@ -170,7 +152,6 @@
   --live: var(--accent);
   color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent), 0 2px 0 var(--accent);
-  animation: live-pulse 1.6s var(--ease-out) infinite;
 }
 
 /* Appearance: theme cards + accent swatches */
@@ -194,7 +175,8 @@
 }
 
 .settings-panel .theme-card.active {
-  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface-0));
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .settings-panel .theme-preview {
@@ -228,7 +210,7 @@
 .settings-panel .avatar-preview {
   border: none;
   background: var(--surface-0);
-  box-shadow: 0 0 0 1px var(--border-strong), 0 0 0 4px var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--border-strong);
   transition: transform var(--dur-base) var(--ease-spring);
 }
 
@@ -244,19 +226,6 @@
   border: none;
   background: var(--surface-1);
   box-shadow: var(--shadow-float);
-}
-
-.settings-panel .about-card::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -40% -20% auto -20%;
-  height: 120%;
-  background:
-    radial-gradient(40% 50% at 30% 40%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%),
-    radial-gradient(34% 44% at 72% 30%, rgba(232, 162, 74, 0.16), transparent 70%);
-  filter: blur(30px);
-  animation: glow-drift 16s var(--ease-in-out) infinite;
 }
 
 .settings-panel .about-card::after {
@@ -314,15 +283,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .settings-panel::before,
-  .settings-panel .about-card::before,
-  .settings-panel .about-card .app-icon,
-  .settings-panel .shortcut-key.capturing { animation: none; }
+  .settings-panel .about-card .app-icon { animation: none; }
 }
-:root[data-motion="reduced"] .settings-panel::before,
-:root[data-motion="reduced"] .settings-panel .about-card::before,
-:root[data-motion="reduced"] .settings-panel .about-card .app-icon,
-:root[data-motion="reduced"] .settings-panel .shortcut-key.capturing { animation: none; }
+:root[data-motion="reduced"] .settings-panel .about-card .app-icon { animation: none; }
 
 /* ---- Type + sizing pass: tight 13-14px UI text, mono for values ---- */
 .settings-panel .tab-content .section-title {

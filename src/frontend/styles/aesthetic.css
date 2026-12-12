@@ -41,7 +41,6 @@
   height: 7px;
   border-radius: 50%;
   background: var(--live, var(--success));
-  animation: live-pulse 2s var(--ease-out) infinite;
 }
 
 /* Keyboard hint chip */
@@ -71,7 +70,6 @@
     radial-gradient(40% 50% at 28% 30%, rgba(var(--tint, 190, 110, 60), 0.28), transparent 70%),
     radial-gradient(36% 46% at 70% 24%, rgba(var(--tint, 232, 162, 74), 0.20), transparent 70%);
   filter: blur(30px);
-  animation: glow-drift 18s var(--ease-in-out) infinite;
 }
 .glow-hero::after {
   inset: 0;

@@ -512,7 +512,6 @@ const onLikeFromMenu = () => {
   width: 3px;
   border-radius: 2px;
   background: var(--accent);
-  box-shadow: 0 0 14px var(--accent);
 }
 
 .lyric-line.plain {

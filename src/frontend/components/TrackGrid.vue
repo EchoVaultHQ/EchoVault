@@ -180,6 +180,5 @@ const emit = defineEmits(["select"])
 .track-card.playing {
   background: color-mix(in srgb, var(--accent) 8%, var(--surface-1));
   border-color: var(--accent);
-  box-shadow: 0 8px 24px -14px var(--accent);
 }
 </style>

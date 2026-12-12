@@ -699,7 +699,6 @@ onMounted(() => {
   height: 100%;
   border-radius: 3px;
   background: var(--accent);
-  filter: drop-shadow(0 0 4px var(--accent));
   transition: width 0.2s ease;
 }
 

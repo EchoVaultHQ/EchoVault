@@ -60,7 +60,7 @@ function onClick(e) {
 .variant-primary {
   background: var(--accent);
   color: var(--accent-contrast);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 6px 18px -8px var(--accent);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset;
 }
 .variant-primary:hover:not(:disabled) { background: var(--accent-hover); }
 

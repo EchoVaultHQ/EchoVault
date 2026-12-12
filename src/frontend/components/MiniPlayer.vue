@@ -568,7 +568,6 @@ onUnmounted(() => {
 .lyric-line.dist-0 .lyric-text {
   opacity: 1;
   transform: scale(1.06);
-  text-shadow: 0 0 32px var(--accent-soft), 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .lyric-line.dist-1 .lyric-text {

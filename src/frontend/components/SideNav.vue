@@ -203,7 +203,6 @@ watch(
     color-mix(in srgb, var(--accent) 50%, transparent),
     color-mix(in srgb, var(--accent) 18%, transparent)
   );
-  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 38%, transparent);
   pointer-events: none;
   transition: transform var(--dur-base) var(--ease-spring), opacity var(--dur-fast) var(--ease-out);
 }
