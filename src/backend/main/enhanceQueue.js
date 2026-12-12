@@ -96,7 +96,7 @@ export function createEnhanceQueue(deps) {
     job.etaSec = null;
     job.error = null;
     job.newTrack = null;
-    job.outputPath = uniqueOutputPath(ctx.output.path, job.inputPath);
+    job.outputPath = null;
     syncPower();
 
     const onProgress = (pctRaw) => {
@@ -117,10 +117,8 @@ export function createEnhanceQueue(deps) {
 
     let handle;
     try {
-      handle = startInference(
-        { ...ctx.paths, inputPath: job.inputPath, outputPath: job.outputPath },
-        onProgress,
-      );
+      job.outputPath = uniqueOutputPath(ctx.output.path, job.inputPath);
+      handle = startInference({ ...ctx.paths, input: job.inputPath, output: job.outputPath }, onProgress);
     } catch (err) {
       safeRm(job.outputPath);
       settle(job, "error", { error: err?.message || String(err) });
@@ -134,6 +132,7 @@ export function createEnhanceQueue(deps) {
     handle.promise
       .then(async () => {
         if (stale()) return;
+        rt.committing = true; // cancel is a no-op from here: the DB row is about to exist
         const newTrack = await addEnhancedTrack({
           flacPath: job.outputPath,
           folderId: ctx.output.folderId,
@@ -227,6 +226,7 @@ export function createEnhanceQueue(deps) {
           settle(job, "canceled");
         } else if (job.state === "running") {
           const rt = runtime.get(job.id);
+          if (rt?.committing) continue;
           const out = job.outputPath;
           try {
             rt?.handle?.cancel();

@@ -72,17 +72,22 @@ describe("enhanceQueue", () => {
     s.q.start();
     await flush();
     expect(s.inferences).toHaveLength(1);
-    expect(s.inferences[0].args.inputPath).toBe("/in/1.mp3");
+    expect(s.inferences[0].args).toEqual({
+      binaryPath: "b",
+      modelPath: "m",
+      configPath: "c",
+      input: "/in/1.mp3",
+      output: "/out/1.mp3.flac",
+    });
     s.inferences[0].resolve();
     await flush();
     expect(s.inferences).toHaveLength(2);
-    expect(s.inferences[1].args.inputPath).toBe("/in/2.mp3");
+    expect(s.inferences[1].args.input).toBe("/in/2.mp3");
     s.inferences[1].resolve();
     await flush();
-    expect(s.inferences[2].args.inputPath).toBe("/in/3.mp3");
+    expect(s.inferences[2].args.input).toBe("/in/3.mp3");
     expect(s.deps.resolveOutput).toHaveBeenCalledTimes(1);
     expect(s.deps.getPaths).toHaveBeenCalledTimes(1);
-    expect(s.inferences[0].args.outputPath).toBe("/out/1.mp3.flac");
   });
 
   it("runs two at once with concurrency 2 and holds the third", async () => {
@@ -258,13 +263,93 @@ describe("enhanceQueue", () => {
     s.inferences[0].onProgress(10);
     expect(s.q.snapshot().jobs[0].etaSec).toBeNull();
     expect(s.q.snapshot().etaSec).toBeNull();
-    s.tick(1000);
+    s.tick(2000);
     s.inferences[0].onProgress(20);
     const job = s.q.snapshot().jobs[0];
-    expect(Number.isFinite(job.etaSec)).toBe(true);
-    // 0.1 s/pct * 80 remaining pct = 8 s? first rate 0.1, second 0.1
-    expect(job.etaSec).toBeCloseTo(8, 5);
-    expect(s.q.snapshot().etaSec).toBeCloseTo(8, 5);
+    // rates: 0.1 then 0.2 s/pct -> EMA 0.3*0.2 + 0.7*0.1 = 0.13; 80 pct left
+    expect(job.etaSec).toBeCloseTo(80 * 0.13, 5);
+    expect(s.q.snapshot().etaSec).toBeCloseTo(80 * 0.13, 5);
+  });
+
+  it("settles a job as error when uniqueOutputPath throws and carries on", async () => {
+    const s = setup();
+    s.deps.uniqueOutputPath.mockImplementationOnce(() => {
+      throw new Error("fs probe failed");
+    });
+    s.q.add([cand(1), cand(2)]);
+    s.q.start();
+    await flush();
+    expect(s.q.snapshot().jobs[0]).toMatchObject({ state: "error", error: "fs probe failed" });
+    expect(s.q.snapshot().jobs[1].state).toBe("running");
+    s.inferences[0].resolve();
+    await flush();
+    const done = s.events.filter((e) => e.type === "batch-done");
+    expect(done.map((e) => e.payload)).toEqual([{ done: 1, failed: 1, canceled: 0 }]);
+    expect(s.powerLog.filter((x) => x === "start")).toHaveLength(
+      s.powerLog.filter((x) => x === "stop").length,
+    );
+    expect(s.powerLog.at(-1)).toBe("stop");
+  });
+
+  it("settles a job as error when startInference throws synchronously", async () => {
+    const s = setup();
+    s.deps.startInference.mockImplementationOnce(() => {
+      throw new Error("spawn failed");
+    });
+    s.q.add([cand(1), cand(2)]);
+    s.q.start();
+    await flush();
+    expect(s.q.snapshot().jobs[0]).toMatchObject({ state: "error", error: "spawn failed" });
+    expect(s.deps.rm).toHaveBeenCalledWith("/out/1.mp3.flac");
+    expect(s.q.snapshot().jobs[1].state).toBe("running");
+    s.inferences[0].resolve();
+    await flush();
+    expect(s.events.filter((e) => e.type === "batch-done")).toHaveLength(1);
+    expect(s.powerLog.at(-1)).toBe("stop");
+  });
+
+  it("errors all queued jobs and ends the batch when resolveOutput rejects", async () => {
+    const s = setup();
+    s.deps.resolveOutput.mockRejectedValueOnce(new Error("no folder"));
+    s.q.add([cand(1), cand(2)]);
+    s.q.start();
+    await flush();
+    expect(s.q.snapshot().jobs.map((j) => [j.state, j.error])).toEqual([
+      ["error", "no folder"],
+      ["error", "no folder"],
+    ]);
+    expect(s.deps.startInference).not.toHaveBeenCalled();
+    const done = s.events.filter((e) => e.type === "batch-done");
+    expect(done.map((e) => e.payload)).toEqual([{ done: 0, failed: 2, canceled: 0 }]);
+    expect(s.q.snapshot().running).toBe(false);
+    expect(s.powerLog).toEqual([]);
+  });
+
+  it("ignores cancel for a job already committing its track, but cancel-all still cancels others", async () => {
+    const s = setup();
+    let finishAdd;
+    s.deps.addEnhancedTrack.mockImplementationOnce(
+      () => new Promise((res) => (finishAdd = () => res({ id: 99 }))),
+    );
+    s.q.setConcurrency(2);
+    s.q.add([cand(1), cand(2), cand(3)]);
+    s.q.start();
+    await flush();
+    s.inferences[0].resolve();
+    await flush();
+    const [a, b] = s.q.snapshot().jobs;
+    s.q.cancel(a.id);
+    expect(s.inferences[0].cancel).not.toHaveBeenCalled();
+    expect(s.deps.rm).not.toHaveBeenCalled();
+    s.q.cancel(); // all
+    expect(s.inferences[0].cancel).not.toHaveBeenCalled();
+    expect(s.inferences[1].cancel).toHaveBeenCalledTimes(1);
+    finishAdd();
+    await flush();
+    expect(s.q.snapshot().jobs.map((j) => j.state)).toEqual(["done", "canceled", "canceled"]);
+    expect(s.q.snapshot().jobs[0].newTrack).toEqual({ id: 99 });
+    expect(b.id).not.toBe(a.id);
+    expect(s.powerLog.at(-1)).toBe("stop");
   });
 
   it("start() twice does not double-run jobs", async () => {
