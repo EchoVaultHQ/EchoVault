@@ -60,5 +60,12 @@
     "vue-i18n": "^11.1.12",
     "vue-router": "^4.6.3",
     "vue3-virtual-scroller": "^0.2.3"
+  },
+  "allowScripts": {
+    "electron@38.3.0": true,
+    "esbuild@0.21.5": true,
+    "electron-winstaller@5.4.4": true,
+    "fsevents@2.3.2": true,
+    "fsevents@2.3.3": true
   }
 }
