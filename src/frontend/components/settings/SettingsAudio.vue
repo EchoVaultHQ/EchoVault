@@ -129,6 +129,54 @@ const engineMessage = computed(() => {
   margin: 0 0 2rem 0;
 }
 
+/* Same option-list look as the output device list (those styles are scoped to SettingsDevices). */
+.device-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.device-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border-color);
+  background: var(--bg-color);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+  color: var(--text-color);
+}
+
+.device-option:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateX(4px);
+}
+
+.device-option:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.device-option.active {
+  border-color: var(--accent);
+  background: var(--hover-bg);
+}
+
+.device-option svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.lang-name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
 .engine-option {
   display: flex;
   flex-direction: column;
