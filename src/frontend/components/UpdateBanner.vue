@@ -1,21 +1,31 @@
 <template>
-  <div v-if="visible" class="update-banner">
-    <span>{{ t("update.available", { version }) }}</span>
-    <div class="update-banner-actions">
-      <button class="update-banner-download" @click="download">
-        {{ t("update.download") }}
-      </button>
-      <button class="update-banner-dismiss" @click="dismiss">
-        {{ t("update.dismiss") }}
-      </button>
-    </div>
-  </div>
+  <Transition name="update-banner">
+    <aside v-if="visible" class="update-banner" role="status" aria-live="polite">
+      <span class="update-banner-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v11" />
+          <path d="m7 12 5 5 5-5" />
+          <path d="M5 20h14" />
+        </svg>
+      </span>
+      <span class="update-banner-text">{{ t("update.available", { version }) }}</span>
+      <div class="update-banner-actions">
+        <BaseButton variant="primary" size="sm" @click="download">
+          {{ t("update.download") }}
+        </BaseButton>
+        <BaseButton variant="ghost" size="sm" @click="dismiss">
+          {{ t("update.dismiss") }}
+        </BaseButton>
+      </div>
+    </aside>
+  </Transition>
 </template>
 
 <script setup>
 import { ref, computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { useUpdateStore } from "../store/update.js"
+import BaseButton from "./ui/BaseButton.vue"
 
 const { t } = useI18n()
 const updateStore = useUpdateStore()
@@ -39,45 +49,70 @@ function dismiss() {
 </script>
 
 <style scoped>
+/* A glass card like the toast, below the search bar and out of the window
+   controls' way. Every colour comes from the theme, so the text and both
+   buttons keep their contrast in all of them. */
 .update-banner {
   position: fixed;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1000;
+  top: 52px;
+  right: var(--space-5);
+  z-index: var(--z-toast);
   display: flex;
   align-items: center;
-  gap: 16px;
-  background: var(--accent);
-  color: var(--accent-contrast);
-  padding: 10px 16px;
-  border-radius: 8px;
-  box-shadow: 0 0 8px rgba(0, 0, 0, 0.3);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  max-width: min(500px, calc(100vw - 2 * var(--space-5)));
+  padding: 10px 12px 10px 10px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float);
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
   font-weight: 500;
+  -webkit-app-region: no-drag;
+}
+
+.update-banner-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface-0));
+  color: var(--accent);
+}
+
+.update-banner-text {
+  flex: 1 1 10rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .update-banner-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
+  margin-left: auto;
 }
 
-.update-banner-download,
-.update-banner-dismiss {
-  border: none;
-  border-radius: 6px;
-  padding: 4px 10px;
-  cursor: pointer;
-  font-weight: 500;
+.update-banner-enter-active,
+.update-banner-leave-active {
+  transition: opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
 }
 
-.update-banner-download {
-  background: white;
-  color: var(--accent);
+.update-banner-enter-from,
+.update-banner-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
 }
 
-.update-banner-dismiss {
-  background: transparent;
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.6);
+@media (prefers-reduced-motion: reduce) {
+  .update-banner-enter-active,
+  .update-banner-leave-active {
+    transition: none;
+  }
 }
 </style>

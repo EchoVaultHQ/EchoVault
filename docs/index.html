@@ -41,6 +41,7 @@
       <nav class="nav-links" id="nav-links" aria-label="Primary">
         <a href="#tour">Tour</a>
         <a href="#enhance">Enhance</a>
+        <a href="#engine">Engine</a>
         <a href="#themes">Themes</a>
         <a href="#install">Install</a>
         <a href="https://github.com/EchoVaultHQ/EchoVault/releases">Changelog</a>
@@ -212,6 +213,72 @@
             <img src="./assests/screenshots/enhance-queue.png" alt="Enhance Studio queue in EchoVault" loading="lazy" />
           </figure>
         </div>
+      </section>
+
+      <!-- NATIVE ENGINE -->
+      <section class="engine" id="engine" data-engine aria-labelledby="engine-title">
+        <div class="section-head">
+          <p class="label" data-reveal>Native audio engine</p>
+          <h2 class="display" id="engine-title" data-split>No gap between songs.</h2>
+          <p class="lead" data-reveal style="--i: 3">
+            EchoVault can play through its own audio engine, a small separate program that decodes, equalizes and
+            outputs the sound itself. It is experimental and off by default, so the standard player stays as it is.
+          </p>
+        </div>
+
+        <figure class="gap-demo card" data-gap data-reveal>
+          <div class="gap-row">
+            <span class="label">Standard player</span>
+            <canvas data-lane="web" aria-hidden="true"></canvas>
+          </div>
+          <div class="gap-row">
+            <span class="label">Native engine</span>
+            <canvas data-lane="native" aria-hidden="true"></canvas>
+          </div>
+          <figcaption class="gap-note" data-gap-note aria-live="off">
+            Two songs that run into each other, played back to back. The standard player loads the second song after
+            the first one ends. The engine already has it ready.
+          </figcaption>
+        </figure>
+
+        <ul class="engine-list">
+          <li data-reveal>
+            <i data-lucide="audio-lines"></i>
+            <h3>Gapless playback</h3>
+            <p>The next song is lined up ahead of time and joins with no gap, so live albums and mixes play straight through.</p>
+          </li>
+          <li data-reveal style="--i: 1">
+            <i data-lucide="disc-3"></i>
+            <h3>Plays Apple Lossless</h3>
+            <p>ALAC files in .m4a import into the standard player but cannot play there. The engine plays them.</p>
+          </li>
+          <li data-reveal style="--i: 2">
+            <i data-lucide="volume-2"></i>
+            <h3>ReplayGain and the equalizer</h3>
+            <p>Both are applied inside the engine, so tagged albums play at an even volume and your presets sound the same as before.</p>
+          </li>
+          <li data-reveal style="--i: 3">
+            <i data-lucide="arrow-left-right"></i>
+            <h3>Fits any output device</h3>
+            <p>Mono files, surround files and unusual sample rates are converted to whatever your speakers or DAC accept.</p>
+          </li>
+          <li data-reveal style="--i: 4">
+            <i data-lucide="shield-check"></i>
+            <h3>Kept apart from the app</h3>
+            <p>It runs as its own process. If it stops, EchoVault restarts it, or goes back to the standard player.</p>
+          </li>
+          <li data-reveal style="--i: 5">
+            <i data-lucide="toggle-right"></i>
+            <h3>Your choice, any time</h3>
+            <p>Switch in Settings or from the player bar, even mid-song. The track and its position carry over.</p>
+          </li>
+        </ul>
+
+        <p class="engine-foot" data-reveal>
+          Turn it on in Settings, Audio, Playback engine. The first time, EchoVault downloads the engine (about 3 MB)
+          and checks it against a pinned checksum. It outputs through your system mixer; exclusive output is planned.
+          Available on Windows, Linux and Apple Silicon Macs.
+        </p>
       </section>
 
       <!-- THEMES -->

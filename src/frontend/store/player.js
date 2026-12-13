@@ -1,5 +1,5 @@
 import { defineStore } from "pinia"
-import { toRaw } from "vue"
+import { toRaw, watch } from "vue"
 import { EQ_BANDS, EQ_PRESETS } from "../utils/eqPresets.js"
 import { WebAudioBackend } from "../audio/WebAudioBackend.js"
 import { EngineBackend } from "../audio/EngineBackend.js"
@@ -72,6 +72,10 @@ let backend = webBackend
 let engineSwitching = false
 // Unsubscribes the store from the engine's process-state events.
 let stopEngineStateWatch = null
+// Gapless: the file the backend has been told to play after the current track
+// (null = none queued), and the watcher that keeps that in step with the queue.
+let lastQueuedPath = null
+let stopGaplessWatch = null
 
 // The output device is chosen per engine: the web path names devices by
 // browser id, the native engine by its own.
@@ -223,6 +227,7 @@ export const usePlayerStore = defineStore("player", {
     // if it failed or was superseded by a newer track/pause before starting.
     async playTrack(filePath) {
       const requestId = ++playRequestId
+      lastQueuedPath = null // loading a track clears whatever was queued behind it
       try {
         window.api.info(`player :: playing ${filePath}`)
 
@@ -242,53 +247,9 @@ export const usePlayerStore = defineStore("player", {
         this.duration = isFinite(backend.duration) ? backend.duration : 0
         this.startProgressUpdater()
         this.isPlaying = true
+        this.syncNextTrack()
 
-        // Fatal decode/IO errors that surface after play() has already
-        // resolved (corrupt data mid-file, file deleted, drive disconnected).
-        backend.onError(() => {
-          if (requestId !== playRequestId) return
-          this.handlePlaybackFailure(requestId, "mid-playback")
-        })
-
-        // Handle track end
-        backend.onEnded(async () => {
-          window.api.info("Track ended")
-
-          if (this.repeatMode === "one") {
-            backend.seek(0)
-            try {
-              await backend.play()
-            } catch (err) {
-              if (requestId !== playRequestId || err?.name === "AbortError") return
-              await this.handlePlaybackFailure(requestId, "load", err)
-              return
-            }
-            if (requestId !== playRequestId) return
-            // Each replay is a new listen: scrobble it, count it.
-            this.scrobbleSent = false
-            await this.reportPlayStarted(this.currentTrack)
-            return
-          }
-
-          let hasNext = await this.playNext()
-
-          // Repeat-all: wrap back to the start of the queue instead of stopping
-          if (!hasNext && this.repeatMode === "all" && this.queue.length > 0) {
-            const order = this.shuffleEnabled ? this.shuffleOrder : null
-            this.currentIndex = 0
-            const firstTrack = order?.length
-              ? this.queue[order[0]]
-              : this.queue[0]
-            await this.setTrack(firstTrack, false)
-            hasNext = true
-          }
-
-          // Only set to false if no next track
-          if (!hasNext) {
-            this.isPlaying = false
-            window.api.info("Queue finished")
-          }
-        })
+        this.bindTrackEvents(requestId)
         return true
       } catch (err) {
         // A newer track took over the element, or the user paused while it
@@ -298,6 +259,58 @@ export const usePlayerStore = defineStore("player", {
         await this.handlePlaybackFailure(requestId, "load", err)
         return false
       }
+    },
+
+    // What happens when the loaded track fails mid-way or plays out. Bound for
+    // every load (playTrack) and when a switch of engine leaves a track loaded
+    // but paused, so the new backend does not just stop at the end of the song.
+    bindTrackEvents(requestId) {
+      // Fatal decode/IO errors that surface after play() has already
+      // resolved (corrupt data mid-file, file deleted, drive disconnected).
+      backend.onError(() => {
+        if (requestId !== playRequestId) return
+        this.handlePlaybackFailure(requestId, "mid-playback")
+      })
+
+      // Handle track end
+      backend.onEnded(async () => {
+        window.api.info("Track ended")
+
+        if (this.repeatMode === "one") {
+          backend.seek(0)
+          try {
+            await backend.play()
+          } catch (err) {
+            if (requestId !== playRequestId || err?.name === "AbortError") return
+            await this.handlePlaybackFailure(requestId, "load", err)
+            return
+          }
+          if (requestId !== playRequestId) return
+          // Each replay is a new listen: scrobble it, count it.
+          this.scrobbleSent = false
+          await this.reportPlayStarted(this.currentTrack)
+          return
+        }
+
+        let hasNext = await this.playNext()
+
+        // Repeat-all: wrap back to the start of the queue instead of stopping
+        if (!hasNext && this.repeatMode === "all" && this.queue.length > 0) {
+          const order = this.shuffleEnabled ? this.shuffleOrder : null
+          this.currentIndex = 0
+          const firstTrack = order?.length
+            ? this.queue[order[0]]
+            : this.queue[0]
+          await this.setTrack(firstTrack, false)
+          hasNext = true
+        }
+
+        // Only set to false if no next track
+        if (!hasNext) {
+          this.isPlaying = false
+          window.api.info("Queue finished")
+        }
+      })
     },
 
     // Output-device problems (Bluetooth drop, unplugged DAC, system audio
@@ -433,6 +446,110 @@ export const usePlayerStore = defineStore("player", {
         shuffledQueue = toRaw(this.queue)
       }
       if (anchor >= 0) this.currentIndex = this.shuffleOrder.indexOf(anchor)
+    },
+
+    // --- gapless -------------------------------------------------------------
+
+    // What playNext() / the end-of-track handler would play after the current
+    // track, without changing anything: { track, index, kind } or null.
+    // `index` is what currentIndex becomes (a position in shuffleOrder while
+    // shuffling, a queue index otherwise); kind is "next", "wrap" (repeat all
+    // back to the start) or "repeat" (repeat one).
+    peekNext() {
+      const current = this.currentTrack
+      if (!current?.file_path || !this.queue.length) return null
+      if (this.repeatMode === "one") {
+        return { track: current, index: this.currentIndex, kind: "repeat" }
+      }
+
+      let hit = null
+      if (this.shuffleEnabled) {
+        const order = this.shuffleOrder
+        // Not in step with the queue yet (a view just replaced it): don't guess.
+        if (!isPermutation(order, this.queue.length)) return null
+        const next = this.currentIndex + 1
+        if (next < order.length) hit = { track: this.queue[order[next]], index: next, kind: "next" }
+        else if (this.repeatMode === "all") hit = { track: this.queue[order[0]], index: 0, kind: "wrap" }
+      } else if (this.currentIndex < this.queue.length - 1) {
+        hit = { track: this.queue[this.currentIndex + 1], index: this.currentIndex + 1, kind: "next" }
+      } else if (this.repeatMode === "all") {
+        hit = { track: this.queue[0], index: 0, kind: "wrap" }
+      }
+      return hit?.track?.file_path ? hit : null
+    },
+
+    // Tell the backend which track to join on to the current one (or to drop
+    // the queued one). Only the native engine can; for the web backend this
+    // does nothing and each track is loaded when the last one ends.
+    async syncNextTrack() {
+      if (!backend.supportsGapless) return
+      const wanted = this.peekNext()?.track.file_path ?? null
+      if (wanted === lastQueuedPath) return
+      lastQueuedPath = wanted
+      const target = backend
+      const queued = await target.setNext(wanted)
+      // It could not be queued: forget it, so the track is loaded normally when
+      // this one ends (and a later change can try again).
+      if (!queued && wanted !== null && target === backend && lastQueuedPath === wanted) {
+        lastQueuedPath = null
+      }
+    },
+
+    startGapless() {
+      this.stopGapless()
+      stopGaplessWatch = watch(
+        () => this.peekNext()?.track?.file_path ?? null,
+        () => this.syncNextTrack(),
+        { flush: "post" }
+      )
+    },
+
+    stopGapless() {
+      if (stopGaplessWatch) stopGaplessWatch()
+      stopGaplessWatch = null
+      lastQueuedPath = null
+    },
+
+    // The backend reached the end of a track and carried straight on with the
+    // one we queued (no gap, no `ended`). Do what playNext() does to the state,
+    // except load anything: the sound is already playing.
+    async handleGaplessJoin(path) {
+      lastQueuedPath = null
+      let next = this.peekNext()
+
+      if (next?.track.file_path !== path) {
+        // The queue changed after the backend was told. Follow what is really
+        // playing if it is still in the queue.
+        window.api.warn?.(`player :: gapless join onto ${path}, expected ${next?.track.file_path ?? "nothing"}`)
+        const index = this.shuffleEnabled && this.shuffleOrder?.length
+          ? this.shuffleOrder.findIndex((i) => this.queue[i]?.file_path === path)
+          : this.queue.findIndex((t) => t.file_path === path)
+        if (index !== -1) {
+          next = { track: this.queue[this.shuffleEnabled && this.shuffleOrder?.length ? this.shuffleOrder[index] : index], index, kind: "next" }
+        } else if (next) {
+          await this.setTrack(next.track, false) // not queued any more: play what should play
+          return
+        } else {
+          backend.pause() // what is playing was removed and nothing follows
+          this.isPlaying = false
+          return
+        }
+      }
+
+      const { track, index } = next
+      this.currentIndex = index
+      this.currentTrack = { ...track }
+      this.lyrics = null
+      this.scrobbleSent = false
+      this.getLyrics()
+      this.currentTime = 0
+      this.progress = 0
+      this.duration = Number.isFinite(track.duration) ? track.duration : 0
+      this.isPlaying = true
+      pushTrayUpdate(this.currentTrack, true, this.shuffleEnabled)
+      this.syncShuffleOrder()
+      this.syncNextTrack()
+      await this.reportPlayStarted(track)
     },
 
     async playPrevious() {
@@ -774,7 +891,11 @@ export const usePlayerStore = defineStore("player", {
       previous.onUnavailable(null)
       previous.onOutputStateChange(null)
       previous.onOutputError(null)
-      previous.pause()
+      previous.onTrackChanged(null)
+      // The native engine is stopped below (the process ends, which silences
+      // it); a pause command sent now would only fail.
+      if (previous === webBackend) previous.pause()
+      this.stopGapless()
       if (stopEngineStateWatch) {
         stopEngineStateWatch()
         stopEngineStateWatch = null
@@ -804,6 +925,8 @@ export const usePlayerStore = defineStore("player", {
         if (this.outputDeviceId) backend.setOutputDevice(this.outputDeviceId).catch(() => {})
       } else {
         backend.onUnavailable((reason) => this.handleEngineUnavailable(reason))
+        backend.onTrackChanged((path) => this.handleGaplessJoin(path))
+        this.startGapless()
         // Keep the player bar's engine state (ready, restarting, ...) current.
         stopEngineStateWatch = window.api.engine.onState(({ state }) => {
           this.engineInfo = { ...this.engineInfo, state }
@@ -818,9 +941,15 @@ export const usePlayerStore = defineStore("player", {
           this.currentTime = position
         }
       } else {
-        // Loaded and positioned, paused: play() resumes from here.
+        // Loaded and positioned, paused: play() resumes from here. The new
+        // backend still needs the handlers playTrack would have set, or the
+        // track would just stop at its end once resumed.
+        backend.onError(null)
+        this.bindAudioOutputEvents()
         backend.load(track, { normalize: this.normalizationEnabled })
+        this.bindTrackEvents(playRequestId)
         if (position > 0) backend.seek(position)
+        this.syncNextTrack()
       }
     },
 
