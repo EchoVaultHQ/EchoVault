@@ -21,6 +21,7 @@ function mockEngineApi({ installed = true, supported = true, startOk = true, ins
   })
   api.start.mockResolvedValue(startOk ? { ok: true, version: "1.0.0" } : { ok: false, code: "not_found", message: "binary missing" })
   api.request.mockImplementation(async (cmd, fields) => {
+    fields = structuredClone(fields) // like Electron's IPC: a reactive Proxy would throw here
     api.requests.push([cmd, fields])
     if (cmd === "list_devices") {
       return { ok: true, reply: { event: "devices", devices: [{ id: "d1", name: "Speakers", is_default: true }, { id: "d2", name: "DAC", is_default: false }] } }
@@ -154,6 +155,27 @@ describe("choosing the playback engine", () => {
     api.emit({ event: "track_changed", path: "/music/song.flac" })
     api.emit({ event: "position", position_ms: 4200, duration_ms: 200000 })
     expect(store.getLiveTime()).toBeCloseTo(4.2)
+  })
+
+  it("sends equalizer changes made in the UI (reactive store state) to the engine", async () => {
+    const api = mockEngineApi()
+    store.eqEnabled = true
+    await store.setPlaybackEngine("native")
+    api.requests.length = 0
+
+    store.setEQBand(3, 9)
+    store.applyEQPreset("Bass Booster")
+    store.setEQEnabled(false)
+    store.setEQEnabled(true)
+    await settle()
+
+    const eq = api.requests.filter(([cmd]) => cmd === "set_eq").map(([, f]) => f.gains_db)
+    expect(eq).toHaveLength(4)
+    expect(eq[0][3]).toBe(9)
+    expect(eq[1]).toEqual(store.eqBands.slice())
+    expect(eq[2]).toEqual(Array(10).fill(0))
+    expect(eq[3]).toEqual(store.eqBands.slice())
+    expect(window.api.warn).not.toHaveBeenCalledWith(expect.stringContaining("failed"))
   })
 
   it("moves on to the next track when the engine reports the end", async () => {

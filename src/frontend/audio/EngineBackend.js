@@ -19,6 +19,15 @@ export function toMediaError(code, message) {
 }
 
 /**
+ * Electron's IPC copies arguments with the structured clone algorithm, which
+ * refuses a Vue reactive Proxy ("An object could not be cloned"). Store state
+ * is reactive, so every request body is turned into plain JSON data first.
+ */
+function plain(value) {
+  return value === undefined ? undefined : JSON.parse(JSON.stringify(value))
+}
+
+/**
  * Plays through the native engine (a separate process, see the echovault-engine
  * repo), reached over IPC as `window.api.engine`. The engine does the decoding,
  * the equaliser, ReplayGain and the output; this class only turns the store's
@@ -69,7 +78,7 @@ export class EngineBackend extends PlaybackBackend {
 
   /** Queue a request behind the earlier ones. Resolves to { ok, reply | code, message }. */
   #request(cmd, fields) {
-    return this.#enqueue(() => this.#api.request(cmd, fields))
+    return this.#enqueue(() => this.#api.request(cmd, plain(fields)))
   }
 
   #enqueue(run) {
@@ -112,7 +121,7 @@ export class EngineBackend extends PlaybackBackend {
     // stays behind it; the failed-load check happens when it is its turn.
     const r = await this.#enqueue(async () => {
       const loaded = await this.#loadResult
-      return loaded.ok ? this.#api.request("play") : loaded
+      return loaded.ok ? this.#api.request("play", undefined) : loaded
     })
     if (!r.ok) {
       this.#lastError = toMediaError(r.code, r.message)

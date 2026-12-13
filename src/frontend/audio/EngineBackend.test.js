@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
+import { reactive } from "vue"
 import { PlaybackBackend } from "./PlaybackBackend.js"
 import { EngineBackend, toMediaError } from "./EngineBackend.js"
 import { EQ_BANDS } from "../utils/eqPresets.js"
@@ -10,6 +11,8 @@ function fakeApi() {
     handlers: { event: new Set(), state: new Set() },
     replies: {},
     request: vi.fn(async (cmd, fields) => {
+      // Electron's IPC structured-clones its arguments; a Vue reactive Proxy throws here.
+      fields = structuredClone(fields)
       api.calls.push([cmd, fields])
       const r = api.replies[cmd]
       return typeof r === "function" ? r(fields) : (r ?? { ok: true, reply: { event: "ack" } })
@@ -284,6 +287,25 @@ describe("sound shaping and output", () => {
       ["set_volume", { volume: 0.25 }],
       ["set_eq", { gains_db: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }],
     ])
+  })
+
+  it("sends gains that come from reactive store state (IPC cannot clone a Vue Proxy)", async () => {
+    const b = create()
+    await settle()
+    api.calls.length = 0
+    const state = reactive({ eqBands: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] })
+    b.setEq(state.eqBands) // what the store does in setEQBand / applyEQPreset
+    await settle()
+    expect(api.calls).toEqual([["set_eq", { gains_db: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }]])
+  })
+
+  it("reports a request that fails instead of dropping it silently", async () => {
+    const b = create()
+    await settle()
+    api.request.mockRejectedValueOnce(new Error("An object could not be cloned."))
+    b.pause()
+    await settle()
+    expect(window.api.warn).toHaveBeenCalledWith(expect.stringContaining("could not be cloned"))
   })
 
   it("maps normalization to ReplayGain track mode", async () => {
