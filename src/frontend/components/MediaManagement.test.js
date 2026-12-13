@@ -4,6 +4,7 @@ import { createI18n } from "vue-i18n"
 import { setActivePinia, createPinia } from "pinia"
 import en from "../../locales/en.json"
 import ja from "../../locales/ja.json"
+import { chooseOption } from "../test-helpers.js"
 import MediaManagement from "./MediaManagement.vue"
 import { useLibraryScanStore } from "../store/libraryScan.js"
 
@@ -77,7 +78,7 @@ describe("MediaManagement", () => {
       folder({ id: 2, path: "/m/Beta", trackCount: 50, totalSize: 99 }),
     ])
     expect(rows(w).map((r) => r.find(".folder-name").text())).toEqual(["Alpha", "Beta"])
-    await w.find('[data-field="sort"]').setValue("tracks")
+    await chooseOption(w.find('[data-field="sort"]'), "Tracks")
     expect(rows(w).map((r) => r.find(".folder-name").text())).toEqual(["Beta", "Alpha"])
     expect(localStorage.getItem("mediaFolderSort")).toBe("tracks")
     await w.find('[data-field="filter"]').setValue("alp")

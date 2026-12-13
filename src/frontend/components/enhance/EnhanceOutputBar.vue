@@ -14,10 +14,15 @@
     <div class="field">
       <label class="label" for="enh-playlist">{{ t("enhanceStudio.playlistLabel") }}</label>
       <div class="playlist-row">
-        <select id="enh-playlist" class="select" data-field="playlist" :value="playlistId ?? ''" @change="onPlaylist">
-          <option value="">{{ t("enhanceStudio.noPlaylist") }}</option>
-          <option v-for="p in playlists" :key="p.id" :value="p.id">{{ p.name }}</option>
-        </select>
+        <Select
+          id="enh-playlist"
+          class="select"
+          data-field="playlist"
+          :model-value="playlistId ?? ''"
+          :options="playlistOptions"
+          :aria-label="t('enhanceStudio.playlistLabel')"
+          @update:model-value="onPlaylist"
+        />
         <form v-if="creating" class="new-form" @submit.prevent="submitNew">
           <input
             ref="nameInput"
@@ -40,12 +45,13 @@
 </template>
 
 <script setup>
-import { nextTick, ref } from "vue"
+import { computed, nextTick, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import BaseButton from "../ui/BaseButton.vue"
+import Select from "../ui/Select.vue"
 import EnhanceParallelPicker from "./EnhanceParallelPicker.vue"
 
-defineProps({
+const props = defineProps({
   outputDir: { type: String, default: "" },
   playlists: { type: Array, default: () => [] },
   playlistId: { type: Number, default: null },
@@ -58,8 +64,12 @@ const creating = ref(false)
 const newName = ref("")
 const nameInput = ref(null)
 
-function onPlaylist(e) {
-  const v = e.target.value
+const playlistOptions = computed(() => [
+  { value: "", label: t("enhanceStudio.noPlaylist") },
+  ...props.playlists.map((p) => ({ value: p.id, label: p.name })),
+])
+
+function onPlaylist(v) {
   emit("update:playlistId", v === "" ? null : Number(v))
 }
 async function startNew() {
@@ -120,7 +130,9 @@ function submitNew() {
   font-size: var(--font-size-sm);
   color: var(--text-primary);
 }
-.select,
+.select {
+  min-width: 200px;
+}
 .new-input {
   min-height: 36px;
   min-width: 200px;
@@ -132,7 +144,6 @@ function submitNew() {
   font: inherit;
   font-size: var(--font-size-sm);
 }
-.select:focus-visible,
 .new-input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

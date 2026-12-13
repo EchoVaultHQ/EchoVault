@@ -21,3 +21,16 @@ export function mountWithPlugins(Component, { router, shallow = false, ...option
     },
   })
 }
+
+/**
+ * Pick an option in a ui/Select by its visible label. The menu is teleported to
+ * <body>, and earlier tests may leave their own menus behind, so use the last one.
+ */
+export async function chooseOption(trigger, label) {
+  await trigger.trigger("click")
+  const options = [...document.body.querySelectorAll('[role="option"]')]
+  const hit = options.reverse().find((o) => o.textContent.trim() === label)
+  if (!hit) throw new Error(`no option "${label}" in the open select`)
+  hit.click()
+  await new Promise((r) => setTimeout(r, 0))
+}

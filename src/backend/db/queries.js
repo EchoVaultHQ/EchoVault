@@ -212,7 +212,28 @@ export const SEARCH_PLAYLISTS = `
 `
 
 //  Artists
-export const GET_ARTISTS = `SELECT * FROM artists ORDER BY name`
+// Artists with the facts the Artists page shows on each tile. Format is judged
+// by file extension (the same way the UI does); last_track_id stands in for
+// "recently added" because tracks carry no added-at timestamp.
+export const GET_ARTISTS = `
+  SELECT
+    a.id,
+    a.name,
+    a.cover,
+    COUNT(t.id) AS track_count,
+    COUNT(DISTINCT CASE WHEN t.album IS NOT NULL AND t.album <> '' THEN t.album END) AS album_count,
+    COALESCE(SUM(t.duration), 0) AS total_duration,
+    COALESCE(SUM(
+      CASE WHEN lower(t.file_path) LIKE '%.mp3' OR lower(t.file_path) LIKE '%.aac'
+             OR lower(t.file_path) LIKE '%.ogg' OR lower(t.file_path) LIKE '%.opus'
+           THEN 1 ELSE 0 END
+    ), 0) AS lossy_count,
+    COALESCE(MAX(t.id), 0) AS last_track_id
+  FROM artists a
+  LEFT JOIN tracks t ON t.artist_id = a.id
+  GROUP BY a.id
+  ORDER BY a.name
+`
 export const GET_TRACKS_BY_ARTIST = `
   SELECT * FROM tracks
   WHERE artist_id = ?
@@ -223,6 +244,13 @@ export const INSERT_ARTIST_IF_NOT_EXISTS = `
 `
 export const GET_ARTIST_BY_NAME = `
   SELECT id, cover FROM artists WHERE name=?
+`
+// Same artist spelled with different case, dots or spacing ("A. R. Rahman" / "a.r. rahman").
+// Keep in step with normalizeArtistName() in utils/artistName.js.
+export const GET_ARTIST_BY_NORMALIZED_NAME = `
+  SELECT id, cover FROM artists
+  WHERE trim(replace(replace(replace(replace(replace(lower(name), '.', ' '), '  ', ' '), '  ', ' '), '  ', ' '), '  ', ' ')) = ?
+  ORDER BY id LIMIT 1
 `
 export const UPDATE_ARTIST_COVER = `
   UPDATE artists SET cover=? WHERE id=?

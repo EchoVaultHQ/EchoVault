@@ -73,12 +73,17 @@
         :placeholder="t('media.filter')"
         :aria-label="t('media.filter')"
       />
-      <label class="sort">
-        <span class="sort-label">{{ t("media.sortBy") }}</span>
-        <select v-model="sortKey" class="sort-select" data-field="sort" @change="saveSort">
-          <option v-for="k in SORT_KEYS" :key="k" :value="k">{{ t(`media.sort.${k}`) }}</option>
-        </select>
-      </label>
+      <div class="sort">
+        <span class="sort-label" aria-hidden="true">{{ t("media.sortBy") }}</span>
+        <Select
+          v-model="sortKey"
+          class="sort-select"
+          data-field="sort"
+          :options="sortOptions"
+          :aria-label="t('media.sortBy')"
+          @change="saveSort"
+        />
+      </div>
     </div>
 
     <div v-if="selected.size" class="bulk" role="toolbar" :aria-label="t('media.selected', { count: selected.size })">
@@ -228,6 +233,7 @@ import { Check, FolderOpen, FolderPlus, Plus, RotateCw, Trash2, TriangleAlert } 
 import PageHeader from "./ui/PageHeader.vue"
 import BaseButton from "./ui/BaseButton.vue"
 import IconButton from "./ui/IconButton.vue"
+import Select from "./ui/Select.vue"
 import EmptyState from "./ui/EmptyState.vue"
 import { useLibraryScanStore } from "../store/libraryScan.js"
 
@@ -235,6 +241,7 @@ const { t, locale } = useI18n()
 const scanStore = useLibraryScanStore()
 
 const SORT_KEYS = ["name", "tracks", "size", "scanned"]
+const sortOptions = computed(() => SORT_KEYS.map((k) => ({ value: k, label: t(`media.sort.${k}`) })))
 const SORT_STORAGE = "mediaFolderSort"
 
 const folders = ref([])
@@ -561,8 +568,7 @@ onBeforeUnmount(() => clearInterval(tick))
   align-items: center;
   gap: var(--space-3);
 }
-.filter,
-.sort-select {
+.filter {
   min-height: 36px;
   padding: 0 var(--space-3);
   background: var(--surface-2);
@@ -576,8 +582,7 @@ onBeforeUnmount(() => clearInterval(tick))
   flex: 1 1 220px;
   max-width: 360px;
 }
-.filter:focus-visible,
-.sort-select:focus-visible {
+.filter:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

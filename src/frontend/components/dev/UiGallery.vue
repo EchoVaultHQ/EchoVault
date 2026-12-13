@@ -64,6 +64,8 @@
         <Tabs v-model="tab" :items="tabs" />
         <BaseButton ref="anchorBtn" @click="popOpen = !popOpen">Popover</BaseButton>
         <Popover v-model:open="popOpen" :anchor="anchorEl">FLAC · 24-bit / 96 kHz</Popover>
+        <Select v-model="sortChoice" :options="sortOptions" aria-label="Sort" />
+        <Select v-model="sortChoice" :options="sortOptions" aria-label="Sort (pill)" pill />
       </div>
       <EmptyState title="Nothing playing" description="Pick an album to start listening.">
         <template #actions><BaseButton variant="primary">Browse library</BaseButton></template>
@@ -86,6 +88,7 @@ import Slider from "../ui/Slider.vue"
 import Meter from "../ui/Meter.vue"
 import Tabs from "../ui/Tabs.vue"
 import Popover from "../ui/Popover.vue"
+import Select from "../ui/Select.vue"
 import EmptyState from "../ui/EmptyState.vue"
 
 const themeStore = useThemeStore()
@@ -93,6 +96,12 @@ const shuffle = ref(false)
 const chip = ref("All")
 const sliderValue = ref(0.4)
 const meterOn = ref(true)
+const sortChoice = ref("name")
+const sortOptions = [
+  { value: "name", label: "Name" },
+  { value: "tracks", label: "Most tracks" },
+  { value: "recent", label: "Recently added" },
+]
 const tab = ref("now")
 const tabs = [
   { id: "now", label: "Now Playing" },

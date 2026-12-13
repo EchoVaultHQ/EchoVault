@@ -19,6 +19,31 @@ describe("getArtists", () => {
   })
 })
 
+describe("getArtists facts", () => {
+  const add = (artistId, path, album, duration) =>
+    db
+      .prepare("INSERT INTO tracks (artist_id, file_path, title, album, artist, duration) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(artistId, path, path, album, "x", duration)
+
+  it("counts tracks, albums and duration, and flags lossy files", () => {
+    const id = db.prepare("INSERT INTO artists (name) VALUES (?)").run("Joni").lastInsertRowid
+    add(id, "/m/a.flac", "Blue", 100)
+    add(id, "/m/b.FLAC", "Blue", 50)
+    add(id, "/m/c.mp3", "Hejira", 30)
+
+    const [row] = getArtists(db)
+
+    expect(row).toMatchObject({ track_count: 3, album_count: 2, total_duration: 180, lossy_count: 1 })
+    expect(row.last_track_id).toBeGreaterThan(0)
+  })
+
+  it("keeps an artist without tracks, with zero counts", () => {
+    db.prepare("INSERT INTO artists (name) VALUES (?)").run("Empty")
+    const [row] = getArtists(db)
+    expect(row).toMatchObject({ name: "Empty", track_count: 0, album_count: 0, total_duration: 0, lossy_count: 0 })
+  })
+})
+
 describe("getTracksByArtist", () => {
   it("returns only that artist's tracks, ordered by album then title", () => {
     const artistId = db.prepare("INSERT INTO artists (name) VALUES (?)").run("Artist A").lastInsertRowid
