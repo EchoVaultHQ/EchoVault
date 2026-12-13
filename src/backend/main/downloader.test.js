@@ -3,7 +3,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import crypto from "node:crypto"
-import { sha256File, pctOf, isTransient, withRetry, enhancerSupport, platformKey } from "./downloader.js"
+import { sha256File, pctOf, isTransient, withRetry, platformKey } from "./downloader.js"
 
 describe("sha256File", () => {
   it("computes the sha256 hex digest of a file's contents", async () => {
@@ -83,19 +83,17 @@ describe("withRetry", () => {
   })
 })
 
-describe("enhancerSupport / platformKey", () => {
-  it("supports win32 and linux", () => {
-    expect(enhancerSupport("win32")).toEqual({ supported: true })
-    expect(enhancerSupport("linux")).toEqual({ supported: true })
+describe("platformKey", () => {
+  const manifest = { binary: { "win32-x64": {}, "linux-x64": {}, "darwin-arm64": {} } }
+
+  it("keys on <platform>-<arch>", () => {
+    expect(platformKey("win32", "x64", manifest)).toBe("win32-x64")
+    expect(platformKey("darwin", "arm64", manifest)).toBe("darwin-arm64")
   })
 
-  it("does not support macOS", () => {
-    expect(enhancerSupport("darwin")).toEqual({ supported: false, reason: "platform" })
-  })
-
-  it("platformKey is null for platforms without a binary", () => {
-    expect(platformKey("darwin")).toBeNull()
-    expect(platformKey("win32")).toBe("win32")
-    expect(platformKey("linux")).toBe("linux")
+  it("is null when the manifest has no binary for that OS/arch", () => {
+    expect(platformKey("darwin", "x64", manifest)).toBeNull()
+    expect(platformKey("win32", "arm64", manifest)).toBeNull()
+    expect(platformKey("freebsd", "x64", manifest)).toBeNull()
   })
 })

@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
-  "baseUrl": "https://github.com/rohan-prasen/EchoVault/releases/download/enhancer-v1.0.0",
+  "version": "1.1.0",
+  "baseUrl": "https://github.com/EchoVaultHQ/EchoVault/releases/download/enhancer-v1.1.0",
   "model": {
     "file": "model.onnx",
     "sha256": "b08db07825ebb164a927e9ef50dc5e566d1c13c0515af039fc2350b7a523c379",
@@ -12,15 +12,35 @@
     "bytes": 280
   },
   "binary": {
-    "linux": {
-      "file": "echovault-enhancer-linux",
-      "sha256": "697bfb37da0d6de69a0a210b011e9666e97b76ae0e9f3be4ac3a05295e2117e5",
-      "bytes": 95627696
+    "linux-x64": {
+      "file": "echovault-enhancer-linux-x64",
+      "sha256": "c9621b4823390a8dca3a67721a525dc85f4c989408c336bc918851d472044607",
+      "bytes": 107675728
     },
-    "win32": {
-      "file": "echovault-enhancer-win.exe",
-      "sha256": "fc8a90ded710e0dca68f80befe5bfe593db3041d3f11047f8c97277df42bc2eb",
-      "bytes": 89462702
+    "win32-x64": {
+      "file": "echovault-enhancer-win-x64.exe",
+      "sha256": "5c0d8ac67d59d0bbfd5d1b1cfccb4514a8f0c4c82eef45f9e482593cbc7a5cf9",
+      "bytes": 89462830
+    },
+    "linux-arm64": {
+      "file": "echovault-enhancer-linux-arm64",
+      "sha256": "0d1bb765daa3a73807ce4b0737860667f4bdc7b1364f3987f562afb48e5aba0d",
+      "bytes": 103310592
+    },
+    "win32-arm64": {
+      "file": "echovault-enhancer-win-arm64.exe",
+      "sha256": "6e10fb6e842157c060ae27f6a78c76635ec996af4b5d24a870a6af096030be18",
+      "bytes": 75966516
+    },
+    "darwin-x64": {
+      "file": "echovault-enhancer-macos-x64",
+      "sha256": "f7b343b9c2d6e3c6e85de7f702bf90775458fa2fc803364820b7e2510b61fd31",
+      "bytes": 76728880
+    },
+    "darwin-arm64": {
+      "file": "echovault-enhancer-macos-arm64",
+      "sha256": "e160a1da43775937f4710916ec4daa2e52851df99ffcfff9305c2f508441ee97",
+      "bytes": 69420976
     }
   }
 }
