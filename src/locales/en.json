@@ -325,6 +325,24 @@
         "title": "Normalization",
         "description": "Normalize volume levels across tracks",
         "enable": "Normalize volume"
+      },
+      "loudness": {
+        "title": "Loudness scan",
+        "description": "Measure how loud each song is, so normalization works on files without ReplayGain tags",
+        "summary": "{scanned} of {total} songs measured",
+        "allDone": "All {total} songs measured",
+        "emptyLibrary": "Add music to your library to measure it",
+        "start": "Scan library",
+        "resume": "Scan the rest",
+        "stop": "Stop",
+        "stopping": "Stopping after this album…",
+        "reset": "Clear results",
+        "confirmReset": "Clear every loudness measurement? You can scan again at any time.",
+        "progress": "Measured {done} of {total}",
+        "installing": "Downloading the native engine… {pct}%",
+        "installingShort": "Downloading…",
+        "failed": "Couldn't measure loudness: {error}",
+        "note": "Uses the native engine, and only has an effect when it is the active engine with normalization on. Songs are measured in the background and about 480 times faster than they play."
       }
     },
     "devices": {

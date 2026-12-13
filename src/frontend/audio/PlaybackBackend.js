@@ -52,7 +52,7 @@ export class PlaybackBackend {
    * Resolves true if the track was queued, false if it could not be (the
    * store then simply loads it when the current one ends).
    */
-  async setNext(_filePath) {
+  async setNext(_filePath, _options) {
     throw new Error("PlaybackBackend.setNext not implemented")
   }
 

@@ -256,6 +256,7 @@ Every capability the renderer has is an explicit entry in `preload.js`, backed b
 | `enhance.js`, `enhanceQueueHandlers.js` | `enhance:*` | AI enhancement: readiness check, the batch queue (add, start, cancel, retry, concurrency), output folder, progress events |
 | `lastfm.js` | `lastfm:*` | Account connect, now-playing, scrobble |
 | `engineHandlers.js` | `engine:*` | Native audio engine: status, install, start/stop, playback requests, and the event/state/progress pushes |
+| `loudnessHandlers.js` | `loudness:*` | Loudness scan: status, start, cancel, clear, the stored ReplayGain values of a file, and `loudness:progress` pushes |
 | `update.js` | `update:*`, `app:get-version` | Update check |
 | `profile.js` | `profile:*` | Username and avatar |
 
@@ -325,6 +326,15 @@ Settings > Audio > Playback engine switches between this web path and the **nati
 - **Download:** the binary is not bundled. `engineManifest.js` pins one engine release (version, URL, size and sha256 for each platform). `engineInstall.js` downloads it on first use into `userData/engine/<version>/`, checks the sha256 (a mismatch deletes the file), and removes older versions. To move to a new engine release, paste its `engine-manifest.json` into `engineManifest.js`.
 - **Fallback:** if the engine cannot be installed or started, or gives up after repeated crashes, the player goes back to the web backend with a message, keeping the current track and position. For development, set `ECHOVAULT_ENGINE_PATH` to a local engine build before `npm start`: the app then uses that file as is, with no download and no checksum.
 - **Differences today:** volume, EQ and normalization map onto engine commands (normalization uses ReplayGain tags, so untagged files play unchanged), and output devices are the engine's own list, remembered separately from the web ones. **Gapless:** with the native engine the player queues the track that plays next (`set_next`, following the queue, shuffle and repeat), and the engine joins the two with no gap; the standard player still loads each track when the last one ends. Loudness scanning and an output-info readout are not wired up yet.
+
+**Loudness scan** (Settings > Audio > Loudness scan). The web player measures loudness as a song plays; the native engine instead reads ReplayGain tags, which most files do not have. The scan fills that gap: it asks the engine's `scan` command (EBU R128, about 480 times faster than real time) to measure the library and stores the result on each track, so normalization works on untagged files too. It is a button, not a background job, and it needs the native engine (the app downloads it first if it is missing, even if you play with the standard player).
+
+- **Storage:** six nullable columns on `tracks` (`loudness_lufs`, `track_gain_db`, `track_peak`, `album_gain_db`, `album_peak`, `loudness_scanned_at`), added by `LOUDNESS_COLUMNS` in `db/migrations.js`. `loudness_scanned_at` set with empty numbers means the file has no measurable loudness (silent, too short, unreadable) and is not tried again. Peaks are linear, gains are in dB against the ReplayGain reference.
+- **Albums:** tracks of one album in one folder are sent to the engine in a single `scan`, so the album gain is measured over the whole album, not averaged. A group is rescanned in full when any of its tracks is new; files without an album tag are measured alone.
+- **Job:** `loudnessScan.js` runs one scan at a time, saves each file as it is measured (a stop or crash keeps the work), and reports progress. The engine cannot cancel a scan in progress, so Stop takes effect after the album being measured.
+- **Engine sharing:** `engineLease.js` lets playback and the scan hold the same engine process; it stops only when the last one lets go. Leaving the native player mid-scan does not kill the scan, and a scan that ends while native playback is on does not stop playback.
+- **Use:** with the native engine, `load` and `set_next` send the stored values as `replay_gain`, which the engine uses in place of any tag of the same name. The values are sent whether or not normalization is on, so switching it on mid-song works. Files that were never measured play unchanged.
+- **Limits:** changing a file's audio does not invalidate its stored values (use Clear results, then scan again); new tracks are picked up the next time you press the button; the web player ignores the stored values.
 
 #### Format support
 
@@ -436,7 +446,7 @@ EchoVault aims to be a serious audiophile player. Playback runs through Chromium
 | --- | --- | --- |
 | Formats | FLAC, WAV, MP3, AAC, Vorbis, Opus | ALAC, AIFF, APE, WavPack, DSD, WMA, CUE sheets |
 | Gapless / crossfade | Gapless: native engine only | Crossfade is next |
-| Loudness | Per-track RMS estimate | ReplayGain tags and true EBU R128 |
+| Loudness | Per-track RMS estimate; native engine: ReplayGain tags and a library scan (EBU R128) | Automatic scanning of new tracks |
 | Output | Shared system mixer, resampled to the device rate | Exclusive/bit-perfect output (WASAPI, CoreAudio, ALSA) and ASIO |
 | DSP | 10-band EQ | Resampler, parametric EQ, crossfeed, convolution |
 | Tagging | Read-only | Tag editor, album artist, track/disc, year, genre |

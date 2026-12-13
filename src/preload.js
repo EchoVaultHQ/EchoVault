@@ -201,6 +201,20 @@ contextBridge.exposeInMainWorld("api", {
     },
   },
 
+  // loudness scan (see src/backend/main/loudnessHandlers.js)
+  loudness: {
+    status: () => ipcRenderer.invoke("loudness:status"),
+    start: () => ipcRenderer.invoke("loudness:start"),
+    cancel: () => ipcRenderer.invoke("loudness:cancel"),
+    reset: () => ipcRenderer.invoke("loudness:reset"),
+    replayGain: (filePath) => ipcRenderer.invoke("loudness:replaygain", filePath),
+    onProgress: (cb) => {
+      const handler = (_e, data) => cb(data)
+      ipcRenderer.on("loudness:progress", handler)
+      return () => ipcRenderer.removeListener("loudness:progress", handler)
+    },
+  },
+
   // profile
   profile: {
     get: () => ipcRenderer.invoke("profile:get"),

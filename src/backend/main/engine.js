@@ -26,6 +26,8 @@ const DEFAULTS = {
   /** How long the engine has to print `ready` and ack `hello`. */
   startTimeoutMs: 5000,
   requestTimeoutMs: 10000,
+  /** A loudness scan is given up when no file finishes for this long. */
+  scanIdleTimeoutMs: 120000,
   /** Delays before restart attempts 1, 2, 3, ...; the last one repeats. */
   backoffMs: [500, 1000, 2000, 4000, 8000],
   /** A run this long clears the crash count. */
@@ -157,6 +159,49 @@ export function createEngine({ binaryPath, args = [], spawn = nodeSpawn, timing 
     return sendRequest(cmd, fields, reply, timeoutMs)
   }
 
+  /**
+   * Measure files' loudness without playing them. The engine answers with one
+   * `scanned` event per file, then `scan_done`; `onFile(event)` is called for
+   * each file as it finishes. Resolves { files, album } when the scan is done,
+   * where `files` holds every `scanned` event and `album` is the measurement
+   * of all the files taken as one programme (null if none could be measured).
+   * Rejects with an EngineError if the engine stops, crashes or goes quiet
+   * for scanIdleTimeoutMs; there is no way to cancel a scan in the engine, so
+   * send an album's files per call and stop between calls.
+   */
+  function scan(paths, { onFile, idleTimeoutMs = cfg.scanIdleTimeoutMs } = {}) {
+    if (state !== STATES.READY) {
+      return Promise.reject(new EngineError("not_running", `engine is ${state}`))
+    }
+    return new Promise((resolve, reject) => {
+      const id = nextId++
+      const files = []
+      const entry = { reply: "scan_done", timer: null }
+      const arm = () => {
+        clearTimeout(entry.timer)
+        entry.timer = setTimeout(() => {
+          settlePending(id, (p) => p.reject(new EngineError("timeout", "scan stalled")))
+        }, idleTimeoutMs)
+      }
+      entry.onScanned = (ev) => {
+        files.push(ev)
+        arm() // a file finished: the engine is alive
+        try {
+          onFile?.(ev)
+        } catch (err) {
+          log.warn(`engine :: scan callback failed :: ${err.message}`)
+        }
+      }
+      entry.resolve = (done) => resolve({ files, album: done.album ?? null })
+      entry.reject = reject
+      pending.set(id, entry)
+      arm()
+      if (!write({ id, cmd: "scan", paths })) {
+        settlePending(id, (p) => p.reject(new EngineError("not_running", "engine stdin is closed")))
+      }
+    })
+  }
+
   function sendRequest(cmd, fields, reply, timeoutMs) {
     return new Promise((resolve, reject) => {
       const id = nextId++
@@ -181,6 +226,15 @@ export function createEngine({ binaryPath, args = [], spawn = nodeSpawn, timing 
     }
     if (ev.event === "error" && ev.id != null && pending.has(ev.id)) {
       settlePending(ev.id, (p, e) => p.reject(new EngineError(e.code, e.message)), ev)
+      return
+    }
+    // One file of a loudness scan; the scan is settled by its `scan_done`.
+    if (ev.event === "scanned" && ev.id != null && pending.get(ev.id)?.onScanned) {
+      pending.get(ev.id).onScanned(ev)
+      return
+    }
+    if (ev.event === "scan_done" && ev.id != null && pending.get(ev.id)?.reply === "scan_done") {
+      settlePending(ev.id, (p, e) => p.resolve(e), ev)
       return
     }
     if (ev.event === "devices" || ev.event === "pong") {
@@ -384,6 +438,7 @@ export function createEngine({ binaryPath, args = [], spawn = nodeSpawn, timing 
     start,
     stop,
     request,
+    scan,
     get state() {
       return state
     },

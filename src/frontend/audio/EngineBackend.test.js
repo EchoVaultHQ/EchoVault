@@ -317,6 +317,40 @@ describe("gapless", () => {
   })
 })
 
+describe("measured loudness", () => {
+  const rg = { track_gain_db: -4.5, track_peak: 0.93, album_gain_db: -5, album_peak: 0.97 }
+
+  it("sends what the scan measured with a load, and nothing extra without it", async () => {
+    const b = create()
+    await settle() // the startup commands (volume, EQ, ReplayGain mode) land first
+    api.calls.length = 0
+    b.load("/m/a.flac", { replayGain: rg })
+    b.load("/m/b.flac")
+    b.load("/m/c.flac", { replayGain: undefined })
+    await settle()
+    expect(api.calls).toEqual([
+      ["load", { path: "/m/a.flac", replay_gain: rg }],
+      ["load", { path: "/m/b.flac" }],
+      ["load", { path: "/m/c.flac" }],
+    ])
+  })
+
+  it("sends it with set_next too, but never for a null (clearing) set_next", async () => {
+    const b = create()
+    b.load("/m/a.flac")
+    await settle()
+    api.calls.length = 0
+    await b.setNext("/m/b.flac", { replayGain: rg })
+    await b.setNext("/m/c.flac")
+    await b.setNext(null, { replayGain: rg })
+    expect(api.calls).toEqual([
+      ["set_next", { path: "/m/b.flac", replay_gain: rg }],
+      ["set_next", { path: "/m/c.flac" }],
+      ["set_next", { path: null }],
+    ])
+  })
+})
+
 describe("errors", () => {
   it("passes an unsolicited decode error to onError", async () => {
     const b = create()

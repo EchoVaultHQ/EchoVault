@@ -131,6 +131,16 @@ function buildApiMock() {
       onInstallProgress: vi.fn(() => () => {}),
     },
 
+    // loudness scan
+    loudness: {
+      status: vi.fn(() => Promise.resolve(null)),
+      start: vi.fn(() => Promise.resolve({ ok: true, started: false, total: 0 })),
+      cancel: vi.fn(() => Promise.resolve({ ok: true, running: false })),
+      reset: vi.fn(() => Promise.resolve({ ok: true })),
+      replayGain: vi.fn(() => Promise.resolve(null)),
+      onProgress: vi.fn(() => () => {}),
+    },
+
     // profile
     profile: {
       get: vi.fn(),

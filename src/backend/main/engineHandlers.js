@@ -1,6 +1,7 @@
 import { ipcMain } from "electron"
 import log from "../../logger.js"
-import { startEngine, stopEngine, getEngine, EngineError, PROTOCOL_VERSION } from "./engine.js"
+import { getEngine, EngineError, PROTOCOL_VERSION } from "./engine.js"
+import { leaseEngine, releaseEngine } from "./engineLease.js"
 import { engineStatus, installEngine, installedEnginePath } from "./engineInstall.js"
 
 // The renderer drives the engine with protocol requests. Only these commands
@@ -27,8 +28,16 @@ function toPlain(err) {
   return { ok: false, code: err instanceof EngineError ? err.code : "failed", message: err?.message ?? String(err) }
 }
 
-/** Forward engine output to the window that owns playback. */
-function attachForwarding(engine, mainWindow) {
+const forwarded = new WeakSet()
+
+/**
+ * Forward engine output to the window that owns playback. Once per engine,
+ * whoever started it: the loudness scan may start the engine before playback
+ * asks for it.
+ */
+export function attachEngineForwarding(engine, mainWindow) {
+  if (forwarded.has(engine)) return
+  forwarded.add(engine)
   const send = (channel, payload) => {
     if (!mainWindow || mainWindow.isDestroyed?.()) return
     mainWindow.webContents.send(channel, payload)
@@ -66,17 +75,18 @@ export function registerEngineHandlers(mainWindow) {
   // renderer can fall back to the web backend without a try/catch per call.
   ipcMain.handle("engine:start", async () => {
     try {
-      const alreadyRunning = !!getEngine()
-      const engine = await startEngine({ installedPath: installedEnginePath() })
-      if (!alreadyRunning) attachForwarding(engine, mainWindow)
+      const engine = await leaseEngine("playback", { installedPath: installedEnginePath() })
+      attachEngineForwarding(engine, mainWindow)
       return { ok: true, version: engine.engineVersion, protocolVersion: PROTOCOL_VERSION }
     } catch (err) {
       return toPlain(err)
     }
   })
 
+  // Playback lets go of the engine. The process ends unless a loudness scan
+  // is still using it; in that case it is only told to stop playing.
   ipcMain.handle("engine:stop", async () => {
-    await stopEngine()
+    await releaseEngine("playback")
     return { ok: true }
   })
 

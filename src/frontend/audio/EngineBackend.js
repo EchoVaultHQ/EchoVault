@@ -102,14 +102,20 @@ export class EngineBackend extends PlaybackBackend {
 
   // --- transport -------------------------------------------------------------
 
-  load(filePath) {
+  /**
+   * `replayGain` ({ track_gain_db, track_peak, album_gain_db, album_peak }, any
+   * subset) is what the app measured for a file with the loudness scan. The
+   * engine uses it in place of the tags the file carries; it only matters while
+   * normalization is on.
+   */
+  load(filePath, { replayGain } = {}) {
     this.#hasSource = true
     this.#queuedPath = null // a load clears the engine's queue
     this.#position = 0
     this.#duration = NaN
     this.#lastError = null
     this.#pendingChanges += 1
-    this.#loadResult = this.#request("load", { path: filePath }).then((r) => {
+    this.#loadResult = this.#request("load", replayGain ? { path: filePath, replay_gain: replayGain } : { path: filePath }).then((r) => {
       if (!r.ok) {
         // A failed load leaves nothing loaded and sends no track_changed.
         this.#pendingChanges = Math.max(0, this.#pendingChanges - 1)
@@ -153,9 +159,9 @@ export class EngineBackend extends PlaybackBackend {
     return true
   }
 
-  async setNext(filePath) {
+  async setNext(filePath, { replayGain } = {}) {
     const path = filePath || null
-    const r = await this.#request("set_next", { path })
+    const r = await this.#request("set_next", path && replayGain ? { path, replay_gain: replayGain } : { path })
     if (!r.ok) {
       // The engine keeps whatever was queued before; the store falls back to
       // loading the track when this one ends.

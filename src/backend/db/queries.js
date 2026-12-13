@@ -62,6 +62,45 @@ export const UPDATE_TRACK_AUDIO = `
   UPDATE tracks SET bitDepth = ?, sampleRate = ?, bitrate = ? WHERE file_path = ?
 `
 
+// Loudness scan (see LOUDNESS_COLUMNS in migrations.js)
+export const GET_LOUDNESS_CANDIDATES = `
+  SELECT id, file_path, title, album, artist, folder_id, loudness_scanned_at
+  FROM tracks
+  ORDER BY folder_id, LOWER(COALESCE(album, '')), id
+`
+export const GET_LOUDNESS_COUNTS = `
+  SELECT COUNT(*) AS total,
+         COALESCE(SUM(CASE WHEN loudness_scanned_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS scanned,
+         COALESCE(SUM(CASE WHEN track_gain_db IS NOT NULL THEN 1 ELSE 0 END), 0) AS measured
+  FROM tracks
+`
+export const UPDATE_TRACK_LOUDNESS = `
+  UPDATE tracks
+  SET loudness_lufs = ?, track_gain_db = ?, track_peak = ?, loudness_scanned_at = datetime('now')
+  WHERE id = ?
+`
+export const MARK_TRACK_UNMEASURABLE = `
+  UPDATE tracks
+  SET loudness_lufs = NULL, track_gain_db = NULL, track_peak = NULL, loudness_scanned_at = datetime('now')
+  WHERE id = ?
+`
+export const UPDATE_TRACK_ALBUM_LOUDNESS = `
+  UPDATE tracks SET album_gain_db = ?, album_peak = ? WHERE id = ?
+`
+export const RESET_LOUDNESS = `
+  UPDATE tracks
+  SET loudness_lufs = NULL, track_gain_db = NULL, track_peak = NULL,
+      album_gain_db = NULL, album_peak = NULL, loudness_scanned_at = NULL
+`
+// A song can be played from a duplicate copy listed in track_locations; both paths find the same row.
+export const GET_REPLAYGAIN_BY_PATH = `
+  SELECT track_gain_db, track_peak, album_gain_db, album_peak FROM tracks WHERE file_path = ?
+  UNION ALL
+  SELECT t.track_gain_db, t.track_peak, t.album_gain_db, t.album_peak
+  FROM track_locations l JOIN tracks t ON t.id = l.track_id WHERE l.file_path = ?
+  LIMIT 1
+`
+
 //  Track dedup / locations
 export const GET_TRACK_BY_HASH = `
   SELECT * FROM tracks WHERE content_hash = ? ORDER BY id ASC LIMIT 1

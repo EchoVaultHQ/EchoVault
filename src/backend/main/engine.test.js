@@ -561,6 +561,146 @@ describe("stop", () => {
   })
 })
 
+describe("scan", () => {
+  const scanned = (id, path, over = {}) => ({
+    event: "scanned",
+    id,
+    path,
+    loudness: { integrated_lufs: -14, loudness_range_lu: 6, sample_peak: 0.9, true_peak: 0.95, replaygain_gain_db: -4, duration_ms: 1000 },
+    ...over,
+  })
+
+  it("sends the paths, reports each file as it finishes, and resolves with the album", async () => {
+    const engine = setup()
+    const child = await startReady(engine)
+    const seen = []
+    const p = engine.scan(["/a.flac", "/b.flac"], { onFile: (ev) => seen.push(ev.path) })
+    await tick()
+    const cmd = child.written.find((m) => m.cmd === "scan")
+    expect(cmd.paths).toEqual(["/a.flac", "/b.flac"])
+
+    child.say(scanned(cmd.id, "/a.flac"))
+    await tick()
+    expect(seen).toEqual(["/a.flac"])
+    child.say(scanned(cmd.id, "/b.flac"))
+    child.say({ event: "scan_done", id: cmd.id, album: { integrated_lufs: -14, replaygain_gain_db: -4, peak: 0.95 } })
+    const done = await p
+    expect(seen).toEqual(["/a.flac", "/b.flac"])
+    expect(done.files.map((f) => f.path)).toEqual(["/a.flac", "/b.flac"])
+    expect(done.album).toEqual({ integrated_lufs: -14, replaygain_gain_db: -4, peak: 0.95 })
+  })
+
+  it("resolves with no album when no file could be measured", async () => {
+    const engine = setup()
+    const child = await startReady(engine)
+    const p = engine.scan(["/silent.flac"])
+    await tick()
+    const id = child.written.find((m) => m.cmd === "scan").id
+    child.say({ event: "scanned", id, path: "/silent.flac", error: { code: "decode_failed", message: "silent" } })
+    child.say({ event: "scan_done", id })
+    const done = await p
+    expect(done.album).toBeNull()
+    expect(done.files[0].error.code).toBe("decode_failed")
+  })
+
+  it("keeps two scans apart by id", async () => {
+    const engine = setup()
+    const child = await startReady(engine)
+    const a = engine.scan(["/a.flac"])
+    const b = engine.scan(["/b.flac"])
+    await tick()
+    const [ida, idb] = child.written.filter((m) => m.cmd === "scan").map((m) => m.id)
+    child.say(scanned(idb, "/b.flac"))
+    child.say({ event: "scan_done", id: idb, album: { integrated_lufs: -10, replaygain_gain_db: -8, peak: 1 } })
+    child.say(scanned(ida, "/a.flac"))
+    child.say({ event: "scan_done", id: ida, album: { integrated_lufs: -20, replaygain_gain_db: 2, peak: 0.5 } })
+    expect((await a).files.map((f) => f.path)).toEqual(["/a.flac"])
+    expect((await b).files.map((f) => f.path)).toEqual(["/b.flac"])
+  })
+
+  it("rejects with the engine's error code when the scan is refused", async () => {
+    const engine = setup()
+    const child = await startReady(engine)
+    const p = engine.scan([])
+    const assertion = expect(p).rejects.toMatchObject({ code: "bad_request" })
+    await tick()
+    const id = child.written.find((m) => m.cmd === "scan").id
+    child.say({ event: "error", id, code: "bad_request", message: "no paths" })
+    await assertion
+  })
+
+  it("rejects when the engine is not running", async () => {
+    const engine = setup()
+    await expect(engine.scan(["/a.flac"])).rejects.toMatchObject({ code: "not_running" })
+  })
+
+  it("rejects when the engine's stdin is already closed", async () => {
+    const engine = setup()
+    const child = await startReady(engine)
+    child.stdin.destroyed = true
+    await expect(engine.scan(["/a.flac"])).rejects.toMatchObject({ code: "not_running" })
+  })
+
+  it("rejects when the engine dies in the middle of a scan", async () => {
+    const engine = setup()
+    const child = await startReady(engine)
+    const p = engine.scan(["/a.flac"])
+    const assertion = expect(p).rejects.toBeInstanceOf(EngineError)
+    await tick()
+    child.exit(1)
+    await tick()
+    await assertion
+  })
+
+  it("gives up when no file finishes for the idle timeout, but a finishing file restarts the clock", async () => {
+    const engine = setup({ scanIdleTimeoutMs: 1000 })
+    const child = await startReady(engine)
+    const p = engine.scan(["/a.flac", "/b.flac"])
+    let settled = false
+    p.catch(() => {}).finally(() => (settled = true))
+    const assertion = expect(p).rejects.toMatchObject({ code: "timeout" })
+    await tick()
+    const id = child.written.find((m) => m.cmd === "scan").id
+    await tick(800)
+    child.say(scanned(id, "/a.flac")) // restarts the clock
+    await tick(800) // 1600 ms in total, but only 800 ms since the last file
+    expect(settled).toBe(false) // it did not give up while files were still arriving
+    child.say(scanned(id, "/b.flac"))
+    await tick(800)
+    expect(settled).toBe(false)
+    await tick(300) // now quiet for longer than the limit
+    expect(settled).toBe(true)
+    await assertion
+  })
+
+  it("survives a callback that throws", async () => {
+    const engine = setup()
+    const child = await startReady(engine)
+    const p = engine.scan(["/a.flac"], { onFile: () => { throw new Error("boom") } })
+    await tick()
+    const id = child.written.find((m) => m.cmd === "scan").id
+    child.say(scanned(id, "/a.flac"))
+    child.say({ event: "scan_done", id, album: { integrated_lufs: -14, replaygain_gain_db: -4, peak: 1 } })
+    expect((await p).files).toHaveLength(1)
+    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining("scan callback failed"))
+  })
+
+  it("does not announce scan events as notifications to other listeners' requests", async () => {
+    const engine = setup()
+    const child = await startReady(engine)
+    const events = []
+    engine.on("event", (ev) => events.push(ev.event))
+    const p = engine.scan(["/a.flac"])
+    await tick()
+    const id = child.written.find((m) => m.cmd === "scan").id
+    child.say(scanned(id, "/a.flac"))
+    child.say({ event: "scan_done", id })
+    await p
+    expect(events).not.toContain("scanned")
+    expect(events).not.toContain("scan_done")
+  })
+})
+
 describe("shared engine", () => {
   const OLD_ENV = process.env.ECHOVAULT_ENGINE_PATH
 

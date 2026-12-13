@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest"
-import { addColumnIfMissing, AUDIO_COLUMNS } from "./migrations.js"
+import { addColumnIfMissing, AUDIO_COLUMNS, LOUDNESS_COLUMNS } from "./migrations.js"
 import { UPDATE_TRACK_AUDIO } from "./queries.js"
 
 describe("addColumnIfMissing", () => {
@@ -21,6 +21,20 @@ describe("addColumnIfMissing", () => {
     for (const [name, ddl] of [["bitDepth", AUDIO_COLUMNS[0]], ["sampleRate", AUDIO_COLUMNS[1]], ["bitrate", AUDIO_COLUMNS[2]]]) {
       expect(ddl).toBe(`ALTER TABLE tracks ADD COLUMN ${name} INTEGER`)
     }
+  })
+})
+
+describe("LOUDNESS_COLUMNS", () => {
+  it("adds the six loudness columns, all nullable (NULL = not scanned yet)", () => {
+    expect(LOUDNESS_COLUMNS.map((d) => d.match(/ADD COLUMN (\w+) (\w+)$/).slice(1))).toEqual([
+      ["loudness_lufs", "REAL"],
+      ["track_gain_db", "REAL"],
+      ["track_peak", "REAL"],
+      ["album_gain_db", "REAL"],
+      ["album_peak", "REAL"],
+      ["loudness_scanned_at", "TEXT"],
+    ])
+    for (const ddl of LOUDNESS_COLUMNS) expect(ddl).not.toMatch(/NOT NULL|DEFAULT/i)
   })
 })
 

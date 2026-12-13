@@ -15,3 +15,16 @@ export const AUDIO_COLUMNS = [
   "ALTER TABLE tracks ADD COLUMN sampleRate INTEGER",
   "ALTER TABLE tracks ADD COLUMN bitrate INTEGER",
 ]
+
+// Loudness measured by the native engine's scan (EBU R128). loudness_scanned_at
+// NULL = not scanned yet; set with the numbers still NULL = scanned but the file
+// has no measurable loudness (silent, too short, unreadable). Gains are in dB
+// against the ReplayGain reference (-18 LUFS); peaks are linear (1.0 = full scale).
+export const LOUDNESS_COLUMNS = [
+  "ALTER TABLE tracks ADD COLUMN loudness_lufs REAL",
+  "ALTER TABLE tracks ADD COLUMN track_gain_db REAL",
+  "ALTER TABLE tracks ADD COLUMN track_peak REAL",
+  "ALTER TABLE tracks ADD COLUMN album_gain_db REAL",
+  "ALTER TABLE tracks ADD COLUMN album_peak REAL",
+  "ALTER TABLE tracks ADD COLUMN loudness_scanned_at TEXT",
+]

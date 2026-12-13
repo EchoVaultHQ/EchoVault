@@ -45,6 +45,7 @@ describe("choosing the playback engine", () => {
     localStorage.clear()
     setActivePinia(createPinia())
     vi.clearAllMocks()
+    window.api.loudness.replayGain.mockReset().mockResolvedValue(null)
     const el = audioMocks.audioElements[0]
     el.src = ""
     el.currentTime = 0
@@ -247,6 +248,21 @@ describe("choosing the playback engine", () => {
     expect(api.requests).toContainEqual(["load", { path: "/b.flac" }])
   })
 
+  it("sends the measured loudness when a paused track is carried over to the native engine, and looks nothing up for the web player", async () => {
+    const api = mockEngineApi()
+    window.api.loudness.replayGain.mockClear()
+    window.api.loudness.replayGain.mockResolvedValue({ track_gain_db: -5 })
+    store.currentTrack = track({ file_path: "/a.flac" })
+    store.isPlaying = false
+    await store.setPlaybackEngine("native")
+    await settle()
+    expect(api.requests).toContainEqual(["load", { path: "/a.flac", replay_gain: { track_gain_db: -5 } }])
+    window.api.loudness.replayGain.mockClear()
+    await store.setPlaybackEngine("web") // the web player measures loudness itself
+    await settle()
+    expect(window.api.loudness.replayGain).not.toHaveBeenCalled()
+  })
+
   it("moves on at the end of a track after switching engines while paused (native to web)", async () => {
     mockEngineApi()
     const el = audioMocks.audioElements[0]
@@ -365,6 +381,7 @@ describe("gapless playback through the native engine", () => {
     localStorage.clear()
     setActivePinia(createPinia())
     vi.clearAllMocks()
+    window.api.loudness.replayGain.mockReset().mockResolvedValue(null)
     const el = audioMocks.audioElements[0]
     el.src = ""
     el.paused = true
@@ -536,6 +553,56 @@ describe("gapless playback through the native engine", () => {
     await store.setTrack(store.queue[1], false) // play B again: the engine's queue is empty now
     await settle()
     expect(nextCalls()).toEqual([C, C])
+  })
+
+  it("hands the measured loudness of a track to the engine with load and with set_next", async () => {
+    const gains = { "/a.flac": { track_gain_db: -4, track_peak: 0.9 }, "/b.flac": { track_gain_db: -7, album_gain_db: -6 } }
+    window.api.loudness.replayGain.mockImplementation(async (p) => gains[p] ?? null)
+    await startAt(0)
+    expect(api.requests).toContainEqual(["load", { path: A, replay_gain: gains[A] }])
+    expect(api.requests).toContainEqual(["set_next", { path: B, replay_gain: gains[B] }])
+    // a track that was never measured is sent without the field
+    expect(api.requests).not.toContainEqual(["set_next", { path: C, replay_gain: expect.anything() }])
+  })
+
+  it("sends the load without loudness when the lookup fails", async () => {
+    window.api.loudness.replayGain.mockRejectedValue(new Error("ipc gone"))
+    await startAt(0)
+    expect(api.requests).toContainEqual(["load", { path: A }])
+    expect(api.requests).toContainEqual(["set_next", { path: B }])
+  })
+
+  it("sends loudness whether or not normalization is on, so turning it on mid-song works", async () => {
+    window.api.loudness.replayGain.mockResolvedValue({ track_gain_db: -3 })
+    store.normalizationEnabled = false
+    await startAt(0)
+    expect(api.requests).toContainEqual(["load", { path: A, replay_gain: { track_gain_db: -3 } }])
+  })
+
+  it("does not look anything up for the web player", async () => {
+    await store.setPlaybackEngine("web")
+    window.api.loudness.replayGain.mockClear()
+    store.queue = [track({ file_path: A }), track({ file_path: B })]
+    await store.setTrack(store.queue[0], false)
+    expect(window.api.loudness.replayGain).not.toHaveBeenCalled()
+  })
+
+  it("drops a queued-track lookup that was overtaken by a newer queue change", async () => {
+    let release
+    const slow = new Promise((r) => (release = r))
+    window.api.loudness.replayGain.mockImplementation(async (p) => {
+      if (p === B) await slow // the first lookup is slow
+      return { track_gain_db: -1 }
+    })
+    store.queue = [track({ file_path: A }), track({ file_path: B }), track({ file_path: C })]
+    store.currentIndex = 0
+    await store.setTrack(store.queue[0], false)
+    api.requests.length = 0
+    store.removeFromQueue(store.queue[1]) // B goes: C is next, while B's lookup is still pending
+    await settle()
+    release()
+    await settle()
+    expect(nextCalls()).toEqual([C]) // B was never sent
   })
 
   it("does not queue anything on the web backend, and stops watching when it leaves the engine", async () => {
