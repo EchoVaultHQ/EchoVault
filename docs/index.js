@@ -475,3 +475,134 @@ addEventListener("load", () => {
   measure()
   kick()
 })
+
+// ---------- Footer: drifting field, echo emblem, typed tagline ----------
+;(function () {
+  const footer = document.getElementById("site-footer")
+  const field = document.getElementById("footer-field")
+  const emblem = document.getElementById("footer-emblem")
+  const typed = document.getElementById("footer-typed")
+  if (!footer || !field || !emblem) return
+  const wrap = emblem.parentElement
+  let visible = false
+  new IntersectionObserver(
+    (es) => {
+      visible = es[0].isIntersecting
+      if (visible) {
+        wrap.classList.add("in")
+        field.classList.add("ready")
+        startTyping()
+      }
+    },
+    { threshold: 0.12 },
+  ).observe(footer)
+
+  let typedOnce = false
+  function startTyping() {
+    if (typedOnce || !typed) return
+    typedOnce = true
+    const text = typed.dataset.text || ""
+    if (reduce) { typed.textContent = text; return }
+    typed.classList.add("typing")
+    let i = 0
+    const tick = () => {
+      typed.textContent = text.slice(0, ++i)
+      if (i < text.length) setTimeout(tick, 38)
+      else setTimeout(() => typed.classList.remove("typing"), 1600)
+    }
+    setTimeout(tick, 500)
+  }
+
+  const fctx = field.getContext("2d")
+  const ectx = emblem.getContext("2d")
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const size = () => {
+    // field renders at low res and scales up, so it stays soft and cheap
+    field.width = Math.max(2, Math.round(footer.clientWidth / 4)); field.height = Math.max(2, Math.round(footer.clientHeight / 4))
+    const r = emblem.getBoundingClientRect()
+    emblem.width = Math.max(2, Math.round(r.width * dpr)); emblem.height = Math.max(2, Math.round(r.height * dpr))
+  }
+  size()
+  new ResizeObserver(() => { size(); if (reduce) { drawField(4); drawEmblem(4) } }).observe(footer)
+
+  // soft blobs: cool silver, warm ember and a faint violet, like the page's own field
+  const blobs = [
+    { x: 0.08, y: 0.95, r: 0.55, c: "245,240,230", a: 0.34, sx: 0.11, sy: 0.17 },
+    { x: 0.5, y: 1.02, r: 0.5, c: "255,150,90", a: 0.26, sx: 0.15, sy: 0.12 },
+    { x: 0.92, y: 0.7, r: 0.6, c: "130,110,255", a: 0.3, sx: 0.09, sy: 0.14 },
+    { x: 0.3, y: 0.6, r: 0.4, c: "90,170,255", a: 0.12, sx: 0.13, sy: 0.1 },
+  ]
+  function drawField(t) {
+    const w = field.width, h = field.height
+    fctx.clearRect(0, 0, w, h)
+    fctx.globalCompositeOperation = "lighter"
+    blobs.forEach((b, i) => {
+      const x = (b.x + Math.sin(t * b.sx + i * 2) * 0.1) * w
+      const y = (b.y + Math.cos(t * b.sy + i) * 0.08) * h
+      const r = b.r * Math.max(w, h)
+      const g = fctx.createRadialGradient(x, y, 0, x, y, r)
+      g.addColorStop(0, `rgba(${b.c},${b.a})`)
+      g.addColorStop(1, `rgba(${b.c},0)`)
+      fctx.fillStyle = g
+      fctx.fillRect(0, 0, w, h)
+    })
+    fctx.globalCompositeOperation = "source-over"
+  }
+
+  // emblem: the app icon's rings as an echo. Each ring is a jittery, glowing
+  // polyline; pulses expand outward and fade, like sound bouncing back.
+  const rnd = (n) => Math.sin(n * 127.1) * 43758.5453 % 1
+  function ring(cx, cy, rad, t, seed, amp, alpha, lw) {
+    const N = 120
+    ectx.beginPath()
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2
+      const wob = Math.sin(a * 5 + t * 1.3 + seed) * amp + Math.sin(a * 11 - t * 2.1 + seed * 2) * amp * 0.5
+      const jit = reduce ? 0 : rnd(i * 3.1 + Math.floor(t * 14) + seed) * amp * 0.35
+      const r = rad + wob + jit
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.82
+      i ? ectx.lineTo(x, y) : ectx.moveTo(x, y)
+    }
+    ectx.closePath()
+    ectx.lineWidth = lw
+    ectx.strokeStyle = `rgba(255,248,235,${alpha})`
+    ectx.stroke()
+  }
+  function drawEmblem(t) {
+    const w = emblem.width, h = emblem.height, cx = w / 2, cy = h / 2
+    const base = Math.min(w, h * 1.1) * 0.2
+    ectx.clearRect(0, 0, w, h)
+    ectx.globalCompositeOperation = "lighter"
+    ectx.lineJoin = "round"
+    ectx.shadowColor = "rgba(255,235,200,.9)"
+    // the two icon rings: solid outer, dimmer inner
+    ectx.shadowBlur = 22 * dpr
+    ring(cx, cy, base * 1.55, t, 1, base * 0.035, 0.95, 3.2 * dpr)
+    ring(cx, cy, base * 1.55, t * 1.1, 2, base * 0.05, 0.4, 1.2 * dpr)
+    ring(cx, cy, base * 0.82, t, 3, base * 0.03, 0.6, 4.6 * dpr)
+    ring(cx, cy, base * 0.82, t * 0.9, 4, base * 0.05, 0.3, 1.2 * dpr)
+    // echo pulses
+    ectx.shadowBlur = 14 * dpr
+    for (let k = 0; k < 4; k++) {
+      const p = (reduce ? 0.35 + k * 0.15 : ((t * 0.16 + k / 4) % 1))
+      const rad = base * (1.7 + p * 3.1)
+      ring(cx, cy, rad, t, 10 + k, base * (0.03 + p * 0.1), (1 - p) * 0.5, (1.6 - p) * dpr * 1.4)
+    }
+    ectx.shadowBlur = 0
+    ectx.globalCompositeOperation = "source-over"
+  }
+
+  let raf = 0
+  const frame = (ms) => {
+    raf = 0
+    if (!visible && !reduce) return
+    const t = ms / 1000
+    drawField(t)
+    drawEmblem(t)
+    if (!reduce) raf = requestAnimationFrame(frame)
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame) }
+  new IntersectionObserver((es) => { if (es[0].isIntersecting) kick() }).observe(footer)
+  if (reduce) { drawField(4); drawEmblem(4) }
+  if (window.lucide) lucide.createIcons()
+})()
