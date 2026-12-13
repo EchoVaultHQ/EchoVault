@@ -1,0 +1,292 @@
+import { PlaybackBackend } from "./PlaybackBackend.js"
+
+// MediaError codes, so the store's existing failure messages work unchanged.
+const MEDIA_ERR = { NETWORK: 2, DECODE: 3, SRC_NOT_SUPPORTED: 4 }
+
+/** Engine error code -> the MediaError-shaped { code, message } the store expects. */
+export function toMediaError(code, message) {
+  switch (code) {
+    case "file_not_found":
+      return { code: MEDIA_ERR.NETWORK, message: message || "file not found" }
+    case "unsupported_format":
+      // The store keys its "format isn't supported" toast on this text.
+      return { code: MEDIA_ERR.SRC_NOT_SUPPORTED, message: `DECODER_ERROR_NOT_SUPPORTED: ${message || code}` }
+    case "decode_failed":
+      return { code: MEDIA_ERR.DECODE, message: message || "decode failed" }
+    default:
+      return { code: 0, message: message ? `${code}: ${message}` : String(code) }
+  }
+}
+
+/**
+ * Electron's IPC copies arguments with the structured clone algorithm, which
+ * refuses a Vue reactive Proxy ("An object could not be cloned"). Store state
+ * is reactive, so every request body is turned into plain JSON data first.
+ */
+function plain(value) {
+  return value === undefined ? undefined : JSON.parse(JSON.stringify(value))
+}
+
+/**
+ * Plays through the native engine (a separate process, see the echovault-engine
+ * repo), reached over IPC as `window.api.engine`. The engine does the decoding,
+ * the equaliser, ReplayGain and the output; this class only turns the store's
+ * calls into protocol requests and the engine's events back into the callbacks
+ * the store expects.
+ *
+ * Requests run one after another, so a `load` is always finished before the
+ * `play` or `seek` that follows it.
+ *
+ * @param {object} api   window.api.engine
+ * @param {object} initial  { volume, eqGainsDb, normalizationEnabled, outputDeviceId }
+ */
+export class EngineBackend extends PlaybackBackend {
+  #api
+  #unsubscribe = []
+  #chain = Promise.resolve()
+  #loadResult = Promise.resolve()
+  /** track_changed events still owed for loads that were sent (see #handleEvent). */
+  #pendingChanges = 0
+
+  #position = 0
+  #duration = NaN
+  #hasSource = false
+  #lastError = null
+  #state = "ready"
+
+  #onEnded = null
+  #onError = null
+  #onOutputStateChange = null
+  #onOutputError = null
+  #onUnavailable = null
+
+  constructor(api, { volume, eqGainsDb, normalizationEnabled, outputDeviceId }) {
+    super()
+    this.#api = api
+    this.#unsubscribe.push(api.onEvent((ev) => this.#handleEvent(ev)))
+    this.#unsubscribe.push(api.onState((change) => this.#handleState(change)))
+
+    // The engine starts flat, at full volume, with no ReplayGain: bring it to
+    // what the UI shows before the first track.
+    this.setVolume(volume)
+    this.setEq(eqGainsDb)
+    this.setNormalization(normalizationEnabled)
+    if (outputDeviceId) this.setOutputDevice(outputDeviceId).catch(() => {})
+  }
+
+  // --- requests --------------------------------------------------------------
+
+  /** Queue a request behind the earlier ones. Resolves to { ok, reply | code, message }. */
+  #request(cmd, fields) {
+    return this.#enqueue(() => this.#api.request(cmd, plain(fields)))
+  }
+
+  #enqueue(run) {
+    const result = this.#chain.then(run, run)
+    this.#chain = result.catch(() => {})
+    return result
+  }
+
+  /** A request nobody waits for (pause, volume, ...): report a failure instead of dropping it. */
+  #fire(cmd, fields) {
+    this.#request(cmd, fields)
+      .then((r) => {
+        if (!r.ok) window.api?.warn?.(`engine :: ${cmd} failed :: ${r.code}: ${r.message}`)
+      })
+      .catch((err) => window.api?.warn?.(`engine :: ${cmd} failed :: ${err.message}`))
+  }
+
+  // --- transport -------------------------------------------------------------
+
+  load(filePath) {
+    this.#hasSource = true
+    this.#position = 0
+    this.#duration = NaN
+    this.#lastError = null
+    this.#pendingChanges += 1
+    this.#loadResult = this.#request("load", { path: filePath }).then((r) => {
+      if (!r.ok) {
+        // A failed load leaves nothing loaded and sends no track_changed.
+        this.#pendingChanges = Math.max(0, this.#pendingChanges - 1)
+        this.#lastError = toMediaError(r.code, r.message)
+      }
+      return r
+    })
+    // play() reports the failure; nobody else should see an unhandled rejection.
+    this.#loadResult.catch(() => {})
+  }
+
+  async play() {
+    // Take a place in the queue now, so a seek asked for right after play()
+    // stays behind it; the failed-load check happens when it is its turn.
+    const r = await this.#enqueue(async () => {
+      const loaded = await this.#loadResult
+      return loaded.ok ? this.#api.request("play", undefined) : loaded
+    })
+    if (!r.ok) {
+      this.#lastError = toMediaError(r.code, r.message)
+      throw Object.assign(new Error(r.message || r.code), { code: r.code })
+    }
+  }
+
+  pause() {
+    this.#fire("pause")
+  }
+
+  seek(seconds) {
+    this.#position = seconds
+    this.#fire("seek", { position_ms: Math.max(0, Math.round(seconds * 1000)) })
+  }
+
+  get hasSource() {
+    return this.#hasSource
+  }
+
+  // --- position --------------------------------------------------------------
+
+  get currentTime() {
+    return this.#position
+  }
+
+  get duration() {
+    return this.#duration
+  }
+
+  poll() {
+    return { currentTime: this.#position, duration: this.#duration }
+  }
+
+  // --- events ----------------------------------------------------------------
+
+  onEnded(handler) {
+    this.#onEnded = handler
+  }
+
+  onError(handler) {
+    this.#onError = handler
+  }
+
+  getError() {
+    return this.#lastError
+  }
+
+  #handleEvent(ev) {
+    switch (ev?.event) {
+      case "track_changed":
+        if (this.#pendingChanges > 0) this.#pendingChanges -= 1
+        return
+      case "position":
+        // Until the track we asked for has started, positions belong to the last one.
+        if (this.#pendingChanges > 0) return
+        this.#position = ev.position_ms / 1000
+        if (ev.duration_ms > 0) this.#duration = ev.duration_ms / 1000
+        return
+      case "ended":
+        if (this.#pendingChanges > 0) return
+        this.#onEnded?.()
+        return
+      case "error":
+        // Only unsolicited errors arrive here; a failed request comes back as its reply.
+        this.#lastError = toMediaError(ev.code, ev.message)
+        if (ev.code === "device_failed") this.#onOutputError?.()
+        else this.#onError?.()
+        return
+      default:
+        // Unknown events are ignored, as the protocol requires.
+    }
+  }
+
+  #handleState({ state, reason }) {
+    const previous = this.#state
+    this.#state = state
+    if (state === "ready" && previous !== "ready") {
+      // The engine came back after a crash with nothing loaded and default
+      // settings: whatever played is gone. The store reloads on its error path.
+      this.#hasSource = false
+      this.#onOutputStateChange?.()
+      return
+    }
+    if (state === "restarting") {
+      this.#lastError = { code: 0, message: `the audio engine stopped (${reason || "crashed"})` }
+      this.#onOutputStateChange?.()
+    }
+    if (state === "failed" || state === "unavailable") {
+      this.#lastError = { code: 0, message: `the audio engine is unavailable (${reason || state})` }
+      this.#onUnavailable?.(reason || state)
+    }
+  }
+
+  // --- sound shaping ---------------------------------------------------------
+
+  setVolume(volume) {
+    // The engine applies the same cubic taper as the web path.
+    this.#fire("set_volume", { volume })
+  }
+
+  setEq(gainsDb) {
+    this.#fire("set_eq", { gains_db: gainsDb })
+  }
+
+  setNormalization(enabled) {
+    // The engine levels tracks that carry ReplayGain tags. Untagged files play
+    // as they are for now (loudness scanning comes with the library scan).
+    this.#fire("set_replaygain", { mode: enabled ? "track" : "off", preamp_db: 0 })
+  }
+
+  // --- output device ---------------------------------------------------------
+
+  async setOutputDevice(deviceId) {
+    const r = await this.#request("set_device", { device: deviceId || null })
+    if (!r.ok) throw new Error(r.message || r.code)
+  }
+
+  get outputSampleRate() {
+    // Not reported until the engine has an `output_info` event.
+    return 0
+  }
+
+  get outputState() {
+    return this.#state === "ready" ? "running" : "suspended"
+  }
+
+  async resumeOutput() {}
+
+  onOutputStateChange(handler) {
+    this.#onOutputStateChange = handler
+  }
+
+  onOutputError(handler) {
+    this.#onOutputError = handler
+  }
+
+  onUnavailable(handler) {
+    this.#onUnavailable = handler
+  }
+
+  // --- lifecycle -------------------------------------------------------------
+
+  dispose() {
+    this.#unsubscribe.splice(0).forEach((off) => off())
+    this.#onEnded = this.#onError = this.#onOutputStateChange = null
+    this.#onOutputError = this.#onUnavailable = null
+    this.#fire("stop")
+  }
+
+  // --- diagnostics -----------------------------------------------------------
+
+  diagnostics() {
+    return {
+      backend: "native",
+      // The same fields the web backend reports, which the audio memory log reads.
+      outputState: this.outputState,
+      outputSampleRate: this.outputSampleRate,
+      outputTime: 0,
+      readyState: 0,
+      engineState: this.#state,
+      hasSource: this.#hasSource,
+      position: this.#position,
+      duration: this.#duration,
+      pendingChanges: this.#pendingChanges,
+    }
+  }
+}

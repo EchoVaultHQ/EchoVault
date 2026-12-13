@@ -103,7 +103,7 @@ export async function checkReady() {
 /**
  * Streams `url` to `dest`, following redirects. Reports raw byte deltas via onBytes(delta).
  */
-function downloadTo(url, dest, onBytes, redirectsLeft = MAX_REDIRECTS) {
+export function downloadTo(url, dest, onBytes, redirectsLeft = MAX_REDIRECTS) {
   return new Promise((resolve, reject) => {
     const client = url.startsWith("https:") ? https : http
     const req = client.get(url, { headers: { "User-Agent": "EchoVault" } }, (res) => {

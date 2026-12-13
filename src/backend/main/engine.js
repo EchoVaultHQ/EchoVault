@@ -57,15 +57,16 @@ export class EngineError extends Error {
 }
 
 /**
- * Find the engine binary. Development points `ECHOVAULT_ENGINE_PATH` at a
- * build; a packaged app ships it in `<resources>/engine/`. Returns null when
- * neither exists.
+ * Find the engine binary: `ECHOVAULT_ENGINE_PATH` (development), then
+ * `<resources>/engine/` (a build that ships it), then `installedPath`, the
+ * verified download in userData. Returns null when none exists.
  */
 export function resolveEnginePath({
   env = process.env,
   resourcesPath = process.resourcesPath,
   binaryName = ENGINE_BINARY,
   exists = fs.existsSync,
+  installedPath = null,
 } = {}) {
   const override = env.ECHOVAULT_ENGINE_PATH
   if (override) {
@@ -76,6 +77,8 @@ export function resolveEnginePath({
     const packaged = path.join(resourcesPath, "engine", binaryName)
     if (exists(packaged)) return packaged
   }
+  // The downloaded, checksum-verified copy (see engineInstall.js).
+  if (installedPath && exists(installedPath)) return installedPath
   return null
 }
 
@@ -404,9 +407,9 @@ export function getEngine() {
  * EngineError whose `code` says why) so the caller can fall back to the web
  * backend.
  */
-export async function startEngine({ args = [] } = {}) {
+export async function startEngine({ args = [], installedPath = null } = {}) {
   if (instance) return instance
-  const binaryPath = resolveEnginePath()
+  const binaryPath = resolveEnginePath({ installedPath })
   if (!binaryPath) throw new EngineError("not_found", "engine binary not found")
   const engine = createEngine({ binaryPath, args })
   try {

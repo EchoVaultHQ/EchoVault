@@ -15,6 +15,7 @@
 
 <script setup>
 import { ref, watch, onBeforeUnmount, nextTick } from "vue"
+import { clampCenter } from "../../utils/popoverPosition.js"
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -29,8 +30,9 @@ const position = ref({})
 function reposition() {
   const rect = props.anchor?.getBoundingClientRect?.()
   if (!rect) return
+  const width = panel.value?.offsetWidth || 0
   position.value = {
-    left: `${rect.left + rect.width / 2}px`,
+    left: `${clampCenter(rect.left + rect.width / 2, width, window.innerWidth)}px`,
     ...(props.placement === "top"
       ? { bottom: `${window.innerHeight - rect.top + 8}px` }
       : { top: `${rect.bottom + 8}px` }),
@@ -49,11 +51,13 @@ function onOutside(e) {
 function listen() {
   document.addEventListener("keydown", onKey)
   document.addEventListener("mousedown", onOutside)
+  window.addEventListener("resize", reposition)
 }
 
 function unlisten() {
   document.removeEventListener("keydown", onKey)
   document.removeEventListener("mousedown", onOutside)
+  window.removeEventListener("resize", reposition)
 }
 
 watch(
@@ -80,6 +84,7 @@ onBeforeUnmount(unlisten)
   z-index: var(--z-overlay);
   transform: translateX(-50%);
   min-width: 240px;
+  max-width: calc(100vw - 16px);
   padding: var(--space-3);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--surface-2) 88%, transparent);

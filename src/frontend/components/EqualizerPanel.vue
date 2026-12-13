@@ -209,6 +209,13 @@ const areaPath = computed(() => {
   pointer-events: none;
 }
 
+/* An <svg> is a replaced element: left/right: 0 does not stretch it, so without
+   an explicit width it takes its viewBox's 1:1 shape (160px wide) and the curve
+   covers only the first two bands. */
+.eq-curve {
+  width: 100%;
+}
+
 .eq-grid i {
   position: absolute;
   left: 0;

@@ -12,6 +12,7 @@ import { registerLastfmHandlers } from "./lastfm";
 import { registerUpdateHandlers } from "./update";
 import { registerProfileHandlers } from "./profile";
 import { registerCoverHandlers } from "./covers";
+import { registerEngineHandlers } from "./engineHandlers";
 
 export function registerAllHandlers(mainWindow, db) {
   registerArtistHandlers(db);
@@ -28,4 +29,5 @@ export function registerAllHandlers(mainWindow, db) {
   registerUpdateHandlers(mainWindow);
   registerProfileHandlers(mainWindow, db);
   registerCoverHandlers();
+  registerEngineHandlers(mainWindow);
 }

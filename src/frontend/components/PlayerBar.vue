@@ -44,7 +44,10 @@
             {{ player.currentTrack?.artist || t("labels.unknownArtist") }}
           </small>
         </div>
-        <SignalChip />
+        <div class="chip-stack">
+          <SignalChip />
+          <EngineChip />
+        </div>
       </div>
 
       <!-- CENTER: Playback cluster -->
@@ -180,6 +183,7 @@ import { usePlayerStore } from "../store/player.js"
 import { useRouter } from "vue-router"
 import { extractPalette } from "../utils/palette.js"
 import SignalChip from "./ui/SignalChip.vue"
+import EngineChip from "./ui/EngineChip.vue"
 import Cover from "./ui/Cover.vue"
 import {
   Shuffle,
@@ -443,6 +447,15 @@ const playerBarStyle = computed(() => {
   overflow: hidden;
   padding-right: 1rem;
   border-right: 1px solid var(--border-subtle);
+}
+
+/* Signal and engine chips one above the other, so they don't squeeze the title. */
+.chip-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .song-cover {

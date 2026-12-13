@@ -119,6 +119,18 @@ function buildApiMock() {
     checkForUpdates: vi.fn(),
     getAppVersion: vi.fn(),
 
+    // native audio engine
+    engine: {
+      status: vi.fn(),
+      install: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(() => Promise.resolve({ ok: true })),
+      request: vi.fn(),
+      onEvent: vi.fn(() => () => {}),
+      onState: vi.fn(() => () => {}),
+      onInstallProgress: vi.fn(() => () => {}),
+    },
+
     // profile
     profile: {
       get: vi.fn(),

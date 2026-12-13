@@ -3,6 +3,48 @@
     <h2 class="section-title">{{ t("settings.audio.title") }}</h2>
     <p class="section-description">{{ t("settings.audio.description") }}</p>
 
+    <SettingCard :title="t('settings.audio.engine.title')" :description="t('settings.audio.engine.description')">
+      <template #icon><Cpu :size="22" /></template>
+
+      <div class="device-list">
+        <button
+          class="device-option"
+          :class="{ active: player.playbackEngine === 'web' }"
+          :disabled="switching"
+          @click="player.setPlaybackEngine('web')"
+        >
+          <span class="engine-option">
+            <span class="lang-name">{{ t("settings.audio.engine.web") }}</span>
+            <span class="engine-hint">{{ t("settings.audio.engine.webHint") }}</span>
+          </span>
+          <Check v-if="player.playbackEngine === 'web'" :size="18" />
+        </button>
+
+        <button
+          class="device-option"
+          :class="{ active: player.playbackEngine === 'native' }"
+          :disabled="switching"
+          @click="player.setPlaybackEngine('native')"
+        >
+          <span class="engine-option">
+            <span class="lang-name">
+              {{ t("settings.audio.engine.native") }}
+              <span class="engine-badge">{{ t("settings.audio.engine.experimental") }}</span>
+            </span>
+            <span class="engine-hint">{{ t("settings.audio.engine.nativeHint", { size: "3 MB" }) }}</span>
+          </span>
+          <Check v-if="player.playbackEngine === 'native'" :size="18" />
+        </button>
+      </div>
+
+      <p v-if="engineMessage" class="engine-status" :class="{ error: player.engineSwitch.phase === 'failed' }" role="status">
+        {{ engineMessage }}
+      </p>
+      <p v-if="player.playbackEngine === 'native'" class="engine-status">
+        {{ t("settings.audio.engine.normalizationNote") }}
+      </p>
+    </SettingCard>
+
     <SettingCard
       :title="t('settings.audio.equalizer.title')"
       :description="t('settings.audio.equalizer.description')"
@@ -44,7 +86,8 @@
 
 <script setup>
 import { useI18n } from "vue-i18n"
-import { SlidersHorizontal, Volume2 } from "@lucide/vue"
+import { computed } from "vue"
+import { SlidersHorizontal, Volume2, Cpu, Check } from "@lucide/vue"
 import { usePlayerStore } from "../../store/player.js"
 import SettingCard from "../ui/SettingCard.vue"
 import ToggleSwitch from "../ui/ToggleSwitch.vue"
@@ -52,6 +95,20 @@ import EqualizerPanel from "../EqualizerPanel.vue"
 
 const { t } = useI18n()
 const player = usePlayerStore()
+
+const switching = computed(() => ["installing", "starting"].includes(player.engineSwitch.phase))
+
+const engineMessage = computed(() => {
+  const { phase, pct, error } = player.engineSwitch
+  if (phase === "installing") {
+    return pct == null
+      ? t("settings.audio.engine.installingUnknown")
+      : t("settings.audio.engine.installing", { pct })
+  }
+  if (phase === "starting") return t("settings.audio.engine.starting")
+  if (phase === "failed") return t("settings.audio.engine.failed", { error })
+  return ""
+})
 </script>
 
 <style scoped>
@@ -70,6 +127,87 @@ const player = usePlayerStore()
   font-size: 1rem;
   color: var(--muted-text);
   margin: 0 0 2rem 0;
+}
+
+/* Same option-list look as the output device list (those styles are scoped to SettingsDevices). */
+.device-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.device-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border-color);
+  background: var(--bg-color);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+  color: var(--text-color);
+}
+
+.device-option:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateX(4px);
+}
+
+.device-option:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.device-option.active {
+  border-color: var(--accent);
+  background: var(--hover-bg);
+}
+
+.device-option svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.lang-name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.engine-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+
+.engine-hint {
+  font-size: 0.8rem;
+  color: var(--muted-text);
+}
+
+.engine-badge {
+  margin-left: 0.5rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  border: 1px solid var(--muted-text);
+  color: var(--muted-text);
+}
+
+.engine-status {
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted-text);
+  overflow-wrap: anywhere;
+}
+
+.engine-status.error {
+  color: #e5484d;
 }
 
 .row {

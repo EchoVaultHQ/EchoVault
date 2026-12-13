@@ -2,6 +2,7 @@ import { defineStore } from "pinia"
 import { toRaw } from "vue"
 import { EQ_BANDS, EQ_PRESETS } from "../utils/eqPresets.js"
 import { WebAudioBackend } from "../audio/WebAudioBackend.js"
+import { EngineBackend } from "../audio/EngineBackend.js"
 import { describePlaybackFailure, mediaErrorLabel } from "../utils/playbackErrors.js"
 
 // Identifies the most recent playTrack() call. backend.load() aborts any
@@ -56,12 +57,25 @@ const initialOutputDeviceId = localStorage.getItem("outputDeviceId") || "" // ""
 // Everything that makes sound lives behind the backend (see ../audio). It
 // applies the persisted volume, EQ gains and output device before first
 // playback, so the slider never reads 50% while audio plays at 100%.
-const backend = new WebAudioBackend({
+//
+// It starts as the web backend. When the user has chosen the native engine,
+// initPlaybackEngine() swaps `backend` for an EngineBackend once the engine is
+// up (and back, if it fails), so everything below just talks to `backend`.
+const webBackend = new WebAudioBackend({
   volume: initialVolume,
   eqGainsDb: initialEqBands.map((gain) => (initialEqEnabled ? gain : 0)),
   normalizationEnabled: initialNormalizationEnabled,
   outputDeviceId: initialOutputDeviceId,
 })
+let backend = webBackend
+// True while setPlaybackEngine() is running.
+let engineSwitching = false
+// Unsubscribes the store from the engine's process-state events.
+let stopEngineStateWatch = null
+
+// The output device is chosen per engine: the web path names devices by
+// browser id, the native engine by its own.
+const OUTPUT_DEVICE_KEYS = { web: "outputDeviceId", native: "engineOutputDeviceId" }
 
 // How long to wait for the output to resume() after the output was interrupted
 // (e.g. a Bluetooth device dropped) before giving up on it.
@@ -130,6 +144,13 @@ export const usePlayerStore = defineStore("player", {
     outputDeviceId: initialOutputDeviceId, // '' = system default
     outputDevices: [], // populated at runtime via refreshOutputDevices()
     outputSampleRate: backend.outputSampleRate, // what the device actually runs at
+    // Which backend is making the sound right now ("web" | "native"). The
+    // user's choice is kept in localStorage ("playbackEngine").
+    playbackEngine: "web",
+    // Progress of switching to the native engine, for the settings page.
+    engineSwitch: { phase: "idle", pct: null, error: "" }, // idle | installing | starting | failed
+    // What the running native engine reported at startup, for the player bar.
+    engineInfo: { version: "", protocolVersion: null, state: "" },
   }),
   getters: {
     hasNext: (state) => state.currentIndex < state.queue.length - 1,
@@ -604,6 +625,17 @@ export const usePlayerStore = defineStore("player", {
 
     async refreshOutputDevices() {
       try {
+        if (this.playbackEngine === "native") {
+          const r = await window.api.engine.request("list_devices")
+          if (!r.ok) throw new Error(r.message || r.code)
+          this.outputDevices = (r.reply.devices || []).map((d) => ({
+            deviceId: d.id,
+            label: d.name,
+            kind: "audiooutput",
+            isDefault: d.is_default,
+          }))
+          return
+        }
         const devices = await navigator.mediaDevices.enumerateDevices()
         this.outputDevices = devices.filter((d) => d.kind === "audiooutput")
       } catch (err) {
@@ -626,13 +658,181 @@ export const usePlayerStore = defineStore("player", {
 
     async setOutputDevice(deviceId) {
       this.outputDeviceId = deviceId
-      localStorage.setItem("outputDeviceId", deviceId)
+      localStorage.setItem(OUTPUT_DEVICE_KEYS[this.playbackEngine], deviceId)
       try {
         await backend.setOutputDevice(deviceId)
       } catch (err) {
         console.error("Failed to set output device:", err)
         window.api.showToast?.("Couldn't switch to that output device.", "error")
       }
+    },
+
+    // --- choosing the playback engine ---------------------------------------
+
+    // Called once at startup: if the user chose the native engine, bring it up.
+    // A failure puts the web backend back (and says so) rather than leaving
+    // the app silent.
+    async initPlaybackEngine() {
+      if (localStorage.getItem("playbackEngine") !== "native") return
+      const ok = await this.setPlaybackEngine("native", { startup: true })
+      if (!ok) window.api.warn?.("player :: native engine did not start, using the web backend")
+    },
+
+    // Switch between "web" (the <audio> element and Web Audio graph) and
+    // "native" (the echovault-engine process). Downloads the engine first if
+    // it is not installed. Keeps the current track and position, and resumes
+    // if it was playing. Resolves true when `mode` is active afterwards.
+    async setPlaybackEngine(mode, { startup = false } = {}) {
+      if (mode !== "web" && mode !== "native") return false
+      if (mode === this.playbackEngine) {
+        localStorage.setItem("playbackEngine", mode)
+        return true
+      }
+      // Set before the first await: a double click must not start two switches.
+      if (engineSwitching) return false
+      engineSwitching = true
+      try {
+        let next = webBackend
+        if (mode === "native") {
+          next = await this.prepareNativeBackend()
+          if (!next) {
+            // On startup the saved choice stays, so a temporary failure does not
+            // lose it; the toast tells the user the web player is in use.
+            if (!startup) localStorage.setItem("playbackEngine", "web")
+            return false
+          }
+        }
+
+        await this.swapBackend(next, mode)
+        localStorage.setItem("playbackEngine", mode)
+        this.engineSwitch = { phase: "idle", pct: null, error: "" }
+        return true
+      } finally {
+        engineSwitching = false
+      }
+    },
+
+    // Install (if needed) and start the engine, and wrap it in a backend.
+    // Returns null, with `engineSwitch` and a toast saying why, if it cannot.
+    async prepareNativeBackend() {
+      const fail = (message) => {
+        this.engineSwitch = { phase: "failed", pct: null, error: message }
+        window.api.error?.(`player :: native engine unavailable :: ${message}`)
+        window.api.showToast?.(`Couldn't start the native audio engine: ${message}. Using the standard player.`, "error")
+        return null
+      }
+      const api = window.api.engine
+      if (!api) return fail("it is not available in this build")
+
+      let off = null
+      try {
+        const status = await api.status()
+        if (!status.supported) return fail("there is no engine for this computer")
+
+        if (!status.installed) {
+          this.engineSwitch = { phase: "installing", pct: 0, error: "" }
+          off = api.onInstallProgress((p) => {
+            this.engineSwitch = { ...this.engineSwitch, pct: p.pct }
+          })
+          const installed = await api.install()
+          if (!installed.ok) return fail(installed.message || installed.code)
+        }
+
+        this.engineSwitch = { phase: "starting", pct: null, error: "" }
+        const started = await api.start()
+        if (!started.ok) return fail(started.message || started.code)
+        this.engineInfo = {
+          version: started.version || "",
+          protocolVersion: started.protocolVersion ?? null,
+          state: "ready",
+        }
+      } catch (err) {
+        return fail(err.message || String(err))
+      } finally {
+        if (off) off()
+      }
+
+      const key = OUTPUT_DEVICE_KEYS.native
+      return new EngineBackend(api, {
+        volume: this.volume,
+        eqGainsDb: this.eqBands.map((gain) => (this.eqEnabled ? gain : 0)),
+        normalizationEnabled: this.normalizationEnabled,
+        outputDeviceId: localStorage.getItem(key) || "",
+      })
+    },
+
+    // Make `next` the active backend and carry the current track across.
+    async swapBackend(next, mode) {
+      const previous = backend
+      const track = this.currentTrack?.file_path
+      const wasPlaying = this.isPlaying
+      const position = previous.currentTime || this.currentTime
+
+      // The old backend must not report anything into the new session.
+      previous.onEnded(null)
+      previous.onError(null)
+      previous.onUnavailable(null)
+      previous.onOutputStateChange(null)
+      previous.onOutputError(null)
+      previous.pause()
+      if (stopEngineStateWatch) {
+        stopEngineStateWatch()
+        stopEngineStateWatch = null
+      }
+
+      // A new play request, so a track still loading in the old backend
+      // cannot start itself afterwards.
+      playRequestId++
+      backend = next
+      previous.dispose()
+      if (previous !== webBackend && window.api.engine) {
+        window.api.engine.stop().catch(() => {})
+      }
+
+      this.playbackEngine = mode
+      if (mode === "web") this.engineInfo = { version: "", protocolVersion: null, state: "" }
+      this.outputSampleRate = backend.outputSampleRate
+      this.outputDevices = []
+      this.outputDeviceId = localStorage.getItem(OUTPUT_DEVICE_KEYS[mode]) || ""
+
+      if (mode === "web") {
+        // The web graph kept its settings, but may have missed changes made
+        // while the native engine was active.
+        backend.setVolume(this.volume)
+        backend.setEq(this.eqEnabled ? this.eqBands : this.eqBands.map(() => 0))
+        backend.setNormalization(this.normalizationEnabled)
+        if (this.outputDeviceId) backend.setOutputDevice(this.outputDeviceId).catch(() => {})
+      } else {
+        backend.onUnavailable((reason) => this.handleEngineUnavailable(reason))
+        // Keep the player bar's engine state (ready, restarting, ...) current.
+        stopEngineStateWatch = window.api.engine.onState(({ state }) => {
+          this.engineInfo = { ...this.engineInfo, state }
+        })
+      }
+
+      if (!track) return
+      if (wasPlaying) {
+        const started = await this.playTrack(track)
+        if (started && position > 0) {
+          backend.seek(position)
+          this.currentTime = position
+        }
+      } else {
+        // Loaded and positioned, paused: play() resumes from here.
+        backend.load(track, { normalize: this.normalizationEnabled })
+        if (position > 0) backend.seek(position)
+      }
+    },
+
+    // The native engine crashed for good (it was restarted five times in a
+    // row, or speaks another protocol). Go back to the web backend.
+    async handleEngineUnavailable(reason) {
+      window.api.error?.(`player :: native engine unavailable (${reason}), switching to the web backend`)
+      window.api.showToast?.(
+        "The native audio engine stopped working. Switched back to the standard player. You can turn it on again in Settings.",
+        "error"
+      )
+      await this.setPlaybackEngine("web")
     },
 
     toggleLyricsPanel() {
