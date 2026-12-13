@@ -67,7 +67,13 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r onnx/requirements.txt pyinstaller
+          if [ "${{ matrix.manifest_key }}" = "win32-arm64" ]; then
+            # onnxruntime==1.20.1 has no win_arm64 wheel on PyPI (win_arm64 wheels start at 1.24.2).
+            grep -v '^onnxruntime' onnx/requirements.txt > /tmp/requirements-win-arm64.txt
+            pip install -r /tmp/requirements-win-arm64.txt onnxruntime==1.24.2 pyinstaller
+          else
+            pip install -r onnx/requirements.txt pyinstaller
+          fi
 
       - name: Freeze inference.py
         run: |
