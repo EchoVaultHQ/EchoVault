@@ -476,20 +476,17 @@ addEventListener("load", () => {
   kick()
 })
 
-// ---------- Footer: drifting field, echo emblem, typed tagline ----------
+// ---------- Footer: drifting field, typed tagline ----------
 ;(function () {
   const footer = document.getElementById("site-footer")
   const field = document.getElementById("footer-field")
-  const emblem = document.getElementById("footer-emblem")
   const typed = document.getElementById("footer-typed")
-  if (!footer || !field || !emblem) return
-  const wrap = emblem.parentElement
+  if (!footer || !field) return
   let visible = false
   new IntersectionObserver(
     (es) => {
       visible = es[0].isIntersecting
       if (visible) {
-        wrap.classList.add("in")
         field.classList.add("ready")
         startTyping()
       }
@@ -514,16 +511,12 @@ addEventListener("load", () => {
   }
 
   const fctx = field.getContext("2d")
-  const ectx = emblem.getContext("2d")
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
   const size = () => {
     // field renders at low res and scales up, so it stays soft and cheap
     field.width = Math.max(2, Math.round(footer.clientWidth / 4)); field.height = Math.max(2, Math.round(footer.clientHeight / 4))
-    const r = emblem.getBoundingClientRect()
-    emblem.width = Math.max(2, Math.round(r.width * dpr)); emblem.height = Math.max(2, Math.round(r.height * dpr))
   }
   size()
-  new ResizeObserver(() => { size(); if (reduce) { drawField(4); drawEmblem(4) } }).observe(footer)
+  new ResizeObserver(() => { size(); if (reduce) { drawField(4) } }).observe(footer)
 
   // soft blobs: cool silver, warm ember and a faint violet, like the page's own field
   const blobs = [
@@ -549,61 +542,17 @@ addEventListener("load", () => {
     fctx.globalCompositeOperation = "source-over"
   }
 
-  // emblem: the app icon's rings as an echo. Each ring is a jittery, glowing
-  // polyline; pulses expand outward and fade, like sound bouncing back.
-  const rnd = (n) => Math.sin(n * 127.1) * 43758.5453 % 1
-  function ring(cx, cy, rad, t, seed, amp, alpha, lw) {
-    const N = 120
-    ectx.beginPath()
-    for (let i = 0; i <= N; i++) {
-      const a = (i / N) * Math.PI * 2
-      const wob = Math.sin(a * 5 + t * 1.3 + seed) * amp + Math.sin(a * 11 - t * 2.1 + seed * 2) * amp * 0.5
-      const jit = reduce ? 0 : rnd(i * 3.1 + Math.floor(t * 14) + seed) * amp * 0.35
-      const r = rad + wob + jit
-      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.82
-      i ? ectx.lineTo(x, y) : ectx.moveTo(x, y)
-    }
-    ectx.closePath()
-    ectx.lineWidth = lw
-    ectx.strokeStyle = `rgba(255,248,235,${alpha})`
-    ectx.stroke()
-  }
-  function drawEmblem(t) {
-    const w = emblem.width, h = emblem.height, cx = w / 2, cy = h / 2
-    const base = Math.min(w, h * 1.1) * 0.2
-    ectx.clearRect(0, 0, w, h)
-    ectx.globalCompositeOperation = "lighter"
-    ectx.lineJoin = "round"
-    ectx.shadowColor = "rgba(255,235,200,.9)"
-    // the two icon rings: solid outer, dimmer inner
-    ectx.shadowBlur = 22 * dpr
-    ring(cx, cy, base * 1.55, t, 1, base * 0.035, 0.95, 3.2 * dpr)
-    ring(cx, cy, base * 1.55, t * 1.1, 2, base * 0.05, 0.4, 1.2 * dpr)
-    ring(cx, cy, base * 0.82, t, 3, base * 0.03, 0.6, 4.6 * dpr)
-    ring(cx, cy, base * 0.82, t * 0.9, 4, base * 0.05, 0.3, 1.2 * dpr)
-    // echo pulses
-    ectx.shadowBlur = 14 * dpr
-    for (let k = 0; k < 4; k++) {
-      const p = (reduce ? 0.35 + k * 0.15 : ((t * 0.16 + k / 4) % 1))
-      const rad = base * (1.7 + p * 3.1)
-      ring(cx, cy, rad, t, 10 + k, base * (0.03 + p * 0.1), (1 - p) * 0.5, (1.6 - p) * dpr * 1.4)
-    }
-    ectx.shadowBlur = 0
-    ectx.globalCompositeOperation = "source-over"
-  }
-
   let raf = 0
   const frame = (ms) => {
     raf = 0
     if (!visible && !reduce) return
     const t = ms / 1000
     drawField(t)
-    drawEmblem(t)
     if (!reduce) raf = requestAnimationFrame(frame)
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame) }
   new IntersectionObserver((es) => { if (es[0].isIntersecting) kick() }).observe(footer)
-  if (reduce) { drawField(4); drawEmblem(4) }
+  if (reduce) { drawField(4) }
   if (window.lucide) lucide.createIcons()
 })()
 
