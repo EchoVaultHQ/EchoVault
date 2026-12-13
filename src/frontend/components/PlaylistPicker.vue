@@ -246,7 +246,7 @@ async function createWithSong() {
 .picker-song-title {
   margin: 2px 0 0;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: var(--font-size-xl);
   line-height: 1.1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -348,8 +348,8 @@ async function createWithSong() {
 }
 
 .row-art-liked {
-  background: linear-gradient(135deg, #ff7a93 0%, #b8326f 100%);
-  color: #fff;
+  background: color-mix(in srgb, var(--accent) 80%, var(--surface-3));
+  color: var(--accent-contrast);
 }
 
 .row-text {
@@ -387,7 +387,7 @@ async function createWithSong() {
 .picker-row.in .row-check {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--accent-contrast, #fff);
+  color: var(--accent-contrast);
   transform: scale(1.05);
 }
 
@@ -411,7 +411,7 @@ async function createWithSong() {
   border: none;
   border-radius: var(--radius-full, 999px);
   background: var(--accent);
-  color: var(--accent-contrast, #fff);
+  color: var(--accent-contrast);
   font: inherit;
   font-weight: 600;
   cursor: pointer;

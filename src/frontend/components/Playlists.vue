@@ -1,299 +1,251 @@
 <template>
   <div class="playlists-wrapper">
-    <!-- Playlists Grid View -->
+    <!-- Playlists grid -->
     <div v-if="!selectedPlaylist" class="playlists-page">
-    <div class="grid-hero glow-hero has-shader">
-      <ShaderBackground variant="clouds" :intensity="0.3" />
-      <PageHeader :title="t('nav.playlists')" :meta="t('playlist.countPlaylists', playlists.length)">
+      <PageHeader :title="t('nav.playlists')" :meta="gridMeta">
         <template #actions>
-          <button type="button" class="new-playlist-pill" @click="showCreateDialog = true">
-            <Plus :size="15" />
+          <input
+            v-model="filterText"
+            class="grid-filter"
+            type="search"
+            :placeholder="t('playlist.filter')"
+            :aria-label="t('playlist.filter')"
+          />
+          <Select v-model="gridSort" pill :options="gridSortOptions" :aria-label="t('playlist.sortBy')" />
+          <BaseButton variant="primary" data-action="create" @click="dialog = { mode: 'create' }">
+            <Plus :size="16" aria-hidden="true" />
             {{ t("playlist.create") }}
-          </button>
+          </BaseButton>
         </template>
       </PageHeader>
-    </div>
-    <div class="playlists-container">
-      <!-- Create New Playlist Card -->
-      <div class="playlist-card create-card" @click="showCreateDialog = true">
-        <div class="card-cover create-cover"><Plus :size="30" /></div>
-        <div class="card-info">
-          <h3>{{ t("playlist.create") }}</h3>
-          <p class="track-count">{{ t("playlist.createNew") }}</p>
-        </div>
+
+      <div v-if="playlistsStore.loading && !playlists.length" class="grid-skeleton" role="status" :aria-label="t('nav.loadingPlaylists')">
+        <Skeleton v-for="n in 6" :key="n" class="skeleton-card" />
       </div>
 
-      <!-- Liked Songs Card -->
-      <div class="playlist-card liked-card" @click="selectPlaylist('liked')">
-        <div class="card-cover liked-cover">
-          <i class="fa-solid fa-heart"></i>
-        </div>
-        <div class="card-info">
-          <h3>{{ t("liked.title") }}</h3>
-          <p class="track-count">
-            {{ likedTracks.length }} {{ t("playlist.tracks") }}
-          </p>
-        </div>
+      <div v-else-if="playlistsStore.error && !playlists.length" class="grid-state" role="alert">
+        <p>{{ t("playlist.loadFailed") }}</p>
+        <BaseButton variant="secondary" @click="playlistsStore.loadPlaylists(true)">{{ t("playlist.retry") }}</BaseButton>
       </div>
 
-      <!-- Enhanced Songs Card -->
-      <div class="playlist-card enhanced-card" @click="selectPlaylist('enhanced')">
-        <div class="card-cover enhanced-cover">
-          <Sparkles :size="48" />
-        </div>
-        <div class="card-info">
-          <h3>{{ t("enhancedPlaylist.title") }}</h3>
-          <p class="track-count">
-            {{ enhancedTracks.length }} {{ t("playlist.tracks") }}
-          </p>
-        </div>
-      </div>
-
-      <!-- User Playlists -->
-      <div
-        v-for="playlist in playlists"
-        :key="playlist.id"
-        class="playlist-card"
-        @click="selectPlaylist(playlist.id)"
-      >
-        <div class="card-cover">
-          <img
-            v-if="playlist.coverUrl"
-            :src="playlist.coverUrl"
-            class="card-cover"
-            draggable="false"
-          />
-          <div v-if="!playlist.coverUrl" class="default-cover">
-            <i class="fa-solid fa-music"></i>
+      <template v-else>
+        <section v-if="showSmartLists" class="grid-section" :aria-label="t('playlist.smartLists')">
+          <h2 class="section-title">{{ t("playlist.smartLists") }}</h2>
+          <div class="playlists-container">
+            <EntityCard
+              v-if="smartMatches('liked')"
+              :title="t('liked.title')"
+              :subtitle="countLabel(playlistsStore.likedCount)"
+              :play-label="t('playlist.play')"
+              :animate="!seen"
+              :index="0"
+              @open="selectPlaylist('liked')"
+              @play="playPlaylist({ liked: true, id: 'liked', name: t('liked.title') })"
+            >
+              <template #art>
+                <span class="smart-tile smart-liked"><Heart :size="44" fill="currentColor" aria-hidden="true" /></span>
+              </template>
+            </EntityCard>
+            <EntityCard
+              v-if="smartMatches('enhanced') && enhancedCount > 0"
+              :title="t('enhancedPlaylist.title')"
+              :subtitle="countLabel(enhancedCount)"
+              :play-label="t('playlist.play')"
+              :animate="!seen"
+              :index="1"
+              @open="selectPlaylist('enhanced')"
+              @play="playPlaylist({ enhanced: true, id: 'enhanced', name: t('enhancedPlaylist.title') })"
+            >
+              <template #art>
+                <span class="smart-tile smart-enhanced"><Sparkles :size="44" aria-hidden="true" /></span>
+              </template>
+            </EntityCard>
           </div>
+        </section>
 
-          <!-- DELETE BUTTON -->
-          <button
-            class="delete-btn"
-            @click.stop="deletePlaylist(playlist.id)"
-            title="Delete playlist"
-          >
-            <i class="fa-solid fa-trash"></i>
-          </button>
-        </div>
-        <div class="card-info">
-          <h3>{{ playlist.name }}</h3>
-          <p class="track-count">
-            {{ playlist.track_count }} {{ t("playlist.tracks") }}
-          </p>
-        </div>
-      </div>
-    </div>
+        <section class="grid-section" :aria-label="t('playlist.yourPlaylists')">
+          <h2 class="section-title">{{ t("playlist.yourPlaylists") }}</h2>
+          <div v-if="visiblePlaylists.length" class="playlists-container">
+            <EntityCard
+              v-for="(p, i) in visiblePlaylists"
+              :key="p.id"
+              :cover="p.coverUrl || ''"
+              :title="p.name"
+              :subtitle="countLabel(p.track_count)"
+              :play-label="t('playlist.play')"
+              :animate="!seen"
+              :index="i + 2"
+              @open="selectPlaylist(p.id)"
+              @play="playPlaylist(p)"
+            />
+          </div>
+          <div v-else-if="playlists.length" class="grid-state">
+            <p>{{ t("playlist.noMatch", { q: filterText }) }}</p>
+            <BaseButton variant="ghost" @click="filterText = ''">{{ t("playlist.clearFilter") }}</BaseButton>
+          </div>
+          <div v-else class="grid-state">
+            <ListMusic :size="40" class="empty-icon" aria-hidden="true" />
+            <h3>{{ t("playlist.noPlaylistsTitle") }}</h3>
+            <p>{{ t("playlist.noPlaylistsBody") }}</p>
+            <BaseButton variant="primary" @click="dialog = { mode: 'create' }">
+              <Plus :size="16" aria-hidden="true" />{{ t("playlist.create") }}
+            </BaseButton>
+          </div>
+        </section>
+      </template>
     </div>
 
-    <!-- Playlist Tracks View -->
+    <!-- Playlist detail -->
     <div v-else class="playlist-view">
-      <div class="playlist-hero glow-hero glow-open has-shader">
-        <ShaderBackground variant="clouds" :intensity="0.32" />
+      <div class="playlist-hero">
         <div class="hero-cover">
-          <div v-if="selectedPlaylist === 'liked'" class="liked-hero-cover">
-            <i class="fa-solid fa-heart"></i>
-          </div>
-          <div
-            v-else-if="selectedPlaylist === 'enhanced'"
-            class="enhanced-hero-cover"
-          >
-            <Sparkles :size="80" />
-          </div>
-          <img
-            v-else-if="currentPlaylistCover"
-            class="hero-cover-image"
-            :src="currentPlaylistCover"
-          />
-          <div v-else class="hero-default-cover">
-            <ImagePlus :size="36" />
-            <p class="cover-placeholder-title">{{ t("playlist.coverPlaceholder") }}</p>
-            <p class="cover-placeholder-sub">{{ t("home.browseFiles") }}</p>
-          </div>
+          <span v-if="selectedPlaylist === 'liked'" class="smart-tile smart-liked"><Heart :size="72" fill="currentColor" aria-hidden="true" /></span>
+          <span v-else-if="selectedPlaylist === 'enhanced'" class="smart-tile smart-enhanced"><Sparkles :size="72" aria-hidden="true" /></span>
+          <Cover v-else-if="currentPlaylistCover" :src="currentPlaylistCover" alt="" :size="232" radius="lg" :thumb-width="512" />
+          <span v-else class="smart-tile smart-default"><Music :size="64" aria-hidden="true" /></span>
         </div>
         <div class="hero-info">
-          <p class="playlist-type">
-            {{
-              selectedPlaylist === "liked"
-                ? t("playlist.type.liked")
-                : selectedPlaylist === "enhanced"
-                  ? t("playlist.type.enhanced")
-                  : t("playlist.type.playlist")
-            }}
-          </p>
-          <h1>{{ currentPlaylistName }}</h1>
+          <p class="playlist-type">{{ kicker }}</p>
+          <h1 :title="currentPlaylistName">{{ currentPlaylistName }}</h1>
           <p class="playlist-meta">
-            {{ currentTracks.length }} {{ t("playlist.tracks") }} · {{ formattedTotalDuration }}
+            {{ metaLine }}
+            <span v-if="playingFromHere" class="now-playing">{{ t("playlist.nowPlaying") }}</span>
           </p>
           <div class="hero-actions">
-            <button
-              class="play-btn"
-              @click="playFromStart"
-              :disabled="!currentTracks.length"
-            >
-              <Play :size="18" fill="currentColor" />
-              <span>{{ t("playlist.play") }}</span>
-            </button>
-            <button
-              class="shuffle-btn"
-              @click="shuffleAndPlay"
-              :disabled="!currentTracks.length"
-            >
-              <Shuffle :size="18" />
-              <span>{{ t("playlist.shuffle") }}</span>
-            </button>
-            <button
+            <BaseButton variant="primary" size="lg" :disabled="!currentTracks.length" @click="playFromStart">
+              <Play :size="18" fill="currentColor" aria-hidden="true" />{{ t("playlist.play") }}
+            </BaseButton>
+            <BaseButton variant="secondary" size="lg" :disabled="!currentTracks.length" @click="shuffleAndPlay">
+              <Shuffle :size="18" aria-hidden="true" />{{ t("playlist.shuffle") }}
+            </BaseButton>
+            <BaseButton
               v-if="isRealPlaylist"
-              class="shuffle-btn add-songs-btn"
-              :class="{ active: finderOpen }"
-              @click="finderOpen = !finderOpen"
+              variant="secondary"
+              size="lg"
+              :aria-expanded="finderOpen"
+              @click="toggleFinder"
             >
-              <Plus :size="18" />
-              <span>{{ t("playlistPicker.addSongs") }}</span>
-            </button>
-            <div
-              v-if="selectedPlaylist !== 'liked' && selectedPlaylist !== 'enhanced'"
-              class="hero-more"
-            >
+              <Plus :size="18" aria-hidden="true" />{{ t("playlistPicker.addSongs") }}
+            </BaseButton>
+            <div v-if="isRealPlaylist" class="hero-more">
               <button
+                ref="moreBtn"
+                type="button"
                 class="more-options-btn"
-                :title="t('playlist.moreOptions')"
-                @click.stop="heroMenuOpen = !heroMenuOpen"
+                :aria-label="t('playlist.moreOptions')"
+                aria-haspopup="menu"
+                :aria-expanded="heroMenuOpen"
+                @click.stop="toggleHeroMenu"
               >
-                <Ellipsis :size="18" />
+                <Ellipsis :size="18" aria-hidden="true" />
               </button>
-              <div v-if="heroMenuOpen" class="hero-menu">
-                <div class="dropdown-item" @click="openRenameDialog">
-                  <PencilLine :size="16" /><span>{{ t("playlist.rename") }}</span>
-                </div>
-                <div class="dropdown-item danger" @click="deletePlaylist(selectedPlaylist)">
-                  <Trash2 :size="16" /><span>{{ t("playlist.delete") }}</span>
-                </div>
+              <div v-if="heroMenuOpen" ref="heroMenuEl" class="hero-menu" role="menu" @keydown="onHeroMenuKey">
+                <button type="button" role="menuitem" class="dropdown-item" @click="openRename">
+                  <PencilLine :size="16" aria-hidden="true" /><span>{{ t("playlist.rename") }}</span>
+                </button>
+                <button type="button" role="menuitem" class="dropdown-item danger" @click="openDelete">
+                  <Trash2 :size="16" aria-hidden="true" /><span>{{ t("playlist.delete") }}</span>
+                </button>
               </div>
             </div>
           </div>
         </div>
       </div>
 
+      <PlaylistSongFinder
+        v-if="isRealPlaylist && trackState === 'ready' && (finderOpen || !currentTracks.length)"
+        ref="finderEl"
+        :playlist-id="selectedPlaylist"
+        :member-ids="memberIds"
+        :closable="!!currentTracks.length"
+        @close="finderOpen = false"
+      />
+
       <div class="playlist-tracks">
-        <div v-if="!sortedTracks.length && !isRealPlaylist" class="playlist-empty-state">
-          <ListMusic :size="48" class="empty-icon" />
-          <h2>{{ t("playlist.emptyTitle") }}</h2>
-          <p>{{ t("playlist.emptySubtext") }}</p>
-          <button class="accent-btn" @click="router.push('/songs')">
-            {{ t("playlist.browseAllSongs") }}
-          </button>
+        <div v-if="trackState === 'loading'" class="tracks-skeleton" role="status" :aria-label="t('playlist.loadingTracks')">
+          <Skeleton v-for="n in 6" :key="n" class="skeleton-row" />
         </div>
+
+        <div v-else-if="trackState === 'error'" class="grid-state" role="alert">
+          <p>{{ t("playlist.tracksFailed") }}</p>
+          <BaseButton variant="secondary" @click="retryTracks">{{ t("playlist.retry") }}</BaseButton>
+        </div>
+
+        <div v-else-if="!sortedTracks.length && !isRealPlaylist" class="grid-state">
+          <ListMusic :size="40" class="empty-icon" aria-hidden="true" />
+          <h2>{{ emptyTitle }}</h2>
+          <p>{{ emptyBody }}</p>
+          <BaseButton variant="primary" @click="router.push(selectedPlaylist === 'enhanced' ? '/enhance' : '/songs')">
+            {{ selectedPlaylist === "enhanced" ? t("nav.enhance") : t("playlist.browseAllSongs") }}
+          </BaseButton>
+        </div>
+
         <template v-else-if="sortedTracks.length">
-          <div class="tracks-toolbar">
-            <span class="label-mono toolbar-label">
-              {{ t("playlist.tracks") }} <span class="sep">/</span>
-              <span class="count">{{ sortedTracks.length }}</span>
-            </span>
-            <TrackSortControls
-              v-model:sortField="sortField"
-              v-model:sortDirection="sortDirection"
-            />
+          <div v-if="selectedIds.length && isRealPlaylist" class="selection-bar" role="region" :aria-label="t('playlist.selected', { count: selectedIds.length })">
+            <span class="selection-count">{{ t("playlist.selected", { count: selectedIds.length }) }}</span>
+            <BaseButton variant="danger" size="sm" @click="removeSelected">
+              <Trash2 :size="14" aria-hidden="true" />{{ t("playlist.removeSelected") }}
+            </BaseButton>
+            <BaseButton variant="ghost" size="sm" @click="selectedIds = []">{{ t("playlist.clearSelection") }}</BaseButton>
           </div>
           <TrackList
+            v-model:selected="selectedIds"
             :tracks="sortedTracks"
             :currentTrack="player.currentTrack"
             :formatDuration="formatTime"
-            :currentPlaylistId="
-              selectedPlaylist !== 'liked' && selectedPlaylist !== 'enhanced'
-                ? selectedPlaylist
-                : null
-            "
+            :currentPlaylistId="isRealPlaylist ? selectedPlaylist : null"
+            selectable
+            sortable
+            :sort-field="sortField"
+            :sort-direction="sortDirection"
+            @sort="toggleSort"
             @select="playTrack"
             @remove-from-playlist="handleRemoveFromPlaylist"
           />
         </template>
       </div>
-
-      <PlaylistSongFinder
-        v-if="isRealPlaylist && (finderOpen || !sortedTracks.length)"
-        :playlist-id="selectedPlaylist"
-        :member-ids="currentTracks.map((tr) => tr.id)"
-      />
     </div>
 
-    <!-- Create Dialog -->
-    <div
-      v-if="showCreateDialog"
-      class="dialog-overlay"
-      @click.self="cancelCreate"
-    >
-      <div class="dialog">
-        <h2>{{ t("playlist.createNew") }}</h2>
-        <input
-          ref="nameInput"
-          v-model="newPlaylistName"
-          type="text"
-          :placeholder="t('playlist.namePlaceholder')"
-          @keyup.enter="createPlaylist"
-          @keyup.esc="cancelCreate"
-        />
-        <div class="dialog-actions">
-          <button class="btn-secondary" @click="cancelCreate">
-            {{ t("common.cancel") }}
-          </button>
-          <button
-            class="btn-primary"
-            @click="createPlaylist"
-            :disabled="!newPlaylistName.trim()"
-          >
-            {{ t("common.create") }}
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Rename Dialog -->
-    <div
-      v-if="showRenameDialog"
-      class="dialog-overlay"
-      @click.self="cancelRename"
-    >
-      <div class="dialog">
-        <h2>{{ t("playlist.renameTitle") }}</h2>
-        <input
-          ref="renameInput"
-          v-model="renamePlaylistName"
-          type="text"
-          @keyup.enter="confirmRename"
-          @keyup.esc="cancelRename"
-        />
-        <div class="dialog-actions">
-          <button class="btn-secondary" @click="cancelRename">
-            {{ t("common.cancel") }}
-          </button>
-          <button
-            class="btn-primary"
-            @click="confirmRename"
-            :disabled="!renamePlaylistName.trim()"
-          >
-            {{ t("common.save") }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <PromptDialog
+      :open="!!dialog"
+      :title="dialogTitle"
+      :message="dialog?.mode === 'delete' ? t('nav.deleteBody') : ''"
+      :label="dialog?.mode === 'delete' ? '' : t('nav.dialogNameLabel')"
+      :initial="dialog?.mode === 'rename' ? dialog.name : ''"
+      :confirm-label="dialogConfirmLabel"
+      :cancel-label="t('common.cancel')"
+      :danger="dialog?.mode === 'delete'"
+      @confirm="onDialogConfirm"
+      @cancel="dialog = null"
+    />
   </div>
 </template>
 
+<script>
+// Module scope: survives the component being remounted, so the card entrance plays once per session.
+let playlistsGridSeen = false
+</script>
+
 <script setup>
-import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
-import { Play, Shuffle, Sparkles, ListMusic, ImagePlus, Ellipsis, PencilLine, Trash2, Plus } from "@lucide/vue"
+import { Play, Shuffle, Sparkles, ListMusic, Ellipsis, PencilLine, Trash2, Plus, Heart, Music } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
 import { usePlaylistsStore } from "../store/playlists.js"
 import { useEnhanceStore } from "../store/enhance.js"
 import PageHeader from "./ui/PageHeader.vue"
+import BaseButton from "./ui/BaseButton.vue"
+import EntityCard from "./ui/EntityCard.vue"
+import Cover from "./ui/Cover.vue"
+import Select from "./ui/Select.vue"
+import Skeleton from "./ui/Skeleton.vue"
+import PromptDialog from "./ui/PromptDialog.vue"
 import PlaylistSongFinder from "./PlaylistSongFinder.vue"
 import TrackList from "./TrackList.vue"
-import TrackSortControls from "./TrackSortControls.vue"
 import { useTrackSort } from "../utils/useTrackSort.js"
+import { describeFormat } from "../utils/audioFormat.js"
+import { attachCoverUrl } from "../utils/trackFormat.js"
 import { formatTime, formatTotalDuration } from "../utils/playerUtils.js"
 import { useI18n } from "vue-i18n"
 
@@ -305,206 +257,169 @@ const playlistsStore = usePlaylistsStore()
 const { playlists } = storeToRefs(playlistsStore)
 const enhanceStore = useEnhanceStore()
 
-const likedTracks = ref([])
-const enhancedTracks = ref([])
 const selectedPlaylist = computed(() => route.params.id ?? null)
-const playlistTracks = ref({})
-const showCreateDialog = ref(false)
-const newPlaylistName = ref("")
-const nameInput = ref(null)
-const heroMenuOpen = ref(false)
-const showRenameDialog = ref(false)
-const renamePlaylistName = ref("")
-const renameInput = ref(null)
+const isRealPlaylist = computed(
+  () => !!selectedPlaylist.value && !["liked", "enhanced"].includes(String(selectedPlaylist.value)),
+)
 
-// Load liked tracks
-async function loadLikedTracks() {
-  const result = await window.api.getLikedTracks()
-  const withCovers = await Promise.all(
-    result.map(async (track) => {
-      if (track.cover) {
-        const url = track.cover.startsWith("/")
-          ? `echovault://${track.cover}`
-          : `echovault:///${track.cover}`
-        return { ...track, coverDataUrl: url }
-      }
-      return { ...track, coverDataUrl: null }
-    })
-  )
-  likedTracks.value = withCovers
-}
+// The cards animate in once per session; coming back from a playlist doesn't replay it.
+const seen = ref(playlistsGridSeen)
 
-// Load enhanced tracks
-async function loadEnhancedTracks() {
-  const result = await window.api.getEnhancedTracks()
-  const withCovers = await Promise.all(
-    result.map(async (track) => {
-      if (track.cover) {
-        const url = track.cover.startsWith("/")
-          ? `echovault://${track.cover}`
-          : `echovault:///${track.cover}`
-        return { ...track, coverDataUrl: url }
-      }
-      return { ...track, coverDataUrl: null }
-    })
-  )
-  enhancedTracks.value = withCovers
-}
+// ---- small helpers ------------------------------------------------------------
+const toast = (message, type = "info", action) =>
+  document.dispatchEvent(new CustomEvent("show-toast", { detail: { message, type, action } }))
+const logError = (what, err) => window.api.error?.(`Playlists :: ${what}: ${err?.message ?? err}`)
+const countLabel = (n) => (n == null ? "" : t("tracks.count", n))
 
-// Create new playlist
-async function createPlaylist() {
-  if (!newPlaylistName.value.trim()) return
+// ---- grid -----------------------------------------------------------------------
+const filterText = ref("")
+const gridSort = ref(localStorage.getItem("echovault-sort-playlists-grid") || "recent")
+watch(gridSort, (v) => localStorage.setItem("echovault-sort-playlists-grid", v))
+const gridSortOptions = computed(() => [
+  { value: "recent", label: t("playlist.sort.recent") },
+  { value: "name", label: t("playlist.sort.name") },
+  { value: "tracks", label: t("playlist.sort.tracks") },
+])
 
-  try {
-    const created = await playlistsStore.createPlaylist(newPlaylistName.value.trim())
-    newPlaylistName.value = ""
-    showCreateDialog.value = false
-    // Land inside the new playlist, where the song finder is waiting.
-    if (created?.id != null) router.push(`/playlists/${created.id}`)
-  } catch (error) {
-    console.error("Error creating playlist:", error)
-  }
-}
+const gridMeta = computed(() =>
+  playlistsStore.loading && !playlists.value.length ? "" : t("playlist.countPlaylists", playlists.value.length),
+)
 
-function cancelCreate() {
-  showCreateDialog.value = false
-  newPlaylistName.value = ""
-}
-
-// Load playlist tracks
-async function loadPlaylistTracks(playlistId) {
-  try {
-    const result = await window.api.getPlaylistTracks(playlistId)
-    const withCovers = await Promise.all(
-      result.map(async (track) => {
-        if (track.cover) {
-          const url = track.cover.startsWith("/")
-            ? `echovault://${track.cover}`
-            : `echovault:///${track.cover}`
-          return { ...track, coverDataUrl: url }
-        }
-        return { ...track, coverDataUrl: null }
-      })
-    )
-    playlistTracks.value[playlistId] = withCovers
-  } catch (error) {
-    console.error("Error loading playlist tracks:", error)
-  }
-}
-
-// Select playlist
-function selectPlaylist(playlistId) {
-  router.push(playlistId ? `/playlists/${playlistId}` : "/playlists")
-}
-
-// Handle remove from playlist
-async function handleRemoveFromPlaylist({ track, playlistId }) {
-  try {
-    await window.api.removeTrackFromPlaylist(playlistId, track.id)
-    // Reload the playlist tracks
-    delete playlistTracks.value[playlistId]
-    await loadPlaylistTracks(playlistId)
-    // Reload playlists to update track counts (sidebar + grid)
-    await playlistsStore.loadPlaylists(true)
-  } catch (error) {
-    console.error("Error removing track from playlist:", error)
-  }
-}
-
-// delete a playlist
-async function deletePlaylist(id) {
-  if (!confirm(t("playlist.confirmDelete") || "Delete this playlist?")) return
-
-  try {
-    const wasViewing = String(selectedPlaylist.value) === String(id)
-    await playlistsStore.deletePlaylist(id)
-
-    // If currently viewing this playlist, go back
-    if (wasViewing) {
-      router.push("/playlists")
-    }
-  } catch (err) {
-    console.error("Failed to delete playlist:", err)
-  }
-}
-
-// rename a playlist
-function openRenameDialog() {
-  renamePlaylistName.value = currentPlaylistName.value
-  showRenameDialog.value = true
-  heroMenuOpen.value = false
-}
-
-function cancelRename() {
-  showRenameDialog.value = false
-  renamePlaylistName.value = ""
-}
-
-async function confirmRename() {
-  if (!renamePlaylistName.value.trim()) return
-  await playlistsStore.renamePlaylist(selectedPlaylist.value, renamePlaylistName.value.trim())
-  showRenameDialog.value = false
-}
-
-// Current tracks and playlist info
-const currentTracks = computed(() => {
-  if (selectedPlaylist.value === "liked") {
-    return likedTracks.value
-  }
-  if (selectedPlaylist.value === "enhanced") {
-    return enhancedTracks.value
-  }
-  return playlistTracks.value[selectedPlaylist.value] || []
+const visiblePlaylists = computed(() => {
+  const q = filterText.value.trim().toLowerCase()
+  const list = q ? playlists.value.filter((p) => (p.name || "").toLowerCase().includes(q)) : [...playlists.value]
+  if (gridSort.value === "name") return list.sort((a, b) => (a.name || "").localeCompare(b.name || "", undefined, { numeric: true, sensitivity: "base" }))
+  if (gridSort.value === "tracks") return list.sort((a, b) => (b.track_count || 0) - (a.track_count || 0))
+  return list.sort((a, b) => b.id - a.id)
 })
 
-const { sortField, sortDirection, sortedTracks } = useTrackSort(
-  currentTracks,
-  "echovault-sort-playlist"
-)
+const enhancedCount = ref(0)
+const smartMatches = (kind) => {
+  const q = filterText.value.trim().toLowerCase()
+  if (!q) return true
+  return (kind === "liked" ? t("liked.title") : t("enhancedPlaylist.title")).toLowerCase().includes(q)
+}
+const showSmartLists = computed(() => smartMatches("liked") || (smartMatches("enhanced") && enhancedCount.value > 0))
 
-const totalDurationSeconds = computed(() =>
-  currentTracks.value.reduce((sum, t) => sum + (t.duration || 0), 0)
-)
-const formattedTotalDuration = computed(() => formatTotalDuration(totalDurationSeconds.value))
+function selectPlaylist(id) {
+  router.push(id ? `/playlists/${id}` : "/playlists")
+}
 
+// ---- tracks of the open playlist ---------------------------------------------
+const likedTracks = ref([])
+const enhancedTracks = ref([])
+const playlistTracks = ref({})
+const loadState = ref({}) // id -> "loading" | "ready" | "error"
+
+async function fetchTracks(kind, id) {
+  const raw =
+    kind === "liked" ? await window.api.getLikedTracks()
+    : kind === "enhanced" ? await window.api.getEnhancedTracks()
+    : await window.api.getPlaylistTracks(id)
+  return (raw || []).map(attachCoverUrl)
+}
+
+async function loadTracksFor(id, { quiet = false } = {}) {
+  const key = String(id)
+  if (!quiet) loadState.value = { ...loadState.value, [key]: "loading" }
+  try {
+    const tracks = await fetchTracks(key === "liked" || key === "enhanced" ? key : "playlist", id)
+    if (key === "liked") likedTracks.value = tracks
+    else if (key === "enhanced") {
+      enhancedTracks.value = tracks
+      enhancedCount.value = tracks.length
+    } else playlistTracks.value = { ...playlistTracks.value, [key]: tracks }
+    loadState.value = { ...loadState.value, [key]: "ready" }
+  } catch (err) {
+    logError("load tracks", err)
+    loadState.value = { ...loadState.value, [key]: "error" }
+    if (quiet) toast(t("playlist.tracksFailed"), "error")
+  }
+}
+
+const currentTracks = computed(() => {
+  const id = String(selectedPlaylist.value)
+  if (id === "liked") return likedTracks.value
+  if (id === "enhanced") return enhancedTracks.value
+  return playlistTracks.value[id] || []
+})
+const trackState = computed(() => loadState.value[String(selectedPlaylist.value)] || "loading")
+const memberIds = computed(() => currentTracks.value.map((tr) => tr.id))
+
+const { sortField, sortDirection, sortedTracks, toggleSort } = useTrackSort(currentTracks, "echovault-sort-playlist")
+
+const selectedIds = ref([])
+watch(() => route.params.id, () => (selectedIds.value = []))
+watch(currentTracks, (list) => {
+  const have = new Set(list.map((tr) => tr.id))
+  selectedIds.value = selectedIds.value.filter((id) => have.has(id))
+})
+
+function retryTracks() {
+  loadTracksFor(selectedPlaylist.value)
+}
+
+// ---- hero info -----------------------------------------------------------------
+const thisPlaylist = computed(() => playlists.value.find((p) => String(p.id) === String(selectedPlaylist.value)) || null)
 const currentPlaylistName = computed(() => {
   if (selectedPlaylist.value === "liked") return t("liked.title")
   if (selectedPlaylist.value === "enhanced") return t("enhancedPlaylist.title")
-  const playlist = playlists.value.find(
-    (p) => String(p.id) === String(selectedPlaylist.value)
-  )
-  return playlist?.name || ""
+  return thisPlaylist.value?.name || ""
 })
+const currentPlaylistCover = computed(() => (isRealPlaylist.value ? thisPlaylist.value?.coverUrl || null : null))
+const kicker = computed(() =>
+  isRealPlaylist.value ? t("playlist.type.playlist") : t("playlist.type.smart"),
+)
 
-const currentPlaylistCover = computed(() => {
-  if (selectedPlaylist.value === "liked" || selectedPlaylist.value === "enhanced")
-    return null
-  const playlist = playlists.value.find(
-    (p) => String(p.id) === String(selectedPlaylist.value)
-  )
-  return playlist?.coverUrl || null
-})
-
-// Play track
-function playTrack(track) {
-  const queueSource =
-    selectedPlaylist.value === "liked" || selectedPlaylist.value === "enhanced"
-      ? selectedPlaylist.value
-      : `playlist-${selectedPlaylist.value}`
-
-  if (player.queueSource !== queueSource) {
-    player.clearQueue()
-    player.queue = sortedTracks.value.map((t) => ({ ...t }))
-    player.queueSource = queueSource
+// "38 FLAC · 6 MP3": the honest format mix of what is in the playlist
+const formatMix = computed(() => {
+  const counts = new Map()
+  for (const tr of currentTracks.value) {
+    const codec = describeFormat(tr).codec
+    if (codec) counts.set(codec, (counts.get(codec) || 0) + 1)
   }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, n]) => `${n} ${c}`).join(" · ")
+})
+const metaLine = computed(() => {
+  if (trackState.value !== "ready") return ""
+  const total = currentTracks.value.reduce((sum, tr) => sum + (tr.duration || 0), 0)
+  return [t("tracks.count", currentTracks.value.length), formatTotalDuration(total), formatMix.value].filter(Boolean).join(" · ")
+})
 
-  const index = player.queue.findIndex((t) => t.file_path === track.file_path)
+const sourceKey = computed(() => (isRealPlaylist.value ? `playlist-${selectedPlaylist.value}` : String(selectedPlaylist.value)))
+const playingFromHere = computed(() => !!player.currentTrack && player.queueSource === sourceKey.value)
+
+const emptyTitle = computed(() => (selectedPlaylist.value === "enhanced" ? t("playlist.emptyEnhancedTitle") : t("playlist.emptyLikedTitle")))
+const emptyBody = computed(() => (selectedPlaylist.value === "enhanced" ? t("playlist.emptyEnhancedBody") : t("playlist.emptyLikedBody")))
+
+// ---- playback --------------------------------------------------------------------
+function queueMatches(source, tracks) {
+  return (
+    player.queueSource === source &&
+    player.queue.length === tracks.length &&
+    player.queue.every((q, i) => q.id === tracks[i].id)
+  )
+}
+
+function startQueue(source, tracks, track) {
+  // Rebuilt whenever the playlist's contents or order differ from the live queue, so Play and
+  // Shuffle never use a stale order after songs were added, removed or re-sorted.
+  if (!queueMatches(source, tracks)) {
+    player.clearQueue()
+    player.queue = tracks.map((tr) => ({ ...tr }))
+    player.queueSource = source
+  }
+  const index = player.queue.findIndex((tr) => tr.file_path === track.file_path)
   if (index !== -1) {
     player.currentIndex = index
     player.setTrack(player.queue[index], false)
   } else {
     player.setTrack(track)
   }
+}
+
+function playTrack(track) {
+  startQueue(sourceKey.value, sortedTracks.value, track)
 }
 
 function playFromStart() {
@@ -514,64 +429,199 @@ function playFromStart() {
 function shuffleAndPlay() {
   if (!sortedTracks.value.length) return
   if (!player.shuffleEnabled) player.toggleShuffle()
-  const randomIndex = Math.floor(Math.random() * sortedTracks.value.length)
-  playTrack(sortedTracks.value[randomIndex])
+  playTrack(sortedTracks.value[Math.floor(Math.random() * sortedTracks.value.length)])
 }
 
-// Watch for dialog show to focus input
-watch(showCreateDialog, async (newVal) => {
-  if (newVal) {
-    await nextTick()
-    nameInput.value?.focus()
+// Play a playlist from its grid card without opening it
+async function playPlaylist(p) {
+  try {
+    const kind = p.liked ? "liked" : p.enhanced ? "enhanced" : "playlist"
+    const tracks = await fetchTracks(kind, p.id)
+    if (!tracks.length) {
+      toast(t("nav.emptyPlaylist", { name: p.name }), "info")
+      return
+    }
+    startQueue(kind === "playlist" ? `playlist-${p.id}` : kind, tracks, tracks[0])
+  } catch (err) {
+    logError("play playlist", err)
+    toast(t("nav.playlistFailed"), "error")
   }
+}
+
+// ---- editing ---------------------------------------------------------------------
+async function handleRemoveFromPlaylist({ track, playlistId }) {
+  try {
+    await playlistsStore.removeTrack(playlistId, track)
+    toast(t("playlist.removed", { title: track.title, name: currentPlaylistName.value }), "info", {
+      label: t("home.undo"),
+      handler: () => playlistsStore.addTrack(playlistId, track).catch((err) => logError("undo remove", err)),
+    })
+  } catch (err) {
+    logError("remove track", err)
+    toast(t("nav.playlistFailed"), "error")
+  }
+}
+
+async function removeSelected() {
+  const ids = new Set(selectedIds.value)
+  const targets = currentTracks.value.filter((tr) => ids.has(tr.id))
+  const playlistId = selectedPlaylist.value
+  if (!targets.length) return
+  try {
+    for (const track of targets) await playlistsStore.removeTrack(playlistId, track)
+    selectedIds.value = []
+    toast(t("playlist.removedMany", { count: targets.length }), "info", {
+      label: t("home.undo"),
+      handler: async () => {
+        try {
+          for (const track of targets) await playlistsStore.addTrack(playlistId, track)
+        } catch (err) {
+          logError("undo remove many", err)
+        }
+      },
+    })
+  } catch (err) {
+    logError("remove selected", err)
+    toast(t("nav.playlistFailed"), "error")
+  }
+}
+
+const dialog = ref(null)
+const dialogTitle = computed(() => {
+  if (dialog.value?.mode === "rename") return t("playlist.renameTitle")
+  if (dialog.value?.mode === "delete") return t("nav.deleteTitle", { name: dialog.value.name })
+  return t("playlist.createNew")
+})
+const dialogConfirmLabel = computed(() => {
+  if (dialog.value?.mode === "rename") return t("nav.dialogRename")
+  if (dialog.value?.mode === "delete") return t("nav.dialogDelete")
+  return t("nav.dialogCreate")
 })
 
-watch(showRenameDialog, async (newVal) => {
-  if (newVal) {
-    await nextTick()
-    renameInput.value?.focus()
-  }
-})
-
-function closeHeroMenu() {
+function openRename() {
   heroMenuOpen.value = false
+  dialog.value = { mode: "rename", id: selectedPlaylist.value, name: currentPlaylistName.value }
+}
+function openDelete() {
+  heroMenuOpen.value = false
+  dialog.value = { mode: "delete", id: selectedPlaylist.value, name: currentPlaylistName.value }
 }
 
-watch(() => player.likedUpdated, loadLikedTracks)
+async function onDialogConfirm(value) {
+  const d = dialog.value
+  dialog.value = null
+  if (!d) return
+  try {
+    if (d.mode === "create") {
+      const created = await playlistsStore.createPlaylist(value)
+      // Land inside the new playlist, where the song finder is waiting.
+      if (created?.id != null) router.push(`/playlists/${created.id}`)
+    } else if (d.mode === "rename") {
+      await playlistsStore.renamePlaylist(d.id, value)
+    } else if (d.mode === "delete") {
+      const viewing = String(selectedPlaylist.value) === String(d.id)
+      await playlistsStore.deletePlaylist(d.id)
+      toast(t("nav.deleted", { name: d.name }), "success")
+      if (viewing) router.push("/playlists")
+    }
+  } catch (err) {
+    logError(`${d.mode} playlist`, err)
+    toast(t("nav.playlistFailed"), "error")
+  }
+}
 
-// Songs added/removed anywhere (picker, finder, track menus): refetch the open playlist.
+// ---- hero menu ---------------------------------------------------------------------
+const heroMenuOpen = ref(false)
+const heroMenuEl = ref(null)
+const moreBtn = ref(null)
+
+async function toggleHeroMenu() {
+  heroMenuOpen.value = !heroMenuOpen.value
+  if (heroMenuOpen.value) {
+    await nextTick()
+    heroMenuEl.value?.querySelector("button")?.focus()
+  }
+}
+function onHeroMenuKey(e) {
+  const items = [...heroMenuEl.value.querySelectorAll("button")]
+  const at = items.indexOf(document.activeElement)
+  if (e.key === "Escape") {
+    e.preventDefault()
+    heroMenuOpen.value = false
+    moreBtn.value?.focus()
+  } else if (e.key === "ArrowDown") {
+    e.preventDefault()
+    items[(at + 1) % items.length].focus()
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault()
+    items[(at - 1 + items.length) % items.length].focus()
+  } else if (e.key === "Tab") {
+    heroMenuOpen.value = false
+  }
+}
+const closeHeroMenu = () => (heroMenuOpen.value = false)
+
+// ---- song finder -------------------------------------------------------------------
 const finderOpen = ref(false)
-const isRealPlaylist = computed(
-  () => !!selectedPlaylist.value && !["liked", "enhanced"].includes(String(selectedPlaylist.value))
-)
+const finderEl = ref(null)
+async function toggleFinder() {
+  finderOpen.value = !finderOpen.value
+  if (finderOpen.value) {
+    await nextTick()
+    finderEl.value?.focusSearch?.()
+  }
+}
+watch(() => route.params.id, () => (finderOpen.value = false))
+
+// ---- data wiring -------------------------------------------------------------------
+function loadForRoute(id) {
+  if (!id) return
+  loadTracksFor(id)
+}
+watch(() => route.params.id, (id) => loadForRoute(id), { immediate: true })
+
+// Songs added/removed anywhere (picker, finder, track menus): refetch the open playlist quietly.
 watch(
   () => playlistsStore.version,
   () => {
-    if (!isRealPlaylist.value) return
-    delete playlistTracks.value[selectedPlaylist.value]
-    loadPlaylistTracks(selectedPlaylist.value)
-  }
-)
-watch(() => route.params.id, () => (finderOpen.value = false))
-watch(() => enhanceStore.completedCount, loadEnhancedTracks)
-
-watch(
-  () => route.params.id,
-  (id) => {
-    if (id && id !== "liked" && id !== "enhanced") loadPlaylistTracks(id)
+    if (isRealPlaylist.value) loadTracksFor(selectedPlaylist.value, { quiet: true })
   },
-  { immediate: true }
 )
+watch(() => player.likedUpdated, () => {
+  playlistsStore.loadLikedCount(true)
+  if (selectedPlaylist.value === "liked") loadTracksFor("liked", { quiet: true })
+})
+watch(() => enhanceStore.completedCount, refreshEnhancedCount)
+
+// A playlist deleted elsewhere (side nav) while it is open
+watch(
+  [() => playlists.value, () => playlistsStore.loading, selectedPlaylist],
+  () => {
+    if (!isRealPlaylist.value || playlistsStore.loading || !playlists.value.length) return
+    if (!thisPlaylist.value && !playlistsStore.error) {
+      toast(t("playlist.notFound"), "info")
+      router.replace("/playlists")
+    }
+  },
+)
+
+async function refreshEnhancedCount() {
+  try {
+    enhancedCount.value = ((await window.api.getEnhancedTracks()) || []).length
+  } catch (err) {
+    logError("count enhanced", err)
+  }
+}
 
 onMounted(() => {
-  loadLikedTracks()
-  loadEnhancedTracks()
   playlistsStore.loadPlaylists()
+  playlistsStore.loadLikedCount()
+  refreshEnhancedCount()
   document.addEventListener("click", closeHeroMenu)
 })
-
 onUnmounted(() => {
   document.removeEventListener("click", closeHeroMenu)
+  playlistsGridSeen = true
 })
 </script>
 
@@ -580,33 +630,35 @@ onUnmounted(() => {
   width: 100%;
 }
 
-.grid-hero {
-  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-4);
-  padding: var(--space-5) var(--space-5) var(--space-3);
-}
-
-.new-playlist-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 8px 16px;
+.grid-filter {
+  width: 200px;
+  height: 36px;
+  padding: 0 var(--space-3);
   border: none;
   border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text-primary);
   font-size: var(--font-size-sm);
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform var(--dur-base) var(--ease-out), background var(--dur-fast) var(--ease-out);
 }
 
-.new-playlist-pill:hover {
-  background: var(--accent-hover);
-  transform: translateY(-2px);
+.grid-filter:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-.new-playlist-pill:active {
-  transform: scale(0.97);
+.grid-section {
+  margin-bottom: var(--space-6);
+}
+
+.section-title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
 }
 
 .playlists-container {
@@ -616,346 +668,140 @@ onUnmounted(() => {
   max-width: 100%;
 }
 
-/* Cards match EntityCard: borderless until hovered, then a ring + lift */
-.playlist-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-  padding: var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  transition: transform var(--dur-base) var(--ease-out), background var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
-  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
-}
-
-.playlist-card:nth-child(2) { animation-delay: 40ms; }
-.playlist-card:nth-child(3) { animation-delay: 80ms; }
-.playlist-card:nth-child(4) { animation-delay: 120ms; }
-.playlist-card:nth-child(5) { animation-delay: 160ms; }
-.playlist-card:nth-child(6) { animation-delay: 200ms; }
-.playlist-card:nth-child(n + 7) { animation-delay: 240ms; }
-
-.playlist-card:hover {
-  background: var(--surface-2);
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-float);
-  transform: translateY(-3px);
-}
-
-.playlist-card:active {
-  transform: translateY(0) scale(0.98);
-}
-
-.playlist-card .card-cover {
-  transition: transform var(--dur-slow) var(--ease-out);
-}
-
-.playlist-card:hover .card-cover {
-  transform: scale(1.03);
-}
-
-/* Create card: a dashed cover tile, same footprint as the others */
-.create-cover {
+.grid-skeleton {
   display: grid;
-  place-items: center;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-  border: 1px dashed var(--border-strong);
-  color: var(--text-secondary);
-  transition: transform var(--dur-slow) var(--ease-out), color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: var(--space-3);
 }
 
-.create-card:hover .create-cover {
-  color: var(--text-primary);
-  border-color: var(--text-secondary);
-}
-
-.create-cover svg {
-  transition: transform var(--dur-base) var(--ease-spring);
-}
-
-.create-card:hover .create-cover svg {
-  transform: rotate(90deg) scale(1.1);
-}
-
-/* Liked / Enhanced covers */
-.liked-card .liked-cover {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #ff7a93 0%, #b8326f 100%);
-  color: #fff;
-}
-
-.enhanced-card .enhanced-cover {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #8b6cff 0%, #3b82f6 100%);
-  color: #fff;
-}
-
-.liked-cover svg { width: 56px; height: 56px; }
-.enhanced-cover svg { width: 48px; height: 48px; }
-
-/* Card cover */
-.card-cover {
-  position: relative;
-  width: 100%;
+.skeleton-card {
   aspect-ratio: 1;
+  border-radius: var(--radius-lg);
+}
+
+.skeleton-row {
+  height: 44px;
   margin-bottom: var(--space-2);
   border-radius: var(--radius-md);
-  background-color: var(--surface-3);
-  background-size: cover;
-  background-position: center;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
-img.card-cover {
-  object-fit: cover;
-}
-
-.default-cover {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-tertiary);
-}
-
-.default-cover svg {
-  width: 48px;
-  height: 48px;
-  stroke-width: 1.5;
-}
-
-.card-info {
+.grid-state {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5) 0;
+  color: var(--text-secondary);
 }
 
-.card-info h3 {
+.grid-state h2,
+.grid-state h3 {
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  letter-spacing: -0.005em;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--font-size-xl);
   color: var(--text-primary);
 }
 
-.track-count {
+.grid-state p {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.02em;
+  max-width: 52ch;
+}
+
+.empty-icon {
   color: var(--text-tertiary);
 }
 
-/* Playlist View */
-.playlist-view {
-  position: relative;
+/* Cover tiles for lists that have no artwork of their own: neutral, tinted by the theme accent */
+.smart-tile {
+  display: grid;
+  place-items: center;
   width: 100%;
-  min-height: 100%;
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
 }
 
-/* fav icons (grid view) */
-i.fa-plus,
-.fa-trash {
-  font-size: 24px;
-  color: currentColor;
+.smart-liked {
+  background: color-mix(in srgb, var(--accent) 80%, var(--surface-3));
+  color: var(--accent-contrast);
 }
 
-.fa-heart,
-.fa-music {
-  font-size: 48px; /* adjust to your container */
-  color: currentColor; /* inherits text color */
+.smart-enhanced {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-3));
+  color: var(--accent);
 }
 
-/* Playlist Hero */
+.smart-default {
+  background: var(--surface-3);
+  color: var(--text-secondary);
+}
+
+/* ---- detail ---- */
 .playlist-hero {
   display: flex;
   align-items: flex-end;
+  flex-wrap: wrap;
   gap: var(--space-5);
-  /* bleed to the card edges, like the album page */
-  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
-  padding: var(--space-6) var(--space-5) var(--space-5);
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--accent) 26%, transparent),
-    color-mix(in srgb, var(--accent) 6%, transparent) 70%,
-    transparent
-  );
+  padding: var(--space-4) 0 var(--space-5);
 }
 
 .hero-cover {
-  width: 200px;
-  height: 200px;
+  width: 232px;
+  height: 232px;
+  flex: none;
+}
+
+.hero-cover :deep(.smart-tile) {
   border-radius: var(--radius-lg);
-  overflow: hidden;
-  box-shadow: var(--shadow-lg);
-  flex-shrink: 0;
-}
-
-.liked-hero-cover {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, #ff7a93 0%, #b8326f 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-}
-
-.liked-hero-cover svg {
-  width: 80px;
-  height: 80px;
-}
-
-.enhanced-hero-cover {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, #8b6cff 0%, #3b82f6 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-}
-
-.hero-cover-image {
-  width: 100%;
-  height: 100%;
-  background-size: cover;
-  background-position: center;
-}
-
-.hero-default-cover {
-  width: 100%;
-  height: 100%;
-  background: transparent;
-  border: 2px dashed var(--border-color);
-  border-radius: var(--radius-lg);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  color: var(--muted-text);
-}
-
-.hero-default-cover svg {
-  stroke-width: 1.5;
-}
-
-.cover-placeholder-title {
-  font-size: 0.85rem;
-  font-weight: 600;
-  margin: 0;
-}
-
-.cover-placeholder-sub {
-  font-size: 0.75rem;
-  margin: 0;
-  opacity: 0.8;
 }
 
 .hero-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding-bottom: 1rem;
+  flex: 1 1 320px;
+  min-width: 0;
 }
 
 .playlist-type {
+  margin: 0 0 var(--space-2);
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
   color: var(--text-secondary);
-  margin: 0;
 }
 
 .hero-info h1 {
+  margin: 0 0 var(--space-2);
+  max-width: 100%;
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 5vw, 4.5rem);
   font-weight: 400;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-  margin: 0;
-  line-height: 1;
+  font-size: clamp(2rem, 3.4vw, 3rem); /* the same display step as PageHeader */
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .playlist-meta {
+  margin: 0 0 var(--space-4);
   font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.04em;
-  color: var(--text-tertiary);
-  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.now-playing {
+  margin-left: var(--space-2);
+  color: var(--accent);
 }
 
 .hero-actions {
   display: flex;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
-}
-
-.hero-actions .play-btn,
-.hero-actions .shuffle-btn {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 10px 22px;
-  border-radius: var(--radius-full);
-  font-weight: 600;
-  font-size: 0.95rem;
-  cursor: pointer;
-}
-
-.hero-actions .play-btn {
-  background: var(--accent);
-  color: var(--accent-contrast);
-  border: none;
-  transition:
-    background-color 0.2s ease,
-    transform 0.1s ease;
-}
-
-.hero-actions .play-btn:hover:not(:disabled) {
-  background: var(--accent-hover);
-  transform: scale(1.03);
-}
-
-.hero-actions .shuffle-btn {
-  background: transparent;
-  color: var(--text-primary);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-  border: none;
-  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-spring);
-}
-
-.hero-actions .shuffle-btn:hover:not(:disabled) {
-  background: var(--surface-3);
-}
-
-.hero-actions .shuffle-btn:active:not(:disabled),
-.hero-actions .play-btn:active:not(:disabled) {
-  transform: scale(0.96);
-}
-
-.hero-actions button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+  gap: var(--space-3);
 }
 
 .hero-more {
@@ -963,270 +809,89 @@ i.fa-plus,
 }
 
 .more-options-btn {
-  width: 40px;
-  height: 40px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
   border-radius: var(--radius-full);
-  background: var(--hover-bg);
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text-primary);
   cursor: pointer;
-  transition: background-color 0.2s ease;
 }
 
 .more-options-btn:hover {
-  background: var(--border-color);
+  background: var(--surface-3);
+}
+
+.more-options-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .hero-menu {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + var(--space-2));
   left: 0;
-  min-width: 180px;
-  background: var(--side-nav-bg);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  padding: 6px;
-  z-index: 20;
-}
-
-.hero-menu .dropdown-item {
-  padding: 9px 10px;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-}
-
-.hero-menu .dropdown-item:hover {
-  background: var(--hover-bg);
-}
-
-.hero-menu .dropdown-item.danger {
-  color: #ff4a4a;
-}
-
-/* Playlist Tracks */
-.playlist-tracks {
-  padding: 2rem;
-}
-
-.tracks-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-}
-
-.toolbar-label {
-  flex: 1;
-  align-items: center;
-  text-transform: lowercase;
-}
-
-.toolbar-label::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, var(--border-strong), transparent);
-}
-
-.tracks-toolbar :deep(.sort-controls) {
-  margin-bottom: 0;
-}
-
-.playlist-empty-state {
+  z-index: 30;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 4rem 2rem;
-  gap: 0.75rem;
+  min-width: 200px;
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+  box-shadow: var(--shadow-float), inset 0 0 0 1px var(--border-strong);
 }
 
-.playlist-empty-state .empty-icon {
-  color: var(--muted-text);
-  opacity: 0.4;
-  margin-bottom: 0.5rem;
-}
-
-.playlist-empty-state h2 {
-  margin: 0;
-  color: var(--text-color);
-  font-size: 1.25rem;
-}
-
-.playlist-empty-state p {
-  margin: 0;
-  color: var(--muted-text);
-  font-size: 0.95rem;
-}
-
-.playlist-empty-state .accent-btn {
-  margin-top: 0.5rem;
-}
-
-/* Dialog */
-.dialog-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(4px);
+.dropdown-item {
   display: flex;
   align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.dialog {
-  background: var(--side-nav-bg);
-  border-radius: var(--radius-lg);
-  padding: 2rem;
-  width: 90%;
-  max-width: 400px;
-  border: 1px solid var(--border-color);
-}
-
-.dialog h2 {
-  margin: 0 0 1.5rem 0;
-  font-size: 1.5rem;
-  color: var(--text-color);
-}
-
-.dialog input {
-  width: 100%;
-  padding: 0.75rem;
-  background: var(--topbar-bg);
-  border: 2px solid var(--border-color);
-  border-radius: 6px;
-  color: var(--text-color);
-  font-size: 1rem;
-  outline: none;
-  transition: border-color 0.2s;
-}
-
-.dialog input:focus {
-  border-color: var(--accent);
-}
-
-.dialog-actions {
-  display: flex;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-  justify-content: flex-end;
-}
-
-.btn-secondary,
-.btn-primary {
-  padding: 0.75rem 1.5rem;
+  gap: var(--space-3);
+  min-height: 36px;
+  padding: 0 var(--space-3);
   border: none;
-  border-radius: 6px;
-  font-size: 0.95rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-secondary {
-  background: var(--topbar-bg);
-  color: var(--text-color);
-}
-
-.btn-secondary:hover {
-  background: var(--border-color);
-}
-
-.btn-primary {
-  background: var(--accent);
-  color: var(--accent-contrast);
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
-
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Delete: a round chip in the cover's corner, revealed on hover */
-.delete-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  border-radius: var(--radius-sm);
+  background: none;
   color: var(--text-primary);
-  opacity: 0;
-  transform: scale(0.85);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
   cursor: pointer;
-  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-spring),
-    background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus-visible {
+  background: var(--surface-2);
+  outline: none;
+}
+
+.dropdown-item.danger {
+  color: var(--danger);
+}
+
+.playlist-tracks {
+  padding: 0;
+}
+
+.selection-bar {
+  position: sticky;
+  top: 0;
   z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 
-.delete-btn:hover {
-  background: var(--danger);
-  color: #fff;
-}
-
-.delete-btn svg,
-.delete-btn .fa-trash {
-  width: 14px;
-  height: 14px;
-  font-size: 13px;
-}
-
-.playlist-card:hover .delete-btn,
-.delete-btn:focus-visible {
-  opacity: 1;
-  transform: scale(1);
-}
-
-@media (max-width: 768px) {
-  .playlists-container {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  }
-
-  .playlist-card {
-    padding: var(--space-2);
-  }
-
-  .playlist-hero {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 2rem 1rem;
-  }
-
-  .hero-cover {
-    width: 160px;
-    height: 160px;
-  }
-
-  .hero-info h1 {
-    font-size: 2rem;
-  }
-
-  .playlist-tracks {
-    padding: 1rem;
-  }
+.selection-count {
+  margin-right: auto;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
 }
 </style>

@@ -578,6 +578,30 @@
   },
 
   "playlist": {
+    "smartLists": "スマートリスト",
+    "yourPlaylists": "あなたのプレイリスト",
+    "filter": "プレイリストを絞り込む",
+    "sortBy": "プレイリストの並べ替え",
+    "sort": {"recent":"新しい順","name":"名前","tracks":"曲数順"},
+    "loadFailed": "プレイリストを読み込めませんでした。",
+    "retry": "再試行",
+    "tracksFailed": "このプレイリストを読み込めませんでした。",
+    "loadingTracks": "曲を読み込み中…",
+    "noMatch": "「{q}」に一致するプレイリストはありません",
+    "clearFilter": "絞り込みを解除",
+    "noPlaylistsTitle": "プレイリストはまだありません",
+    "noPlaylistsBody": "曲をまとめるプレイリストを作成しましょう。",
+    "emptyLikedTitle": "お気に入りの曲はまだありません",
+    "emptyLikedBody": "アプリ内で曲にハートを付けると、ここに表示されます。",
+    "emptyEnhancedTitle": "エンハンスした曲はまだありません",
+    "emptyEnhancedBody": "エンハンススタジオで変換した曲がここに集まります。",
+    "removed": "「{title}」を「{name}」から削除しました",
+    "removedMany": "{count} 曲を削除しました",
+    "selected": "{count} 件を選択中",
+    "removeSelected": "削除",
+    "clearSelection": "選択を解除",
+    "nowPlaying": "ここから再生中",
+    "notFound": "このプレイリストは存在しません。",
     "countPlaylists": "{count} 件のプレイリスト",
     "create": "プレイリストを作成",
     "createNew": "新規プレイリスト",
@@ -585,6 +609,7 @@
     "tracks": "曲",
     "confirmDelete": "このプレイリストを削除しますか?",
     "type": {
+      "smart": "スマートリスト",
       "liked": "いいねした曲のプレイリスト",
       "enhanced": "高音質化した曲のプレイリスト",
       "playlist": "プレイリスト"
@@ -837,6 +862,8 @@
     "dismiss": "閉じる"
   },
   "playlistPicker": {
+    "addNamed": "「{name}」をプレイリストに追加",
+    "capped": "最初の {count} 件を表示しています。絞り込むと他の曲も見られます。",
     "title": "プレイリストに追加",
     "search": "プレイリストを検索",
     "newPlaylist": "新しいプレイリスト",
