@@ -2,6 +2,7 @@ import { defineStore } from "pinia"
 import { ref } from "vue"
 import { useEnhanceStore } from "./enhance.js"
 import { usePlaylistsStore } from "./playlists.js"
+import { isEngineError } from "../../shared/enhanceErrors.js"
 
 const OUTPUT_KEY = "enhanceOutputDir"
 const PLAYLIST_KEY = "enhancePlaylistId"
@@ -42,7 +43,8 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
   const savedPlaylist = readStorage(PLAYLIST_KEY)
   const playlistId = ref(savedPlaylist !== null && savedPlaylist !== "" ? Number(savedPlaylist) : null)
   // download: { pct, message } while first-run assets download, else null
-  const engine = ref({ ready: false, supported: true, totalBytes: 0, download: null, checked: false })
+  // error: raw message when fetching/verifying the engine failed (offline, checksum, HTTP), else null
+  const engine = ref({ ready: false, supported: true, totalBytes: 0, download: null, checked: false, error: null })
   const rejected = ref([])
 
   // job ids whose "done" side effects already ran
@@ -64,7 +66,14 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
     const i = jobs.value.findIndex((j) => j.id === job.id)
     if (i === -1) jobs.value.push({ ...job })
     else jobs.value[i] = { ...jobs.value[i], ...job }
-    if (job.state === "running") engine.value.download = null
+    if (job.state === "running") {
+      engine.value.download = null
+      engine.value.error = null
+    }
+    if (job.state === "error" && !engine.value.ready && isEngineError(job.error)) {
+      engine.value.download = null
+      engine.value.error = job.error
+    }
     if (job.state === "done" && !handledDone.has(job.id)) {
       handledDone.add(job.id)
       useEnhanceStore().completedCount++
@@ -92,6 +101,7 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
       refreshEngine()
     })
     window.api.onEnhanceDownloadProgress((d) => {
+      engine.value.error = null
       engine.value.download = { pct: d?.pct ?? null, message: d?.message ?? "" }
     })
     try {
@@ -122,8 +132,9 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
   async function add(input) {
     try {
       const res = await window.api.enhanceQueueAdd(input)
-      if (res?.success === false) window.api.showToast?.(res.error || "Could not add files.", "error")
-      rejected.value = res?.rejected ?? []
+      if (res?.success === false && res.error) window.api.showToast?.(res.error, "error")
+      // keep earlier skips (newest first, capped) so a second add doesn't erase them
+      rejected.value = [...(res?.rejected ?? []), ...rejected.value].slice(0, 50)
       for (const job of res?.accepted ?? []) onJob(job)
       return res
     } catch (err) {
@@ -154,7 +165,34 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
   }
 
   const cancel = (jobId) => window.api.enhanceQueueCancel(jobId)
-  const cancelAll = () => window.api.enhanceQueueCancel()
+  // Returns the ids that were active so the caller can offer Undo (a retry of those ids).
+  async function cancelAll() {
+    const ids = jobs.value.filter((j) => j.state === "queued" || j.state === "running").map((j) => j.id)
+    await window.api.enhanceQueueCancel()
+    return ids
+  }
+  async function retryFailed() {
+    const ids = jobs.value.filter((j) => j.state === "error").map((j) => j.id)
+    await Promise.all(ids.map((id) => window.api.enhanceQueueRetry(id)))
+    return ids.length
+  }
+  // First-run / retry: fetch the engine on its own, without queueing anything.
+  async function downloadEngine() {
+    engine.value.error = null
+    engine.value.download = { pct: null, message: "" }
+    try {
+      const res = await window.api.downloadEnhanceEngine()
+      engine.value.download = null
+      if (res?.success === false) engine.value.error = res.error || "download failed"
+      await refreshEngine()
+      return res
+    } catch (err) {
+      engine.value.download = null
+      engine.value.error = err?.message || "download failed"
+      logError(err)
+      return { success: false, error: engine.value.error }
+    }
+  }
   const dismissRejected = () => {
     rejected.value = []
   }
@@ -214,6 +252,8 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
     start,
     cancel,
     cancelAll,
+    retryFailed,
+    downloadEngine,
     dismissRejected,
     retry,
     remove,

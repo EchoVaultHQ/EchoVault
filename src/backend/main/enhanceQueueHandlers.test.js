@@ -81,11 +81,14 @@ vi.mock("./downloader.js", () => ({
 
 import { registerEnhanceQueueHandlers, resetEnhanceQueueForTests, cancelEnhanceQueue } from "./enhanceQueueHandlers.js"
 
+// intake sniffs the first bytes, so MP3 fixtures need a real ID3 header
+const ID3 = Buffer.from("ID3\x04\x00\x00\x00\x00\x00\x00")
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "enhq-"))
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }))
 
 const CHANNELS = [
   "enhance:queue-add",
+  "enhance:download-engine",
   "enhance:queue-start",
   "enhance:queue-cancel",
   "enhance:queue-retry",
@@ -116,7 +119,7 @@ function setup() {
   db = {
     prepare: vi.fn(() => ({ get: (id) => (typeof id === "number" ? trackRows[id] : undefined) })),
   }
-  return registerEnhanceQueueHandlers(win, db)
+  return registerEnhanceQueueHandlers(win, db, { persistFile: path.join(tmp, "enhance-queue.json") })
 }
 
 beforeEach(() => {
@@ -138,7 +141,7 @@ describe("registration", () => {
   })
 
   it("is a singleton", () => {
-    const again = registerEnhanceQueueHandlers(win, db)
+    const again = registerEnhanceQueueHandlers(win, db, { persistFile: path.join(tmp, "enhance-queue.json") })
     expect(again).toBe(h.queue)
   })
 })
@@ -155,7 +158,7 @@ describe("enhance:queue-add", () => {
 
   it("accepts an mp3 and passes existing inputs to dedupe", async () => {
     const mp3 = path.join(tmp, "b.mp3")
-    fs.writeFileSync(mp3, "x")
+    fs.writeFileSync(mp3, ID3)
     const first = await h.handlers["enhance:queue-add"]({}, { paths: [mp3] })
     expect(first.accepted).toHaveLength(1)
     const second = await h.handlers["enhance:queue-add"]({}, { paths: [mp3] })
@@ -310,7 +313,7 @@ describe("OS integration", () => {
 
 describe("legacy enhance:track", () => {
   const mp3 = path.join(tmp, "legacy.mp3")
-  beforeEach(() => fs.writeFileSync(mp3, "x"))
+  beforeEach(() => fs.writeFileSync(mp3, ID3))
 
   it("reports unknown track", async () => {
     expect(await h.handlers["enhance:track"]({}, 99)).toEqual({ success: false, error: "Track not found." })
@@ -368,7 +371,7 @@ describe("legacy enhance:track", () => {
 
 describe("output preference and queue-add", () => {
   const mp3 = path.join(tmp, "pref.mp3")
-  beforeEach(() => fs.writeFileSync(mp3, "x"))
+  beforeEach(() => fs.writeFileSync(mp3, ID3))
 
   it("set-output-pref reaches the queue and the add pre-check without creating anything", async () => {
     await h.handlers["enhance:set-output-pref"]({}, "/saved")
@@ -438,7 +441,7 @@ describe("legacy cancel handling", () => {
 
 describe("start robustness", () => {
   const mp3 = path.join(tmp, "start.mp3")
-  beforeEach(() => fs.writeFileSync(mp3, "x"))
+  beforeEach(() => fs.writeFileSync(mp3, ID3))
 
   it("shares one start (and one prompt) between concurrent callers", async () => {
     h.checkReady.mockResolvedValue({ supported: true, ready: false, totalBytes: 1e6 })

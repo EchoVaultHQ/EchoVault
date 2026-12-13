@@ -2,7 +2,7 @@
 
 export const ENHANCEABLE_EXTENSIONS = Object.freeze([".mp3"])
 
-const LOSSLESS_EXTENSIONS = new Set([".flac", ".wav", ".aiff", ".aif", ".m4a"])
+const LOSSLESS_EXTENSIONS = new Set([".flac", ".wav", ".aiff", ".aif"])
 
 function extensionOf(filePath) {
   if (typeof filePath !== "string") return ""

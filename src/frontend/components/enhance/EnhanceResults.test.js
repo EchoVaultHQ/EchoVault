@@ -35,6 +35,11 @@ const done = (o = {}) => ({
 const mountIt = (jobs, defaultOpen = true) =>
   mount(EnhanceResults, { props: { jobs, defaultOpen }, global: { plugins: [i18n] } })
 
+// the A/B control is two segments; the pressed one is the side currently playing
+const pressed = (w) => w.find('[data-action="ab"][aria-pressed="true"]')
+const abLabel = (w) => pressed(w).text()
+const clickAB = (w) => w.find('[data-action="ab"][aria-pressed="false"]').trigger("click")
+
 describe("EnhanceResults", () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -77,74 +82,73 @@ describe("EnhanceResults", () => {
 
   it("A/B toggle swaps to the original, restores position, and flips the label", async () => {
     const w = mountIt([done()])
-    const btn = w.find('[data-action="ab"]')
-    expect(btn.text()).toContain("Enhanced")
-    await btn.trigger("click")
+    expect(abLabel(w)).toContain("Enhanced")
+    await clickAB(w)
     await flushPromises()
     expect(player.playTrack).toHaveBeenCalledWith("/in/a.mp3")
     expect(player.seekTo).toHaveBeenCalledWith(42)
     expect(player.playTrack.mock.invocationCallOrder[0]).toBeLessThan(player.seekTo.mock.invocationCallOrder[0])
-    expect(w.find('[data-action="ab"]').text()).toContain("Original")
+    expect(abLabel(w)).toContain("Original")
 
     player.currentTime = 7
-    await w.find('[data-action="ab"]').trigger("click")
+    await clickAB(w)
     await flushPromises()
     expect(player.playTrack).toHaveBeenLastCalledWith("/out/a_reconstructed.flac")
     expect(player.seekTo).toHaveBeenLastCalledWith(7)
-    expect(w.find('[data-action="ab"]').text()).toContain("Enhanced")
+    expect(abLabel(w)).toContain("Enhanced")
   })
 
   it("reverts the label and does not seek when the other file can't be played", async () => {
     player.playTrack.mockResolvedValue(false)
     const w = mountIt([done()])
-    await w.find('[data-action="ab"]').trigger("click")
+    await clickAB(w)
     await flushPromises()
     expect(player.seekTo).not.toHaveBeenCalled()
-    expect(w.find('[data-action="ab"]').text()).toContain("Enhanced")
+    expect(abLabel(w)).toContain("Enhanced")
   })
 
   it("missing file: no playTrack, toast shown, label unchanged", async () => {
     window.api.getFileSize.mockRejectedValue(new Error("ENOENT"))
     const w = mountIt([done()])
-    await w.find('[data-action="ab"]').trigger("click")
+    await clickAB(w)
     await flushPromises()
     expect(window.api.getFileSize).toHaveBeenCalledWith("/in/a.mp3")
     expect(player.playTrack).not.toHaveBeenCalled()
     expect(player.seekTo).not.toHaveBeenCalled()
     expect(window.api.showToast).toHaveBeenCalledWith("Original file can't be played", "error")
-    expect(w.find('[data-action="ab"]').text()).toContain("Enhanced")
+    expect(abLabel(w)).toContain("Enhanced")
   })
 
   it("with an unrelated track current, A/B still flips back and forth", async () => {
     player.currentTrack = { file_path: "/other/song.mp3" }
     const w = mountIt([done()])
-    await w.find('[data-action="ab"]').trigger("click")
+    await clickAB(w)
     await flushPromises()
     expect(player.playTrack).toHaveBeenLastCalledWith("/in/a.mp3")
-    expect(w.find('[data-action="ab"]').text()).toContain("Original")
-    await w.find('[data-action="ab"]').trigger("click")
+    expect(abLabel(w)).toContain("Original")
+    await clickAB(w)
     await flushPromises()
     expect(player.playTrack).toHaveBeenLastCalledWith("/out/a_reconstructed.flac")
-    expect(w.find('[data-action="ab"]').text()).toContain("Enhanced")
+    expect(abLabel(w)).toContain("Enhanced")
   })
 
   it("Play resets the job's side", async () => {
     const w = mountIt([done()])
-    await w.find('[data-action="ab"]').trigger("click")
+    await clickAB(w)
     await flushPromises()
-    expect(w.find('[data-action="ab"]').text()).toContain("Original")
+    expect(abLabel(w)).toContain("Original")
     await w.find('[data-action="play"]').trigger("click")
-    expect(w.find('[data-action="ab"]').text()).toContain("Enhanced")
+    expect(abLabel(w)).toContain("Enhanced")
   })
 
   it("label resets when the player moves to an unrelated file", async () => {
     const w = mountIt([done()])
-    await w.find('[data-action="ab"]').trigger("click")
+    await clickAB(w)
     await flushPromises()
-    expect(w.find('[data-action="ab"]').text()).toContain("Original")
+    expect(abLabel(w)).toContain("Original")
     player.currentTrack = { file_path: "/other/song.mp3" }
     await w.setProps({ jobs: [done()] })
-    expect(w.find('[data-action="ab"]').text()).toContain("Enhanced")
+    expect(abLabel(w)).toContain("Enhanced")
   })
 
   it("add to playlist opens the picker with newTrack", async () => {
@@ -157,5 +161,21 @@ describe("EnhanceResults", () => {
     const w = mountIt([done()])
     await w.find('[data-action="reveal"]').trigger("click")
     expect(window.api.revealInFolder).toHaveBeenCalledWith("/out/a_reconstructed.flac")
+  })
+
+  it("tags results as reconstructed, not as a restored master", () => {
+    const w = mountIt([done()])
+    expect(w.find(".recon").text()).toBe("Reconstructed")
+    expect(w.find(".facts").text()).toContain("MP3")
+  })
+
+  it("is open by default so the payoff of a run is visible", () => {
+    expect(mountIt([done()]).find('[data-result]').exists()).toBe(true)
+  })
+
+  it("exposes the two sides as pressed buttons", () => {
+    const w = mountIt([done()])
+    expect(w.find('[data-side="enhanced"]').attributes("aria-pressed")).toBe("true")
+    expect(w.find('[data-side="original"]').attributes("aria-pressed")).toBe("false")
   })
 })

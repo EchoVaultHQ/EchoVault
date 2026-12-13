@@ -57,6 +57,7 @@ contextBridge.exposeInMainWorld("api", {
 
   // enhance studio queue
   enhanceQueueAdd: (input) => ipcRenderer.invoke("enhance:queue-add", input),
+  downloadEnhanceEngine: () => ipcRenderer.invoke("enhance:download-engine"),
   enhanceQueueStart: () => ipcRenderer.invoke("enhance:queue-start"),
   enhanceQueueCancel: (jobId) => ipcRenderer.invoke("enhance:queue-cancel", jobId),
   enhanceQueueRetry: (jobId) => ipcRenderer.invoke("enhance:queue-retry", jobId),

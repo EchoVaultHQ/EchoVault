@@ -8,26 +8,41 @@
           {{ t("enhanceStudio.change") }}
         </BaseButton>
       </div>
+      <span class="note">{{ t("enhanceStudio.outputNote") }}</span>
     </div>
-    <EnhancePlaylistStrip
-      class="wide"
-      :playlists="playlists"
-      :model-value="playlistId"
-      @update:model-value="$emit('update:playlistId', $event)"
-      @create="$emit('create-playlist', $event)"
-    />
-    <EnhanceParallelPicker
-      class="wide"
-      :model-value="concurrency"
-      @update:model-value="$emit('update:concurrency', $event)"
-    />
+
+    <div class="field">
+      <label class="label" for="enh-playlist">{{ t("enhanceStudio.playlistLabel") }}</label>
+      <div class="playlist-row">
+        <select id="enh-playlist" class="select" data-field="playlist" :value="playlistId ?? ''" @change="onPlaylist">
+          <option value="">{{ t("enhanceStudio.noPlaylist") }}</option>
+          <option v-for="p in playlists" :key="p.id" :value="p.id">{{ p.name }}</option>
+        </select>
+        <form v-if="creating" class="new-form" @submit.prevent="submitNew">
+          <input
+            ref="nameInput"
+            v-model="newName"
+            class="new-input"
+            type="text"
+            :placeholder="t('enhanceStudio.newPlaylistName')"
+            :aria-label="t('enhanceStudio.newPlaylistName')"
+            @keydown.esc.prevent="cancelNew"
+          />
+        </form>
+        <BaseButton v-else size="sm" variant="ghost" data-action="new-playlist" @click="startNew">
+          {{ t("enhanceStudio.newPlaylist") }}
+        </BaseButton>
+      </div>
+    </div>
+
+    <EnhanceParallelPicker :model-value="concurrency" @update:model-value="$emit('update:concurrency', $event)" />
   </div>
 </template>
 
 <script setup>
+import { nextTick, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import BaseButton from "../ui/BaseButton.vue"
-import EnhancePlaylistStrip from "./EnhancePlaylistStrip.vue"
 import EnhanceParallelPicker from "./EnhanceParallelPicker.vue"
 
 defineProps({
@@ -36,8 +51,31 @@ defineProps({
   playlistId: { type: Number, default: null },
   concurrency: { type: Number, default: 1 },
 })
-defineEmits(["choose-folder", "update:playlistId", "update:concurrency", "create-playlist"])
+const emit = defineEmits(["choose-folder", "update:playlistId", "update:concurrency", "create-playlist"])
 const { t } = useI18n()
+
+const creating = ref(false)
+const newName = ref("")
+const nameInput = ref(null)
+
+function onPlaylist(e) {
+  const v = e.target.value
+  emit("update:playlistId", v === "" ? null : Number(v))
+}
+async function startNew() {
+  creating.value = true
+  await nextTick()
+  nameInput.value?.focus()
+}
+function cancelNew() {
+  creating.value = false
+  newName.value = ""
+}
+function submitNew() {
+  const name = newName.value.trim()
+  if (name) emit("create-playlist", name)
+  cancelNew()
+}
 </script>
 
 <style scoped>
@@ -53,9 +91,6 @@ const { t } = useI18n()
   gap: var(--space-1, 4px);
   min-width: 0;
 }
-.folder {
-  flex: 0 0 auto;
-}
 .label {
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
@@ -63,11 +98,17 @@ const { t } = useI18n()
   text-transform: uppercase;
   color: var(--text-secondary);
 }
-.folder-row {
+.note {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+.folder-row,
+.playlist-row {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  flex-wrap: wrap;
 }
 .path {
   flex: 0 1 auto;
@@ -78,5 +119,22 @@ const { t } = useI18n()
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   color: var(--text-primary);
+}
+.select,
+.new-input {
+  min-height: 36px;
+  min-width: 200px;
+  padding: 0 var(--space-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+}
+.select:focus-visible,
+.new-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 </style>

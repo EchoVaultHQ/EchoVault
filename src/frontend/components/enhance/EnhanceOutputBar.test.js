@@ -20,15 +20,20 @@ describe("EnhanceOutputBar", () => {
     expect(w.emitted("choose-folder")).toHaveLength(1)
   })
 
-  it("emits update:playlistId from the cover strip, as number or null", async () => {
+  it("emits update:playlistId from the playlist select, as number or null", async () => {
     const w = mountBar()
-    await w.find('[data-playlist="3"]').trigger("click")
+    const select = w.find('select[data-field="playlist"]')
+    await select.setValue("3")
     expect(w.emitted("update:playlistId")[0]).toEqual([3])
-    await w.find('[data-playlist="none"]').trigger("click")
+    await select.setValue("")
     expect(w.emitted("update:playlistId")[1]).toEqual([null])
   })
 
-  it("forwards create-playlist from the strip", async () => {
+  it("states the output naming rule", () => {
+    expect(mountBar().text()).toContain("_reconstructed.flac")
+  })
+
+  it("forwards create-playlist from the new-playlist field", async () => {
     const w = mountBar()
     await w.find('[data-action="new-playlist"]').trigger("click")
     await w.find("input").setValue("Road trip")

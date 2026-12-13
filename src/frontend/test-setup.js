@@ -41,6 +41,7 @@ function buildApiMock() {
     enhanceQueueStart: vi.fn(),
     enhanceQueueCancel: vi.fn(),
     enhanceQueueRetry: vi.fn(),
+    downloadEnhanceEngine: vi.fn(),
     enhanceQueueRemove: vi.fn(),
     enhanceQueueClearFinished: vi.fn(),
     enhanceQueueSetConcurrency: vi.fn(),

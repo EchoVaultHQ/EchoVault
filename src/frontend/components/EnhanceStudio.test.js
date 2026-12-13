@@ -17,6 +17,7 @@ async function mountPage(setup) {
   const store = useEnhanceQueueStore()
   vi.spyOn(store, "init").mockResolvedValue()
   vi.spyOn(store, "start").mockResolvedValue()
+  vi.spyOn(store, "downloadEngine").mockResolvedValue({ success: true })
   store.engine.checked = true
   setup?.(store)
   const w = mount(EnhanceStudio, { global: { plugins: [i18n] } })
@@ -87,7 +88,8 @@ describe("EnhanceStudio", () => {
     expect(w.text()).toContain("not installed")
     expect(w.text()).toContain("50 MB")
     await w.find('[data-action="download"]').trigger("click")
-    expect(store.start).toHaveBeenCalled()
+    expect(store.downloadEngine).toHaveBeenCalled()
+    expect(store.start).not.toHaveBeenCalled()
   })
 
   it("renders results only for done jobs", async () => {
@@ -98,9 +100,9 @@ describe("EnhanceStudio", () => {
         job({ title: "Waiting" }),
       ]
     })
-    expect(w.find("[data-result]").exists()).toBe(false)
-    await w.find('[data-action="toggle-results"]').trigger("click")
+    // Finished is open by default, and the done job is not repeated in the Queue
     expect(w.findAll("[data-result]")).toHaveLength(1)
+    expect(w.findAll("li.queue-row")).toHaveLength(1)
     expect(w.find("[data-result]").text()).toContain("Finished One")
   })
 
@@ -134,5 +136,91 @@ describe("EnhanceStudio", () => {
     await btn.trigger("click")
     await flushPromises()
     expect(w.find('[role="dialog"]').exists()).toBe(true)
+  })
+
+  it("collapses the ready engine into one line instead of a card", async () => {
+    const { w } = await mountPage((s) => { s.engine.ready = true })
+    expect(w.find('[data-testid="engine"]').exists()).toBe(false)
+    expect(w.find('[data-testid="engine-ready"]').text()).toContain("Engine ready")
+  })
+
+  it("shows a retryable error card when the engine download failed", async () => {
+    const { w, store } = await mountPage((s) => {
+      s.engine.ready = false
+      s.engine.error = "getaddrinfo ENOTFOUND github.com"
+    })
+    expect(w.find('[data-testid="engine"]').attributes("data-state")).toBe("error")
+    await w.find('[data-action="download"]').trigger("click")
+    expect(store.downloadEngine).toHaveBeenCalled()
+  })
+
+  it("keeps settings behind a disclosure with a one-line summary", async () => {
+    const { w } = await mountPage((s) => {
+      s.engine.ready = true
+      s.outputDir = "/music/out"
+      s.concurrency = 2
+    })
+    expect(w.find(".output-bar").exists()).toBe(false)
+    expect(w.find(".settings-sum").text()).toContain("out")
+    await w.find('[data-action="toggle-settings"]').trigger("click")
+    expect(w.find(".output-bar").exists()).toBe(true)
+  })
+
+  it("does not render the decorative shader", async () => {
+    const { w } = await mountPage((s) => { s.engine.ready = true })
+    expect(w.find(".shader-bg, canvas.shader").exists()).toBe(false)
+    expect(w.find(".glow-hero").exists()).toBe(false)
+  })
+
+  it("offers Retry failed with a count and retries every failed job", async () => {
+    const { w } = await mountPage((s) => {
+      s.engine.ready = true
+      s.jobs = [job({ id: "a", state: "error", error: "x" }), job({ id: "b", state: "error", error: "y" })]
+    })
+    const btn = w.find('[data-action="retry-failed"]')
+    expect(btn.text()).toContain("(2)")
+    await btn.trigger("click")
+    await flushPromises()
+    expect(window.api.enhanceQueueRetry).toHaveBeenCalledTimes(2)
+  })
+
+  it("Cancel all shows an Undo toast that retries the cancelled jobs", async () => {
+    const { w } = await mountPage((s) => {
+      s.engine.ready = true
+      s.jobs = [job({ id: "a" }), job({ id: "b", state: "running" })]
+    })
+    const seen = []
+    document.addEventListener("show-toast", (e) => seen.push(e.detail), { once: true })
+    await w.find('[data-action="cancel-all"]').trigger("click")
+    await flushPromises()
+    expect(seen[0].message).toContain("Canceled 2 jobs")
+    await seen[0].action.handler()
+    expect(window.api.enhanceQueueRetry).toHaveBeenCalledWith("a")
+    expect(window.api.enhanceQueueRetry).toHaveBeenCalledWith("b")
+  })
+
+  it("renders a batch-level skip as a plain line, not a nameless row", async () => {
+    const { w } = await mountPage((s) => {
+      s.engine.ready = true
+      s.rejected = [{ name: "Albums", reason: "truncated" }, { path: "/x/a.flac", reason: "lossless" }]
+    })
+    const panel = w.find('[data-testid="rejected"]')
+    expect(panel.find(".rejected-batch").text()).toContain("more than 500")
+    expect(panel.findAll(".rejected-list li")).toHaveLength(1)
+  })
+
+  it("announces progress politely and finishes with a summary", async () => {
+    const { w, store } = await mountPage((s) => {
+      s.engine.ready = true
+      s.jobs = [job({ id: "a", state: "running" }), job({ id: "b" })]
+      s.running = true
+    })
+    store.jobs[0].state = "done"
+    await flushPromises()
+    expect(w.find('[data-testid="status"]').text()).toContain("Enhancing 1 of")
+    store.running = false
+    await flushPromises()
+    expect(w.find('[data-testid="status"]').text()).toContain("Finished: 1 done")
+    expect(w.find('[data-testid="status"]').attributes("aria-live")).toBe("polite")
   })
 })

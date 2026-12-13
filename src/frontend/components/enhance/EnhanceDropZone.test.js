@@ -60,12 +60,11 @@ describe("EnhanceDropZone", () => {
     expect(w.attributes("data-dragover")).toBeUndefined()
   })
 
-  it("Enter and Space emit pick", async () => {
+  it("is a plain group whose two buttons are the keyboard path (no nested interactive role)", () => {
     const w = mountZone()
-    expect(w.attributes("role")).toBe("button")
-    await w.trigger("keydown", { key: "Enter" })
-    await w.trigger("keydown", { key: " " })
-    expect(w.emitted("pick")).toHaveLength(2)
+    expect(w.attributes("role")).toBe("group")
+    expect(w.attributes("tabindex")).toBeUndefined()
+    expect(w.findAll("button")).toHaveLength(2)
   })
 
   it("emits pick and library from the action buttons", async () => {
