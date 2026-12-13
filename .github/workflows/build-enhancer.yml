@@ -13,21 +13,24 @@ on:
       - "enhancer-v*"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-22.04
+          - os: ubuntu-24.04
             arch: x64
             manifest_key: linux-x64
             asset: echovault-enhancer-linux-x64
-          - os: ubuntu-22.04-arm
+          - os: ubuntu-24.04-arm
             arch: arm64
             manifest_key: linux-arm64
             asset: echovault-enhancer-linux-arm64
-          - os: windows-latest
+          - os: windows-2025
             arch: x64
             manifest_key: win32-x64
             asset: echovault-enhancer-win-x64.exe
@@ -50,14 +53,14 @@ jobs:
 
     steps:
       - name: Checkout (with LFS model)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           lfs: true
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: "3.12"
           architecture: ${{ matrix.arch }}
 
       - name: Verify target architecture
@@ -67,7 +70,13 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r onnx/requirements.txt pyinstaller
+          if [ "${{ matrix.manifest_key }}" = "win32-arm64" ]; then
+            # onnxruntime==1.20.1 has no win_arm64 wheel on PyPI (win_arm64 wheels start at 1.24.2).
+            grep -v '^onnxruntime' onnx/requirements.txt > /tmp/requirements-win-arm64.txt
+            pip install -r /tmp/requirements-win-arm64.txt onnxruntime==1.24.2 pyinstaller
+          else
+            pip install -r onnx/requirements.txt pyinstaller
+          fi
 
       - name: Freeze inference.py
         run: |
@@ -111,7 +120,7 @@ jobs:
 
       - name: Publish binary to release
         if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: dist/${{ matrix.asset }}
 
@@ -120,15 +129,15 @@ jobs:
     # tag push, after the binaries have been built and self-tested.
     needs: build
     if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout (with LFS model)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           lfs: true
 
       - name: Publish model + config to release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             onnx/exported/model.onnx
