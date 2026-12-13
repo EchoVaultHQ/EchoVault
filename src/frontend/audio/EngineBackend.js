@@ -312,7 +312,8 @@ export class EngineBackend extends PlaybackBackend {
     this.#unsubscribe.splice(0).forEach((off) => off())
     this.#onEnded = this.#onError = this.#onOutputStateChange = this.#onTrackChanged = null
     this.#onOutputError = this.#onUnavailable = null
-    this.#fire("stop")
+    // No stop command: whoever disposes the backend stops the engine process,
+    // which silences it. A command sent now would only fail ("not running").
   }
 
   // --- diagnostics -----------------------------------------------------------

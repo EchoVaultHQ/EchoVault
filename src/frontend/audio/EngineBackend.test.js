@@ -439,7 +439,7 @@ describe("sound shaping and output", () => {
 })
 
 describe("dispose", () => {
-  it("stops listening and stops the engine's sound", async () => {
+  it("stops listening, and sends no command (the process is stopped by its owner)", async () => {
     const b = create()
     const onEnded = vi.fn()
     b.onEnded(onEnded)
@@ -447,7 +447,7 @@ describe("dispose", () => {
     await settle()
     expect(api.handlers.event.size).toBe(0)
     expect(api.handlers.state.size).toBe(0)
-    expect(api.names()).toContain("stop")
+    expect(api.names()).not.toContain("stop")
     api.emit({ event: "ended" })
     expect(onEnded).not.toHaveBeenCalled()
   })

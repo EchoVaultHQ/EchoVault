@@ -230,6 +230,62 @@ describe("choosing the playback engine", () => {
     expect(localStorage.getItem("playbackEngine")).toBe("web")
   })
 
+  it("moves on at the end of a track after switching engines while paused (web to native)", async () => {
+    const api = mockEngineApi()
+    store.queue = [track({ file_path: "/a.flac" }), track({ file_path: "/b.flac" })]
+    store.currentIndex = 0
+    store.currentTrack = store.queue[0]
+    store.isPlaying = false // paused: nothing is playing when the switch happens
+    await store.setPlaybackEngine("native")
+    await store.togglePlay()
+    api.emit({ event: "track_changed", path: "/a.flac" }) // the engine has the track ready
+    await settle()
+    api.requests.length = 0
+    api.emit({ event: "ended" })
+    await settle()
+    expect(store.currentTrack.file_path).toBe("/b.flac")
+    expect(api.requests).toContainEqual(["load", { path: "/b.flac" }])
+  })
+
+  it("moves on at the end of a track after switching engines while paused (native to web)", async () => {
+    mockEngineApi()
+    const el = audioMocks.audioElements[0]
+    store.queue = [track({ file_path: "/a.flac" }), track({ file_path: "/b.flac" })]
+    store.currentIndex = 0
+    await store.setPlaybackEngine("native")
+    await store.setTrack(store.queue[0], false)
+    store.isPlaying = false // the user paused the song
+    await store.setPlaybackEngine("web")
+    // the web backend must be listening for the end of the song, as after a normal load
+    expect(typeof el.onended).toBe("function")
+    expect(typeof el.onerror).toBe("function")
+    el.onended()
+    await settle()
+    expect(store.currentTrack.file_path).toBe("/b.flac")
+  })
+
+  it("keeps listening for the end after a paused switch and a gapless join (native)", async () => {
+    const api = mockEngineApi()
+    store.queue = [track({ file_path: "/a.flac" }), track({ file_path: "/b.flac" }), track({ file_path: "/c.flac" })]
+    store.currentIndex = 0
+    store.currentTrack = store.queue[0]
+    store.isPlaying = false
+    await store.setPlaybackEngine("native")
+    await store.togglePlay()
+    api.emit({ event: "track_changed", path: "/a.flac" })
+    await settle()
+    api.emit({ event: "track_changed", path: "/b.flac" }) // joined without a load
+    await settle()
+    expect(store.currentTrack.file_path).toBe("/b.flac")
+    api.requests.length = 0
+    api.emit({ event: "track_changed", path: "/c.flac" })
+    await settle()
+    expect(store.currentTrack.file_path).toBe("/c.flac")
+    api.emit({ event: "ended" })
+    await settle()
+    expect(store.isPlaying).toBe(false) // last track played out: the end was handled
+  })
+
   it("falls back to the web backend, with a toast, when the engine gives up", async () => {
     const api = mockEngineApi()
     await store.setPlaybackEngine("native")
