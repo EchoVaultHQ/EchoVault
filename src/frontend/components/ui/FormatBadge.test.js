@@ -27,4 +27,11 @@ describe("FormatBadge", () => {
     expect(w.find(".label").text()).toBe("FLAC")
     expect(w.classes()).toContain("tier-lossless")
   })
+
+  it("quiet keeps plain lossless neutral but leaves hi-res coloured", () => {
+    const lossless = mount(FormatBadge, { props: { track: { file_path: "/a.flac" }, quiet: true } })
+    expect(lossless.classes()).toContain("quiet")
+    const hires = mount(FormatBadge, { props: { track: { file_path: "/a.flac", bitDepth: 24, sampleRate: 96000 }, quiet: true } })
+    expect(hires.classes()).toContain("tier-hires")
+  })
 })

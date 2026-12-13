@@ -1,9 +1,6 @@
 <template>
   <div class="songs-page">
     <PageHeader :title="t('tracks.all')" :meta="metaLine">
-      <template v-if="tracks.length" #actions>
-        <span class="select-hint">{{ t("trackList.selectHint") }}</span>
-      </template>
     </PageHeader>
 
     <div v-if="searchActive && loaded && !loadFailed && tracks.length" class="search-status" role="status">
@@ -258,13 +255,13 @@ function enhanceSelected() {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
   color: var(--text-primary);
 }
 
-.select-hint {
-  font-size: var(--font-size-xs);
-  color: var(--text-secondary);
+/* the title block hugs the table instead of leaving a tall empty band above it */
+.songs-page :deep(.page-header) {
+  padding-bottom: var(--space-1);
 }
 
 .search-status,

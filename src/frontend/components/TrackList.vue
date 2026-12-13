@@ -9,7 +9,7 @@
     >
       <thead ref="theadEl">
         <tr>
-          <th class="index-col">{{ t("trackList.number") }}</th>
+          <th class="index-col" :title="selectable ? t('trackList.selectHint') : undefined">{{ t("trackList.number") }}</th>
           <th class="title-col" :aria-sort="ariaSort('name')">
             <button v-if="sortable" class="th-sort" type="button" :aria-label="sortLabel(t('trackList.title'))" @click="emit('sort', 'name')">
               {{ t("trackList.title") }}<span class="sort-mark" aria-hidden="true">{{ sortMark("name") }}</span>
@@ -88,6 +88,9 @@
                 />
               </div>
               <div class="track-title" :title="displayTitle(track)">{{ displayTitle(track) }}</div>
+              <span v-if="track.isLiked" class="liked-badge" :title="t('miniPlayer.like')">
+                <Star :size="12" fill="currentColor" />
+              </span>
               <TriangleAlert
                 v-if="isUnsupported(track)"
                 :size="14"
@@ -107,18 +110,13 @@
 
           <!-- Format -->
           <td v-if="showFormat" class="format-col">
-            <FormatBadge :track="track" codec />
+            <FormatBadge :track="track" codec quiet />
           </td>
 
           <!-- Duration + 3 Dots Button -->
           <td class="duration-col">
             <div class="duration-wrapper">
               <span class="duration-value">
-                <span class="liked-badge-slot">
-                  <span v-if="track.isLiked" class="liked-badge" :title="t('miniPlayer.like')">
-                    <Star :size="12" fill="currentColor" />
-                  </span>
-                </span>
                 <span v-if="enhanceStore.isEnhancing(track.id)" class="enhance-progress">
                   <Download v-if="enhanceStore.progress[track.id]?.phase === 'download'" :size="12" />
                   <Sparkles v-else :size="12" />
@@ -743,7 +741,7 @@ th[aria-sort="descending"] .th-sort {
 }
 
 .title-col {
-  width: 34%;
+  width: 30%;
 }
 
 .artist-col {
@@ -756,7 +754,7 @@ th[aria-sort="descending"] .th-sort {
 }
 
 .album-col {
-  width: 16%;
+  width: 22%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -764,8 +762,14 @@ th[aria-sort="descending"] .th-sort {
   font-size: var(--font-size-sm);
 }
 
+/* the clock header right-aligns over the durations (the row's ... button sits past them) */
+th.duration-col {
+  text-align: right;
+  padding-right: calc(12px + 30px);
+}
+
 .format-col {
-  width: 18%;
+  width: 16%;
   overflow: hidden;
   white-space: nowrap;
 }
@@ -792,7 +796,7 @@ th[aria-sort="descending"] .th-sort {
 
 .duration-wrapper {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   width: 100%;
 }
@@ -811,14 +815,6 @@ th[aria-sort="descending"] .th-sort {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.liked-badge-slot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  flex-shrink: 0;
 }
 
 .liked-badge {
@@ -1015,7 +1011,7 @@ th[aria-sort="descending"] .th-sort {
 }
 
 .track-row.playing td {
-  background-color: color-mix(in srgb, var(--accent) 10%, var(--surface-1));
+  background-color: color-mix(in srgb, var(--accent) 16%, var(--surface-1));
   transition: background-color var(--dur-slow) var(--ease-out);
 }
 
@@ -1025,6 +1021,7 @@ th[aria-sort="descending"] .th-sort {
 
 .track-row.playing .track-title {
   color: var(--accent);
+  font-weight: 700;
 }
 
 .track-row:hover .track-cover {

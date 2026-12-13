@@ -382,4 +382,22 @@ describe("TrackList.vue", () => {
       expect(mountList({ tracks: many.slice(0, 50) }).findAll(".track-row")).toHaveLength(50)
     })
   })
+
+  describe("row details", () => {
+    it("puts the liked star next to the title, not in the duration cell", () => {
+      const wrapper = mountList({ tracks: [track({ isLiked: true })] })
+      expect(wrapper.find("td.title-col .liked-badge").exists()).toBe(true)
+      expect(wrapper.find("td.duration-col .liked-badge").exists()).toBe(false)
+    })
+
+    it("explains multi-select on the # header when selectable", () => {
+      expect(mountList({ selectable: true }).find("th.index-col").attributes("title")).toContain("Shift-click")
+      expect(mountList().find("th.index-col").attributes("title")).toBeUndefined()
+    })
+
+    it("renders the format badge in its quiet style", () => {
+      const wrapper = mountList({ showFormat: true })
+      expect(wrapper.find("td.format-col .format-badge").classes()).toContain("quiet")
+    })
+  })
 })
