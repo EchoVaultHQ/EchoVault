@@ -71,6 +71,6 @@ export async function checkForUpdates() {
     return { available: false }
   } catch (err) {
     log.warn(`updateCheck :: check failed (treating as no update): ${err.message}`)
-    return { available: false }
+    return { available: false, failed: true }
   }
 }

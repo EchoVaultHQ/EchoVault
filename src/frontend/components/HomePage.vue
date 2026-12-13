@@ -1,98 +1,155 @@
 <template>
   <div class="home-page">
-    <header class="home-header glow-hero has-shader" :style="featuredStyle">
-      <ShaderBackground variant="clouds" :tint="tintRgb" :intensity="0.34" />
-      <h1 class="greeting-text">{{ greeting }}</h1>
-      <p v-if="stats.totalTracks > 0" class="library-stats">
-        {{ stats.totalTracks }} {{ t("labels.tracks") }} · {{ stats.totalArtists }}
-        {{ t("nav.artists") }} · {{ stats.totalAlbums }} {{ t("library.albums") }}
-      </p>
-    </header>
+    <PageHeader class="home-header" :title="greeting" :meta="statsLine" />
 
-    <section v-if="stats.totalTracks > 0" class="stat-tiles" aria-label="Library stats">
-      <StatTile
-        v-for="(tile, i) in statTiles"
-        :key="tile.key"
-        :icon="tile.icon"
-        :value="tile.value"
-        :label="tile.label"
-        :tone="tile.tone"
-        :index="i"
-      />
-    </section>
-
-    <section v-if="featured && folders.length" class="featured" :style="featuredStyle">
-      <ShaderBackground variant="rings" :tint="tintRgb" :intensity="0.3" :fade="false" />
-      <Cover
-        class="featured-cover"
-        :src="featured.track.coverDataUrl || ''"
-        :alt="featured.track.title"
-        :size="176"
-        radius="lg"
-        :thumb-width="384"
-      />
-      <div class="featured-info">
-        <p class="featured-kicker">{{ featuredIsPlaying ? t("home.nowPlaying") : t("home.continue") }}</p>
-        <h2 class="featured-title">{{ featured.track.title }}</h2>
-        <p class="featured-artist">{{ featured.track.artist || t("labels.unknownArtist") }}</p>
-        <div class="featured-actions">
-          <button class="featured-play" type="button" @click="onFeaturedClick">
-            <Pause v-if="featuredIsPlaying" :size="18" fill="currentColor" />
-            <Play v-else :size="18" fill="currentColor" />
-            <span>{{ featuredIsPlaying ? t("home.pause") : t("playlist.play") }}</span>
-          </button>
-          <FormatBadge :track="featured.track" />
-        </div>
+    <div v-if="!loaded" class="home-loading" aria-busy="true">
+      <Skeleton height="56px" radius="var(--radius-lg)" />
+      <Skeleton height="152px" radius="var(--radius-xl)" />
+      <div class="skeleton-row">
+        <Skeleton v-for="n in 6" :key="n" height="190px" radius="var(--radius-lg)" />
       </div>
-    </section>
-
-    <section v-if="folders.length === 0" class="empty-state">
-      <i class="fas fa-music empty-icon"></i>
-      <h2>Your library is empty</h2>
-      <p>Import a folder to start building your music collection.</p>
-    </section>
-
-    <div v-else class="home-body">
-      <Shelf v-for="s in trackShelves" :key="s.id" :data-shelf="s.id" :title="s.title">
-        <EntityCard
-          v-for="(track, i) in s.tracks"
-          :key="track.id"
-          :cover="track.coverDataUrl"
-          :title="track.title"
-          :subtitle="track.artist || t('labels.unknownArtist')"
-          :index="i"
-          @open="playFromShelf(s, track)"
-          @play="playFromShelf(s, track)"
-        />
-      </Shelf>
-
-      <Shelf data-shelf="playlists" :title="t('home.yourPlaylists')">
-        <EntityCard
-          :title="t('liked.title')"
-          :subtitle="t('home.autoPlaylist')"
-          :playable="false"
-          @open="router.push('/playlists/liked')"
-        />
-        <EntityCard
-          v-for="(playlist, i) in quickPlaylists"
-          :key="playlist.id"
-          :cover="playlist.coverUrl"
-          :title="playlist.name"
-          :subtitle="`${playlist.track_count || 0} ${t('labels.tracks')}`"
-          :playable="false"
-          :index="i + 1"
-          @open="router.push(`/playlists/${playlist.id}`)"
-        />
-      </Shelf>
     </div>
+
+    <template v-else>
+      <div v-if="loadFailed" class="load-error" role="alert">
+        <span>{{ t("home.loadError") }}</span>
+        <BaseButton size="sm" @click="load">{{ t("home.retry") }}</BaseButton>
+      </div>
+
+      <EmptyState
+        v-if="folders.length === 0"
+        :title="t('library.emptyTitle')"
+        :description="t('library.emptyText')"
+      >
+        <template #icon><Music :size="40" /></template>
+        <template #actions>
+          <BaseButton variant="primary" @click="router.push('/media')">
+            {{ t("home.import.addFolder") }}
+          </BaseButton>
+        </template>
+      </EmptyState>
+
+      <template v-else>
+        <dl v-if="facts" class="facts" :aria-label="t('home.facts.label')">
+          <div class="fact">
+            <dt>{{ t("home.facts.lossless") }}</dt>
+            <dd class="fact-value">{{ facts.losslessPct }}%</dd>
+            <dd class="fact-sub">
+              {{ t("home.facts.losslessOf", { count: facts.lossless, total: facts.known }) }}
+            </dd>
+          </div>
+          <div class="fact">
+            <dt>{{ t("home.facts.listening") }}</dt>
+            <dd class="fact-value">{{ t("home.facts.hours", { n: facts.hours }) }}</dd>
+          </div>
+          <div class="fact">
+            <dt>{{ t("home.facts.size") }}</dt>
+            <dd class="fact-value">{{ t("home.facts.gb", { n: facts.gb }) }}</dd>
+          </div>
+          <router-link v-if="facts.enhanceable > 0" to="/enhance" class="fact fact-link">
+            <dt>{{ t("home.facts.enhanceable") }}</dt>
+            <dd class="fact-value">{{ facts.enhanceable }}</dd>
+            <dd class="fact-sub">{{ t("home.facts.enhanceableHint") }}</dd>
+          </router-link>
+        </dl>
+
+        <section v-if="featured" class="featured">
+          <Cover
+            class="featured-cover"
+            :src="featured.track.coverDataUrl || ''"
+            alt=""
+            :size="136"
+            radius="lg"
+            :thumb-width="384"
+          />
+          <div class="featured-info">
+            <h2 class="featured-title t-display-lg">{{ featured.track.title }}</h2>
+            <p class="featured-artist">{{ featured.track.artist || t("labels.unknownArtist") }}</p>
+            <div class="featured-actions">
+              <button class="featured-play" type="button" @click="onFeaturedClick">
+                <Pause v-if="featuredIsPlaying" :size="18" fill="currentColor" />
+                <Play v-else :size="18" fill="currentColor" />
+                <span>{{ featuredIsPlaying ? t("home.pause") : t("playlist.play") }}</span>
+              </button>
+              <FormatBadge :track="featured.track" />
+              <span class="featured-source">{{ featuredLabel }}</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="home-body">
+          <Shelf
+            v-for="s in displayShelves"
+            :key="s.id"
+            :data-shelf="s.id"
+            :title="s.title"
+            :action-label="t('home.seeAll')"
+            :play-label="t('playlist.play')"
+            :prev-label="t('home.scrollLeft')"
+            :next-label="t('home.scrollRight')"
+            @action="router.push('/songs')"
+            @play="playFromShelf(s.shelf, s.shelf.tracks[0])"
+          >
+            <EntityCard
+              v-for="(track, i) in s.tracks"
+              :key="track.id"
+              :cover="track.coverDataUrl"
+              :title="track.title"
+              :subtitle="track.artist || t('labels.unknownArtist')"
+              :tag="formatTag(track)"
+              :play-label="t('playlist.play')"
+              :animate="animate"
+              :index="i"
+              @open="playFromShelf(s.shelf, track)"
+              @play="playFromShelf(s.shelf, track)"
+            />
+          </Shelf>
+
+          <Shelf
+            data-shelf="playlists"
+            :title="t('home.yourPlaylists')"
+            :action-label="t('home.seeAll')"
+            :prev-label="t('home.scrollLeft')"
+            :next-label="t('home.scrollRight')"
+            @action="router.push('/playlists')"
+          >
+            <EntityCard
+              :title="t('liked.title')"
+              :subtitle="likedCount === null ? t('home.autoPlaylist') : t('tracks.count', likedCount)"
+              :playable="false"
+              :animate="animate"
+              @open="router.push('/playlists/liked')"
+            >
+              <template #art>
+                <span class="liked-art"><Heart :size="40" fill="currentColor" /></span>
+              </template>
+            </EntityCard>
+            <EntityCard
+              v-for="(playlist, i) in quickPlaylists"
+              :key="playlist.id"
+              :cover="playlist.coverUrl"
+              :title="playlist.name"
+              :subtitle="t('tracks.count', playlist.track_count || 0)"
+              :playable="false"
+              :animate="animate"
+              :index="i + 1"
+              @open="router.push(`/playlists/${playlist.id}`)"
+            />
+          </Shelf>
+        </div>
+      </template>
+    </template>
   </div>
 </template>
 
+<script>
+// Module scope: survives remounts, so entrance motion plays on the first visit only.
+let introPlayed = false
+</script>
+
 <script setup>
-import ShaderBackground from "./ui/ShaderBackground.vue"
-import { ref, computed, onMounted, watch } from "vue"
-import { Play, Pause, Music, Users, Disc3, ListMusic } from "@lucide/vue"
-import StatTile from "./ui/StatTile.vue"
+import { ref, computed, onMounted } from "vue"
+import { Play, Pause, Music, Heart } from "@lucide/vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
@@ -100,11 +157,15 @@ import { usePlayerStore } from "../store/player.js"
 import { usePlaylistsStore } from "../store/playlists.js"
 import { useProfileStore } from "../store/profile.js"
 import { attachCoverUrl } from "../utils/trackFormat.js"
+import { describeFormat } from "../utils/audioFormat.js"
+import PageHeader from "./ui/PageHeader.vue"
 import Shelf from "./ui/Shelf.vue"
 import Cover from "./ui/Cover.vue"
 import FormatBadge from "./ui/FormatBadge.vue"
-import { extractPalette } from "../utils/palette.js"
 import EntityCard from "./ui/EntityCard.vue"
+import EmptyState from "./ui/EmptyState.vue"
+import BaseButton from "./ui/BaseButton.vue"
+import Skeleton from "./ui/Skeleton.vue"
 
 const { t } = useI18n()
 const router = useRouter()
@@ -113,6 +174,8 @@ const playlistsStore = usePlaylistsStore()
 const profile = useProfileStore()
 const { playlists } = storeToRefs(playlistsStore)
 
+const animate = !introPlayed
+
 const greeting = computed(() => {
   const hour = new Date().getHours()
   const key =
@@ -120,25 +183,60 @@ const greeting = computed(() => {
       ? "morning"
       : hour >= 12 && hour < 17
         ? "afternoon"
-        : hour >= 17 && hour < 21
-          ? "evening"
-          : "night"
+        : "evening"
   const base = t(`home.greeting.${key}`)
   return profile.username ? `${base}, ${profile.username}` : base
 })
 
+const loaded = ref(false)
+const loadFailed = ref(false)
 const folders = ref([])
-const stats = ref({ totalTracks: 0, totalArtists: 0, totalAlbums: 0 })
+const allTracks = ref([])
+const artistCount = ref(0)
+const likedCount = ref(null)
 const jumpBackIn = ref([])
 const recentlyAdded = ref([])
 const mostPlayed = ref([])
 
-const statTiles = computed(() => [
-  { key: "tracks", icon: Music, value: stats.value.totalTracks, label: t("labels.tracks"), tone: "#4f9cf5" },
-  { key: "artists", icon: Users, value: stats.value.totalArtists, label: t("nav.artists"), tone: "#3fcf6e" },
-  { key: "albums", icon: Disc3, value: stats.value.totalAlbums, label: t("library.albums"), tone: "#e5b84a" },
-  { key: "playlists", icon: ListMusic, value: playlists.value.length, label: t("nav.filter.playlists"), tone: "#a78bfa" },
-])
+const albumCount = computed(() => new Set(allTracks.value.map((x) => x.album).filter(Boolean)).size)
+
+const statsLine = computed(() =>
+  allTracks.value.length
+    ? t("home.stats", {
+        tracks: allTracks.value.length.toLocaleString(),
+        artists: artistCount.value.toLocaleString(),
+        albums: albumCount.value.toLocaleString(),
+      })
+    : ""
+)
+
+// What the audiophile cares about: how much of the library is lossless, how big it is,
+// and how many lossy files the enhancer could still upgrade.
+const facts = computed(() => {
+  const tracks = allTracks.value
+  if (!tracks.length) return null
+  let known = 0
+  let lossless = 0
+  let enhanceable = 0
+  let seconds = 0
+  let bytes = 0
+  for (const track of tracks) {
+    const tier = describeFormat(track).tier
+    if (tier !== "unknown") known++
+    if (tier === "lossless" || tier === "hires") lossless++
+    if (tier === "lossy" && !track.isEnhanced) enhanceable++
+    seconds += track.duration || 0
+    bytes += track.file_size || 0
+  }
+  return {
+    known,
+    lossless,
+    losslessPct: known ? Math.round((lossless / known) * 100) : 0,
+    enhanceable,
+    hours: +(seconds / 3600).toFixed(1),
+    gb: +(bytes / 1e9).toFixed(1),
+  }
+})
 
 const quickPlaylists = computed(() => playlists.value.slice(0, 12))
 
@@ -157,6 +255,30 @@ const featured = computed(() => {
   return shelf ? { shelf, track: shelf.tracks[0] } : null
 })
 
+// Shelves as rendered: the banner's track is not repeated as card 1 of its own shelf.
+// `shelf` keeps the full list so playback still queues every track.
+const displayShelves = computed(() =>
+  trackShelves.value
+    .map((shelf) => ({
+      id: shelf.id,
+      title: shelf.title,
+      shelf,
+      tracks: shelf === featured.value?.shelf ? shelf.tracks.slice(1) : shelf.tracks,
+    }))
+    .filter((s) => s.tracks.length)
+)
+
+// Names where the banner's track came from; the label is only "continue" when it was played.
+const featuredLabel = computed(() => {
+  if (featuredIsPlaying.value) return t("home.nowPlaying")
+  const id = featured.value?.shelf.id
+  return id === "recently-added"
+    ? t("home.recentlyAdded")
+    : id === "most-played"
+      ? t("home.mostPlayed")
+      : t("home.continue")
+})
+
 // True while the banner's track is the one currently audible.
 const featuredIsPlaying = computed(
   () =>
@@ -165,6 +287,12 @@ const featuredIsPlaying = computed(
     !!player.currentTrack?.file_path &&
     player.currentTrack.file_path === featured.value.track.file_path
 )
+
+function formatTag(track) {
+  const info = describeFormat(track)
+  if (info.tier === "unknown") return ""
+  return info.detail ? `${info.codec} · ${info.detail}` : info.codec
+}
 
 // Banner button: pause/resume if its track is already loaded, otherwise start it.
 function onFeaturedClick() {
@@ -177,49 +305,59 @@ function onFeaturedClick() {
   }
 }
 
-const palette = ref(null)
-let paletteToken = 0
-watch(
-  () => featured.value?.track?.cover,
-  async (cover) => {
-    const mine = ++paletteToken
-    const p = cover ? await extractPalette(cover) : null
-    if (mine === paletteToken) palette.value = p
-  },
-  { immediate: true }
-)
-const tintRgb = computed(() => {
-  const c = palette.value?.vibrant
-  return c ? `${c.r}, ${c.g}, ${c.b}` : ""
-})
-const featuredStyle = computed(() => {
-  const c = palette.value?.vibrant
-  return c ? { "--tint": `${c.r}, ${c.g}, ${c.b}` } : {}
-})
+let failures = 0
 
 async function safeList(fn, limit = 12) {
   try {
     const rows = await fn()
     return (rows || []).slice(0, limit).map(attachCoverUrl)
   } catch {
+    failures++
     return []
   }
 }
 
-async function loadStats() {
-  const tracks = (await window.api.getTracks()) || []
-  stats.value.totalTracks = tracks.length
-  stats.value.totalAlbums = new Set(tracks.map((x) => x.album).filter(Boolean)).size
-  stats.value.totalArtists = ((await window.api.getArtists()) || []).length
+async function safely(fn, fallback) {
+  try {
+    return (await fn()) ?? fallback
+  } catch {
+    failures++
+    return fallback
+  }
+}
+
+function toast(message, action) {
+  document.dispatchEvent(new CustomEvent("show-toast", { detail: { message, type: "info", action } }))
 }
 
 // Playing from a shelf queues that shelf, once; later clicks just move within it.
 function playFromShelf(s, track) {
   const source = `home-${s.id}`
   if (player.queueSource !== source) {
+    const prev = {
+      queue: player.queue,
+      source: player.queueSource,
+      index: player.currentIndex,
+      shuffleOrder: player.shuffleOrder,
+      originalOrder: player.originalOrder,
+      track: player.currentTrack,
+    }
     player.clearQueue()
     player.queue = s.tracks.map((x) => ({ ...x }))
     player.queueSource = source
+    if (prev.queue?.length) {
+      toast(t("home.queueReplaced"), {
+        label: t("home.undo"),
+        handler: () => {
+          player.queue = prev.queue
+          player.queueSource = prev.source
+          player.currentIndex = prev.index
+          player.shuffleOrder = prev.shuffleOrder
+          player.originalOrder = prev.originalOrder
+          if (prev.track) player.setTrack(prev.track, false)
+        },
+      })
+    }
   }
   const index = player.queue.findIndex((x) => x.file_path === track.file_path)
   if (index !== -1) {
@@ -230,18 +368,33 @@ function playFromShelf(s, track) {
   }
 }
 
-onMounted(async () => {
-  folders.value = (await window.api.getFolders()) || []
-  const [a, b, c] = await Promise.all([
+async function load() {
+  failures = 0
+  loadFailed.value = false
+  const [f, tracks, artists, liked, a, b, c] = await Promise.all([
+    safely(() => window.api.getFolders(), []),
+    safely(() => window.api.getTracks(), []),
+    safely(() => window.api.getArtists(), []),
+    safely(() => window.api.getLikedTracks(), null),
     safeList(() => window.api.getRecentlyPlayed()),
     safeList(() => window.api.getRecentTracks()),
     safeList(() => window.api.getTopPlayedTracks()),
-    loadStats(),
-    playlistsStore.loadPlaylists(),
+    safely(() => playlistsStore.loadPlaylists(), null),
   ])
+  folders.value = f
+  allTracks.value = tracks
+  artistCount.value = artists.length
+  likedCount.value = Array.isArray(liked) ? liked.length : null
   jumpBackIn.value = a
   recentlyAdded.value = b
   mostPlayed.value = c
+  loadFailed.value = failures > 0
+  loaded.value = true
+}
+
+onMounted(async () => {
+  await load()
+  introPlayed = true
 })
 </script>
 
@@ -249,71 +402,110 @@ onMounted(async () => {
 .home-page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
   min-height: 100%;
 }
 
 .home-header {
+  padding: var(--space-3) var(--space-3) 0;
+}
+
+.home-loading {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  /* bleed the glow to the card edges, keep text aligned with the shelves */
-  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
-  padding: var(--space-8) calc(var(--space-5) + var(--space-3)) var(--space-5);
-}
-
-.greeting-text {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(2.5rem, 4vw, 3.5rem);
-  letter-spacing: -0.02em;
-  line-height: 1.05;
-  color: var(--text-primary);
-}
-
-.library-stats {
-  align-self: flex-start;
-  margin: 0;
-  padding: 4px 12px;
-  border-radius: var(--radius-full);
-  background: var(--surface-1);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.04em;
-  color: var(--text-secondary);
-}
-
-.stat-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-3);
+  gap: var(--space-5);
   margin: 0 var(--space-3);
 }
 
+.skeleton-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+/* Library fidelity: hairline-divided facts, not cards. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) 0;
+  margin: 0 var(--space-3);
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 var(--space-5);
+  border-left: 1px solid var(--border-strong);
+  color: inherit;
+  text-decoration: none;
+}
+
+.fact:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+
+.fact dt {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.fact dd {
+  margin: 0;
+}
+
+.fact-value {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xl);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.fact-sub {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.fact-link:hover .fact-sub {
+  color: var(--text-primary);
+}
+
+.fact-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
 .featured {
-  --tint: 120, 120, 120;
-  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-5);
   margin: 0 var(--space-3); /* line up with the greeting and shelf art */
-  padding: var(--space-5);
+  padding: var(--space-4);
   border-radius: var(--radius-xl);
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgba(var(--tint), 0.32), transparent 60%),
-    var(--surface-2);
+  background: var(--surface-2);
   border: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-float);
-  isolation: isolate;
-  overflow: hidden;
-  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
 }
 
 .featured-cover {
   flex: none;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--shadow-float);
 }
 
 .featured-info {
@@ -323,37 +515,29 @@ onMounted(async () => {
   min-width: 0;
 }
 
-.featured-kicker {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-
 .featured-title {
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(2rem, 3.4vw, 3.25rem);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
 .featured-artist {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--font-size-base);
   color: var(--text-secondary);
 }
 
 .featured-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   margin-top: var(--space-3);
+}
+
+.featured-source {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
 }
 
 .featured-play {
@@ -379,32 +563,24 @@ onMounted(async () => {
   transform: scale(0.97);
 }
 
+.featured-play:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .home-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
 }
 
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-6);
-  text-align: center;
-  color: var(--text-secondary);
-}
-
-.empty-icon {
-  font-size: 2.5rem;
-  color: var(--text-tertiary);
-}
-
-.empty-state h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 2rem;
+.liked-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
   color: var(--text-primary);
 }
 </style>

@@ -58,3 +58,18 @@ describe("buildSignalPath values", () => {
     for (const s of path) expect(s.value, s.id).toBeTruthy()
   })
 })
+
+describe("buildSignalPath engine stage", () => {
+  const base = { eqEnabled: false, outputName: "DAC", outputRate: 0 }
+  const track = { file_path: "/a.flac" }
+
+  it("names the native engine with its version", () => {
+    const s = buildSignalPath(track, { ...base, engine: "native", engineVersion: "0.4.2" })
+    expect(s.find((x) => x.id === "engine").value).toBe("echovault-engine 0.4.2")
+  })
+
+  it("omits the version when unknown, and names the web engine", () => {
+    expect(buildSignalPath(track, { ...base, engine: "native" }).find((x) => x.id === "engine").value).toBe("echovault-engine")
+    expect(buildSignalPath(track, { ...base, engine: "web" }).find((x) => x.id === "engine").value).toBe("Chromium audio")
+  })
+})

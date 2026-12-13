@@ -2,9 +2,17 @@ import { ref, computed, watch, onMounted, onUnmounted } from "vue"
 
 export function formatTime(seconds) {
   if (!seconds || isNaN(seconds)) return "0:00"
-  const m = Math.floor(seconds / 60)
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
   const s = Math.floor(seconds % 60)
-  return `${m}:${s.toString().padStart(2, "0")}`
+  const ss = s.toString().padStart(2, "0")
+  return h > 0 ? `${h}:${m.toString().padStart(2, "0")}:${ss}` : `${Math.floor(seconds / 60)}:${ss}`
+}
+
+/** "-1:23" for the time left, or "" when the length isn't known yet. */
+export function formatRemaining(duration, currentTime) {
+  if (!(duration > 0) || !Number.isFinite(duration)) return ""
+  return `-${formatTime(Math.max(0, duration - (currentTime || 0)))}`
 }
 
 export function formatTotalDuration(seconds) {
@@ -48,18 +56,26 @@ export function getVolumeIcon(volumeValue, icons) {
 }
 
 // Progress Bar
+const SEEK_STEP = 5
+const SEEK_PAGE = 30
+
 export function useProgressBar(player) {
   const hoverTimeVisible = ref(false)
   const hoverTime = ref(0)
   const hoverX = ref(0)
   const isDragging = ref(false)
+  // 0..1 while dragging: the bar follows the pointer, the audio is seeked once on release
+  const dragRatio = ref(0)
   let dragRect = null
+  let dragEl = null
+  let dragPointer = null
+
+  const ratioAt = (clientX, rect) => Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
 
   const showHoverTime = (event) => {
-    if (isDragging.value) return
-    const bar = event.currentTarget
-    const rect = bar.getBoundingClientRect()
-    const ratio = (event.clientX - rect.left) / rect.width
+    if (isDragging.value || !(player.duration > 0)) return
+    const rect = event.currentTarget.getBoundingClientRect()
+    const ratio = ratioAt(event.clientX, rect)
     hoverTime.value = player.duration * ratio
     hoverX.value = event.clientX - rect.left
     hoverTimeVisible.value = true
@@ -72,47 +88,76 @@ export function useProgressBar(player) {
 
   const seek = (event) => {
     if (!(player.duration > 0)) return
-    const bar = event.currentTarget
-    const rect = bar.getBoundingClientRect()
-    const ratio = (event.clientX - rect.left) / rect.width
-    const targetTime = player.duration * Math.max(0, Math.min(1, ratio))
-    player.seekTo(targetTime)
-  }
-
-  // Shared by drag-move — clamps to the bar's own rect captured at drag
-  // start, since mousemove targets whatever element the cursor is over,
-  // not necessarily the bar.
-  const seekToClientX = (clientX, rect) => {
-    if (!(player.duration > 0)) return 0
-    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
-    player.seekTo(player.duration * ratio)
-    return ratio
+    const rect = event.currentTarget.getBoundingClientRect()
+    player.seekTo(player.duration * ratioAt(event.clientX, rect))
   }
 
   const onDragMove = (event) => {
-    if (!dragRect) return
-    const ratio = seekToClientX(event.clientX, dragRect)
+    if (!dragRect || event.pointerId !== dragPointer) return
+    const ratio = ratioAt(event.clientX, dragRect)
+    dragRatio.value = ratio
     hoverX.value = ratio * dragRect.width
     hoverTime.value = player.duration * ratio
   }
 
-  const stopDrag = () => {
+  const finishDrag = (commit, event) => {
+    if (!isDragging.value) return
+    const ratio = dragRatio.value
     isDragging.value = false
     hoverTimeVisible.value = false
+    try {
+      dragEl?.releasePointerCapture?.(dragPointer)
+    } catch {
+      // capture already gone (pointer left the window): nothing to release
+    }
     dragRect = null
-    document.removeEventListener("mousemove", onDragMove)
-    document.removeEventListener("mouseup", stopDrag)
+    dragEl = null
+    dragPointer = null
+    if (commit && player.duration > 0) player.seekTo(player.duration * ratio)
+    void event
   }
 
-  // mousedown covers both a plain click-to-seek (mousedown+mouseup with no
-  // movement already seeks) and a full drag.
+  const onDragEnd = (event) => finishDrag(true, event)
+  const onDragCancel = (event) => finishDrag(false, event)
+
+  // pointerdown covers click-to-seek (no movement: the seek lands on release)
+  // and drags. Capture keeps the stream even when the pointer leaves the bar
+  // or the window, so a drag can't get stuck.
   const startDrag = (event) => {
-    dragRect = event.currentTarget.getBoundingClientRect()
+    if (!(player.duration > 0)) return
+    if (event.button != null && event.button !== 0) return
+    dragEl = event.currentTarget
+    dragRect = dragEl.getBoundingClientRect()
+    dragPointer = event.pointerId
+    try {
+      dragEl.setPointerCapture?.(dragPointer)
+    } catch {
+      // synthetic or already-released pointer: dragging still works without capture
+    }
     isDragging.value = true
     hoverTimeVisible.value = true
-    onDragMove(event)
-    document.addEventListener("mousemove", onDragMove)
-    document.addEventListener("mouseup", stopDrag)
+    dragRatio.value = ratioAt(event.clientX, dragRect)
+    hoverX.value = dragRatio.value * dragRect.width
+    hoverTime.value = player.duration * dragRatio.value
+  }
+
+  // Slider keys: arrows +/-5s, PageUp/PageDown +/-30s, Home/End.
+  const onSeekKey = (event) => {
+    if (!(player.duration > 0)) return
+    const now = player.currentTime || 0
+    const target = {
+      ArrowRight: now + SEEK_STEP,
+      ArrowUp: now + SEEK_STEP,
+      ArrowLeft: now - SEEK_STEP,
+      ArrowDown: now - SEEK_STEP,
+      PageUp: now + SEEK_PAGE,
+      PageDown: now - SEEK_PAGE,
+      Home: 0,
+      End: player.duration,
+    }[event.key]
+    if (target === undefined) return
+    event.preventDefault()
+    player.seekTo(Math.max(0, Math.min(player.duration, target)))
   }
 
   return {
@@ -120,10 +165,15 @@ export function useProgressBar(player) {
     hoverTime,
     hoverX,
     isDragging,
+    dragRatio,
     showHoverTime,
     hideHoverTime,
     seek,
     startDrag,
+    onDragMove,
+    onDragEnd,
+    onDragCancel,
+    onSeekKey,
   }
 }
 

@@ -10,7 +10,7 @@
     <span class="badge" aria-hidden="true">
       <Check v-if="state === 'ready'" :size="18" />
       <Download v-else-if="state === 'missing' || state === 'downloading'" :size="18" />
-      <TriangleAlert v-else-if="state === 'unsupported'" :size="18" />
+      <TriangleAlert v-else-if="state === 'unsupported' || state === 'error'" :size="18" />
       <Cpu v-else :size="18" />
     </span>
 
@@ -21,7 +21,7 @@
       </div>
       <p class="desc">{{ description }}</p>
 
-      <div v-if="state === 'downloading'" class="progress">
+      <div v-if="state === 'downloading'" class="progress" aria-live="polite">
         <div
           v-if="pct != null"
           class="track"
@@ -29,10 +29,12 @@
           aria-valuemin="0"
           aria-valuemax="100"
           :aria-valuenow="Math.round(pct)"
+          :aria-valuetext="`${Math.round(pct)}%`"
+          :aria-label="t('enhanceStudio.engine.downloading.title')"
         >
           <div class="fill" :style="{ transform: `scaleX(${Math.min(1, Math.max(0, pct / 100))})` }"></div>
         </div>
-        <div v-else class="track" role="progressbar" aria-busy="true">
+        <div v-else class="track" role="progressbar" aria-busy="true" :aria-label="t('enhanceStudio.engine.downloading.title')">
           <div class="fill indeterminate"></div>
         </div>
         <span class="progress-meta mono">
@@ -45,6 +47,9 @@
     <BaseButton v-if="state === 'missing'" variant="primary" data-action="download" @click="$emit('download')">
       {{ t("enhanceStudio.download") }} · {{ sizeText }}
     </BaseButton>
+    <BaseButton v-else-if="state === 'error'" variant="primary" data-action="download" @click="$emit('download')">
+      {{ t("enhanceStudio.engine.retry") }}
+    </BaseButton>
   </section>
 </template>
 
@@ -55,7 +60,7 @@ import { Check, Cpu, Download, TriangleAlert } from "@lucide/vue"
 import BaseButton from "../ui/BaseButton.vue"
 
 const props = defineProps({
-  // checking | missing | downloading | ready | unsupported
+  // checking | missing | downloading | error | ready | unsupported
   state: { type: String, default: "checking" },
   totalBytes: { type: Number, default: 0 },
   pct: { type: Number, default: null },
@@ -97,6 +102,14 @@ const description = computed(() => t(`enhanceStudio.engine.${props.state}.desc`,
   color: var(--accent);
   border-color: var(--accent);
 }
+.is-error .badge {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.is-error .chip {
+  color: var(--danger);
+  border-color: var(--danger);
+}
 .is-unsupported .badge {
   color: var(--text-primary);
   border-color: var(--border-strong);
@@ -118,7 +131,7 @@ const description = computed(() => t(`enhanceStudio.engine.${props.state}.desc`,
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 1.25rem;
+  font-size: var(--font-size-lg);
   line-height: 1.2;
   color: var(--text-primary);
 }

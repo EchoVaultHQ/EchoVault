@@ -27,4 +27,20 @@ describe("usePlaylistPickerStore", () => {
     s.show(null)
     expect(s.isOpen).toBe(false)
   })
+
+  it("show([tracks]) opens for several songs, exposing the first as track", () => {
+    const s = usePlaylistPickerStore()
+    s.show([{ id: 1 }, { id: 2 }, { id: 3 }])
+    expect(s.isOpen).toBe(true)
+    expect(s.count).toBe(3)
+    expect(s.track).toEqual({ id: 1 })
+    s.close()
+    expect(s.count).toBe(0)
+  })
+
+  it("ignores an empty array", () => {
+    const s = usePlaylistPickerStore()
+    s.show([])
+    expect(s.isOpen).toBe(false)
+  })
 })

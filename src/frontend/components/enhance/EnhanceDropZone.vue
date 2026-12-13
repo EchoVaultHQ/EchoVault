@@ -4,12 +4,9 @@
     style="--card-i: 1"
     :data-dragover="dragging ? '' : undefined"
     :data-disabled="disabled ? '' : undefined"
-    role="button"
-    :tabindex="disabled ? -1 : 0"
+    role="group"
     :aria-disabled="disabled ? 'true' : undefined"
     :aria-label="t('enhanceStudio.dropTitle')"
-    @keydown.enter.self.prevent="onActivate"
-    @keydown.space.self.prevent="onActivate"
   >
     <svg class="glyph" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
@@ -43,9 +40,6 @@ let depth = 0
 
 const hasFiles = (e) => Array.from(e.dataTransfer?.types ?? []).includes("Files")
 
-function onActivate() {
-  if (!props.disabled) emit("pick")
-}
 function onEnter(e) {
   if (!hasFiles(e)) return
   depth++

@@ -10,7 +10,10 @@ let outDir
 
 function touch(p, bytes = 4) {
   fs.mkdirSync(path.dirname(p), { recursive: true })
-  fs.writeFileSync(p, Buffer.alloc(bytes, 1))
+  const body = Buffer.alloc(Math.max(bytes, 4), 1)
+  // real MP3s start with an ID3 tag; the intake sniffs for it
+  if (/\.mp3$/i.test(p)) body.write("ID3", 0, "latin1")
+  fs.writeFileSync(p, body)
   return p
 }
 
@@ -185,5 +188,16 @@ describe("collectInputs", () => {
     expect(top.accepted).toHaveLength(1)
     const nested = await collectInputs({ paths: [inner] }, deps())
     expect(nested.accepted).toEqual([])
+  })
+
+  it("rejects a .mp3 whose content is not MP3 (renamed or damaged) as unreadable", async () => {
+    const bad = path.join(root, "fake.mp3")
+    fs.writeFileSync(bad, Buffer.from("RIFF....WAVE"))
+    const good = touch(path.join(root, "real.mp3"))
+    const frame = path.join(root, "frame.mp3")
+    fs.writeFileSync(frame, Buffer.from([0xff, 0xfb, 0x90, 0x00]))
+    const { accepted, rejected } = await collectInputs({ paths: [bad, good, frame] }, deps())
+    expect(accepted.map((a) => path.basename(a.inputPath)).sort()).toEqual(["frame.mp3", "real.mp3"])
+    expect(rejected).toEqual([{ name: "fake.mp3", reason: "unreadable" }])
   })
 })

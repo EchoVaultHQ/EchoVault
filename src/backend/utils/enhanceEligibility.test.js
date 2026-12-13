@@ -12,7 +12,7 @@ describe("getEnhanceEligibility", () => {
     expect(getEnhanceEligibility(t("/m/a.MP3"))).toEqual({ ok: true })
   })
   it("flags lossless", () => {
-    for (const p of ["/m/a.flac", "/m/a.wav", "/m/a.AIFF", "/m/a.m4a", "/m/a.aif"]) {
+    for (const p of ["/m/a.flac", "/m/a.wav", "/m/a.AIFF", "/m/a.aif"]) {
       expect(getEnhanceEligibility(t(p))).toEqual({ ok: false, reason: "lossless" })
     }
   })
@@ -45,5 +45,12 @@ describe("getEnhanceEligibility", () => {
   })
   it("already-enhanced beats lossless", () => {
     expect(getEnhanceEligibility(t("/m/a.flac", { isEnhanced: 1 }))).toEqual({ ok: false, reason: "already-enhanced" })
+  })
+})
+
+describe("m4a is never reported as lossless", () => {
+  it("treats .m4a as an unsupported format, not as lossless", async () => {
+    const { getEnhanceEligibility } = await import("../../shared/enhanceEligibility.js")
+    expect(getEnhanceEligibility({ file_path: "/m/a.m4a" })).toEqual({ ok: false, reason: "unsupported-format" })
   })
 })

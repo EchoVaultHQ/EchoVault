@@ -55,4 +55,13 @@ describe("SignalChip", () => {
     await w.find(".signal-chip").trigger("click")
     expect(w.text()).toContain("System default")
   })
+
+  it("inline mode toggles the open model and raises no popover of its own", async () => {
+    const player = usePlayerStore()
+    player.currentTrack = { file_path: "/a.flac" }
+    const w = mountWithPlugins(SignalChip, { ...opts, props: { inline: true } })
+    await w.find(".signal-chip").trigger("click")
+    expect(w.emitted("update:open")?.[0]).toEqual([true])
+    expect(w.text()).not.toContain("Source")
+  })
 })

@@ -12,6 +12,17 @@ describe("describePlaybackFailure", () => {
     })
     expect(d.toast).toBe(`Track "Gone" can't be played — the file is missing or was moved.`)
     expect(d.reason).toBe("file missing")
+    expect(d.kind).toBe("missing")
+  })
+
+  it("gives every failure a stable kind the UI can translate", () => {
+    const kinds = [
+      describePlaybackFailure({ title: "t", missing: false, mediaError: mediaError(3, "") }).kind,
+      describePlaybackFailure({ title: "t", missing: false, mediaError: mediaError(2, "") }).kind,
+      describePlaybackFailure({ title: "t", missing: false, mediaError: mediaError(4, "DECODER_ERROR_NOT_SUPPORTED") }).kind,
+      describePlaybackFailure({ title: "t", missing: false, mediaError: null }).kind,
+    ]
+    expect(kinds).toEqual(["damaged", "unreadable", "unsupported", "unsupported"])
   })
 
   it("explains a demuxer open failure as a file that couldn't be opened and may be damaged", () => {

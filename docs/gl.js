@@ -14,7 +14,11 @@
 
   const VERT = "attribute vec2 a_pos; void main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }"
   const FRAG = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 uniform vec2 u_res;
 uniform float u_time;
 uniform vec3 u_color;
@@ -70,7 +74,7 @@ void main(){
   if (wc > 0.001) a += clouds(uv, asp) * wc;
   if (wr > 0.001) a += rings(uv, asp) * wr;
   a = clamp(a * u_intensity, 0.0, 1.0);
-  float d = (hash(gl_FragCoord.xy + u_time) - 0.5) / 255.0;
+  float d = (hash(gl_FragCoord.xy + mod(u_time, 64.0)) - 0.5) / 255.0;
   gl_FragColor = vec4(u_color * (0.7 + 0.5 * a) * a + d * a, a);
 }`
 
@@ -80,24 +84,29 @@ void main(){
     gl.compileShader(s)
     return s
   }
-  const prog = gl.createProgram()
-  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT))
-  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG))
-  gl.bindAttribLocation(prog, 0, "a_pos")
-  gl.linkProgram(prog)
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+  const U = {}
+  // (re)builds the program and buffers; also used after the browser restores a lost context
+  function setup() {
+    const prog = gl.createProgram()
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT))
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG))
+    gl.bindAttribLocation(prog, 0, "a_pos")
+    gl.linkProgram(prog)
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false
+    gl.useProgram(prog)
+    const buf = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+    ;["u_res", "u_time", "u_color", "u_intensity", "u_mode", "u_scroll"].forEach((n) => (U[n] = gl.getUniformLocation(prog, n)))
+    gl.clearColor(0, 0, 0, 0)
+    return true
+  }
+  if (!setup()) {
     canvas.remove()
     return
   }
-  gl.useProgram(prog)
-  const buf = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-  gl.enableVertexAttribArray(0)
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
-  const U = {}
-  ;["u_res", "u_time", "u_color", "u_intensity", "u_mode", "u_scroll"].forEach((n) => (U[n] = gl.getUniformLocation(prog, n)))
-  gl.clearColor(0, 0, 0, 0)
 
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
   const SCALE = 0.3
@@ -136,9 +145,14 @@ void main(){
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 
+  // a soft background does not need 60 fps; 30 halves the GPU work
+  let last = 0
   function frame(now) {
     if (!running) return
-    draw(now / 1000)
+    if (now - last >= 33) {
+      last = now
+      draw(now / 1000)
+    }
     requestAnimationFrame(frame)
   }
   function start() {
@@ -172,5 +186,16 @@ void main(){
     if (reduce.matches) draw(12)
   })
   document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()))
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault()
+    stop()
+    canvas.classList.remove("ready")
+  })
+  canvas.addEventListener("webglcontextrestored", () => {
+    if (!setup()) return
+    draw(12)
+    canvas.classList.add("ready")
+    start()
+  })
   start()
 })()

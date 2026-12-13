@@ -1,63 +1,96 @@
 <template>
-  <div class="tab-content">
-    <h2 class="section-title">{{ t("settings.audio.title") }}</h2>
-    <p class="section-description">{{ t("settings.audio.description") }}</p>
+  <SettingsSection :title="t('settings.audio.title')" :description="t('settings.audio.description')">
+    <SignalPathCard />
 
-    <SettingCard :title="t('settings.audio.engine.title')" :description="t('settings.audio.engine.description')">
+    <SettingCard
+      id="setting-engine"
+      :title="t('settings.audio.engine.title')"
+      :description="t('settings.audio.engine.description')"
+    >
       <template #icon><Cpu :size="22" /></template>
 
-      <div class="device-list">
-        <button
-          class="device-option"
-          :class="{ active: player.playbackEngine === 'web' }"
-          :disabled="switching"
-          @click="player.setPlaybackEngine('web')"
-        >
-          <span class="engine-option">
-            <span class="lang-name">{{ t("settings.audio.engine.web") }}</span>
-            <span class="engine-hint">{{ t("settings.audio.engine.webHint") }}</span>
-          </span>
-          <Check v-if="player.playbackEngine === 'web'" :size="18" />
-        </button>
+      <OptionList
+        :model-value="player.playbackEngine"
+        :options="engineOptions"
+        :disabled="switching"
+        :aria-label="t('settings.audio.engine.groupLabel')"
+        @update:model-value="(v) => player.setPlaybackEngine(v)"
+      />
 
-        <button
-          class="device-option"
-          :class="{ active: player.playbackEngine === 'native' }"
-          :disabled="switching"
-          @click="player.setPlaybackEngine('native')"
-        >
-          <span class="engine-option">
-            <span class="lang-name">
-              {{ t("settings.audio.engine.native") }}
-              <span class="engine-badge">{{ t("settings.audio.engine.experimental") }}</span>
-            </span>
-            <span class="engine-hint">{{ t("settings.audio.engine.nativeHint", { size: "3 MB" }) }}</span>
-          </span>
-          <Check v-if="player.playbackEngine === 'native'" :size="18" />
-        </button>
-      </div>
-
-      <p v-if="engineMessage" class="engine-status" :class="{ error: player.engineSwitch.phase === 'failed' }" role="status">
+      <p v-if="engineMessage" class="note" :class="{ error: player.engineSwitch.phase === 'failed' }" role="status">
         {{ engineMessage }}
       </p>
-      <p v-if="player.playbackEngine === 'native'" class="engine-status">
-        {{ t("settings.audio.engine.normalizationNote") }}
+      <p class="note">{{ t("settings.audio.engine.switchNote") }}</p>
+    </SettingCard>
+
+    <SettingCard
+      id="setting-output"
+      :title="t('settings.audio.devices.title')"
+      :description="t('settings.audio.devices.description')"
+    >
+      <template #icon><Headphones :size="22" /></template>
+
+      <p v-if="player.outputDevicesStatus === 'loading' && !player.outputDevices.length" class="note" role="status">
+        {{ t("settings.audio.devices.loading") }}
+      </p>
+
+      <div v-else-if="player.outputDevicesStatus === 'error'" class="note error" role="alert">
+        {{ t("settings.audio.devices.listFailed") }}
+        <BaseButton size="sm" variant="ghost" @click="player.refreshOutputDevices()">
+          {{ t("settings.audio.devices.retry") }}
+        </BaseButton>
+      </div>
+
+      <template v-else>
+        <div v-if="needsLabels" class="permission">
+          <p class="note">{{ t("settings.audio.devices.permissionHint") }}</p>
+          <BaseButton size="sm" @click="player.requestDeviceLabelsPermission()">
+            {{ t("settings.audio.devices.grantPermission") }}
+          </BaseButton>
+        </div>
+        <p v-if="player.deviceLabelsDenied" class="note" role="status">
+          {{ t("settings.audio.devices.permissionDenied") }}
+        </p>
+
+        <OptionList
+          :model-value="player.outputDeviceId"
+          :options="deviceOptions"
+          :aria-label="t('settings.audio.devices.groupLabel')"
+          @update:model-value="(v) => player.setOutputDevice(v)"
+        />
+
+        <p v-if="!player.outputDevices.length && player.outputDevicesStatus === 'ready'" class="note">
+          {{ t("settings.audio.devices.empty") }}
+        </p>
+        <p v-if="savedDeviceMissing" class="note" role="status">{{ t("settings.audio.devices.unavailableNote") }}</p>
+      </template>
+
+      <p v-if="player.outputDeviceError" class="note error" role="alert">
+        {{ t("settings.audio.devices.switchFailed", { error: player.outputDeviceError }) }}
+      </p>
+      <p v-else-if="activeDeviceName" class="note" role="status">
+        {{ t("settings.audio.devices.playingThrough", { name: activeDeviceName }) }}
       </p>
     </SettingCard>
 
     <SettingCard
+      id="setting-equalizer"
       :title="t('settings.audio.equalizer.title')"
       :description="t('settings.audio.equalizer.description')"
     >
       <template #icon><SlidersHorizontal :size="22" /></template>
 
       <div class="row">
-        <span>{{ t("settings.audio.equalizer.enable") }}</span>
+        <span id="eq-toggle-label">{{ t("settings.audio.equalizer.enable") }}</span>
         <ToggleSwitch
+          labelledby="eq-toggle-label"
           :modelValue="player.eqEnabled"
           @update:modelValue="player.setEQEnabled"
         />
       </div>
+      <p v-if="player.eqEnabled" class="note">{{ t("settings.audio.equalizer.altersSignal") }}</p>
+      <p v-if="clipRisk" class="note warn" role="status">{{ t("settings.audio.equalizer.clipWarning") }}</p>
+
       <EqualizerPanel
         :bands="player.eqBands"
         :preset="player.eqPreset"
@@ -65,31 +98,47 @@
         @update-band="(i, v) => player.setEQBand(i, v)"
         @update-preset="(name) => player.applyEQPreset(name)"
       />
+
+      <div class="actions">
+        <BaseButton size="sm" variant="ghost" :disabled="!canResetEq" @click="player.applyEQPreset('Flat')">
+          <RotateCcw :size="14" aria-hidden="true" />
+          {{ t("settings.audio.equalizer.reset") }}
+        </BaseButton>
+      </div>
     </SettingCard>
 
     <SettingCard
+      id="setting-normalization"
       :title="t('settings.audio.normalization.title')"
       :description="t('settings.audio.normalization.description')"
     >
       <template #icon><Volume2 :size="22" /></template>
 
       <div class="row">
-        <span>{{ t("settings.audio.normalization.enable") }}</span>
+        <span id="norm-toggle-label">{{ t("settings.audio.normalization.enable") }}</span>
         <ToggleSwitch
+          labelledby="norm-toggle-label"
           :modelValue="player.normalizationEnabled"
           @update:modelValue="player.setNormalizationEnabled"
         />
       </div>
+      <p class="note">
+        {{ t(player.playbackEngine === "native" ? "settings.audio.normalization.modeNative" : "settings.audio.normalization.modeWeb") }}
+      </p>
     </SettingCard>
 
     <SettingCard
       v-if="loudness.engineSupported"
+      id="setting-loudness"
       :title="t('settings.audio.loudness.title')"
       :description="t('settings.audio.loudness.description')"
     >
       <template #icon><AudioLines :size="22" /></template>
 
-      <p class="engine-status loudness-summary">{{ loudnessSummary }}</p>
+      <p class="summary">{{ loudnessSummary }}</p>
+      <p v-if="!loudnessUsed && loudness.library.scanned > 0" class="note">
+        {{ t("settings.audio.loudness.inactive") }}
+      </p>
 
       <div v-if="loudness.running || loudness.installing" class="loudness-progress" role="status">
         <div
@@ -98,56 +147,142 @@
           :aria-valuenow="loudnessBarPct"
           aria-valuemin="0"
           aria-valuemax="100"
+          :aria-valuetext="loudnessProgressText"
         >
-          <div class="loudness-bar-fill" :style="{ width: loudnessBarPct + '%' }"></div>
+          <div class="loudness-bar-fill" :style="{ transform: `scaleX(${loudnessBarPct / 100})` }"></div>
         </div>
-        <p class="engine-status">{{ loudnessProgressText }}</p>
+        <p class="note">{{ loudnessProgressText }}</p>
       </div>
 
-      <p v-if="loudnessError" class="engine-status error" role="alert">{{ loudnessError }}</p>
+      <p v-if="loudnessError" class="note error" role="alert">{{ loudnessError }}</p>
 
-      <div class="loudness-actions">
+      <div v-if="confirmingReset" class="actions" role="alert">
+        <span class="confirm-text">{{ t("settings.audio.loudness.confirmReset") }}</span>
+        <BaseButton size="sm" variant="danger" @click="doReset">{{ t("settings.audio.loudness.confirmYes") }}</BaseButton>
+        <BaseButton size="sm" variant="ghost" @click="confirmingReset = false">{{ t("settings.audio.loudness.confirmNo") }}</BaseButton>
+      </div>
+      <div v-else class="actions loudness-actions">
         <BaseButton v-if="loudness.running" variant="secondary" :disabled="loudness.scan.phase === 'stopping'" @click="loudness.cancel()">
           {{ loudness.scan.phase === "stopping" ? t("settings.audio.loudness.stopping") : t("settings.audio.loudness.stop") }}
         </BaseButton>
         <BaseButton v-else variant="primary" :loading="loudness.installing" @click="loudness.start()">
           {{ loudnessStartLabel }}
         </BaseButton>
-        <BaseButton variant="ghost" :disabled="loudness.busy || loudness.library.scanned === 0" @click="confirmReset">
+        <BaseButton variant="ghost" :disabled="loudness.busy || loudness.library.scanned === 0" @click="confirmingReset = true">
           {{ t("settings.audio.loudness.reset") }}
         </BaseButton>
       </div>
-      <p class="engine-status">{{ t("settings.audio.loudness.note") }}</p>
+      <p class="note">{{ t("settings.audio.loudness.note") }}</p>
     </SettingCard>
-  </div>
+  </SettingsSection>
 </template>
 
 <script setup>
 import { useI18n } from "vue-i18n"
-import { computed, onMounted, onBeforeUnmount } from "vue"
-import { SlidersHorizontal, Volume2, Cpu, Check, AudioLines } from "@lucide/vue"
+import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue"
+import { SlidersHorizontal, Volume2, Cpu, AudioLines, Headphones, RotateCcw } from "@lucide/vue"
 import { usePlayerStore } from "../../store/player.js"
 import { useLoudnessStore } from "../../store/loudness.js"
+import SettingsSection from "../ui/SettingsSection.vue"
 import SettingCard from "../ui/SettingCard.vue"
 import ToggleSwitch from "../ui/ToggleSwitch.vue"
 import BaseButton from "../ui/BaseButton.vue"
+import OptionList from "../ui/OptionList.vue"
 import EqualizerPanel from "../EqualizerPanel.vue"
+import SignalPathCard from "./SignalPathCard.vue"
 
 const { t } = useI18n()
 const player = usePlayerStore()
 const loudness = useLoudnessStore()
 
+const confirmingReset = ref(false)
+
 onMounted(() => {
   loudness.subscribe()
   loudness.refresh().catch(() => {})
+  player.refreshOutputDevices()
 })
 onBeforeUnmount(() => loudness.unsubscribe())
+
+// The device list is engine-specific, so reload it when the engine changes.
+watch(() => player.playbackEngine, () => player.refreshOutputDevices())
+
+// ---- engine -----------------------------------------------------------------
+
+const switching = computed(() => ["installing", "starting"].includes(player.engineSwitch.phase))
+
+const engineOptions = computed(() => [
+  { value: "web", label: t("settings.audio.engine.web"), hint: t("settings.audio.engine.webHint") },
+  {
+    value: "native",
+    label: t("settings.audio.engine.native"),
+    badge: t("settings.audio.engine.experimental"),
+    hint: t("settings.audio.engine.nativeHint"),
+  },
+])
+
+const engineMessage = computed(() => {
+  const { phase, pct, error } = player.engineSwitch
+  if (phase === "installing") {
+    return pct == null
+      ? t("settings.audio.engine.installingUnknown")
+      : t("settings.audio.engine.installing", { pct })
+  }
+  if (phase === "starting") return t("settings.audio.engine.starting")
+  if (phase === "failed") return t("settings.audio.engine.failed", { error })
+  return ""
+})
+
+// ---- output device ----------------------------------------------------------
+
+const hasDeviceLabels = computed(() => player.outputDevices.some((d) => d.label))
+const needsLabels = computed(
+  () => player.playbackEngine === "web" && player.outputDevices.length > 0 && !hasDeviceLabels.value,
+)
+
+const savedDeviceMissing = computed(
+  () => !!player.outputDeviceId && !player.outputDevices.some((d) => d.deviceId === player.outputDeviceId),
+)
+
+const deviceOptions = computed(() => {
+  const opts = [{ value: "", label: t("settings.audio.devices.systemDefault") }]
+  for (const d of player.outputDevices) {
+    opts.push({
+      value: d.deviceId,
+      label: d.label || t("settings.audio.devices.unnamedDevice"),
+      badge: d.isDefault ? t("settings.audio.devices.defaultBadge") : "",
+    })
+  }
+  if (savedDeviceMissing.value) {
+    opts.push({
+      value: player.outputDeviceId,
+      label: t("settings.audio.devices.unavailable", { name: t("settings.audio.devices.unnamedDevice") }),
+      unavailable: true,
+    })
+  }
+  return opts
+})
+
+const activeDeviceName = computed(() => {
+  if (savedDeviceMissing.value) return ""
+  const opt = deviceOptions.value.find((o) => o.value === player.outputDeviceId)
+  return opt?.label || ""
+})
+
+// ---- equalizer --------------------------------------------------------------
+
+const clipRisk = computed(() => player.eqEnabled && player.eqBands.some((b) => b > 0))
+const canResetEq = computed(() => player.eqBands.some((b) => b !== 0) || player.eqPreset !== "Flat")
+
+// ---- loudness ---------------------------------------------------------------
+
+const loudnessUsed = computed(() => player.playbackEngine === "native" && player.normalizationEnabled)
 
 const loudnessSummary = computed(() => {
   const { total, scanned } = loudness.library
   if (total === 0) return t("settings.audio.loudness.emptyLibrary")
-  if (loudness.scan.phase === "done" && scanned >= total) return t("settings.audio.loudness.allDone", { total })
-  return t("settings.audio.loudness.summary", { scanned, total })
+  if (loudness.scan.phase === "done" && scanned >= total) return t("settings.audio.loudness.allDone", { total }, total)
+  return t("settings.audio.loudness.summary", { scanned, total }, total)
 })
 
 const loudnessBarPct = computed(() => (loudness.installing ? (loudness.installPct ?? 0) : loudness.pct))
@@ -156,7 +291,7 @@ const loudnessProgressText = computed(() => {
   if (loudness.installing) return t("settings.audio.loudness.installing", { pct: loudness.installPct ?? 0 })
   const { done, total, title } = loudness.scan
   const base = t("settings.audio.loudness.progress", { done, total })
-  return title ? `${base} — ${title}` : base
+  return title ? `${base}: ${title}` : base
 })
 
 const loudnessStartLabel = computed(() => {
@@ -172,159 +307,86 @@ const loudnessError = computed(() => {
   return ""
 })
 
-function confirmReset() {
-  if (window.confirm(t("settings.audio.loudness.confirmReset"))) loudness.reset()
+function doReset() {
+  confirmingReset.value = false
+  loudness.reset()
 }
-
-const switching = computed(() => ["installing", "starting"].includes(player.engineSwitch.phase))
-
-const engineMessage = computed(() => {
-  const { phase, pct, error } = player.engineSwitch
-  if (phase === "installing") {
-    return pct == null
-      ? t("settings.audio.engine.installingUnknown")
-      : t("settings.audio.engine.installing", { pct })
-  }
-  if (phase === "starting") return t("settings.audio.engine.starting")
-  if (phase === "failed") return t("settings.audio.engine.failed", { error })
-  return ""
-})
 </script>
 
 <style scoped>
-.tab-content {
-  max-width: 900px;
-}
-
-.section-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text-color);
-  margin: 0 0 0.5rem 0;
-}
-
-.section-description {
-  font-size: 1rem;
-  color: var(--muted-text);
-  margin: 0 0 2rem 0;
-}
-
-/* Same option-list look as the output device list (those styles are scoped to SettingsDevices). */
-.device-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.device-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  padding: 1.25rem;
-  border: 1px solid var(--border-color);
-  background: var(--bg-color);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-align: left;
-  color: var(--text-color);
-}
-
-.device-option:hover:not(:disabled) {
-  border-color: var(--accent);
-  transform: translateX(4px);
-}
-
-.device-option:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-
-.device-option.active {
-  border-color: var(--accent);
-  background: var(--hover-bg);
-}
-
-.device-option svg {
-  color: var(--accent);
-  flex-shrink: 0;
-}
-
-.lang-name {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text-color);
-}
-
-.engine-option {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  text-align: left;
-}
-
-.engine-hint {
-  font-size: 0.8rem;
-  color: var(--muted-text);
-}
-
-.engine-badge {
-  margin-left: 0.5rem;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  border: 1px solid var(--muted-text);
-  color: var(--muted-text);
-}
-
-.engine-status {
-  margin: 0.75rem 0 0;
-  font-size: 0.85rem;
-  color: var(--muted-text);
+.note {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 
-.engine-status.error {
-  color: #e5484d;
+.note.error {
+  color: var(--danger);
+}
+
+.note.warn {
+  color: var(--text-primary);
+}
+
+.permission {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.permission .note {
+  margin: 0;
+  flex: 1 1 28ch;
 }
 
 .row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.95rem;
-  color: var(--text-color);
+  gap: var(--space-4);
+  font-size: var(--font-size-base);
+  color: var(--text-primary);
 }
 
-.loudness-summary {
-  margin-top: 0;
-  color: var(--text-color);
+.summary {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
 }
 
 .loudness-progress {
-  margin-top: 0.75rem;
+  margin-top: var(--space-3);
 }
 
 .loudness-bar {
   height: 6px;
-  border-radius: 999px;
-  background: var(--hover-bg);
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
   overflow: hidden;
 }
 
 .loudness-bar-fill {
   height: 100%;
+  width: 100%;
   background: var(--accent);
   border-radius: inherit;
-  transition: width 0.3s ease;
+  transform-origin: left center;
+  transition: transform var(--dur-base) var(--ease-out);
 }
 
-.loudness-actions {
+.actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-3);
-  margin-top: 1rem;
+  margin-top: var(--space-4);
+}
+
+.confirm-text {
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
 }
 </style>

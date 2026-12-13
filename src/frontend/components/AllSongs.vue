@@ -1,121 +1,169 @@
 <template>
-  <div class="music-container">
-    <div class="songs-hero glow-hero has-shader">
-    <ShaderBackground variant="clouds" :intensity="0.3" />
-    <PageHeader
-      class="songs-header"
-      :title="t('tracks.all')"
-      :meta="tracks.length ? `${t('tracks.count', tracks.length)} · ${formatTotalDuration(totalDurationSeconds)}` : ''"
-    >
-      <template #actions>
-        <div class="header-controls">
-          <TrackSortControls
-            v-model:sortField="sortField"
-            v-model:sortDirection="sortDirection"
-          />
-          <div class="view-toggle">
-            <button
-              :class="['toggle-btn', { active: viewMode === 'list' }]"
-              @click="viewMode = 'list'"
-            >
-              <i class="fas fa-bars"></i>
-            </button>
-            <button
-              :class="['toggle-btn', { active: viewMode === 'grid' }]"
-              @click="viewMode = 'grid'"
-            >
-              <i class="fas fa-th-large"></i>
-            </button>
-          </div>
-        </div>
-      </template>
+  <div class="songs-page">
+    <PageHeader :title="t('tracks.all')" :meta="metaLine">
     </PageHeader>
+
+    <div v-if="searchActive && loaded && !loadFailed && tracks.length" class="search-status" role="status">
+      <span>{{ t("songs.resultsFor", { count: tracks.length, query: searchQuery }) }}</span>
+      <BaseButton size="sm" variant="ghost" @click="search.setQuery('')">{{ t("songs.clearSearch") }}</BaseButton>
     </div>
 
-    <div class="pill-row">
-      <button class="pill active">
-        {{ t('tracks.all') }} <span class="pill-count">{{ tracks.length }}</span>
-      </button>
-      <button class="pill" @click="router.push('/playlists/liked')">
-        <Star :size="14" /> {{ t('tracks.favorites') }}
-        <span class="pill-count">{{ likedCount }}</span>
-      </button>
-      <button class="pill" @click="router.push('/artists')">
-        <User :size="14" /> {{ t('nav.artists') }}
-        <span class="pill-count">{{ artistCount }}</span>
-      </button>
-      <button class="pill" @click="router.push('/playlists')">
-        <ListMusic :size="14" /> {{ t('nav.playlists') }}
-        <span class="pill-count">{{ playlistCount }}</span>
-      </button>
+    <div v-if="!loaded" class="songs-loading" aria-busy="true">
+      <Skeleton v-for="n in 10" :key="n" height="52px" radius="var(--radius-md)" />
     </div>
 
-    <!-- List View -->
-    <TrackList
-      v-if="viewMode === 'list'"
-      :tracks="sortedTracks"
-      :currentTrack="player.currentTrack"
-      :formatDuration="formatTime"
-      @select="playCurrentTrack"
-    />
+    <template v-else>
+      <div v-if="loadFailed" class="load-error" role="alert">
+        <span>{{ t("songs.loadError") }}</span>
+        <BaseButton size="sm" @click="refresh">{{ t("home.retry") }}</BaseButton>
+      </div>
 
-    <!-- Grid View -->
-    <TrackGrid
-      v-else
-      :tracks="sortedTracks"
-      :currentTrack="player.currentTrack"
-      @select="playCurrentTrack"
-    />
+      <EmptyState
+        v-else-if="!tracks.length && searchActive"
+        :title="t('search.noResults')"
+        :description="t('songs.noMatches', { query: searchQuery })"
+      >
+        <template #icon><SearchX :size="40" /></template>
+        <template #actions>
+          <BaseButton @click="search.setQuery('')">{{ t("songs.clearSearch") }}</BaseButton>
+        </template>
+      </EmptyState>
+
+      <EmptyState
+        v-else-if="!tracks.length"
+        :title="t('library.emptyTitle')"
+        :description="t('library.emptyText')"
+      >
+        <template #icon><Music :size="40" /></template>
+        <template #actions>
+          <BaseButton variant="primary" @click="router.push('/media')">{{ t("home.import.addFolder") }}</BaseButton>
+        </template>
+      </EmptyState>
+
+      <TrackList
+        v-else
+        v-model:selected="selectedIds"
+        sortable
+        selectable
+        show-format
+        :tracks="sortedTracks"
+        :sort-field="sortField"
+        :sort-direction="sortDirection"
+        :currentTrack="player.currentTrack"
+        :formatDuration="formatTime"
+        @sort="toggleSort"
+        @select="playCurrentTrack"
+      />
+    </template>
+
+    <div v-if="selectedIds.length" class="bulk-bar" role="toolbar" :aria-label="t('songs.bulk.label')">
+      <span class="bulk-count" aria-live="polite">{{ t("songs.selected", { count: selectedIds.length }) }}</span>
+      <BaseButton size="sm" @click="addSelectedToPlaylist">
+        <ListPlus :size="14" /> {{ t("songs.bulk.addToPlaylist") }}
+      </BaseButton>
+      <BaseButton size="sm" @click="likeSelected">
+        <Heart :size="14" /> {{ t("songs.bulk.like") }}
+      </BaseButton>
+      <BaseButton
+        size="sm"
+        :disabled="!enhanceableSelected.length"
+        :title="enhanceableSelected.length ? undefined : t('songs.bulk.enhanceNone')"
+        @click="enhanceSelected"
+      >
+        <Sparkles :size="14" /> {{ t("songs.bulk.enhance") }} ({{ enhanceableSelected.length }})
+      </BaseButton>
+      <BaseButton size="sm" variant="ghost" :aria-label="t('songs.clearSelection')" @click="selectedIds = []">
+        <X :size="14" />
+      </BaseButton>
+    </div>
   </div>
 </template>
 
 <script setup>
-import ShaderBackground from "./ui/ShaderBackground.vue"
-import { ref, computed, onMounted, nextTick, watch } from "vue"
-import PageHeader from "./ui/PageHeader.vue"
+import { ref, computed, onMounted, watch } from "vue"
 import { useRouter } from "vue-router"
+import { useI18n } from "vue-i18n"
+import { ListPlus, Heart, Sparkles, X, Music, SearchX } from "@lucide/vue"
+import PageHeader from "./ui/PageHeader.vue"
+import EmptyState from "./ui/EmptyState.vue"
+import BaseButton from "./ui/BaseButton.vue"
+import Skeleton from "./ui/Skeleton.vue"
+import TrackList from "./TrackList.vue"
 import { useSearchStore } from "../store/search.js"
 import { usePlayerStore } from "../store/player.js"
 import { useEnhanceStore } from "../store/enhance.js"
-import { useI18n } from "vue-i18n"
-import { Star, User, ListMusic } from "@lucide/vue"
-import TrackList from "./TrackList.vue"
-import TrackGrid from "./TrackGrid.vue"
-import TrackSortControls from "./TrackSortControls.vue"
+import { useEnhanceQueueStore } from "../store/enhanceQueue.js"
+import { usePlaylistPickerStore } from "../store/playlistPicker.js"
+import { getEnhanceEligibility } from "../../shared/enhanceEligibility.js"
 import { useTrackSort } from "../utils/useTrackSort.js"
-import { formatTime, formatTotalDuration } from "../utils/playerUtils.js"
+import { formatTime } from "../utils/playerUtils.js"
+import { attachCoverUrl } from "../utils/trackFormat.js"
 
 const { t } = useI18n()
 const router = useRouter()
-const tracks = ref([])
-const playlists = ref([])
-const artistCount = ref(0)
-const viewMode = ref("list")
-const { sortField, sortDirection, sortedTracks } = useTrackSort(
-  tracks,
-  "echovault-sort-all-songs"
-)
-
 const search = useSearchStore()
 const player = usePlayerStore()
 const enhance = useEnhanceStore()
+const enhanceQueue = useEnhanceQueueStore()
+const picker = usePlaylistPickerStore()
 
-const likedCount = computed(() => tracks.value.filter((t) => t.isLiked).length)
-const playlistCount = computed(() => playlists.value?.length || 0)
-const totalDurationSeconds = computed(() =>
-  tracks.value.reduce((sum, t) => sum + (t.duration || 0), 0)
-)
+const tracks = ref([])
+const loaded = ref(false)
+const loadFailed = ref(false)
+const selectedIds = ref([])
 
-async function loadArtistCount() {
-  const artists = await window.api.getArtists()
-  artistCount.value = artists.length
+const { sortField, sortDirection, sortedTracks, toggleSort } = useTrackSort(tracks, "echovault-sort-all-songs")
+
+const searchQuery = computed(() => search.query.trim())
+const searchActive = computed(() => searchQuery.value.length > 0)
+
+const metaLine = computed(() => {
+  if (!tracks.value.length) return ""
+  const minutes = Math.round(tracks.value.reduce((sum, x) => sum + (x.duration || 0), 0) / 60)
+  const hours = Math.floor(minutes / 60)
+  const duration =
+    hours > 0
+      ? t("songs.totalDuration", { hours: hours.toLocaleString(), minutes: minutes % 60 })
+      : t("songs.totalMinutes", { minutes })
+  return `${t("tracks.count", tracks.value.length)} · ${duration}`
+})
+
+/* === Loading: one guarded path, so a stale response can never overwrite a newer one === */
+
+let requestId = 0
+
+async function refresh() {
+  const mine = ++requestId
+  loadFailed.value = false
+  try {
+    const query = search.query.trim()
+    const rows = query ? await window.api.searchTracks(query) : await window.api.getTracks()
+    if (mine !== requestId) return
+    tracks.value = (rows || []).map(attachCoverUrl)
+    primePlayer()
+  } catch {
+    if (mine !== requestId) return
+    loadFailed.value = true
+  }
+  loaded.value = true
 }
 
+// First visit with nothing loaded in the player: cue up the first song in the order shown.
+function primePlayer() {
+  if (Object.keys(player.currentTrack ?? {}).length !== 0) return
+  const first = sortedTracks.value[0]
+  if (!first) return
+  player.clearQueue()
+  player.queue = sortedTracks.value.map((x) => ({ ...x }))
+  player.currentIndex = 0
+  player.currentTrack = { ...first }
+  player.queueSource = "all"
+}
+
+onMounted(refresh)
+watch(() => search.query, refresh)
 // Reload the list when an enhancement finishes so the new FLAC appears.
-watch(
-  () => enhance.completedCount,
-  () => loadTracks()
-)
+watch(() => enhance.completedCount, refresh)
 
 // Patch the liked flag in place so the row's liked icon updates immediately.
 watch(
@@ -123,85 +171,39 @@ watch(
   () => {
     const current = player.currentTrack
     if (!current?.id) return
-    const t = tracks.value.find((t) => t.id === current.id)
-    if (t) t.isLiked = current.isLiked
+    const row = tracks.value.find((x) => x.id === current.id)
+    if (row) row.isLiked = current.isLiked
   }
 )
 
-// watcher for search
-watch(
-  () => search.query,
-  async (q) => {
-    const query = q.trim()
-
-    if (!query) {
-      // Load full tracklist normally
-      const result = await window.api.getTracks()
-      tracks.value = await formatTracks(result)
-      return
-    }
-
-    // DB FTS search
-    const result = await window.api.searchTracks(query)
-    tracks.value = await formatTracks(result)
-  },
-  { immediate: true }
-)
-
-async function loadPlaylists() {
-  playlists.value = await window.api.getPlaylists()
-}
-
-async function loadTracks() {
-  const result = await window.api.getTracks()
-
-  // For each track, load cover as Base64 and attach it
-  const withCovers = await formatTracks(result)
-
-  tracks.value = withCovers
-
-  if (Object.keys(player.currentTrack).length === 0) {
-    player.clearQueue()
-    player.queue = sortedTracks.value.map((t) => ({ ...t }))
-    player.currentIndex = 0
-    player.currentTrack = { ...withCovers[0] } || {}
-    player.queueSource = "all"
-  }
-
-  await nextTick()
-}
-
-
-onMounted(async () => {
-  await loadTracks()
-  await loadPlaylists()
-  await loadArtistCount()
+// Selection never points at rows that are no longer listed.
+watch(tracks, (list) => {
+  const ids = new Set(list.map((x) => x.id))
+  const kept = selectedIds.value.filter((id) => ids.has(id))
+  if (kept.length !== selectedIds.value.length) selectedIds.value = kept
 })
 
-// add cover to tracks
-async function attachCover(track) {
-  if (!track.cover) return { ...track, coverDataUrl: null }
+/* === Playback queue follows what is on screen === */
 
-  const url = track.cover.startsWith("/")
-    ? `echovault://${track.cover}`
-    : `echovault:///${track.cover}`
+watch(sortedTracks, (list) => {
+  if (player.queueSource !== "all" || player.shuffleEnabled) return
+  const current = player.currentTrack?.file_path
+  const at = current ? list.findIndex((x) => x.file_path === current) : -1
+  // while searching, a result list that no longer holds the playing song leaves its queue alone
+  if (at === -1 && searchActive.value) return
+  player.queue = list.map((x) => ({ ...x }))
+  player.currentIndex = at === -1 ? 0 : at
+})
 
-  return { ...track, coverDataUrl: url }
-}
-
-async function formatTracks(list) {
-  return Promise.all(list.map((t) => attachCover(t)))
-}
-
-// Send to store for Player component
 function playCurrentTrack(track) {
-  if (player.queueSource !== "all") {
+  const inQueue = player.queue.findIndex((x) => x.file_path === track.file_path)
+  if (player.queueSource !== "all" || inQueue === -1) {
     player.clearQueue()
-    player.queue = sortedTracks.value.map((t) => ({ ...t }))
+    player.queue = sortedTracks.value.map((x) => ({ ...x }))
     player.queueSource = "all"
   }
 
-  const index = player.queue.findIndex((t) => t.file_path === track.file_path)
+  const index = player.queue.findIndex((x) => x.file_path === track.file_path)
   if (index !== -1) {
     player.currentIndex = index
     player.setTrack(player.queue[index], false)
@@ -209,124 +211,105 @@ function playCurrentTrack(track) {
     player.setTrack(track)
   }
 }
+
+/* === Bulk actions on the selection === */
+
+const selectedTracks = computed(() => {
+  const ids = new Set(selectedIds.value)
+  return sortedTracks.value.filter((x) => ids.has(x.id))
+})
+
+const enhanceableSelected = computed(() =>
+  selectedTracks.value.filter(
+    (x) =>
+      getEnhanceEligibility(x, {
+        platformSupported: enhanceQueue.engine?.supported !== false,
+        busy: enhance.isEnhancing(x.id),
+      }).ok
+  )
+)
+
+function addSelectedToPlaylist() {
+  picker.show(selectedTracks.value)
+}
+
+async function likeSelected() {
+  const todo = selectedTracks.value.filter((x) => !x.isLiked)
+  for (const track of todo) {
+    track.isLiked = true
+    await window.api.toggleLike(track.id, true)
+  }
+  if (todo.length) {
+    player.notifyLikedChange()
+    window.api.showToast?.(t("home.likedCount", { count: todo.length }), "success")
+  }
+}
+
+function enhanceSelected() {
+  for (const track of enhanceableSelected.value) enhance.enhance(track)
+}
 </script>
 
 <style scoped>
-/* ────────────────────────────────
-    Base Container
-──────────────────────────────── */
-.music-container {
-  /* padding: 20px; */
-  color: var(--text-color);
-}
-
-.songs-hero {
-  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-2);
-  padding: var(--space-6) var(--space-5) var(--space-4);
-}
-
-/* Header & view toggle controls (title lives in ui/PageHeader) */
-.header-controls {
+.songs-page {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.header-controls :deep(.sort-controls) {
-  margin-bottom: 0;
-}
-
-/* Pill row (All Songs / Favorites / Artists / Playlists shortcuts) */
-.pill-row {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 24px;
-}
-
-.pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: var(--radius-full);
-  background: var(--surface-1);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  flex-direction: column;
+  gap: var(--space-2);
   color: var(--text-primary);
+}
+
+/* the title block hugs the table instead of leaving a tall empty band above it */
+.songs-page :deep(.page-header) {
+  padding-bottom: var(--space-1);
+}
+
+.search-status,
+.load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  color: var(--text-secondary);
   font-size: var(--font-size-sm);
-  font-weight: 500;
-  cursor: pointer;
-  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out),
-    background var(--dur-fast) var(--ease-out);
 }
 
-.pill:hover {
-  background: var(--surface-2);
-  transform: translateY(-2px);
+.load-error {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-1);
+}
+
+.songs-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Sticks to the bottom of the scrolling page while a selection exists */
+.bulk-bar {
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: 5;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-xl);
+  background: var(--surface-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-float);
+  animation: rise-in var(--dur-base) var(--ease-out);
 }
 
-.pill:active {
-  transform: translateY(0) scale(0.97);
-}
-
-.pill.active {
-  background: var(--accent);
-  color: var(--accent-contrast);
-  border-color: var(--accent);
-  cursor: default;
-}
-
-.pill-count {
+.bulk-count {
+  padding-right: var(--space-2);
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
-  color: var(--text-tertiary);
-  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
 }
-
-.pill.active .pill-count {
-  color: rgba(255, 255, 255, 0.75);
-}
-
-/* View toggle buttons container */
-.view-toggle {
-  display: flex;
-  gap: 8px;
-  gap: 2px;
-  background: var(--surface-1);
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
-  padding: 4px;
-  border-radius: var(--radius-full);
-}
-
-/* Individual toggle button */
-.toggle-btn {
-  background: transparent;
-  border: none;
-  color: var(--muted-text);
-  padding: 6px 12px;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-spring);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.toggle-btn:hover {
-  background: var(--hover-bg);
-  color: var(--text-color);
-}
-
-.toggle-btn:active {
-  transform: scale(0.92);
-}
-
-.toggle-btn.active {
-  background: var(--surface-3);
-  color: var(--text-primary);
-  box-shadow: var(--shadow-raised);
-}
-
 </style>

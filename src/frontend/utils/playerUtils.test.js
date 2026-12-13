@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest"
 import { reactive, nextTick } from "vue"
 import {
   formatTime,
+  formatRemaining,
   getStarStyle,
   useVolumeControl,
   getVolumeIcon,
@@ -57,6 +58,12 @@ describe("formatTime", () => {
 
   it("truncates fractional seconds", () => {
     expect(formatTime(59.9)).toBe("0:59")
+  })
+
+  it("switches to h:mm:ss past an hour", () => {
+    expect(formatTime(3600)).toBe("1:00:00")
+    expect(formatTime(3725)).toBe("1:02:05")
+    expect(formatTime(3599)).toBe("59:59")
   })
 })
 
@@ -157,44 +164,125 @@ describe("useProgressBar", () => {
   })
 
   describe("drag-to-seek", () => {
-    it("startDrag seeks immediately to the mousedown position and shows the tooltip", () => {
-      const player = fakePlayer({ duration: 200 })
-      const { isDragging, hoverTimeVisible, startDrag } = useProgressBar(player)
+    const down = (x, extra = {}) => ({ ...fakeBarEvent(x, { left: 0, width: 200 }), pointerId: 1, button: 0, ...extra })
+    const withCapture = (ev) => {
+      ev.currentTarget.setPointerCapture = vi.fn()
+      ev.currentTarget.releasePointerCapture = vi.fn()
+      return ev
+    }
 
-      startDrag(fakeBarEvent(100, { left: 0, width: 200 })) // ratio 0.5
-      expect(player.seekTo).toHaveBeenLastCalledWith(100)
+    it("pointerdown starts a drag and previews the position without seeking the audio", () => {
+      const player = fakePlayer({ duration: 200 })
+      const { isDragging, hoverTimeVisible, dragRatio, startDrag } = useProgressBar(player)
+
+      const ev = withCapture(down(100)) // ratio 0.5
+      startDrag(ev)
+      expect(player.seekTo).not.toHaveBeenCalled()
+      expect(ev.currentTarget.setPointerCapture).toHaveBeenCalledWith(1)
       expect(isDragging.value).toBe(true)
       expect(hoverTimeVisible.value).toBe(true)
+      expect(dragRatio.value).toBe(0.5)
     })
 
-    it("moving the document-level mouse while dragging keeps seeking to the clamped ratio", () => {
+    it("moving follows the pointer, clamped, and still does not seek", () => {
       const player = fakePlayer({ duration: 200 })
-      const { hoverTime, hoverX, startDrag } = useProgressBar(player)
+      const { hoverTime, hoverX, dragRatio, startDrag, onDragMove } = useProgressBar(player)
 
-      startDrag(fakeBarEvent(0, { left: 0, width: 200 }))
-      document.dispatchEvent(new MouseEvent("mousemove", { clientX: 150 })) // ratio 0.75
-      expect(player.seekTo).toHaveBeenLastCalledWith(150)
+      startDrag(withCapture(down(0)))
+      onDragMove({ clientX: 150, pointerId: 1 }) // ratio 0.75
+      expect(dragRatio.value).toBeCloseTo(0.75)
       expect(hoverTime.value).toBeCloseTo(150)
       expect(hoverX.value).toBeCloseTo(150)
 
-      document.dispatchEvent(new MouseEvent("mousemove", { clientX: 500 })) // clamps to 1
+      onDragMove({ clientX: 500, pointerId: 1 }) // clamps to 1
+      expect(dragRatio.value).toBe(1)
+      expect(player.seekTo).not.toHaveBeenCalled()
+    })
+
+    it("ignores moves from another pointer", () => {
+      const player = fakePlayer({ duration: 200 })
+      const { dragRatio, startDrag, onDragMove } = useProgressBar(player)
+      startDrag(withCapture(down(0)))
+      onDragMove({ clientX: 150, pointerId: 2 })
+      expect(dragRatio.value).toBe(0)
+    })
+
+    it("pointerup seeks once to the released position, releases capture and hides the tooltip", () => {
+      const player = fakePlayer({ duration: 200 })
+      const { isDragging, hoverTimeVisible, startDrag, onDragMove, onDragEnd } = useProgressBar(player)
+
+      const ev = withCapture(down(0))
+      startDrag(ev)
+      onDragMove({ clientX: 150, pointerId: 1 })
+      onDragEnd({})
+
+      expect(player.seekTo).toHaveBeenCalledOnce()
+      expect(player.seekTo).toHaveBeenCalledWith(150)
+      expect(ev.currentTarget.releasePointerCapture).toHaveBeenCalledWith(1)
+      expect(isDragging.value).toBe(false)
+      expect(hoverTimeVisible.value).toBe(false)
+    })
+
+    it("a plain click (no movement) seeks to the clicked position on release", () => {
+      const player = fakePlayer({ duration: 200 })
+      const { startDrag, onDragEnd } = useProgressBar(player)
+      startDrag(withCapture(down(100)))
+      onDragEnd({})
+      expect(player.seekTo).toHaveBeenCalledWith(100)
+    })
+
+    it("pointercancel abandons the drag without seeking", () => {
+      const player = fakePlayer({ duration: 200 })
+      const { isDragging, startDrag, onDragCancel } = useProgressBar(player)
+      startDrag(withCapture(down(100)))
+      onDragCancel({})
+      expect(isDragging.value).toBe(false)
+      expect(player.seekTo).not.toHaveBeenCalled()
+    })
+
+    it("only the primary button starts a drag", () => {
+      const player = fakePlayer({ duration: 200 })
+      const { isDragging, startDrag } = useProgressBar(player)
+      startDrag(withCapture(down(100, { button: 2 })))
+      expect(isDragging.value).toBe(false)
+    })
+  })
+
+  describe("keyboard seeking", () => {
+    const key = (k) => ({ key: k, preventDefault: vi.fn() })
+
+    it("arrows move 5s, Page keys 30s, Home/End jump to the ends, all clamped", () => {
+      const player = fakePlayer({ duration: 200, currentTime: 100 })
+      const { onSeekKey } = useProgressBar(player)
+      const cases = [
+        ["ArrowRight", 105],
+        ["ArrowLeft", 95],
+        ["PageUp", 130],
+        ["PageDown", 70],
+        ["Home", 0],
+        ["End", 200],
+      ]
+      for (const [k, want] of cases) {
+        const ev = key(k)
+        onSeekKey(ev)
+        expect(player.seekTo).toHaveBeenLastCalledWith(want)
+        expect(ev.preventDefault).toHaveBeenCalled()
+      }
+      player.currentTime = 198
+      onSeekKey(key("ArrowRight"))
       expect(player.seekTo).toHaveBeenLastCalledWith(200)
     })
 
-    it("mouseup stops dragging and hides the tooltip", () => {
-      const player = fakePlayer({ duration: 200 })
-      const { isDragging, hoverTimeVisible, startDrag } = useProgressBar(player)
-
-      startDrag(fakeBarEvent(0, { left: 0, width: 200 }))
-      document.dispatchEvent(new MouseEvent("mouseup"))
-
-      expect(isDragging.value).toBe(false)
-      expect(hoverTimeVisible.value).toBe(false)
-
-      // further document mousemoves are ignored once the drag has ended
-      player.seekTo.mockClear()
-      document.dispatchEvent(new MouseEvent("mousemove", { clientX: 150 }))
+    it("ignores other keys and does nothing without a duration", () => {
+      const player = fakePlayer({ duration: 0 })
+      const { onSeekKey } = useProgressBar(player)
+      onSeekKey(key("ArrowRight"))
       expect(player.seekTo).not.toHaveBeenCalled()
+      const p2 = fakePlayer({ duration: 200 })
+      const ev = key("a")
+      useProgressBar(p2).onSeekKey(ev)
+      expect(p2.seekTo).not.toHaveBeenCalled()
+      expect(ev.preventDefault).not.toHaveBeenCalled()
     })
   })
 })
@@ -345,5 +433,19 @@ describe("useTrackLike", () => {
     await toggleLikedSong(listRowCopy)
     expect(listRowCopy.isLiked).toBe(true)
     expect(currentTrack.isLiked).toBe(true)
+  })
+})
+
+describe("formatRemaining", () => {
+  it("is the time left with a leading minus", () => {
+    expect(formatRemaining(200, 50)).toBe("-2:30")
+    expect(formatRemaining(200, 200)).toBe("-0:00")
+  })
+
+  it("is empty until the length is known, and never goes positive", () => {
+    expect(formatRemaining(0, 0)).toBe("")
+    expect(formatRemaining(NaN, 5)).toBe("")
+    expect(formatRemaining(Infinity, 5)).toBe("")
+    expect(formatRemaining(100, 150)).toBe("-0:00")
   })
 })

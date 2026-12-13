@@ -1,5 +1,6 @@
+import fs from "node:fs"
 import path from "node:path"
-import { dialog, ipcMain } from "electron"
+import { dialog, ipcMain, shell } from "electron"
 import { scanFolder, countAudioFiles } from "./scanner.js"
 import { watchFolders } from "./watcher.js"
 import { promoteLocationOrDeleteTrack, mergeMetadataDuplicates } from "./trackDedupe.js"
@@ -19,41 +20,141 @@ import {
   GET_RECENTLY_PLAYED,
   GET_LAST_SCANNED_AT,
   GET_ARTIST_BY_NAME,
+  GET_FOLDER_REMOVAL_IMPACT,
+  GET_TOTAL_TRACK_COUNT,
 } from "../db/queries.js"
+
+// A scan can be cancelled from the UI. scanFolder has no abort hook, so the
+// progress callback throws this: it stops the current folder at its next file
+// (scanFolder logs and swallows it) and the loops below stop between folders.
+class ScanCanceled extends Error {}
+let cancelRequested = false
+let scanning = false
+
+export function cancelScan() {
+  if (scanning) cancelRequested = true
+  return { success: true, scanning }
+}
+
+/** Is `child` the same as, or inside, `parent`? Case-insensitive on Windows/macOS. */
+function relation(a, b) {
+  const norm = (p) => path.resolve(p).replace(/[\\/]+$/, "")
+  const ci = process.platform === "win32" || process.platform === "darwin"
+  const x = ci ? norm(a).toLowerCase() : norm(a)
+  const y = ci ? norm(b).toLowerCase() : norm(b)
+  if (x === y) return "duplicate"
+  if (x.startsWith(y + path.sep)) return "inside"
+  if (y.startsWith(x + path.sep)) return "contains"
+  return null
+}
+
+/** Warnings for folders being added: exact duplicates, or nested inside / around an existing one. */
+export function checkFolderOverlap(existing, candidates) {
+  const warnings = []
+  for (const c of candidates) {
+    for (const e of existing) {
+      const kind = relation(c, e)
+      if (kind) {
+        warnings.push({ path: c, kind, other: e })
+        break
+      }
+    }
+  }
+  return warnings
+}
+
+export function folderHealth(p) {
+  try {
+    fs.accessSync(p, fs.constants.R_OK)
+    return "ok"
+  } catch (err) {
+    return err.code === "ENOENT" ? "missing" : "unreadable"
+  }
+}
+
+const totalTracks = (db) => db.prepare(GET_TOTAL_TRACK_COUNT).get()?.total ?? 0
+
+async function runScan(mainWindow, db, folders, phase) {
+  const send = (channel, payload) => {
+    if (!mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
+  }
+  scanning = true
+  cancelRequested = false
+  const before = totalTracks(db)
+  const unreachable = []
+  const targets = []
+  for (const f of folders) {
+    const health = folderHealth(f)
+    if (health === "ok") targets.push(f)
+    else unreachable.push({ path: f, health })
+  }
+  const total = targets.reduce((sum, folder) => sum + countAudioFiles(folder), 0)
+  let current = 0
+  try {
+    for (const folder of targets) {
+      if (cancelRequested) break
+      await scanFolder(db, folder, ({ filePath }) => {
+        if (cancelRequested) throw new ScanCanceled("scan canceled")
+        current++
+        send("library:scan-progress", {
+          phase,
+          current,
+          total,
+          pct: total ? Math.min(100, Math.round((current / total) * 100)) : 0,
+          message: path.basename(filePath),
+          folderPath: folder,
+        })
+      })
+    }
+    mergeMetadataDuplicates(db)
+    watchFolders(db)
+  } finally {
+    const canceled = cancelRequested
+    scanning = false
+    cancelRequested = false
+    send("library:scan-result", {
+      phase,
+      checked: current,
+      total,
+      added: Math.max(0, totalTracks(db) - before),
+      canceled,
+      unreachable,
+    })
+  }
+}
 
 export async function addFolder(mainWindow, db) {
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ["openDirectory", "multiSelections"],
   })
-  if (result.canceled) return db.prepare(GET_FOLDERS_WITH_TRACK_COUNT).all()
+  if (result.canceled) return getFolders(db)
 
-  const send = (channel, payload) => {
-    if (!mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
-  }
-  const total = result.filePaths.reduce((sum, folder) => sum + countAudioFiles(folder), 0)
-  let current = 0
-
-  for (const folder of result.filePaths) {
-    await scanFolder(db, folder, ({ filePath }) => {
-      current++
-      send("library:scan-progress", {
-        phase: "add",
-        current,
-        total,
-        pct: total ? Math.min(100, Math.round((current / total) * 100)) : 0,
-        message: path.basename(filePath),
-        folderPath: folder,
-      })
-    })
-  }
-  mergeMetadataDuplicates(db)
-  watchFolders(db)
-
-  return db.prepare(GET_FOLDERS_WITH_TRACK_COUNT).all()
+  // Exact duplicates add nothing; nested folders are still scanned but reported.
+  const existing = db.prepare(GET_FOLDER_PATHS).all().map((f) => f.path)
+  const warnings = checkFolderOverlap(existing, result.filePaths)
+  const dupes = new Set(warnings.filter((w) => w.kind === "duplicate").map((w) => w.path))
+  const toScan = result.filePaths.filter((p) => !dupes.has(p))
+  if (warnings.length && !mainWindow.isDestroyed()) mainWindow.webContents.send("library:folder-warnings", warnings)
+  if (toScan.length) await runScan(mainWindow, db, toScan, "add")
+  return getFolders(db)
 }
 
 export function getFolders(db) {
-  return db.prepare(GET_FOLDERS_WITH_TRACK_COUNT).all()
+  return db
+    .prepare(GET_FOLDERS_WITH_TRACK_COUNT)
+    .all()
+    .map((f) => ({ ...f, health: folderHealth(f.path) }))
+}
+
+/** What removing this folder would take with it, for the confirmation dialog. */
+export function getFolderRemovalImpact(db, folderPath) {
+  const row = db.prepare(GET_FOLDER_REMOVAL_IMPACT).get(folderPath) || {}
+  return { tracks: row.tracks || 0, plays: row.plays || 0, inPlaylists: row.inPlaylists || 0 }
+}
+
+export async function rescanFolder(mainWindow, db, folderPath) {
+  await runScan(mainWindow, db, [folderPath], "rescan")
+  return getFolders(db)
 }
 
 export function removeFolder(db, folderPath) {
@@ -77,30 +178,9 @@ export function removeFolder(db, folderPath) {
 }
 
 export async function rescanLibrary(mainWindow, db) {
-  const folders = db.prepare(GET_FOLDER_PATHS).all()
-
-  const send = (channel, payload) => {
-    if (!mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
-  }
-  const total = folders.reduce((sum, { path: folderPath }) => sum + countAudioFiles(folderPath), 0)
-  let current = 0
-
-  for (const { path: folderPath } of folders) {
-    await scanFolder(db, folderPath, ({ filePath }) => {
-      current++
-      send("library:scan-progress", {
-        phase: "rescan",
-        current,
-        total,
-        pct: total ? Math.min(100, Math.round((current / total) * 100)) : 0,
-        message: path.basename(filePath),
-        folderPath,
-      })
-    })
-  }
-  mergeMetadataDuplicates(db)
-  watchFolders(db)
-  return db.prepare(GET_FOLDERS_WITH_TRACK_COUNT).all()
+  const folders = db.prepare(GET_FOLDER_PATHS).all().map((f) => f.path)
+  await runScan(mainWindow, db, folders, "rescan")
+  return getFolders(db)
 }
 
 export function getLastScanned(db) {
@@ -215,6 +295,14 @@ export function registerLibraryHandlers(mainWindow, db) {
 
   // rescan
   ipcMain.handle("library:rescan-library", () => rescanLibrary(mainWindow, db))
+  ipcMain.handle("library:rescan-folder", (e, folderPath) => rescanFolder(mainWindow, db, folderPath))
+  ipcMain.handle("library:cancel-scan", () => cancelScan())
+  ipcMain.handle("library:folder-impact", (e, folderPath) => getFolderRemovalImpact(db, folderPath))
+  ipcMain.handle("library:reveal-folder", async (e, folderPath) => {
+    if (typeof folderPath !== "string" || !folderPath) return { success: false }
+    const err = await shell.openPath(folderPath)
+    return { success: !err, error: err || null }
+  })
 
   // last scanned (global, across all folders)
   ipcMain.handle("library:get-last-scanned", () => getLastScanned(db))

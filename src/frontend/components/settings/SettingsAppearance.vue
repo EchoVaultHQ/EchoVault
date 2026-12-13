@@ -1,23 +1,25 @@
 <template>
-  <div class="tab-content">
-    <h2 class="section-title">{{ t("settings.appearance.title") }}</h2>
-    <p class="section-description">{{ t("settings.appearance.description") }}</p>
-
+  <SettingsSection :title="t('settings.appearance.title')" :description="t('settings.appearance.description')">
     <SettingCard
+      id="setting-theme"
       :title="t('settings.appearance.themeMode.title')"
       :description="t('settings.appearance.themeMode.description')"
     >
-      <template #icon><Palette :size="22" /></template>
+      <template #icon><SwatchBook :size="22" /></template>
 
-      <div class="theme-grid">
+      <div class="theme-grid" role="radiogroup" :aria-label="t('settings.appearance.themeMode.groupLabel')">
         <button
-          v-for="theme in THEMES"
+          v-for="(theme, i) in THEMES"
           :key="theme.id"
+          type="button"
           class="theme-card"
           :class="{ active: themeStore.themeId === theme.id }"
           :data-theme-id="theme.id"
-          :aria-pressed="themeStore.themeId === theme.id"
+          role="radio"
+          :aria-checked="themeStore.themeId === theme.id ? 'true' : 'false'"
+          :tabindex="tabStop(themeIndex, i)"
           @click="themeStore.setTheme(theme.id)"
+          @keydown="onRadioKeydown"
         >
           <span
             class="theme-preview"
@@ -33,42 +35,61 @@
     </SettingCard>
 
     <SettingCard
+      id="setting-accent"
       :title="t('settings.appearance.accent.title')"
       :description="t('settings.appearance.accent.description')"
     >
-      <template #icon><Palette :size="22" /></template>
+      <template #icon><Pipette :size="22" /></template>
 
-      <p v-if="isAlbum" class="accent-album-note">{{ t("settings.appearance.accent.albumNote") }}</p>
-      <div class="color-grid" :class="{ disabled: isAlbum }">
-        <div
-          v-for="color in accentStore.accentColors"
+      <p v-if="isAlbum" class="note accent-album-note">{{ t("settings.appearance.accent.albumNote") }}</p>
+      <div
+        class="color-grid"
+        :class="{ disabled: isAlbum }"
+        role="radiogroup"
+        :aria-label="t('settings.appearance.accent.groupLabel')"
+        :aria-disabled="isAlbum ? 'true' : undefined"
+      >
+        <button
+          v-for="(color, i) in accentStore.accentColors"
           :key="color.key"
-          @click="pickAccent(color.value)"
+          type="button"
           class="color-swatch"
-          :class="{ active: accentStore.accentColor === color.value }"
+          :class="[{ active: accentStore.accentColor === color.value }, onSwatch(color.value)]"
           :style="{ background: color.value }"
+          role="radio"
+          :aria-checked="accentStore.accentColor === color.value ? 'true' : 'false'"
+          :aria-label="t(`settings.appearance.accent.accentNames.${color.key}`)"
+          :title="t(`settings.appearance.accent.accentNames.${color.key}`)"
+          :disabled="isAlbum"
+          :tabindex="tabStop(accentIndex, i)"
+          @click="pickAccent(color.value)"
+          @keydown="onRadioKeydown"
         >
-          <Check v-if="accentStore.accentColor === color.value" :size="18" />
-        </div>
+          <Check v-if="accentStore.accentColor === color.value" :size="18" aria-hidden="true" />
+        </button>
       </div>
-      <button
+      <BaseButton
         v-if="accentStore.accentColor"
         class="accent-reset"
+        size="sm"
+        variant="ghost"
         @click="accentStore.resetAccent()"
       >
         {{ t("settings.appearance.accent.reset") }}
-      </button>
+      </BaseButton>
     </SettingCard>
 
     <SettingCard
+      id="setting-ambient"
       :title="t('settings.appearance.ambient.title')"
       :description="t('settings.appearance.ambient.description')"
     >
       <template #icon><Sparkles :size="22" /></template>
 
-      <div class="ambient-row motion-row">
-        <span>{{ t("settings.appearance.ambient.toggle") }}</span>
+      <div class="toggle-row ambient-row">
+        <span id="ambient-label">{{ t("settings.appearance.ambient.toggle") }}</span>
         <ToggleSwitch
+          labelledby="ambient-label"
           :model-value="dynamicColor.ambientEnabled"
           @update:model-value="dynamicColor.setAmbient"
         />
@@ -76,33 +97,38 @@
     </SettingCard>
 
     <SettingCard
+      id="setting-motion"
       :title="t('settings.appearance.motion.title')"
       :description="t('settings.appearance.motion.description')"
     >
       <template #icon><Activity :size="22" /></template>
 
-      <div class="motion-row">
-        <span>{{ t("settings.appearance.motion.reduce") }}</span>
+      <div class="toggle-row">
+        <span id="motion-label">{{ t("settings.appearance.motion.reduce") }}</span>
         <ToggleSwitch
+          labelledby="motion-label"
           :model-value="motionStore.reduceMotion"
           @update:model-value="motionStore.setReduceMotion"
         />
       </div>
     </SettingCard>
-  </div>
+  </SettingsSection>
 </template>
 
 <script setup>
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
-import { Palette, Check, Activity, Sparkles } from "@lucide/vue"
+import { SwatchBook, Pipette, Check, Activity, Sparkles } from "@lucide/vue"
 import { useThemeStore } from "../../store/theme.js"
 import { useAccentStore } from "../../store/accent.js"
 import { useMotionStore } from "../../store/motion.js"
 import { useDynamicColorStore } from "../../store/dynamicColor.js"
 import { THEMES } from "../../utils/themes.js"
+import { onRadioKeydown, tabStop } from "../../utils/radioNav.js"
+import SettingsSection from "../ui/SettingsSection.vue"
 import SettingCard from "../ui/SettingCard.vue"
 import ToggleSwitch from "../ui/ToggleSwitch.vue"
+import BaseButton from "../ui/BaseButton.vue"
 
 const { t } = useI18n()
 const themeStore = useThemeStore()
@@ -115,58 +141,70 @@ const isAlbum = computed(() => themeStore.themeId === "album")
 function pickAccent(value) {
   if (!isAlbum.value) accentStore.setAccent(value)
 }
+
+const themeIndex = computed(() => THEMES.findIndex((th) => th.id === themeStore.themeId))
+const accentIndex = computed(() => accentStore.accentColors.findIndex((c) => c.value === accentStore.accentColor))
+
+// Pick a check-mark colour that stays readable on the swatch (relative luminance).
+function onSwatch(hex) {
+  const n = parseInt(hex.slice(1), 16)
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "on-light" : "on-dark"
+}
 </script>
 
 <style scoped>
-.tab-content {
-  max-width: 900px;
-}
-
-.section-title {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 2rem;
-  color: var(--text-primary);
-  margin: 0 0 0.5rem 0;
-}
-
-.section-description {
-  font-size: 1rem;
+.note {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
-  margin: 0 0 2rem 0;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-size: var(--font-size-base);
+  color: var(--text-primary);
 }
 
 .theme-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .theme-card {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding: 0.5rem;
-  border: 2px solid var(--border-subtle);
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: none;
   border-radius: var(--radius-lg);
   background: var(--surface-0);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
   cursor: pointer;
   text-align: left;
-  transition: transform var(--dur-fast) var(--ease-spring),
-    border-color var(--dur-fast) var(--ease-out);
+  transition: box-shadow var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
 }
 
 .theme-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--border-strong);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 
-.theme-card:active {
-  transform: scale(0.97);
+.theme-card:focus-visible,
+.color-swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .theme-card.active {
-  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface-0));
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .theme-preview {
@@ -180,7 +218,7 @@ function pickAccent(value) {
 .preview-surface {
   position: absolute;
   inset: 12% 45% 12% 8%;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .preview-line {
@@ -189,7 +227,7 @@ function pickAccent(value) {
   top: 24%;
   width: 28%;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-full);
   opacity: 0.7;
 }
 
@@ -203,67 +241,56 @@ function pickAccent(value) {
 }
 
 .theme-label {
-  font-size: var(--font-size-sm);
+  padding: 0 var(--space-1) var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--text-primary);
-  padding: 0 0.25rem 0.25rem;
 }
 
 .color-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
-  gap: 1rem;
+  gap: var(--space-4);
+}
+
+.color-grid.disabled {
+  opacity: 0.55;
 }
 
 .color-swatch {
   aspect-ratio: 1;
+  border: none;
   border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
   cursor: pointer;
-  transition: all 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
-  border: 3px solid transparent;
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
-.color-swatch:hover {
-  transform: scale(1.1);
-  box-shadow: var(--shadow-md);
+.color-swatch:disabled {
+  cursor: not-allowed;
+}
+
+.color-swatch.on-dark {
+  color: var(--ink-on-dark);
+}
+
+.color-swatch.on-light {
+  color: var(--ink-on-light);
+}
+
+.color-swatch:hover:not(:disabled) {
+  transform: scale(1.06);
 }
 
 .color-swatch.active {
-  border-color: var(--text-primary);
-  transform: scale(1.1);
-}
-
-.color-grid.disabled {
-  opacity: 0.4;
-  pointer-events: none;
-}
-
-.accent-album-note {
-  margin: 0 0 1rem;
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
+  box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--text-primary);
 }
 
 .accent-reset {
-  margin-top: 1rem;
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-.accent-reset:hover {
-  color: var(--text-primary);
-}
-
-.motion-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  margin-top: var(--space-3);
 }
 </style>

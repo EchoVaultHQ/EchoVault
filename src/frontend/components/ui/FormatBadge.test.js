@@ -21,4 +21,17 @@ describe("FormatBadge", () => {
     const w = mount(FormatBadge, { props: { track: null } })
     expect(w.html()).toBe("<!--v-if-->")
   })
+
+  it("codec shows the codec name in place of the tier word", () => {
+    const w = mount(FormatBadge, { props: { track: { file_path: "/a.flac" }, codec: true } })
+    expect(w.find(".label").text()).toBe("FLAC")
+    expect(w.classes()).toContain("tier-lossless")
+  })
+
+  it("quiet keeps plain lossless neutral but leaves hi-res coloured", () => {
+    const lossless = mount(FormatBadge, { props: { track: { file_path: "/a.flac" }, quiet: true } })
+    expect(lossless.classes()).toContain("quiet")
+    const hires = mount(FormatBadge, { props: { track: { file_path: "/a.flac", bitDepth: 24, sampleRate: 96000 }, quiet: true } })
+    expect(hires.classes()).toContain("tier-hires")
+  })
 })

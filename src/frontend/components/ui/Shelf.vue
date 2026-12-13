@@ -1,23 +1,87 @@
 <template>
-  <section class="shelf">
+  <section class="shelf" :aria-label="title">
     <header class="shelf-header">
-      <h2>{{ title }}</h2>
-      <button v-if="actionLabel" class="shelf-action" type="button" @click="emit('action')">
-        {{ actionLabel }}
-      </button>
+      <h2 class="shelf-title">{{ title }}</h2>
+      <div class="shelf-controls">
+        <button v-if="playLabel" class="shelf-action" type="button" @click="emit('play')">
+          <Play :size="12" fill="currentColor" />
+          {{ playLabel }}
+        </button>
+        <button v-if="actionLabel" class="shelf-action" type="button" @click="emit('action')">
+          {{ actionLabel }}
+        </button>
+        <template v-if="overflowing">
+          <button
+            class="shelf-arrow"
+            type="button"
+            :aria-label="prevLabel"
+            :disabled="atStart"
+            @click="scrollByPage(-1)"
+          >
+            <ChevronLeft :size="16" />
+          </button>
+          <button
+            class="shelf-arrow"
+            type="button"
+            :aria-label="nextLabel"
+            :disabled="atEnd"
+            @click="scrollByPage(1)"
+          >
+            <ChevronRight :size="16" />
+          </button>
+        </template>
+      </div>
     </header>
-    <div class="shelf-row">
+    <div ref="row" class="shelf-row" :class="{ 'fade-end': overflowing && !atEnd }" @scroll.passive="measure">
       <slot />
     </div>
   </section>
 </template>
 
 <script setup>
+import { nextTick, onBeforeUnmount, onMounted, ref } from "vue"
+import { ChevronLeft, ChevronRight, Play } from "@lucide/vue"
+
 defineProps({
   title: { type: String, required: true },
   actionLabel: { type: String, default: "" },
+  // Shows a "play shelf" control in the header when set.
+  playLabel: { type: String, default: "" },
+  prevLabel: { type: String, default: "Scroll left" },
+  nextLabel: { type: String, default: "Scroll right" },
 })
-const emit = defineEmits(["action"])
+const emit = defineEmits(["action", "play"])
+
+const row = ref(null)
+const overflowing = ref(false)
+const atStart = ref(true)
+const atEnd = ref(false)
+let observer = null
+
+function measure() {
+  const el = row.value
+  if (!el) return
+  overflowing.value = el.scrollWidth > el.clientWidth + 1
+  atStart.value = el.scrollLeft <= 1
+  atEnd.value = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
+}
+
+function scrollByPage(dir) {
+  const el = row.value
+  if (!el) return
+  const reduced = document.documentElement.dataset.motion === "reduced"
+  el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: reduced ? "auto" : "smooth" })
+}
+
+onMounted(async () => {
+  await nextTick()
+  measure()
+  if (typeof ResizeObserver !== "undefined" && row.value) {
+    observer = new ResizeObserver(measure)
+    observer.observe(row.value)
+  }
+})
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <style scoped>
@@ -29,51 +93,75 @@ const emit = defineEmits(["action"])
 
 .shelf-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
+  gap: var(--space-3);
   padding: 0 var(--space-3);
 }
 
-.shelf-header {
-  gap: var(--space-3);
-}
-
-.shelf-header h2 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+.shelf-title {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.04em;
-  text-transform: lowercase;
-  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: var(--font-size-lg);
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
 }
 
-/* "title ———" hairline that fades out, like the portfolio section labels */
-.shelf-header h2::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, var(--border-strong), transparent);
+.shelf-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .shelf-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
   border: none;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--text-secondary);
-  font-family: var(--font-mono);
   font-size: var(--font-size-xs);
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: color var(--dur-fast) var(--ease-out);
 }
 
 .shelf-action:hover {
   color: var(--text-primary);
+}
+
+.shelf-arrow {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
+}
+
+.shelf-arrow:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.shelf-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.shelf-action:focus-visible,
+.shelf-arrow:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .shelf-row {
@@ -85,6 +173,12 @@ const emit = defineEmits(["action"])
   scroll-snap-type: x proximity;
   scrollbar-width: none;
   padding-bottom: var(--space-1);
+}
+
+/* soft edge hint that more cards are off to the right */
+.shelf-row.fade-end {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
 }
 
 .shelf-row::-webkit-scrollbar {

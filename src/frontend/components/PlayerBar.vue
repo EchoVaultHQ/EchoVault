@@ -2,31 +2,49 @@
   <div class="playerbar-wrapper">
     <!-- === PROGRESS BAR === -->
     <div class="progress-bar-row">
-      <span class="time-label time-elapsed">{{ formatTime(player.currentTime) }}</span>
+      <span class="time-label time-elapsed" aria-hidden="true">{{ formatTime(player.currentTime) }}</span>
       <div
         class="progress-bar"
-        :class="{ dragging: isDragging }"
-        :style="{ '--p': safeProgress }"
-        @mousedown="startDrag($event)"
-        @mousemove="showHoverTime($event)"
+        :class="{ dragging: isDragging, loading: player.isLoading, inert: !hasDuration }"
+        :style="{ '--p': shownProgress }"
+        role="slider"
+        :tabindex="hasDuration ? 0 : -1"
+        :aria-label="t('playerBar.seek')"
+        aria-valuemin="0"
+        :aria-valuemax="hasDuration ? Math.round(player.duration) : 0"
+        :aria-valuenow="hasDuration ? Math.round(player.currentTime) : 0"
+        :aria-valuetext="seekText"
+        :aria-disabled="hasDuration ? undefined : 'true'"
+        :aria-busy="player.isLoading ? 'true' : undefined"
+        @pointerdown="startDrag($event)"
+        @pointermove="onPointerMove($event)"
+        @pointerup="onDragEnd($event)"
+        @pointercancel="onDragCancel($event)"
         @mouseleave="hideHoverTime"
+        @keydown="onSeekKey($event)"
       >
         <div class="progress-track">
           <div class="progress-fill"></div>
           <div class="progress-thumb"></div>
         </div>
-        <div
-          v-if="hoverTimeVisible"
-          class="hover-time"
-          :style="{ left: hoverX + 'px' }"
-        >
+        <div v-if="hoverTimeVisible" class="hover-time" :style="{ left: hoverX + 'px' }" aria-hidden="true">
           {{ formatTime(hoverTime) }}
         </div>
       </div>
-      <span class="time-label time-remaining">-{{ formatTime(player.duration - player.currentTime) }}</span>
+      <span class="time-label time-remaining" aria-hidden="true">{{ remainingText || "—" }}</span>
     </div>
 
-    <footer class="player-bar floating" :style="playerBarStyle">
+    <!-- Polite announcements: the current track (debounced) and any playback failure -->
+    <p class="sr-only" role="status" aria-live="polite" data-testid="now-playing-status">{{ announcement }}</p>
+
+    <footer class="player-bar floating" :class="{ 'signal-open': signalVisible }">
+      <!-- Signal path: the bar grows upward to hold it instead of raising a separate card -->
+      <div id="signal-drawer" class="signal-drawer" :inert="!signalVisible" @keydown.esc="signalOpen = false">
+        <div class="signal-drawer-inner">
+          <SignalReadout />
+        </div>
+      </div>
+      <div class="player-row">
       <!-- LEFT: Song Info -->
       <div class="song-info">
         <Cover
@@ -35,68 +53,88 @@
           :size="52"
           radius="md"
           :thumb-width="128"
-          alt="Album Art"
+          alt=""
         />
 
         <div class="song-details">
-          <p>{{ player.currentTrack?.title || t("labels.noTrackSelected") }}</p>
-          <small class="artist-name" @click="openArtistFromPlayer">
-            {{ player.currentTrack?.artist || t("labels.unknownArtist") }}
-          </small>
+          <p class="song-title" :title="trackTitle">{{ trackTitle }}</p>
+          <p v-if="problem" class="problem" data-testid="problem">
+            <TriangleAlert :size="12" aria-hidden="true" />
+            {{ problem }}
+          </p>
+          <button
+            v-else-if="player.currentTrack?.artist_id"
+            type="button"
+            class="artist-name link"
+            :title="t('playerBar.artistLink', { artist: artistName })"
+            @click="openArtistFromPlayer"
+          >
+            {{ artistName }}
+          </button>
+          <span v-else class="artist-name" :title="artistName">{{ artistName }}</span>
         </div>
-        <div class="chip-stack">
-          <SignalChip />
-          <EngineChip />
-        </div>
+        <SignalChip v-model:open="signalOpen" inline />
       </div>
 
       <!-- CENTER: Playback cluster -->
       <div class="controls">
         <button
-          @click="player.toggleShuffle"
+          type="button"
           class="icon-btn toggle-shuffle"
           :class="{ active: player.shuffleEnabled }"
-          :title="player.shuffleEnabled ? 'Shuffle: On' : 'Shuffle: Off'"
+          :aria-label="hint(t('playerBar.shuffle'), 'shuffleToggle')"
+          :aria-pressed="player.shuffleEnabled ? 'true' : 'false'"
+          :title="hint(t('playerBar.shuffle'), 'shuffleToggle')"
+          @click="player.toggleShuffle"
         >
-          <Shuffle :size="17" />
+          <Shuffle :size="17" aria-hidden="true" />
         </button>
 
         <button
-          @click="playPreviousTrack"
+          type="button"
           class="icon-btn"
           :disabled="!player.hasPrevious"
-          :class="{ disabled: !player.hasPrevious }"
+          :aria-label="hint(t('playerBar.previous'), 'previousTrack')"
+          :title="hint(t('playerBar.previous'), 'previousTrack')"
+          @click="playPreviousTrack"
         >
-          <SkipBack :size="18" />
-        </button>
-
-        <button @click="togglePlay" class="icon-btn play-btn">
-          <component
-            :is="isPlaying ? Pause : Play"
-            :size="24"
-            fill="currentColor"
-          />
+          <SkipBack :size="18" aria-hidden="true" />
         </button>
 
         <button
-          @click="playNextTrack"
+          type="button"
+          class="icon-btn play-btn"
+          :disabled="!hasTrack"
+          :aria-label="hint(isPlaying ? t('playerBar.pause') : t('playerBar.play'), 'playPause')"
+          :title="hint(isPlaying ? t('playerBar.pause') : t('playerBar.play'), 'playPause')"
+          :aria-busy="player.isLoading ? 'true' : undefined"
+          @click="togglePlay"
+        >
+          <span v-if="player.isLoading" class="spinner" aria-hidden="true"></span>
+          <component :is="isPlaying ? Pause : Play" v-else :size="24" fill="currentColor" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
           class="icon-btn"
           :disabled="!player.hasNext"
-          :class="{ disabled: !player.hasNext }"
+          :aria-label="hint(t('playerBar.next'), 'nextTrack')"
+          :title="hint(t('playerBar.next'), 'nextTrack')"
+          @click="playNextTrack"
         >
-          <SkipForward :size="18" />
+          <SkipForward :size="18" aria-hidden="true" />
         </button>
 
         <button
+          type="button"
+          class="icon-btn toggle-repeat"
+          :class="[player.repeatMode, { active: player.repeatMode !== 'off' }]"
+          :aria-label="hint(repeatLabel, 'repeatCycle')"
+          :aria-pressed="player.repeatMode !== 'off' ? 'true' : 'false'"
+          :title="hint(repeatLabel, 'repeatCycle')"
           @click="player.toggleRepeat"
-          class="icon-btn"
-          :class="player.repeatMode"
-          :title="`Repeat: ${player.repeatMode}`"
         >
-          <component
-            :is="player.repeatMode === 'one' ? Repeat1 : Repeat"
-            :size="17"
-          />
+          <component :is="player.repeatMode === 'one' ? Repeat1 : Repeat" :size="17" aria-hidden="true" />
         </button>
       </div>
 
@@ -104,86 +142,117 @@
       <div class="right-section">
         <div class="track-utils">
           <button
-            @click="toggleMiniPlayerMode"
-            class="icon-btn"
-            :title="t('miniPlayer.toggle')"
-          >
-            <component :is="isMiniPlayerActive ? Minimize2 : Maximize2" :size="17" />
-          </button>
-          <button
-            @click="togglePlayListQueueView"
-            class="icon-btn"
-            :title="`Show Queue`"
-          >
-            <ListMusic :size="17" />
-          </button>
-          <button
-            @click="toggleImmersiveMode"
-            class="icon-btn"
-            title="Toggle Immersive Mode"
-          >
-            <Cast :size="17" />
-          </button>
-          <button
-            @click="openEqualizer"
-            class="icon-btn"
-            :title="t('labels.equalizer')"
-          >
-            <SlidersHorizontal :size="17" />
-          </button>
-          <button
-            @click="toggleLikedSong()"
+            type="button"
             class="icon-btn like-btn"
-            :class="{ 'is-liked': player.currentTrack?.isLiked }"
-            :title="`Like Song`"
+            :class="{ 'is-liked': player.currentTrack?.isLiked, active: player.currentTrack?.isLiked }"
+            :disabled="!hasTrack"
+            :aria-label="player.currentTrack?.isLiked ? t('playerBar.unlike') : t('playerBar.like')"
+            :aria-pressed="player.currentTrack?.isLiked ? 'true' : 'false'"
+            :title="player.currentTrack?.isLiked ? t('playerBar.unlike') : t('playerBar.like')"
+            @click="toggleLikedSong()"
           >
-            <Heart
-              :size="17"
-              :fill="player.currentTrack?.isLiked ? 'currentColor' : 'none'"
-            />
+            <Heart :size="17" :fill="player.currentTrack?.isLiked ? 'currentColor' : 'none'" aria-hidden="true" />
           </button>
           <button
-            @click="player.toggleLyricsPanel()"
-            class="icon-btn"
-            :class="{ active: player.showLyricsPanel }"
-            :title="t('labels.showLyrics')"
+            type="button"
+            class="icon-btn queue-btn"
+            :class="{ active: layout.panel === 'queue' }"
+            :aria-label="t('playerBar.queue')"
+            :aria-pressed="layout.panel === 'queue' ? 'true' : 'false'"
+            :title="t('playerBar.queue')"
+            @click="togglePlayListQueueView"
           >
-            <Captions :size="17" />
+            <ListMusic :size="17" aria-hidden="true" />
           </button>
+          <button
+            type="button"
+            class="icon-btn lyrics-btn"
+            :class="{ active: player.showLyricsPanel }"
+            :aria-label="t('labels.showLyrics')"
+            :aria-pressed="player.showLyricsPanel ? 'true' : 'false'"
+            :title="t('labels.showLyrics')"
+            @click="player.toggleLyricsPanel()"
+          >
+            <Captions :size="17" aria-hidden="true" />
+          </button>
+          <button
+            ref="moreEl"
+            type="button"
+            class="icon-btn more-btn"
+            :class="{ active: moreOpen }"
+            aria-haspopup="menu"
+            :aria-expanded="moreOpen ? 'true' : 'false'"
+            :aria-label="t('playerBar.more')"
+            :title="t('playerBar.more')"
+            @click="moreOpen = !moreOpen"
+          >
+            <Ellipsis :size="17" aria-hidden="true" />
+          </button>
+          <Popover v-model:open="moreOpen" :anchor="moreEl" placement="top">
+            <ul class="more-menu" role="menu" :aria-label="t('playerBar.more')">
+              <li role="none">
+                <button type="button" role="menuitem" class="more-item" data-action="equalizer" @click="menu(openEqualizer)">
+                  <SlidersHorizontal :size="16" aria-hidden="true" /> {{ t("labels.equalizer") }}
+                </button>
+              </li>
+              <li role="none">
+                <button type="button" role="menuitem" class="more-item" data-action="immersive" @click="menu(toggleImmersiveMode)">
+                  <Maximize :size="16" aria-hidden="true" /> {{ t("playerBar.immersive") }}
+                </button>
+              </li>
+              <li role="none">
+                <button type="button" role="menuitem" class="more-item" data-action="mini" @click="menu(toggleMiniPlayerMode)">
+                  <component :is="isMiniPlayerActive ? Minimize2 : Maximize2" :size="16" aria-hidden="true" />
+                  {{ t("miniPlayer.toggle") }}
+                </button>
+              </li>
+            </ul>
+          </Popover>
         </div>
 
         <div class="volume">
           <button
-            @click="toggleMute"
+            type="button"
             class="icon-btn"
-            :title="`Volume: ${volume}%`"
+            :aria-label="hint(volume === 0 ? t('playerBar.unmute') : t('playerBar.mute'), 'muteToggle')"
+            :title="hint(volume === 0 ? t('playerBar.unmute') : t('playerBar.mute'), 'muteToggle')"
+            @click="toggleMute"
           >
-            <component :is="currentVolumeIcon" :size="17" />
+            <component :is="currentVolumeIcon" :size="17" aria-hidden="true" />
           </button>
 
           <input
             type="range"
             min="0"
             max="100"
+            step="1"
             v-model="volume"
-            @input="onVolumeChange"
             class="volume-slider"
+            :aria-label="t('playerBar.volume')"
+            :aria-valuetext="`${volume}%`"
             :style="{ '--range-progress': volume + '%' }"
-            :title="`Volume: ${volume}%`"
+            :title="t('playerBar.volumeNote')"
+            @input="onVolumeChange"
+            @wheel.prevent="onVolumeWheel"
           />
+          <span class="volume-readout" aria-hidden="true">{{ Math.round(volume) }}</span>
         </div>
+      </div>
       </div>
     </footer>
   </div>
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue"
+import { computed, ref, watch, onBeforeUnmount } from "vue"
 import { usePlayerStore } from "../store/player.js"
+import { useLayoutStore } from "../store/layout.js"
+import { useShortcutsStore } from "../store/shortcuts.js"
 import { useRouter } from "vue-router"
-import { extractPalette } from "../utils/palette.js"
 import SignalChip from "./ui/SignalChip.vue"
-import EngineChip from "./ui/EngineChip.vue"
+import SignalReadout from "./ui/SignalReadout.vue"
+import { useSignalStages } from "../utils/useSignalStages.js"
+import Popover from "./ui/Popover.vue"
 import Cover from "./ui/Cover.vue"
 import {
   Shuffle,
@@ -198,20 +267,24 @@ import {
   SlidersHorizontal,
   Volume2,
   VolumeX,
+  Maximize,
   Maximize2,
   Minimize2,
-  Cast,
   Captions,
+  Ellipsis,
+  TriangleAlert,
 } from "@lucide/vue"
 
 import {
   formatTime,
+  formatRemaining,
   useVolumeControl,
   useProgressBar,
   usePlaybackControls,
   useTrackLike,
   getVolumeIcon,
 } from "../utils/playerUtils.js"
+import { describeFormat } from "../utils/audioFormat.js"
 import { useI18n } from "vue-i18n"
 import {
   isMiniPlayerActive,
@@ -226,16 +299,19 @@ const emit = defineEmits([
   "open-equalizer",
 ])
 
-const props = defineProps({
-  isInImmersiveMode: {
-    type: Boolean,
-    default: false,
-  },
-})
-
 const player = usePlayerStore()
+const layout = useLayoutStore()
+const shortcuts = useShortcutsStore()
 const isPlaying = computed(() => player.isPlaying)
 const router = useRouter()
+
+const signalOpen = ref(false)
+const { stages: signalStages } = useSignalStages()
+// the drawer only exists while there is a path to show (it closes itself when the track goes away)
+const signalVisible = computed(() => signalOpen.value && signalStages.value.length > 0)
+
+const moreOpen = ref(false)
+const moreEl = ref(null)
 
 const { volume, onVolumeChange, toggleMute } = useVolumeControl(player)
 const {
@@ -243,17 +319,91 @@ const {
   hoverTime,
   hoverX,
   isDragging,
+  dragRatio,
   showHoverTime,
   hideHoverTime,
   startDrag,
+  onDragMove,
+  onDragEnd,
+  onDragCancel,
+  onSeekKey,
 } = useProgressBar(player)
 const { togglePlay, playPreviousTrack, playNextTrack } =
   usePlaybackControls(player)
 const { toggleLikedSong } = useTrackLike(player)
 
 const currentVolumeIcon = computed(() =>
-  getVolumeIcon(volume.value, { Volume: Volume2, VolumeMute: VolumeX })
+  getVolumeIcon(Math.round(volume.value), { Volume: Volume2, VolumeMute: VolumeX })
 )
+
+const hasTrack = computed(() => !!player.currentTrack?.file_path)
+const hasDuration = computed(() => player.duration > 0 && Number.isFinite(player.duration))
+const trackTitle = computed(() => player.currentTrack?.title || t("labels.noTrackSelected"))
+const artistName = computed(() => player.currentTrack?.artist || t("labels.unknownArtist"))
+
+const safeProgress = computed(() => {
+  const p = player.progress
+  return Number.isFinite(p) ? Math.min(1, Math.max(0, p)) : 0
+})
+// while dragging the bar follows the pointer; the audio seeks once, on release
+const shownProgress = computed(() => (isDragging.value ? dragRatio.value : safeProgress.value))
+
+const remainingText = computed(() => formatRemaining(player.duration, player.currentTime))
+const seekText = computed(() =>
+  hasDuration.value
+    ? t("playerBar.seekValue", { current: formatTime(player.currentTime), total: formatTime(player.duration) })
+    : t("playerBar.loadingShort")
+)
+
+// "Play (Space)": the label plus the user's own binding for it
+const KEY_NAMES = { Mod: "Ctrl", ArrowRight: "→", ArrowLeft: "←", ArrowUp: "↑", ArrowDown: "↓" }
+function hint(label, action) {
+  const combo = shortcuts.keymap?.[action]
+  if (!combo) return label
+  const key = combo.split("+").map((k) => KEY_NAMES[k] ?? k).join("+")
+  return `${label} (${key})`
+}
+
+const repeatLabel = computed(() =>
+  t(`playerBar.repeat.${player.repeatMode === "all" || player.repeatMode === "one" ? player.repeatMode : "off"}`)
+)
+
+// One honest line when something is wrong with the loaded track
+const problem = computed(() => {
+  const err = player.playbackError
+  if (err) return t(`playerBar.error.${err.kind}`, { title: err.title })
+  if (describeFormat(player.currentTrack).codec === "ALAC") return t("playerBar.alacUnsupported")
+  return ""
+})
+
+// now-playing announcement, debounced so rapid skipping doesn't flood a screen reader
+const announcement = ref("")
+let announceTimer = null
+watch(
+  () => [player.currentTrack?.file_path, problem.value],
+  () => {
+    clearTimeout(announceTimer)
+    announceTimer = setTimeout(() => {
+      announcement.value = problem.value
+        ? problem.value
+        : hasTrack.value
+          ? t("playerBar.nowPlaying", { title: trackTitle.value, artist: artistName.value })
+          : ""
+    }, 400)
+  }
+)
+onBeforeUnmount(() => clearTimeout(announceTimer))
+
+function onPointerMove(event) {
+  if (isDragging.value) onDragMove(event)
+  else showHoverTime(event)
+}
+
+function onVolumeWheel(event) {
+  const next = Math.max(0, Math.min(100, Math.round(volume.value) + (event.deltaY < 0 ? 2 : -2)))
+  volume.value = next
+  onVolumeChange()
+}
 
 const togglePlayListQueueView = () => {
   emit("toggle-queue")
@@ -275,46 +425,37 @@ const toggleMiniPlayerMode = () => {
   }
 }
 
+const menu = (fn) => {
+  moreOpen.value = false
+  fn()
+}
+
 const openArtistFromPlayer = () => {
   if (!player.currentTrack?.artist_id) return
 
   router.push(`/artists/${player.currentTrack.artist_id}`)
 }
-
-// Adaptive PlayerBar tint. The palette comes from the main process over the
-// cover:pixels IPC (canvas readback of echovault:// images is tainted).
-const coverTint = ref(null)
-let tintToken = 0
-watch(
-  () => player.currentTrack?.cover,
-  async (cover) => {
-    const mine = ++tintToken
-    const palette = cover ? await extractPalette(cover) : null
-    if (mine === tintToken) coverTint.value = palette?.vibrant || null
-  },
-  { immediate: true }
-)
-
-const safeProgress = computed(() => {
-  const p = player.progress
-  return Number.isFinite(p) ? Math.min(1, Math.max(0, p)) : 0
-})
-
-const playerBarStyle = computed(() => {
-  const c = coverTint.value
-  return {
-    "--cover-tint": c ? `${c.r}, ${c.g}, ${c.b}` : "0, 0, 0",
-    "--cover-tint-opacity": c ? "0.25" : "0",
-  }
-})
 </script>
 
 <style scoped>
-/* Player bar – includes playback controls, song info, volume */
+/* Player bar: playback controls, song info, volume */
 
 .playerbar-wrapper {
+  container-type: inline-size;
   padding: 10px 20px 16px;
   -webkit-app-region: no-drag;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* Playback progress bar */
@@ -322,15 +463,15 @@ const playerBarStyle = computed(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 14px 10px;
+  margin: 0 14px 6px;
 }
 
 .time-label {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: var(--font-size-xs);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
-  min-width: 34px;
+  min-width: 40px;
   flex-shrink: 0;
 }
 
@@ -338,13 +479,29 @@ const playerBarStyle = computed(() => {
   text-align: right;
 }
 
+/* a 24px-tall hit area around the 4px track: the scrub control is easy to land on */
 .progress-bar {
   position: relative;
   flex: 1;
-  height: 16px;
+  height: 24px;
   display: flex;
   align-items: center;
   cursor: pointer;
+  touch-action: none;
+  border-radius: var(--radius-sm);
+}
+
+.progress-bar.inert {
+  cursor: default;
+}
+
+.progress-bar.loading .progress-track {
+  opacity: 0.6;
+}
+
+.progress-bar:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--accent));
+  outline-offset: 2px;
 }
 
 .progress-track {
@@ -357,7 +514,8 @@ const playerBarStyle = computed(() => {
   transition: height var(--dur-fast) var(--ease-out);
 }
 
-.progress-bar:hover .progress-track,
+.progress-bar:hover:not(.inert) .progress-track,
+.progress-bar:focus-visible .progress-track,
 .progress-bar.dragging .progress-track {
   height: 6px;
 }
@@ -371,7 +529,7 @@ const playerBarStyle = computed(() => {
   background: var(--accent);
   transform-origin: left center;
   transform: scaleX(var(--p, 0));
-  transition: transform 220ms linear;
+  transition: transform var(--dur-base) linear;
   will-change: transform;
 }
 
@@ -394,7 +552,8 @@ const playerBarStyle = computed(() => {
   pointer-events: none;
 }
 
-.progress-bar:hover .progress-thumb,
+.progress-bar:hover:not(.inert) .progress-thumb,
+.progress-bar:focus-visible .progress-thumb,
 .progress-bar.dragging .progress-thumb {
   transform: translateX(calc(var(--p, 0) * 100cqw)) scale(1);
 }
@@ -405,234 +564,361 @@ const playerBarStyle = computed(() => {
   background: var(--surface-3);
   color: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  padding: 2px 5px;
-  border-radius: 4px;
+  font-size: var(--font-size-xs);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
   transform: translateX(-50%);
   pointer-events: none;
   white-space: nowrap;
-  z-index: 10001;
+  z-index: var(--z-tooltip, 100);
 }
 
-/* Player bar layout: floating glass pill */
+/* Player bar layout: a hairline pill on the canvas (no tint, no glass) */
 .player-bar {
-  height: 80px;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr; /* Left | Center | Right */
-  align-items: center;
-  gap: 1rem;
-  padding: 0 1.25rem;
-  border-radius: var(--radius-xl);
-  background-image: radial-gradient(
-    120% 180% at 15% 50%,
-    rgba(var(--cover-tint), var(--cover-tint-opacity, 0)),
-    transparent 70%
-  );
-  background-color: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-1);
   border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-float);
-  color: var(--text-primary);
   overflow: hidden;
 }
 
-/* Left section: song info */
+.player-row {
+  height: 80px;
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-5);
+}
+
+/* Signal drawer: same surface as the bar, separated by a hairline. Rows animate
+   0fr -> 1fr so the bar's own height does the work; opacity follows. */
+.signal-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
+}
+
+.signal-open .signal-drawer {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.signal-drawer-inner {
+  min-height: 0;
+  overflow: hidden;
+  margin: 0 var(--space-5);
+}
+
+.signal-open .signal-drawer-inner {
+  padding: var(--space-4) 0 var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* LEFT */
 .song-info {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: var(--space-3);
   min-width: 0;
-  max-width: 320px;
-  overflow: hidden;
-  padding-right: 1rem;
-  border-right: 1px solid var(--border-subtle);
-}
-
-/* Signal and engine chips one above the other, so they don't squeeze the title. */
-.chip-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  flex-shrink: 0;
 }
 
 .song-cover {
   flex-shrink: 0;
-  box-shadow: var(--elev-2);
 }
 
 .song-details {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  gap: 2px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
-.song-details p {
+.song-title {
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-base);
   font-weight: 600;
-  font-size: 0.95rem;
-  letter-spacing: -0.005em;
   color: var(--text-primary);
-  white-space: nowrap;
+}
+
+.artist-name {
+  display: block;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: all 0.3s ease;
-  cursor: default;
-}
-
-/* Scrolling song title on hover */
-.song-details p:hover {
-  animation: scrollText 6s linear infinite;
-}
-
-@keyframes scrollText {
-  0%,
-  10% {
-    transform: translateX(0);
-  }
-  90%,
-  100% {
-    transform: translateX(-60%);
-  }
-}
-
-.song-details small {
+  white-space: nowrap;
+  padding: 0;
+  background: none;
+  border: none;
+  text-align: left;
+  font: inherit;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
-  font-size: 0.8rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-/* Center section: playback controls */
+.artist-name.link {
+  cursor: pointer;
+}
+
+.artist-name.link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.artist-name.link:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--accent));
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.problem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: 1.3;
+  color: var(--danger);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* CENTER */
 .controls {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
-.play-btn {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--text-primary);
-  color: var(--surface-0);
-  opacity: 1;
-  transition: transform var(--dur-fast) var(--ease-spring),
-    background-color var(--dur-fast) var(--ease-out);
-}
-
-.play-btn:hover {
-  background: var(--text-primary);
-  transform: scale(1.08);
-  opacity: 1;
-}
-
-.play-btn:active {
-  transform: scale(0.95);
-}
-
-/* Right section: utilities and volume */
+/* RIGHT */
 .right-section {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 16px;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .track-utils {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding-right: 1rem;
-  border-right: 1px solid var(--border-subtle);
+  gap: var(--space-1);
 }
 
+/* 40px visual target; the padding makes each hit area bigger than the icon */
+.icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+.icon-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: var(--surface-2);
+}
+
+.icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--accent));
+  outline-offset: 1px;
+}
+
+/* On/off state: colour plus a dot, so it survives a monochrome theme */
+.icon-btn.active,
+.icon-btn.like-btn.is-liked {
+  color: var(--accent);
+}
+
+.icon-btn.active::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.play-btn {
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  background: var(--text-primary);
+  color: var(--surface-0);
+}
+
+.play-btn:hover:not(:disabled) {
+  background: var(--text-primary);
+  color: var(--surface-0);
+  transform: scale(1.04);
+}
+
+.play-btn:disabled {
+  opacity: 0.35;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid color-mix(in srgb, var(--surface-0) 30%, transparent);
+  border-top-color: var(--surface-0);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* overflow menu */
+.more-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 200px;
+}
+
+.more-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.more-item:hover,
+.more-item:focus-visible {
+  background: var(--surface-2);
+  outline: none;
+}
+
+/* volume: a taller hit area around a 4px track, with a numeric readout */
 .volume {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-1);
 }
 
-/* Icon buttons */
-.icon-btn {
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-full);
-  padding: 8px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-secondary);
-  transition: background-color var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-spring),
-    color var(--dur-fast) var(--ease-out);
-}
-
-.icon-btn:hover {
-  background-color: var(--accent-soft);
-  color: var(--text-primary);
-  transform: scale(1.06);
-}
-
-.icon-btn:active {
-  transform: scale(0.92);
-}
-
-.icon-btn.disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-
-/* Active states — shuffle/repeat/like all recolor to the accent */
-.toggle-shuffle.active,
-.icon-btn.all,
-.icon-btn.one,
-.icon-btn.active,
-.like-btn.is-liked {
-  color: var(--accent);
-  opacity: 1;
-}
-
-/* Volume slider */
 .volume-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 110px;
+  height: 24px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.volume-slider::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: var(--radius-full);
-  background: linear-gradient(
-    to right,
-    var(--accent) 0%,
-    var(--accent) var(--range-progress, 50%),
-    var(--border-strong) var(--range-progress, 50%),
-    var(--border-strong) 100%
-  );
-  outline: none;
-  cursor: pointer;
+  background: linear-gradient(to right, var(--accent) var(--range-progress, 0%), var(--border-strong) var(--range-progress, 0%));
+}
+
+.volume-slider::-moz-range-track {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+
+.volume-slider::-moz-range-progress {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
 }
 
 .volume-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
+  appearance: none;
   width: 12px;
   height: 12px;
-  background: var(--text-primary);
+  margin-top: -4px;
   border-radius: 50%;
-  cursor: pointer;
+  background: var(--text-primary);
+  border: none;
 }
 
-.artist-name {
-  cursor: pointer;
-  text-decoration: underline;
+.volume-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text-primary);
+  border: none;
 }
 
-.artist-name:hover {
-  opacity: 0.7;
+.volume-slider:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--accent));
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
+
+.volume-readout {
+  min-width: 2.2ch;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+/* narrow windows: drop the least critical controls first instead of clipping */
+@container (max-width: 1100px) {
+  .volume-slider,
+  .volume-readout {
+    display: none;
+  }
+}
+
+@container (max-width: 820px) {
+  .queue-btn,
+  .lyrics-btn,
+  .toggle-shuffle,
+  .toggle-repeat {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signal-drawer { transition: none; }
+  .spinner { animation: none; }
+  .progress-fill { transition: none; }
+}
+:root[data-motion="reduced"] .spinner { animation: none; }
+:root[data-motion="reduced"] .signal-drawer { transition: none; }
+:root[data-motion="reduced"] .progress-fill { transition: none; }
 </style>

@@ -17,8 +17,10 @@
         />
         <div class="picker-song">
           <p class="picker-kicker t-caption">{{ t("playlistPicker.title") }}</p>
-          <p class="picker-song-title">{{ picker.track.title }}</p>
-          <p v-if="picker.track.artist" class="picker-song-artist">{{ picker.track.artist }}</p>
+          <p class="picker-song-title">
+            {{ multi ? t("playlistPicker.manySongs", { count: picker.count }) : picker.track.title }}
+          </p>
+          <p v-if="!multi && picker.track.artist" class="picker-song-artist">{{ picker.track.artist }}</p>
         </div>
       </header>
 
@@ -55,7 +57,7 @@
           </button>
         </div>
 
-        <button v-if="showLiked" class="picker-row picker-liked" :class="{ in: liked }" @click="toggleLiked">
+        <button v-if="showLiked && !multi" class="picker-row picker-liked" :class="{ in: liked }" @click="toggleLiked">
           <span class="row-art row-art-liked"><Heart :size="18" fill="currentColor" /></span>
           <span class="row-text">
             <span class="row-name">{{ t("liked.title") }}</span>
@@ -105,6 +107,7 @@ const playlistsStore = usePlaylistsStore()
 const player = usePlayerStore()
 const { toggleLikedSong } = useTrackLike(player)
 
+const multi = computed(() => picker.count > 1)
 const query = ref("")
 const creating = ref(false)
 const newName = ref("")
@@ -141,7 +144,7 @@ watch(
     liked.value = !!track?.isLiked
     if (!track) return
     await playlistsStore.loadPlaylists()
-    member.value = await playlistsStore.membershipFor(track)
+    if (picker.count === 1) member.value = await playlistsStore.membershipFor(track)
     await nextTick()
     searchEl.value?.focus()
   }
@@ -154,6 +157,14 @@ function toast(message) {
 async function toggle(p) {
   const track = picker.track
   const next = new Set(member.value)
+  if (multi.value) {
+    // bulk: always adds every selected song; removing is done per song
+    next.add(p.id)
+    member.value = next
+    for (const t of picker.tracks) await playlistsStore.addTrack(p.id, t)
+    toast(t("playlistPicker.added", { name: p.name }))
+    return
+  }
   if (next.has(p.id)) {
     next.delete(p.id)
     member.value = next
@@ -182,6 +193,7 @@ async function createWithSong() {
   const name = newName.value.trim()
   if (!name) return
   const created = await playlistsStore.createAndAdd(name, picker.track)
+  for (const extra of picker.tracks.slice(1)) await playlistsStore.addTrack(created.id, extra)
   member.value = new Set([...member.value, created.id])
   creating.value = false
   newName.value = ""
@@ -234,7 +246,7 @@ async function createWithSong() {
 .picker-song-title {
   margin: 2px 0 0;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: var(--font-size-xl);
   line-height: 1.1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -336,8 +348,8 @@ async function createWithSong() {
 }
 
 .row-art-liked {
-  background: linear-gradient(135deg, #ff7a93 0%, #b8326f 100%);
-  color: #fff;
+  background: color-mix(in srgb, var(--accent) 80%, var(--surface-3));
+  color: var(--accent-contrast);
 }
 
 .row-text {
@@ -375,7 +387,7 @@ async function createWithSong() {
 .picker-row.in .row-check {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--accent-contrast, #fff);
+  color: var(--accent-contrast);
   transform: scale(1.05);
 }
 
@@ -399,7 +411,7 @@ async function createWithSong() {
   border: none;
   border-radius: var(--radius-full, 999px);
   background: var(--accent);
-  color: var(--accent-contrast, #fff);
+  color: var(--accent-contrast);
   font: inherit;
   font-weight: 600;
   cursor: pointer;

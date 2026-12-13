@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
+import fs from "node:fs"
 import { dialog } from "electron"
 import { createTestDb } from "../db/testDb.js"
 import { scanFolder, countAudioFiles } from "./scanner.js"
@@ -26,6 +27,8 @@ let fakeMainWindow
 beforeEach(() => {
   db = createTestDb()
   vi.clearAllMocks()
+  // folders in these tests don't exist on disk; the health check must not skip them
+  vi.spyOn(fs, "accessSync").mockImplementation(() => {})
   fakeMainWindow = { isDestroyed: () => false, webContents: { send: vi.fn() } }
 })
 

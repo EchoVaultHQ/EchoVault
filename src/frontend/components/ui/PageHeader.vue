@@ -36,7 +36,7 @@ defineProps({
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(2.25rem, 3.6vw, 3.25rem);
+  font-size: clamp(2rem, 3.4vw, 3rem);
   line-height: 1.05;
   letter-spacing: -0.02em;
   color: var(--text-primary);

@@ -36,4 +36,20 @@ describe("EnhanceEngineCard", () => {
     expect(w.find('[data-action="download"]').exists()).toBe(false)
     expect(w.find(".title").text().length).toBeGreaterThan(0)
   })
+
+  it("error: says the download failed, keeps the queue, and retries", async () => {
+    const w = mountIt({ state: "error" })
+    expect(w.attributes("data-state")).toBe("error")
+    expect(w.text()).toContain("Couldn't set up the engine")
+    expect(w.text()).toContain("queue is kept")
+    await w.find('[data-action="download"]').trigger("click")
+    expect(w.emitted("download")).toHaveLength(1)
+  })
+
+  it("downloading: the bar has an accessible name and value text", () => {
+    const w = mountIt({ state: "downloading", pct: 40 })
+    const bar = w.find('[role="progressbar"]')
+    expect(bar.attributes("aria-label")).toBeTruthy()
+    expect(bar.attributes("aria-valuetext")).toBe("40%")
+  })
 })

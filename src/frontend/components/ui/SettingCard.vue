@@ -26,13 +26,29 @@ defineProps({
   box-shadow: var(--shadow-raised);
   padding: var(--space-4) var(--space-5);
   margin-bottom: var(--space-3);
-  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+  scroll-margin-top: var(--space-4);
+  position: relative;
 }
 
-.setting-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-float);
+.setting-card.flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px var(--accent);
+  pointer-events: none;
+  animation: card-flash 1.2s var(--ease-out) forwards;
 }
+
+@keyframes card-flash {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .setting-card.flash::after { animation-duration: 0.01ms; }
+}
+:root[data-motion="reduced"] .setting-card.flash::after { animation-duration: 0.01ms; }
 
 .setting-label {
   display: flex;
@@ -61,7 +77,7 @@ defineProps({
 }
 
 .setting-label p {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   line-height: 1.5;
   color: var(--text-secondary);
   margin: 0;

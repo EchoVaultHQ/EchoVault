@@ -204,7 +204,7 @@ onMounted(async () => {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 1.75rem;
+  font-size: var(--font-size-2xl);
   line-height: 1.15;
 }
 .lib-sub-title {
@@ -309,7 +309,7 @@ onMounted(async () => {
 .lib-row.on .lib-check {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--accent-contrast, #fff);
+  color: var(--accent-contrast);
 }
 .lib-text {
   flex: 1;

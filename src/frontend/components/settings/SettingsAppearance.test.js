@@ -74,3 +74,58 @@ describe("SettingsAppearance.vue", () => {
     expect(accent.accentColor).not.toBe("")
   })
 })
+
+describe("SettingsAppearance.vue accessibility", () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+  })
+
+  it("exposes themes and accents as radio groups with a single Tab stop each", () => {
+    const wrapper = mountWithPlugins(SettingsAppearance)
+    const groups = wrapper.findAll('[role="radiogroup"]')
+    expect(groups).toHaveLength(2)
+    for (const g of groups) {
+      const radios = g.findAll('[role="radio"]')
+      expect(radios.filter((r) => r.attributes("tabindex") === "0")).toHaveLength(1)
+    }
+  })
+
+  it("makes every accent swatch a labelled button", () => {
+    const wrapper = mountWithPlugins(SettingsAppearance)
+    const swatches = wrapper.findAll(".color-swatch")
+    expect(swatches).toHaveLength(10)
+    expect(swatches.every((s) => s.element.tagName === "BUTTON")).toBe(true)
+    expect(swatches.map((s) => s.attributes("aria-label"))).toContain("Blue")
+  })
+
+  it("marks the selected accent with aria-checked and picks with the keyboard", async () => {
+    const wrapper = mountWithPlugins(SettingsAppearance, { attachTo: document.body })
+    const first = wrapper.findAll(".color-swatch")[0]
+    first.element.focus()
+    await first.trigger("keydown", { key: "ArrowRight" })
+    const accent = useAccentStore()
+    expect(accent.accentColor).toBe(accent.accentColors[1].value)
+    expect(wrapper.findAll(".color-swatch")[1].attributes("aria-checked")).toBe("true")
+    wrapper.unmount()
+  })
+
+  it("disables the swatches for assistive tech under the Album theme", () => {
+    useThemeStore().setTheme("album")
+    const wrapper = mountWithPlugins(SettingsAppearance)
+    expect(wrapper.find(".color-grid").attributes("aria-disabled")).toBe("true")
+    expect(wrapper.findAll(".color-swatch").every((s) => s.attributes("disabled") !== undefined)).toBe(true)
+  })
+
+  it("uses a readable check colour on light and dark swatches", () => {
+    const wrapper = mountWithPlugins(SettingsAppearance)
+    const classes = wrapper.findAll(".color-swatch").map((s) => s.classes().filter((c) => c.startsWith("on-"))[0])
+    expect(classes).toContain("on-light") // amber / cyan
+    expect(classes).toContain("on-dark") // purple / red
+  })
+
+  it("labels the switches by their visible text", () => {
+    const wrapper = mountWithPlugins(SettingsAppearance)
+    expect(wrapper.findAll('[role="switch"]').every((s) => s.attributes("aria-labelledby"))).toBe(true)
+  })
+})

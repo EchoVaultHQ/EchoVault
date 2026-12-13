@@ -467,6 +467,32 @@ describe("usePlayerStore", () => {
       expect(store.isPlaying).toBe(false)
     })
 
+    it("exposes a loading flag while a track starts, and clears it afterwards", async () => {
+      const store = usePlayerStore()
+      let release
+      audioMocks.audioElements[0].play.mockImplementationOnce(
+        () => new Promise((r) => (release = r))
+      )
+      const pending = store.setTrack(track())
+      await vi.waitFor(() => expect(store.isLoading).toBe(true))
+      release()
+      await pending
+      expect(store.isLoading).toBe(false)
+    })
+
+    it("keeps a visible playbackError after a failure, and clears it when the next track starts", async () => {
+      const store = usePlayerStore()
+      audioMocks.audioElements[0].play.mockImplementationOnce(() =>
+        Promise.reject(new Error("unsupported codec"))
+      )
+      await store.setTrack(track())
+      expect(store.isLoading).toBe(false)
+      expect(store.playbackError).toEqual(expect.objectContaining({ kind: expect.any(String) }))
+
+      await store.setTrack(track({ id: 2, file_path: "/music/other.flac" }))
+      expect(store.playbackError).toBe(null)
+    })
+
     describe("play stats for tracks that never started", () => {
       it("does not count a play or send Last.fm now-playing when playback fails", async () => {
         const store = usePlayerStore()

@@ -1,20 +1,16 @@
 <template>
   <div class="eq-panel" :class="{ disabled: !enabled }">
     <div class="eq-toolbar">
-      <span class="label-mono">eq <span class="sep">/</span> <span class="count">{{ EQ_BANDS.length }} bands</span></span>
-      <select
+      <span class="label-mono">{{ t("settings.audio.equalizer.label", { count: EQ_BANDS.length }) }}</span>
+      <Select
         class="eq-preset-select"
-        :value="preset"
+        pill
+        :model-value="preset"
         :disabled="!enabled"
-        @change="$emit('update-preset', $event.target.value)"
-      >
-        <option v-if="preset === 'Custom'" value="Custom" disabled>
-          {{ t("settings.audio.equalizer.presets.Custom") }}
-        </option>
-        <option v-for="name in PRESET_NAMES" :key="name" :value="name">
-          {{ t(`settings.audio.equalizer.presets.${name}`) }}
-        </option>
-      </select>
+        :options="presetOptions"
+        :aria-label="t('settings.audio.equalizer.preset')"
+        @update:model-value="$emit('update-preset', $event)"
+      />
     </div>
 
     <div class="eq-chart">
@@ -42,7 +38,7 @@
           <path class="curve-line" :d="linePath" />
         </svg>
 
-        <div class="eq-bands">
+        <div class="eq-bands" role="group" :aria-label="t('settings.audio.equalizer.bandsGroup')">
           <div v-for="(freq, i) in EQ_BANDS" :key="freq" class="eq-band">
             <span class="eq-db-label" :class="{ active: bands[i] !== 0 }">{{ formatDb(bands[i]) }}</span>
             <input
@@ -53,7 +49,8 @@
               step="1"
               :value="bands[i]"
               :disabled="!enabled"
-              :aria-label="`${formatFreq(freq)} Hz`"
+              :aria-label="t('settings.audio.equalizer.hz', { freq })"
+              :aria-valuetext="t('settings.audio.equalizer.db', { db: formatDb(bands[i]) })"
               @input="$emit('update-band', i, Number($event.target.value))"
             />
             <span class="eq-freq-label">{{ formatFreq(freq) }}</span>
@@ -68,6 +65,7 @@
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { EQ_BANDS, PRESET_NAMES } from "../utils/eqPresets.js"
+import Select from "./ui/Select.vue"
 
 const props = defineProps({
   bands: { type: Array, required: true },
@@ -78,6 +76,13 @@ const props = defineProps({
 defineEmits(["update-band", "update-preset"])
 
 const { t } = useI18n()
+
+const presetOptions = computed(() => [
+  ...(props.preset === "Custom"
+    ? [{ value: "Custom", label: t("settings.audio.equalizer.presets.Custom"), disabled: true }]
+    : []),
+  ...PRESET_NAMES.map((name) => ({ value: name, label: t(`settings.audio.equalizer.presets.${name}`) })),
+])
 
 const TICKS = [12, 6, 0, -6, -12]
 const formatDb = (db) => (db > 0 ? `+${db}` : `${db}`)
@@ -136,35 +141,8 @@ const areaPath = computed(() => {
 }
 
 .eq-preset-select {
-  appearance: none;
-  -webkit-appearance: none;
-  min-width: 160px;
-  padding: 7px 34px 7px 14px;
-  border: none;
-  border-radius: var(--radius-full);
-  background-color: var(--surface-0);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23828282' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-  color: var(--text-primary);
+  min-width: 180px;
   font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  cursor: pointer;
-  transition: box-shadow var(--dur-fast) var(--ease-out);
-}
-
-.eq-preset-select:hover:not(:disabled) {
-  box-shadow: inset 0 0 0 1px var(--text-tertiary);
-}
-
-.eq-preset-select:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-.eq-preset-select:disabled {
-  cursor: not-allowed;
 }
 
 .eq-chart {
@@ -194,7 +172,7 @@ const areaPath = computed(() => {
   right: 0;
   transform: translateY(-50%);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
 }
@@ -258,7 +236,7 @@ const areaPath = computed(() => {
   height: 24px;
   line-height: 24px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -272,7 +250,7 @@ const areaPath = computed(() => {
 .eq-freq-label {
   margin-top: var(--space-2);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   letter-spacing: 0.02em;
   color: var(--text-secondary);
 }
@@ -293,7 +271,7 @@ const areaPath = computed(() => {
 
 .eq-slider::-webkit-slider-runnable-track {
   width: 2px;
-  border-radius: 2px;
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--border-strong) 70%, transparent);
 }
 

@@ -42,6 +42,25 @@ async function expandDir(fsp, dir, depth, out, limit, state) {
   }
 }
 
+// An MP3 starts with an ID3v2 tag or an MPEG frame sync (11 set bits). Anything
+// else with a .mp3 name is a renamed or damaged file the model can't decode.
+async function looksLikeMp3(fsp, file) {
+  if (typeof fsp.open !== "function") return true
+  let handle
+  try {
+    handle = await fsp.open(file, "r")
+    const buf = Buffer.alloc(3)
+    const { bytesRead } = await handle.read(buf, 0, 3, 0)
+    if (bytesRead < 3) return false
+    if (buf.toString("latin1") === "ID3") return true
+    return buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0
+  } catch {
+    return true // unreadable here is reported by the stat/read paths, not guessed at
+  } finally {
+    await handle?.close().catch(() => {})
+  }
+}
+
 const ENHANCED_SUFFIX = " (Enhanced)"
 const norm = (v) => String(v ?? "").trim().toLowerCase()
 
@@ -147,6 +166,10 @@ export async function collectInputs({ paths = [], trackIds = [] } = {}, deps, pl
       continue
     }
     if (!st.isFile()) {
+      rejected.push({ name, reason: "unreadable" })
+      continue
+    }
+    if (!(await looksLikeMp3(fsp, inputPath))) {
       rejected.push({ name, reason: "unreadable" })
       continue
     }

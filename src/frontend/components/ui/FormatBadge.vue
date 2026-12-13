@@ -1,6 +1,6 @@
 <template>
-  <span v-if="info.tier !== 'unknown'" class="format-badge" :class="`tier-${info.tier}`">
-    <span class="label">{{ info.label }}</span>
+  <span v-if="info.tier !== 'unknown'" class="format-badge" :class="[`tier-${info.tier}`, { quiet }]">
+    <span class="label">{{ codec ? info.codec : info.label }}</span>
     <span v-if="info.detail" class="detail t-mono">{{ info.detail }}</span>
   </span>
 </template>
@@ -9,7 +9,14 @@
 import { computed } from "vue"
 import { describeFormat } from "../../utils/audioFormat.js"
 
-const props = defineProps({ track: { type: Object, default: null } })
+const props = defineProps({
+  track: { type: Object, default: null },
+  // Show the codec ("FLAC", "MP3") instead of the tier word ("Lossless", "Lossy").
+  codec: { type: Boolean, default: false },
+  // Lists: plain lossless is the baseline, so it stays neutral and only exceptions
+  // (hi-res) carry color. Keeps colour meaningful in a library where most files match.
+  quiet: { type: Boolean, default: false },
+})
 const info = computed(() => describeFormat(props.track))
 </script>
 
@@ -38,6 +45,11 @@ const info = computed(() => describeFormat(props.track))
 .tier-lossless {
   color: var(--meter-low);
   border-color: color-mix(in srgb, var(--meter-low) 45%, transparent);
+}
+
+.tier-lossless.quiet {
+  color: var(--text-secondary);
+  border-color: var(--border-strong);
 }
 
 .tier-hires {

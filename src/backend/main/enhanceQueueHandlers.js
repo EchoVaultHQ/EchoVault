@@ -9,6 +9,7 @@ import { collectInputs } from "./enhanceIntake.js"
 import { resolveOutputFolder, peekOutputFolder } from "./enhanceOutput.js"
 import { startInference, addEnhancedTrack, uniqueOutputPath, moveFile } from "./enhance.js"
 import { checkReady, ensureEnhancerAssets, enhancerSupport } from "./downloader.js"
+import { saveQueueInputs, loadQueueInputs } from "./enhanceQueueStore.js"
 
 const FINISHED_STATES = new Set(["done", "error", "canceled"])
 
@@ -28,6 +29,8 @@ const REJECT_MESSAGES = {
 }
 
 let queue = null
+// set on quit so the cancel-everything pass doesn't overwrite the saved queue
+let quitting = false
 
 /** The single shared queue (null until registerEnhanceQueueHandlers has run). */
 export function getEnhanceQueue() {
@@ -37,10 +40,12 @@ export function getEnhanceQueue() {
 /** Test hook: forget the singleton so a fresh register creates a new queue. */
 export function resetEnhanceQueueForTests() {
   queue = null
+  quitting = false
 }
 
 /** Quit hook: stop any running binary so it can't keep writing into a watched folder. */
 export function cancelEnhanceQueue() {
+  quitting = true
   try {
     queue?.cancel()
   } catch (err) {
@@ -48,8 +53,9 @@ export function cancelEnhanceQueue() {
   }
 }
 
-export function registerEnhanceQueueHandlers(mainWindow, db) {
+export function registerEnhanceQueueHandlers(mainWindow, db, opts = {}) {
   if (queue) return queue
+  const persistFile = opts.persistFile ?? path.join(app.getPath("userData"), "enhance-queue.json")
 
   let outputPref = null
   let blockerId = null
@@ -127,13 +133,29 @@ export function registerEnhanceQueueHandlers(mainWindow, db) {
     } else if (job.state === "error") {
       send("enhance:error", { trackId: job.trackId, error: job.error })
     } else if (job.state === "canceled") {
-      // lets the legacy store drop its "Enhancing…" state (silently)
+      // lets the legacy store drop its "Enhancingï¿½" state (silently)
       send("enhance:error", { trackId: job.trackId, canceled: true })
     }
   }
 
+  let persistTimer = null
+  const persist = () => {
+    if (quitting || persistTimer) return
+    persistTimer = setTimeout(() => {
+      persistTimer = null
+      if (quitting) return
+      try {
+        saveQueueInputs(fs, persistFile, queue.snapshot().jobs)
+      } catch (err) {
+        log.warn(`enhanceQueueHandlers :: persisting the queue failed :: ${err.message}`)
+      }
+    }, 400)
+    persistTimer.unref?.()
+  }
+
   const emit = (event, payload) => {
     send(`enhance:${event}`, payload)
+    if (event === "state") persist()
     if (event === "job") legacyEvents(payload)
     else if (event === "state") setProgress(payload.running ? payload.overallPct / 100 : -1)
     else if (event === "batch-done") {
@@ -167,6 +189,14 @@ export function registerEnhanceQueueHandlers(mainWindow, db) {
     rm: (p) => fs.rmSync(p, { force: true, maxRetries: 5, retryDelay: 100 }),
     now: () => Date.now(),
   })
+
+  // Bring back what was queued when the app last closed (as queued; the user presses Start).
+  try {
+    const restored = loadQueueInputs(fs, persistFile)
+    if (restored.length) queue.add(restored)
+  } catch (err) {
+    log.warn(`enhanceQueueHandlers :: restoring the queue failed :: ${err.message}`)
+  }
 
   async function addToQueue(input) {
     try {
@@ -225,6 +255,27 @@ export function registerEnhanceQueueHandlers(mainWindow, db) {
     queue.start()
     return { success: true }
   }
+
+  // Explicit engine download from the engine card: the click is the consent, so no extra dialog.
+  let downloading = null
+  ipcMain.handle("enhance:download-engine", async () => {
+    if (downloading) return downloading
+    downloading = (async () => {
+      try {
+        const status = await checkReady()
+        if (!status.supported) return { success: false, error: "unsupported-platform" }
+        if (status.ready) return { success: true }
+        await ensureEnhancerAssets((p) => send("enhance:download-progress", { phase: p.phase, pct: p.pct, message: p.message }))
+        return { success: true }
+      } catch (err) {
+        log.error(`enhanceQueueHandlers :: engine download failed :: ${err.message}`)
+        return { success: false, error: err.message }
+      } finally {
+        downloading = null
+      }
+    })()
+    return downloading
+  })
 
   ipcMain.handle("enhance:queue-add", (_e, input) => addToQueue(input))
 

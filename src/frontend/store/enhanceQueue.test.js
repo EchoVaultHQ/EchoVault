@@ -193,3 +193,70 @@ describe("locale parity", () => {
     expect(typeof ja.nav.enhance).toBe("string")
   })
 })
+
+describe("useEnhanceQueueStore engine errors and bulk actions", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    localStorage.clear()
+    window.api.enhanceCheckReady.mockResolvedValue({ ready: false, supported: true, totalBytes: 5 })
+  })
+
+  it("downloadEngine records a failure and clears it on the next attempt", async () => {
+    const store = useEnhanceQueueStore()
+    window.api.downloadEnhanceEngine.mockResolvedValueOnce({ success: false, error: "getaddrinfo ENOTFOUND github.com" })
+    await store.downloadEngine()
+    expect(store.engine.error).toContain("ENOTFOUND")
+    expect(store.engine.download).toBeNull()
+    window.api.downloadEnhanceEngine.mockResolvedValueOnce({ success: true })
+    window.api.enhanceCheckReady.mockResolvedValue({ ready: true, supported: true, totalBytes: 5 })
+    await store.downloadEngine()
+    expect(store.engine.error).toBeNull()
+    expect(store.engine.ready).toBe(true)
+  })
+
+  it("a job failing with a fetch/verify error marks the engine as failed, other errors do not", async () => {
+    const handlers = {}
+    window.api.onEnhanceJob.mockImplementation((cb) => ((handlers.job = cb), () => {}))
+    window.api.enhanceQueueState.mockResolvedValue({ jobs: [], running: false })
+    const store = useEnhanceQueueStore()
+    await store.init()
+    handlers.job({ id: "a", state: "error", error: "ENOSPC: no space left on device" })
+    expect(store.engine.error).toBeNull()
+    handlers.job({ id: "b", state: "error", error: "download failed: HTTP 404 for https://x" })
+    expect(store.engine.error).toContain("HTTP 404")
+  })
+
+  it("cancelAll returns the ids that were active so the caller can offer Undo", async () => {
+    const store = useEnhanceQueueStore()
+    store.jobs = [
+      { id: "a", state: "queued" },
+      { id: "b", state: "running" },
+      { id: "c", state: "done" },
+    ]
+    expect(await store.cancelAll()).toEqual(["a", "b"])
+    expect(window.api.enhanceQueueCancel).toHaveBeenCalledWith()
+  })
+
+  it("retryFailed retries only errored jobs and reports how many", async () => {
+    const store = useEnhanceQueueStore()
+    store.jobs = [
+      { id: "a", state: "error" },
+      { id: "b", state: "canceled" },
+      { id: "c", state: "error" },
+    ]
+    expect(await store.retryFailed()).toBe(2)
+    expect(window.api.enhanceQueueRetry).toHaveBeenCalledWith("a")
+    expect(window.api.enhanceQueueRetry).toHaveBeenCalledWith("c")
+    expect(window.api.enhanceQueueRetry).not.toHaveBeenCalledWith("b")
+  })
+
+  it("keeps earlier skipped files when more are added", async () => {
+    const store = useEnhanceQueueStore()
+    window.api.enhanceQueueAdd.mockResolvedValueOnce({ accepted: [], rejected: [{ name: "a.flac", reason: "lossless" }] })
+    window.api.enhanceQueueAdd.mockResolvedValueOnce({ accepted: [], rejected: [{ name: "b.wav", reason: "lossless" }] })
+    await store.addLibraryTracks([1])
+    await store.addLibraryTracks([2])
+    expect(store.rejected.map((r) => r.name)).toEqual(["b.wav", "a.flac"])
+  })
+})

@@ -1,72 +1,75 @@
 <template>
-  <div class="tab-content">
-    <h2 class="section-title">{{ t("settings.shortcuts.title") }}</h2>
-    <p class="section-description">{{ t("settings.shortcuts.description") }}</p>
+  <SettingsSection :title="t('settings.shortcuts.title')" :description="t('settings.shortcuts.description')">
+    <template #actions>
+      <div v-if="confirmingReset" class="reset-confirm" role="alert">
+        <span>{{ t("settings.shortcuts.resetConfirm") }}</span>
+        <BaseButton size="sm" variant="danger" @click="resetAll">{{ t("settings.shortcuts.resetYes") }}</BaseButton>
+        <BaseButton size="sm" variant="ghost" @click="confirmingReset = false">{{ t("settings.shortcuts.resetNo") }}</BaseButton>
+      </div>
+      <BaseButton v-else size="sm" variant="ghost" @click="confirmingReset = true">
+        <RotateCcw :size="14" aria-hidden="true" />
+        {{ t("settings.shortcuts.resetAll") }}
+      </BaseButton>
+    </template>
+
+    <p class="sr-only" role="status">{{ capturingAction ? t("settings.shortcuts.captureHelp") : "" }}</p>
 
     <SettingCard
+      id="setting-shortcuts-playback"
       :title="t('settings.shortcuts.playback.title')"
       :description="t('settings.shortcuts.playback.description')"
     >
       <template #icon><Keyboard :size="22" /></template>
-      <template #actions>
-        <button class="pill-button" @click="shortcutsStore.resetToDefaults()">
-          {{ t("settings.shortcuts.resetAll") }}
-        </button>
-      </template>
 
-      <div class="shortcut-row" v-for="actionId in playbackActions" :key="actionId">
-        <span class="shortcut-name">{{ t(`settings.shortcuts.actions.${actionId}`) }}</span>
-        <div
-          class="shortcut-key"
-          :class="{ capturing: capturingAction === actionId }"
-          tabindex="0"
-          @click="startCapture(actionId)"
-          @keydown="capturingAction === actionId && onCaptureKeydown($event, actionId)"
-          @blur="capturingAction === actionId && (capturingAction = null)"
-        >
-          {{ capturingAction === actionId ? t("settings.shortcuts.pressKey") : formatCombo(shortcutsStore.keymap[actionId]) }}
-        </div>
-        <p v-if="conflictInfo?.actionId === actionId" class="shortcut-conflict">
-          {{ t("settings.shortcuts.conflict", { action: t(`settings.shortcuts.actions.${conflictInfo.conflictAction}`) }) }}
-          <button @click="overwriteConflict">{{ t("settings.shortcuts.conflictOverwrite") }}</button>
-        </p>
-      </div>
+      <ShortcutRow
+        v-for="actionId in playbackActions"
+        :key="actionId"
+        :label="actionLabel(actionId)"
+        :combo="shortcutsStore.keymap[actionId]"
+        :capturing="capturingAction === actionId"
+        :conflict="conflictFor(actionId)"
+        @start="startCapture(actionId)"
+        @capture="onCaptureKeydown($event, actionId)"
+        @cancel="capturingAction = null"
+        @overwrite="overwriteConflict"
+        @dismiss="conflictInfo = null"
+      />
     </SettingCard>
 
     <SettingCard
+      id="setting-shortcuts-navigation"
       :title="t('settings.shortcuts.navigation.title')"
       :description="t('settings.shortcuts.navigation.description')"
     >
       <template #icon><MousePointer2 :size="22" /></template>
 
-      <div class="shortcut-row" v-for="actionId in navigationActions" :key="actionId">
-        <span class="shortcut-name">{{ t(`settings.shortcuts.actions.${actionId}`) }}</span>
-        <div
-          class="shortcut-key"
-          :class="{ capturing: capturingAction === actionId }"
-          tabindex="0"
-          @click="startCapture(actionId)"
-          @keydown="capturingAction === actionId && onCaptureKeydown($event, actionId)"
-          @blur="capturingAction === actionId && (capturingAction = null)"
-        >
-          {{ capturingAction === actionId ? t("settings.shortcuts.pressKey") : formatCombo(shortcutsStore.keymap[actionId]) }}
-        </div>
-        <p v-if="conflictInfo?.actionId === actionId" class="shortcut-conflict">
-          {{ t("settings.shortcuts.conflict", { action: t(`settings.shortcuts.actions.${conflictInfo.conflictAction}`) }) }}
-          <button @click="overwriteConflict">{{ t("settings.shortcuts.conflictOverwrite") }}</button>
-        </p>
-      </div>
+      <ShortcutRow
+        v-for="actionId in navigationActions"
+        :key="actionId"
+        :label="actionLabel(actionId)"
+        :combo="shortcutsStore.keymap[actionId]"
+        :capturing="capturingAction === actionId"
+        :conflict="conflictFor(actionId)"
+        @start="startCapture(actionId)"
+        @capture="onCaptureKeydown($event, actionId)"
+        @cancel="capturingAction = null"
+        @overwrite="overwriteConflict"
+        @dismiss="conflictInfo = null"
+      />
     </SettingCard>
-  </div>
+  </SettingsSection>
 </template>
 
 <script setup>
 import { ref } from "vue"
 import { useI18n } from "vue-i18n"
-import { Keyboard, MousePointer2 } from "@lucide/vue"
+import { Keyboard, MousePointer2, RotateCcw } from "@lucide/vue"
 import { useShortcutsStore } from "../../store/shortcuts.js"
-import { normalizeKeyEvent, formatCombo } from "../../utils/keyCombo.js"
+import { normalizeKeyEvent } from "../../utils/keyCombo.js"
+import SettingsSection from "../ui/SettingsSection.vue"
 import SettingCard from "../ui/SettingCard.vue"
+import BaseButton from "../ui/BaseButton.vue"
+import ShortcutRow from "./ShortcutRow.vue"
 
 const { t } = useI18n()
 const shortcutsStore = useShortcutsStore()
@@ -83,10 +86,19 @@ const playbackActions = [
   "shuffleToggle",
   "repeatCycle",
 ]
-const navigationActions = ["focusSearch", "goToLibrary"]
+const navigationActions = ["focusSearch", "goToHome", "goToSongs", "goToLibrary", "goToArtists", "goToPlaylists"]
 
 const capturingAction = ref(null)
 const conflictInfo = ref(null)
+const confirmingReset = ref(false)
+
+const actionLabel = (id) => t(`settings.shortcuts.actions.${id}`)
+
+function conflictFor(actionId) {
+  const c = conflictInfo.value
+  if (!c || c.actionId !== actionId) return null
+  return { combo: c.combo, actionLabel: actionLabel(c.conflictAction) }
+}
 
 function startCapture(actionId) {
   capturingAction.value = actionId
@@ -94,9 +106,19 @@ function startCapture(actionId) {
 }
 
 function onCaptureKeydown(e, actionId) {
+  // A bare Tab leaves the control instead of being captured as a shortcut.
+  if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+    capturingAction.value = null
+    return
+  }
   e.preventDefault()
   e.stopPropagation()
   if (e.key === "Escape") {
+    capturingAction.value = null
+    return
+  }
+  if (e.key === "Backspace" || e.key === "Delete") {
+    shortcutsStore.clearShortcut(actionId)
     capturingAction.value = null
     return
   }
@@ -116,93 +138,32 @@ function overwriteConflict() {
   conflictInfo.value = null
   capturingAction.value = null
 }
+
+function resetAll() {
+  confirmingReset.value = false
+  conflictInfo.value = null
+  shortcutsStore.resetToDefaults()
+}
 </script>
 
 <style scoped>
-.tab-content {
-  max-width: 900px;
-}
-
-.section-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text-color);
-  margin: 0 0 0.5rem 0;
-}
-
-.section-description {
-  font-size: 1rem;
-  color: var(--muted-text);
-  margin: 0 0 2rem 0;
-}
-
-.pill-button {
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-color);
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-.pill-button:hover {
-  border-color: var(--accent);
-}
-
-.shortcut-row {
+.reset-confirm {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--border-color);
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
 }
 
-.shortcut-row:last-child {
-  border-bottom: none;
-}
-
-.shortcut-name {
-  color: var(--text-color);
-  font-size: 0.95rem;
-}
-
-.shortcut-key {
-  min-width: 90px;
-  text-align: center;
-  padding: 0.4rem 0.9rem;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-color);
-  color: var(--text-color);
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.shortcut-key:hover {
-  border-color: var(--accent);
-}
-
-.shortcut-key.capturing {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.shortcut-conflict {
-  flex-basis: 100%;
-  font-size: 0.8rem;
-  color: var(--danger);
-  margin: 0.25rem 0 0 0;
-}
-
-.shortcut-conflict button {
-  margin-left: 0.5rem;
-  border: none;
-  background: transparent;
-  color: var(--accent);
-  cursor: pointer;
-  font-weight: 600;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 </style>

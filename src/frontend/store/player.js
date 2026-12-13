@@ -1,4 +1,5 @@
 import { defineStore } from "pinia"
+import { isOnlineLyricsEnabled } from "../utils/lyricsOnline.js"
 import { toRaw, watch } from "vue"
 import { EQ_BANDS, EQ_PRESETS } from "../utils/eqPresets.js"
 import { WebAudioBackend } from "../audio/WebAudioBackend.js"
@@ -120,6 +121,10 @@ export const usePlayerStore = defineStore("player", {
   state: () => ({
     currentTrack: {},
     isPlaying: false,
+    // true from the moment a track starts loading until it plays or fails
+    isLoading: false,
+    // { title, kind } for a track that couldn't be played, until the next track starts
+    playbackError: null,
     lyrics: null,
     showLyricsPanel: false,
     cacheStats: {
@@ -147,6 +152,9 @@ export const usePlayerStore = defineStore("player", {
     normalizationEnabled: initialNormalizationEnabled,
     outputDeviceId: initialOutputDeviceId, // '' = system default
     outputDevices: [], // populated at runtime via refreshOutputDevices()
+    outputDevicesStatus: "idle", // idle | loading | ready | error
+    deviceLabelsDenied: false, // the labels permission prompt was refused
+    outputDeviceError: "", // why the last device switch failed ("" = none)
     outputSampleRate: backend.outputSampleRate, // what the device actually runs at
     // Which backend is making the sound right now ("web" | "native"). The
     // user's choice is kept in localStorage ("playbackEngine").
@@ -228,6 +236,8 @@ export const usePlayerStore = defineStore("player", {
     async playTrack(filePath) {
       const requestId = ++playRequestId
       lastQueuedPath = null // loading a track clears whatever was queued behind it
+      this.isLoading = true
+      this.playbackError = null
       try {
         window.api.info(`player :: playing ${filePath}`)
 
@@ -261,6 +271,9 @@ export const usePlayerStore = defineStore("player", {
 
         await this.handlePlaybackFailure(requestId, "load", err)
         return false
+      } finally {
+        // a newer request owns the flag from here on
+        if (requestId === playRequestId) this.isLoading = false
       }
     },
 
@@ -414,7 +427,7 @@ export const usePlayerStore = defineStore("player", {
         }
       }
 
-      const { toast, reason } = describePlaybackFailure({ title, missing, mediaError })
+      const { toast, reason, kind } = describePlaybackFailure({ title, missing, mediaError })
       // The log bridge forwards a single argument, so build one message.
       const thrown = err ? ` | threw ${err.name || "Error"}: ${err.message || err}` : ""
       window.api.error?.(
@@ -425,6 +438,8 @@ export const usePlayerStore = defineStore("player", {
       if (requestId !== playRequestId) return
 
       window.api.showToast?.(toast, "error")
+      // stays visible on the bar until another track starts (or none is left)
+      this.playbackError = { title, kind }
 
       const hasNext = await this.playNext()
       if (!hasNext) {
@@ -759,6 +774,7 @@ export const usePlayerStore = defineStore("player", {
     },
 
     async refreshOutputDevices() {
+      this.outputDevicesStatus = "loading"
       try {
         if (this.playbackEngine === "native") {
           const r = await window.api.engine.request("list_devices")
@@ -769,12 +785,15 @@ export const usePlayerStore = defineStore("player", {
             kind: "audiooutput",
             isDefault: d.is_default,
           }))
+          this.outputDevicesStatus = "ready"
           return
         }
         const devices = await navigator.mediaDevices.enumerateDevices()
         this.outputDevices = devices.filter((d) => d.kind === "audiooutput")
+        this.outputDevicesStatus = "ready"
       } catch (err) {
-        console.error("Failed to enumerate output devices:", err)
+        this.outputDevicesStatus = "error"
+        window.api.error?.(`player :: failed to enumerate output devices: ${err?.message}`)
       }
     },
 
@@ -785,20 +804,32 @@ export const usePlayerStore = defineStore("player", {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
         stream.getTracks().forEach((track) => track.stop())
+        this.deviceLabelsDenied = false
         await this.refreshOutputDevices()
       } catch (err) {
-        console.error("Microphone permission denied, device names unavailable:", err)
+        this.deviceLabelsDenied = true
+        window.api.info?.(`player :: device-name permission denied: ${err?.message}`)
       }
     },
 
+    // The selection only moves once the backend accepted the device, so the list
+    // never shows a device as active that is not actually playing.
+    // The system default always exists, so choosing it applies immediately.
     async setOutputDevice(deviceId) {
-      this.outputDeviceId = deviceId
-      localStorage.setItem(OUTPUT_DEVICE_KEYS[this.playbackEngine], deviceId)
+      this.outputDeviceError = ""
+      const commit = () => {
+        this.outputDeviceId = deviceId
+        localStorage.setItem(OUTPUT_DEVICE_KEYS[this.playbackEngine], deviceId)
+      }
+      if (deviceId === "") commit()
       try {
         await backend.setOutputDevice(deviceId)
+        if (deviceId !== "") commit()
+        return true
       } catch (err) {
-        console.error("Failed to set output device:", err)
-        window.api.showToast?.("Couldn't switch to that output device.", "error")
+        this.outputDeviceError = err?.message || "unknown"
+        window.api.error?.(`player :: failed to set output device: ${err?.message}`)
+        return false
       }
     },
 
@@ -993,7 +1024,7 @@ export const usePlayerStore = defineStore("player", {
       }
 
       const filePath = this.currentTrack.file_path
-      const fetchOnline = localStorage.getItem("fetchLyricsOnline") !== "false"
+      const fetchOnline = isOnlineLyricsEnabled()
 
       try {
         const lyrics = await window.api.getLyrics(filePath, { fetchOnline })

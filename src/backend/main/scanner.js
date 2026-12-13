@@ -11,6 +11,7 @@ import {
   GET_TRACK_PATHS_BY_FOLDER,
   INSERT_ARTIST_IF_NOT_EXISTS,
   GET_ARTIST_BY_NAME,
+  GET_ARTIST_BY_NORMALIZED_NAME,
   UPDATE_ARTIST_COVER,
   GET_TRACK_BY_PATH,
   GET_TRACK_BY_HASH,
@@ -24,6 +25,7 @@ import {
 } from "../db/queries.js"
 import log from "../../logger.js"
 import { isAudioFile } from "../utils/audioFormats.js"
+import { normalizeArtistName } from "../utils/artistName.js"
 
 /**
  * Extracts metadata and writes cover image if embedded.
@@ -134,6 +136,7 @@ async function readTracksFromFoldersAndSetInDB(db, folderPath, onFile) {
   // Prepare statements
   const insertArtist = db.prepare(INSERT_ARTIST_IF_NOT_EXISTS)
   const getArtist = db.prepare(GET_ARTIST_BY_NAME)
+  const getArtistNormalized = db.prepare(GET_ARTIST_BY_NORMALIZED_NAME)
   const updateArtistCover = db.prepare(UPDATE_ARTIST_COVER)
   const getTrackByPath = db.prepare(GET_TRACK_BY_PATH)
   const getTrackByHash = db.prepare(GET_TRACK_BY_HASH)
@@ -151,8 +154,13 @@ async function readTracksFromFoldersAndSetInDB(db, folderPath, onFile) {
     const artistName = artist || "Unknown Artist"
 
     // Insert or get artist
-    insertArtist.run(artistName)
-    const artistRow = getArtist.get(artistName)
+    // An exact match first; otherwise reuse an artist that differs only by case,
+    // dots or spacing so the grid doesn't list "A. R. Rahman" and "A.R. Rahman" twice.
+    let artistRow = getArtist.get(artistName) || getArtistNormalized.get(normalizeArtistName(artistName))
+    if (!artistRow) {
+      insertArtist.run(artistName)
+      artistRow = getArtist.get(artistName)
+    }
     const artistId = artistRow?.id || null
 
     // Handle cover

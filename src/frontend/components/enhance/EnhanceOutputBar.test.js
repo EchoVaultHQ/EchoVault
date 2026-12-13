@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest"
 import { mount } from "@vue/test-utils"
 import { createI18n } from "vue-i18n"
 import en from "../../../locales/en.json"
+import { chooseOption } from "../../test-helpers.js"
 import EnhanceOutputBar from "./EnhanceOutputBar.vue"
 
 const i18n = createI18n({ legacy: false, locale: "en", messages: { en } })
@@ -20,15 +21,21 @@ describe("EnhanceOutputBar", () => {
     expect(w.emitted("choose-folder")).toHaveLength(1)
   })
 
-  it("emits update:playlistId from the cover strip, as number or null", async () => {
+  it("emits update:playlistId from the playlist select, as number or null", async () => {
     const w = mountBar()
-    await w.find('[data-playlist="3"]').trigger("click")
+    const select = w.find('[data-field="playlist"]')
+    await chooseOption(select, "Fav")
     expect(w.emitted("update:playlistId")[0]).toEqual([3])
-    await w.find('[data-playlist="none"]').trigger("click")
+    await w.setProps({ playlistId: 3 }) // the parent applies the first change
+    await chooseOption(select, "None")
     expect(w.emitted("update:playlistId")[1]).toEqual([null])
   })
 
-  it("forwards create-playlist from the strip", async () => {
+  it("states the output naming rule", () => {
+    expect(mountBar().text()).toContain("_reconstructed.flac")
+  })
+
+  it("forwards create-playlist from the new-playlist field", async () => {
     const w = mountBar()
     await w.find('[data-action="new-playlist"]').trigger("click")
     await w.find("input").setValue("Road trip")

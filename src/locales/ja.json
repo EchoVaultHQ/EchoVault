@@ -40,7 +40,27 @@
     },
     "yourCollection": "あなたの音楽コレクション",
     "rescan": "ライブラリを再スキャン",
-    "emptyCollection": "音楽が見つかりません。まずフォルダを追加してください。"
+    "emptyCollection": "音楽が見つかりません。まずフォルダを追加してください。",
+    "stats": "{tracks} 曲 · {artists} アーティスト · {albums} アルバム",
+    "seeAll": "すべて表示",
+    "scrollLeft": "左へスクロール",
+    "scrollRight": "右へスクロール",
+    "loadError": "ライブラリの一部を読み込めませんでした。",
+    "retry": "再試行",
+    "likedCount": "{count} 曲のお気に入り",
+    "queueReplaced": "再生キューを置き換えました",
+    "undo": "元に戻す",
+    "facts": {
+      "label": "ライブラリの音質",
+      "lossless": "ロスレス",
+      "losslessOf": "{total} 曲中 {count} 曲",
+      "listening": "再生時間の合計",
+      "hours": "{n} 時間",
+      "size": "ライブラリのサイズ",
+      "gb": "{n} GB",
+      "enhanceable": "非可逆・未エンハンス",
+      "enhanceableHint": "エンハンススタジオを開く"
+    }
   },
 
   "library": {
@@ -56,24 +76,76 @@
     "albums": "アルバム",
     "recentlyPlayed": "最近再生した項目",
     "newPlaylist": "新しいプレイリスト",
-    "sortRecent": "最近",
-    "sortAZ": "A-Z",
-    "sortArtist": "アーティスト"
+    "sort": { "label": "アルバムを並べ替え", "recent": "最近追加した順", "az": "A–Z", "artist": "アーティスト" },
+    "albumCount": "{count} 枚のアルバム",
+    "trackCount": "{count} 曲",
+    "mixedFormats": "形式が混在",
+    "loadFailed": "アルバムを読み込めませんでした。",
+    "retry": "再試行"
   },
 
   "media": {
-    "title": "メディア管理",
-    "eyebrow": "ライブラリ設定",
-    "subtitle": "ここに追加したフォルダは音楽が自動的に監視されます。新しいファイルはスキャンのたびに自動的に検出されます。",
-    "lastScanned": "最終スキャン: {time}",
-    "gridView": "グリッド表示",
-    "listView": "リスト表示",
-    "tracksHeader": "曲数",
-    "sizeHeader": "サイズ",
+    "title": "ライブラリのフォルダ",
+    "subtitle": "追加したフォルダは3階層までスキャンされ(FLAC、WAV、AIFF、MP3、M4A、OGG、Opus)、変更が監視されます。ファイルが移動・変更・削除されることはありません。",
+    "folders": "{count} フォルダ",
+    "tracks": "{count} 曲",
+    "filter": "フォルダを絞り込む",
+    "sortBy": "並べ替え",
+    "sort": { "name": "名前", "tracks": "曲数", "size": "サイズ", "scanned": "最終スキャン" },
+    "col": { "folder": "フォルダ", "formats": "形式", "loudness": "ラウドネス解析済み", "tracks": "曲数", "size": "サイズ", "scanned": "スキャン" },
+    "formats": { "lossless": "ロスレス {count}", "lossy": "非可逆 {count}", "alac": "ALAC {count}(まだ再生できません)" },
+    "neverScanned": "未スキャン",
+    "health": {
+      "missing": "フォルダが見つかりません。ドライブを接続し直すか、削除してください。",
+      "unreadable": "このフォルダを読み取れません。アクセス権限を確認してください。"
+    },
+    "action": {
+      "rescan": "{name} を再スキャン",
+      "reveal": "{name} をファイルマネージャーで開く",
+      "remove": "{name} をライブラリから削除"
+    },
+    "selectAll": "すべてのフォルダを選択",
+    "selectFolder": "{name} を選択",
+    "selected": "{count} 件選択中",
+    "removeSelected": "選択を削除",
+    "clearSelection": "選択を解除",
+    "rescanAll": "すべて再スキャン",
+    "cancelScan": "スキャンをキャンセル",
+    "canceling": "キャンセル中…",
     "scanning": "スキャン中...",
     "scanningProgress": "スキャン中 {current}/{total}",
     "scanningPreparing": "スキャンを準備中…",
-    "rescanComplete": "ライブラリの再スキャンが完了しました！"
+    "result": {
+      "done": "スキャンが完了しました",
+      "canceled": "スキャンをキャンセルしました",
+      "body": "{checked} 個のファイルを確認し、{added} 曲を追加しました。",
+      "unreachable": "{path} をスキップしました: {reason}",
+      "dismiss": "閉じる"
+    },
+    "warn": {
+      "duplicate": "{path} はすでにライブラリにあります。",
+      "inside": "{path} は追加済みの {other} の中にあります。",
+      "contains": "{path} は追加済みの {other} を含んでいます。"
+    },
+    "confirm": {
+      "title": "このフォルダをライブラリから削除しますか? | {count} 個のフォルダをライブラリから削除しますか?",
+      "tracks": "{count} 曲がライブラリから外れます。 | {count} 曲がライブラリから外れます。",
+      "playlists": "そのうち {count} 曲はプレイリストに入っており、プレイリストからも外れます。",
+      "plays": "再生回数の記録も失われます。",
+      "files": "ディスク上の音楽ファイルは削除されません。",
+      "remove": "ライブラリから削除",
+      "cancel": "キャンセル"
+    },
+    "removed": "{count} 個のフォルダをライブラリから削除しました。 | {count} 個のフォルダをライブラリから削除しました。",
+    "removeFailed": "フォルダを削除できませんでした。もう一度お試しください。",
+    "addFailed": "フォルダを追加できませんでした。読み取り可能か確認して、もう一度お試しください。",
+    "scanFailed": "スキャンに失敗しました。フォルダに接続できるか確認して、もう一度お試しください。",
+    "empty": {
+      "title": "フォルダがまだありません",
+      "desc": "音楽が入っているフォルダを追加すると、EchoVault がスキャンします。ファイルはそのままの場所に残ります。"
+    },
+    "noMatches": "「{query}」に一致するフォルダはありません",
+    "scannedAgo": "{time}にスキャン"
   },
 
   "table": {
@@ -112,7 +184,27 @@
 
     "browseAll": "すべてのプレイリストを見る",
 
-    "yourLibrary": "ライブラリ",
+    "yourLibrary": "プレイリスト",
+    "groupBrowse": "ブラウズ",
+    "groupTools": "ツール",
+    "newPlaylist": "新しいプレイリスト",
+    "createFirst": "最初のプレイリストを作成",
+    "loadingPlaylists": "プレイリストを読み込み中…",
+    "playlistsFailed": "プレイリストを読み込めませんでした。再試行",
+    "enhanceBusy": "エンハンス中…",
+    "mediaBusy": "ライブラリをスキャン中…",
+    "menuOpen": "開く",
+    "dialogNameLabel": "プレイリスト名",
+    "dialogCreate": "作成",
+    "dialogRename": "名前を変更",
+    "dialogDelete": "削除",
+    "deleteTitle": "「{name}」を削除しますか？",
+    "deleteBody": "プレイリストは削除されますが、曲はライブラリに残ります。",
+    "created": "「{name}」を作成しました",
+    "deleted": "「{name}」を削除しました",
+    "playlistFailed": "プレイリストを更新できませんでした。もう一度お試しください。",
+    "emptyPlaylist": "「{name}」にはまだ曲がありません",
+    "menuLabel": "{name}の操作",
 
     "filter": {
 
@@ -124,9 +216,9 @@
     "home": "ホーム",
     "allSongs": "すべての曲",
     "artists": "アーティスト",
-    "library": "ライブラリ",
+    "library": "アルバム",
     "enhance": "エンハンススタジオ",
-    "media": "メディア管理",
+    "media": "ライブラリのフォルダ",
     "playlists": "プレイリスト",
     "section": {
       "app": "EchoVault",
@@ -136,11 +228,12 @@
   },
 
   "sort": {
-    "default": "デフォルト",
+    "default": "ライブラリ順",
     "name": "名前",
     "artist": "アーティスト",
     "album": "アルバム",
     "duration": "再生時間",
+    "format": "フォーマット",
     "ascending": "昇順",
     "descending": "降順"
   },
@@ -164,6 +257,7 @@
   },
 
   "labels": {
+    "unknownAlbum": "不明なアルバム",
     "equalizer": "イコライザ",
     "allTime": "累計",
     "unknownArtist": "不明なアーティスト",
@@ -179,50 +273,47 @@
 
   "settings": {
     "title": "設定",
-    "close": "閉じる",
-    "comingSoon": "近日対応",
-    "tabs": {
-      "profile": "プロフィール",
-      "appearance": "外観",
-      "language": "言語・地域",
-      "audio": "オーディオ",
-      "audioDevices": "デバイス",
-      "connectors": "連携サービス",
-      "shortcuts": "ショートカット",
-      "about": "情報"
-    },
-    "profile": {
-      "title": "プロフィール",
-      "description": "挨拶をパーソナライズします",
-      "usernameLabel": "表示名",
-      "usernamePlaceholder": "名前を入力してください",
-      "chooseImage": "画像を選択",
-      "removeImage": "削除"
-    },
-
     "connectors": {
       "title": "連携サービス",
-      "description": "Echoをオンライン音楽サービスや外部サービスと連携します。"
-    },
-
-    "audioDevices": {
-      "title": "オーディオデバイス",
-      "description": "音楽を再生する出力デバイスを選択します。"
+      "description": "オンライン検索とスクロブル。オンにするまで何も送信されません。",
+      "lyrics": {
+        "title": "歌詞をオンラインで取得",
+        "description": "ローカルに歌詞がない場合、同期歌詞を検索します。曲名、アーティスト、アルバム、長さをlrclib.netに送信します。",
+        "toggle": "歌詞をオンラインで取得"
+      },
+      "lastfm": {
+        "title": "Last.fm スクロブル",
+        "description": "再生した曲をLast.fmのプロフィールに送ります",
+        "stepsLabel": "セットアップの手順",
+        "steps": {
+          "keys": "APIキー",
+          "connect": "接続",
+          "authorize": "認証",
+          "done": "接続済み"
+        },
+        "credentialsHint": "下のリンクで無料のAPIアプリケーションを登録してください。アプリケーション名は「EchoVault」など何でもかまいません。ほかの項目は空欄で構いません。",
+        "apiKeyLabel": "APIキー",
+        "apiSecretLabel": "APIシークレット",
+        "saveKeys": "キーを保存",
+        "saving": "保存中…",
+        "keysStored": "キーはこのコンピューターにのみ保存されます。",
+        "connect": "接続",
+        "connecting": "Last.fmを開いています…",
+        "authorizeHint": "いま開いたブラウザーのタブでEchoVaultを認証してから、続行してください。",
+        "confirm": "認証しました、続行",
+        "confirming": "確認中…",
+        "error": "接続できませんでした: {error}",
+        "connectedAs": "{username}として接続済み",
+        "scrobbling": "再生をスクロブル",
+        "disconnect": "切断",
+        "confirmDisconnect": "Last.fmとの接続を解除しますか？",
+        "disconnectYes": "切断",
+        "disconnectNo": "接続したまま"
+      }
     },
     "appearance": {
-      "ambient": {
-        "title": "アンビエントグロー",
-        "description": "再生中のアルバムの色で背景を彩ります",
-        "toggle": "アンビエントグローを表示"
-      },
       "title": "外観",
-      "description": "音楽プレーヤーの見た目をカスタマイズします",
-      "themeMode": {
-        "title": "テーマ",
-        "description": "アプリ全体の外観を選択します",
-        "light": "ライト",
-        "dark": "ダーク"
-      },
+      "description": "テーマ、アクセントカラー、モーション。",
       "themes": {
         "obsidian": "オブシディアン",
         "paper": "ペーパー",
@@ -231,16 +322,17 @@
         "oled": "OLED",
         "album": "アルバム"
       },
-      "motion": {
-        "title": "モーション",
-        "description": "アニメーションとトランジションを調整します",
-        "reduce": "視覚効果を減らす"
+      "themeMode": {
+        "title": "テーマ",
+        "description": "アプリ全体の見た目を選びます",
+        "groupLabel": "テーマ"
       },
       "accent": {
-        "albumNote": "アルバムテーマでは現在のアルバムの色が自動的に使われます。",
         "title": "アクセントカラー",
-        "description": "好みのアクセントカラーを選択してください",
-        "reset": "テーマの既定色に戻す",
+        "description": "選択中のタブや行、コントロールに使われます",
+        "groupLabel": "アクセントカラー",
+        "albumNote": "アルバムテーマでは現在のアルバムの色を使うため、アクセントカラーは自動で設定されます。",
+        "reset": "テーマの既定を使う",
         "accentNames": {
           "purple": "パープル",
           "blue": "ブルー",
@@ -253,66 +345,90 @@
           "amber": "アンバー",
           "cyan": "シアン"
         }
-      }
-    },
-    "language": {
-      "title": "言語・地域",
-      "description": "表示言語の設定を行います",
-      "displayLanguage": {
-        "title": "表示言語",
-        "description": "好みの表示言語を選択してください"
       },
-      "languages": {
-        "en": { "name": "English", "native": "English" },
-        "ja": { "name": "Japanese", "native": "日本語" }
+      "ambient": {
+        "title": "アンビエントの色合い",
+        "description": "再生中のアルバムの色で背景を染めます",
+        "toggle": "アンビエントの色合いを表示"
+      },
+      "motion": {
+        "title": "モーション",
+        "description": "アニメーションと切り替え効果を調整します",
+        "reduce": "モーションを減らす"
       }
     },
     "audio": {
-      "title": "オーディオ設定",
-      "description": "再生とイコライザの設定を行います",
+      "title": "オーディオ",
+      "description": "エンジン、出力デバイス、イコライザー、ラウドネス。変更はすぐに反映されます。",
+      "signalPath": {
+        "title": "シグナルパス",
+        "description": "ファイルから出力までの間に、音に何が起きているかを示します。",
+        "idle": "曲を再生するとシグナルパスが表示されます。",
+        "integrity": "信号の状態",
+        "unaltered": "変更なし: デバイスの前にイコライザー、ゲイン、音量の変更はありません。",
+        "mixer": "ブラウザーのオーディオ処理で{rate} kHzにミックスされるため、ビットパーフェクトではありません。",
+        "mixerUnknown": "ブラウザーのオーディオ処理でシステムのサンプルレートにミックスされるため、ビットパーフェクトではありません。",
+        "altered": "{reasons}により変更されています。",
+        "reasons": {
+          "eq": "イコライザー",
+          "normalization": "ラウドネス正規化",
+          "volume": "音量{pct}%"
+        },
+        "join": "、",
+        "and": "と"
+      },
       "engine": {
         "title": "再生エンジン",
         "description": "音楽を再生するエンジンを選びます。ネイティブエンジンは、デコードと音声出力を自分で行う別のプログラムです。",
         "experimental": "試験的",
+        "groupLabel": "再生エンジン",
         "web": "標準",
-        "webHint": "アプリ内蔵のプレーヤーで再生します。どの環境でも動作します。",
+        "webHint": "アプリ内蔵のオーディオ処理で再生します。どの環境でも動作し、サンプルレートはシステムのミキサーが決めます。",
         "native": "ネイティブエンジン",
-        "nativeHint": "イコライザとReplayGainをエンジン側で処理します。初回は約{size}をダウンロードします。FLAC、WAV、AIFF、MP3、AAC、ALAC、Vorbis、Opus、WavPackを再生できます。",
+        "nativeHint": "別のプログラムがデコードと出力を行うため、ブラウザーによるリサンプリングがありません。初回のみダウンロードします。FLAC、WAV、AIFF、MP3、AAC、Vorbis、Opus、WavPackを再生できます。",
+        "switchNote": "切り替えるとエンジンが再起動し、再生は一瞬止まって同じ位置から再開します。",
         "installing": "エンジンをダウンロード中… {pct}%",
         "installingUnknown": "エンジンをダウンロード中…",
         "starting": "エンジンを起動中…",
-        "failed": "ネイティブエンジンを起動できませんでした: {error}",
-        "normalizationNote": "ネイティブエンジンでは、音量の正規化にファイル内のReplayGainタグを使います。タグのないファイルは元の音量で再生されます。"
+        "failed": "ネイティブエンジンを起動できませんでした: {error}"
       },
-      "onlineLyrics": {
-        "title": "歌詞をオンラインで取得",
-        "description": "ローカルで見つからない場合、同期歌詞をオンラインで自動検索します"
-      },
-      "lastfm": {
-        "title": "Last.fm スクロビング",
-        "description": "Last.fm アカウントを連携して再生履歴を自動送信します",
-        "credentialsHint": "下記リンクから無料の API アプリケーションを登録してください(アプリケーション名は自由入力可、例:「EchoVault」— 他の項目は空欄で構いません):",
-        "apiKeyLabel": "API キー",
-        "apiSecretLabel": "API シークレット",
-        "saveAndConnect": "保存",
-        "connect": "連携する",
-        "authorizeHint": "開いたブラウザタブで EchoVault を承認してから続行してください",
-        "confirm": "承認しました、続行",
-        "error": "接続に失敗しました: {error}",
-        "connectedAs": "{username} として接続中",
-        "disconnect": "連携解除"
+      "devices": {
+        "title": "出力デバイス",
+        "description": "再生の出力先です。一覧は使用中のエンジンに合わせて変わります。",
+        "groupLabel": "出力デバイス",
+        "permissionHint": "システムはマイクへのアクセスを許可するまでデバイス名を隠します。EchoVaultが録音することはなく、名前を表示するためだけに使います。",
+        "grantPermission": "デバイス名を表示",
+        "permissionDenied": "許可されなかったため、デバイスは汎用の名前のままです。システムのプライバシー設定で許可できます。",
+        "systemDefault": "システム既定",
+        "unnamedDevice": "名前のないデバイス",
+        "defaultBadge": "既定",
+        "unavailable": "{name}(未接続)",
+        "unavailableNote": "保存されたデバイスが接続されていません。別のデバイスかシステム既定を選んでください。",
+        "loading": "出力デバイスを探しています…",
+        "empty": "出力デバイスが見つかりません。",
+        "listFailed": "出力デバイスの一覧を取得できませんでした。",
+        "retry": "再試行",
+        "switchFailed": "そのデバイスに切り替えられませんでした: {error}",
+        "playingThrough": "{name}で再生中"
       },
       "equalizer": {
-        "title": "イコライザ",
-        "description": "音域を調整して好みの音にします",
-        "enable": "イコライザを有効にする",
+        "title": "イコライザー",
+        "description": "好みに合わせて周波数を調整します",
+        "enable": "イコライザーをオン",
         "preset": "プリセット",
+        "reset": "フラットに戻す",
+        "label": "eq / {count}バンド",
+        "bandsGroup": "イコライザーのバンド",
+        "hz": "{freq} Hz",
+        "db": "{db} dB",
+        "clipWarning": "ブーストしたバンドは音量の大きい曲でクリップすることがあります。歪みが気になる場合はブーストを下げてください。",
+        "altersSignal": "オンの間、イコライザーは信号を変更します。",
         "presets": {
           "Flat": "フラット",
-          "Bass Booster": "ベースブースト",
-          "Bass Reducer": "ベースリダクション",
-          "Treble Booster": "トレブルブースト",
-          "Treble Reducer": "トレブルリダクション",
+          "Bass Booster": "低音ブースト",
+          "Bass Reducer": "低音カット",
+          "Treble Booster": "高音ブースト",
+          "Treble Reducer": "高音カット",
           "Vocal Booster": "ボーカルブースト",
           "Rock": "ロック",
           "Pop": "ポップ",
@@ -324,55 +440,102 @@
         }
       },
       "normalization": {
-        "title": "正規化",
-        "description": "トラック間の音量を正規化します",
-        "enable": "音量を正規化する"
+        "title": "ラウドネス正規化",
+        "description": "曲ごとの音量差をならします。変更するのはゲインだけです。",
+        "enable": "ラウドネスを正規化",
+        "modeNative": "ネイティブエンジン: ReplayGainタグと測定済みのラウドネスを適用します。どちらもないファイルはそのまま再生されます。",
+        "modeWeb": "標準プレーヤー: 曲の開始時に音量を測り、ゲインを合わせます。"
       },
       "loudness": {
         "title": "ラウドネススキャン",
-        "description": "各曲の音量を測定し、ReplayGainタグのないファイルでも正規化が効くようにします",
-        "summary": "{total}曲中{scanned}曲を測定済み",
-        "allDone": "全{total}曲を測定済み",
-        "emptyLibrary": "ライブラリに音楽を追加すると測定できます",
+        "description": "各曲の音量を測定し、ReplayGainタグのないファイルでも正規化が効くようにします。測定結果はネイティブエンジンと正規化がオンのときに反映されます。",
+        "summary": "{scanned} / {total}曲を測定済み | {scanned} / {total}曲を測定済み",
+        "allDone": "{total}曲すべて測定済み | {total}曲すべて測定済み",
+        "emptyLibrary": "測定するにはライブラリに音楽を追加してください",
         "start": "ライブラリをスキャン",
         "resume": "残りをスキャン",
         "stop": "停止",
         "stopping": "このアルバムの後で停止します…",
         "reset": "結果を消去",
-        "confirmReset": "すべてのラウドネス測定結果を消去しますか？いつでも再スキャンできます。",
-        "progress": "{total}曲中{done}曲を測定",
+        "confirmReset": "すべてのラウドネス測定を消去しますか？ いつでも再スキャンできます。",
+        "confirmYes": "消去",
+        "confirmNo": "残す",
+        "progress": "{done} / {total}を測定済み",
         "installing": "ネイティブエンジンをダウンロード中… {pct}%",
         "installingShort": "ダウンロード中…",
-        "failed": "ラウドネスを測定できませんでした：{error}",
-        "note": "ネイティブエンジンを使用します。ネイティブエンジンが有効で、正規化がオンのときだけ効果があります。測定はバックグラウンドで行われ、再生の約480倍の速さです。"
+        "failed": "ラウドネスを測定できませんでした: {error}",
+        "note": "曲はバックグラウンドで、再生の約480倍の速さで測定されます。",
+        "inactive": "測定結果はまだ使われていません。ネイティブエンジンに切り替え、正規化をオンにしてください。"
       }
     },
-    "devices": {
-      "title": "デバイス",
-      "description": "EchoVaultが音声を再生するオーディオ出力デバイスを選択します",
-      "output": {
-        "title": "出力デバイス",
-        "description": "音声を再生するスピーカーやヘッドホンを選択します",
-        "permissionHint": "デバイス名を表示するには権限を許可してください。",
-        "grantPermission": "許可する",
-        "systemDefault": "システムのデフォルト",
-        "unnamedDevice": "名前のないデバイス"
+    "tabs": {
+      "audio": "オーディオ",
+      "appearance": "外観",
+      "connectors": "連携サービス",
+      "shortcuts": "ショートカット",
+      "general": "一般",
+      "about": "情報"
+    },
+    "railLabel": "設定のセクション",
+    "search": {
+      "label": "設定を検索",
+      "placeholder": "設定を検索",
+      "noResults": "「{query}」に一致する設定はありません",
+      "results": "結果なし | 1件の結果 | {count}件の結果"
+    },
+    "general": {
+      "title": "一般",
+      "description": "名前、画像、表示言語。変更はすぐに反映されます。"
+    },
+    "profile": {
+      "title": "プロフィール",
+      "description": "ホームのあいさつに表示されます。",
+      "usernameLabel": "表示名",
+      "usernamePlaceholder": "名前を入力",
+      "usernameSaved": "保存しました",
+      "chooseImage": "画像を選択",
+      "removeImage": "画像を削除",
+      "avatarAlt": "プロフィール画像"
+    },
+    "language": {
+      "displayLanguage": {
+        "title": "表示言語",
+        "description": "メニューやラベルの言語"
+      },
+      "languages": {
+        "en": {
+          "name": "英語",
+          "native": "English"
+        },
+        "ja": {
+          "name": "日本語",
+          "native": "日本語"
+        }
       }
     },
     "shortcuts": {
       "title": "キーボードショートカット",
-      "description": "ショートカットの表示・カスタマイズ",
-      "resetAll": "デフォルトに戻す",
+      "description": "ショートカットをクリックして、新しいキーを押します。",
+      "resetAll": "既定に戻す",
+      "resetConfirm": "すべてのショートカットを戻しますか？",
+      "resetYes": "戻す",
+      "resetNo": "キャンセル",
       "pressKey": "キーを押してください…",
-      "conflict": "「{action}」に既に割り当てられています",
-      "conflictOverwrite": "上書きする",
+      "unassigned": "未設定",
+      "captureHelp": "新しいキーの組み合わせを押します。Backspaceで解除、Escapeでキャンセルします。",
+      "keyAria": "{action}: {combo}。Enterで変更します。",
+      "unassignedAria": "{action}: 未設定。Enterで設定します。",
+      "conflict": "{combo}はすでに「{action}」に割り当てられています。",
+      "conflictOverwrite": "こちらに割り当てる",
+      "conflictCancel": "キャンセル",
+      "selectionHint": "ショートカットを選び、割り当てたいキーを押します。",
       "playback": {
-        "title": "再生操作",
-        "description": "再生・一時停止・スキップなどのショートカット"
+        "title": "再生コントロール",
+        "description": "再生、一時停止、スキップ、シーク、音量"
       },
       "navigation": {
-        "title": "ナビゲーションショートカット",
-        "description": "各セクションへのクイックアクセス"
+        "title": "ナビゲーション",
+        "description": "検索とライブラリへのすばやい移動"
       },
       "actions": {
         "playPause": "再生 / 一時停止",
@@ -382,25 +545,66 @@
         "seekBackward": "5秒戻る",
         "volumeUp": "音量を上げる",
         "volumeDown": "音量を下げる",
-        "muteToggle": "ミュート切り替え",
-        "shuffleToggle": "シャッフル切り替え",
-        "repeatCycle": "リピートモード切り替え",
-        "focusSearch": "検索欄にフォーカス",
-        "goToLibrary": "ライブラリへ移動"
+        "muteToggle": "ミュート / 解除",
+        "shuffleToggle": "シャッフルの切り替え",
+        "repeatCycle": "リピートモードの切り替え",
+        "focusSearch": "検索にフォーカス",
+        "goToLibrary": "アルバムへ移動",
+        "goToHome": "ホームへ移動",
+        "goToSongs": "すべての曲へ移動",
+        "goToArtists": "アーティストへ移動",
+        "goToPlaylists": "プレイリストへ移動"
       }
     },
     "about": {
       "title": "情報",
-      "description": "この音楽プレーヤーについて",
+      "description": "バージョン、アップデート、診断情報。",
       "version": "バージョン {version}",
-      "appDescription": "Electron で構築された、モダンで高音質な音楽プレーヤー",
+      "appDescription": "ローカルライブラリのための、ハイファイ音楽プレーヤー。",
+      "iconAlt": "EchoVaultのアイコン",
       "upToDate": "最新の状態です",
       "checkForUpdates": "アップデートを確認",
-      "checking": "確認中…"
+      "checking": "確認中…",
+      "updateFailed": "アップデートを確認できませんでした。接続を確認してもう一度お試しください。",
+      "openLinkFailed": "ダウンロードリンクを開けませんでした。",
+      "attribution": "Echo dotアイコン: {source}の{author}",
+      "diagnostics": {
+        "title": "診断情報",
+        "engine": "エンジン",
+        "platform": "プラットフォーム",
+        "copy": "詳細をコピー",
+        "copied": "コピーしました",
+        "copyFailed": "クリップボードにコピーできませんでした。",
+        "standardEngine": "標準(Chromiumオーディオ)"
+      }
     }
   },
 
   "playlist": {
+    "smartLists": "スマートリスト",
+    "yourPlaylists": "あなたのプレイリスト",
+    "filter": "プレイリストを絞り込む",
+    "sortBy": "プレイリストの並べ替え",
+    "sort": {"recent":"新しい順","name":"名前","tracks":"曲数順"},
+    "loadFailed": "プレイリストを読み込めませんでした。",
+    "retry": "再試行",
+    "tracksFailed": "このプレイリストを読み込めませんでした。",
+    "loadingTracks": "曲を読み込み中…",
+    "noMatch": "「{q}」に一致するプレイリストはありません",
+    "clearFilter": "絞り込みを解除",
+    "noPlaylistsTitle": "プレイリストはまだありません",
+    "noPlaylistsBody": "曲をまとめるプレイリストを作成しましょう。",
+    "emptyLikedTitle": "お気に入りの曲はまだありません",
+    "emptyLikedBody": "アプリ内で曲にハートを付けると、ここに表示されます。",
+    "emptyEnhancedTitle": "エンハンスした曲はまだありません",
+    "emptyEnhancedBody": "エンハンススタジオで変換した曲がここに集まります。",
+    "removed": "「{title}」を「{name}」から削除しました",
+    "removedMany": "{count} 曲を削除しました",
+    "selected": "{count} 件を選択中",
+    "removeSelected": "削除",
+    "clearSelection": "選択を解除",
+    "nowPlaying": "ここから再生中",
+    "notFound": "このプレイリストは存在しません。",
     "countPlaylists": "{count} 件のプレイリスト",
     "create": "プレイリストを作成",
     "createNew": "新規プレイリスト",
@@ -408,6 +612,7 @@
     "tracks": "曲",
     "confirmDelete": "このプレイリストを削除しますか?",
     "type": {
+      "smart": "スマートリスト",
       "liked": "いいねした曲のプレイリスト",
       "enhanced": "高音質化した曲のプレイリスト",
       "playlist": "プレイリスト"
@@ -433,10 +638,76 @@
   },
   "trackList": {
     "number": "#",
-    "title": "タイトル"
+    "title": "タイトル",
+    "format": "フォーマット",
+    "moreActions": "その他の操作",
+    "unsupported": "まだ再生できません",
+    "sortBy": "{column}で並べ替え",
+    "goToAlbum": "アルバムへ移動",
+    "goToArtist": "アーティストへ移動",
+    "showInFolder": "フォルダで表示",
+    "removeFromPlaylist": "このプレイリストから削除",
+    "trackRemoved": "「{title}」をプレイリストから削除しました。",
+    "selectHint": "Ctrl または Shift を押しながらクリックして複数選択"
+  },
+
+  "songs": {
+    "totalDuration": "{hours} 時間 {minutes} 分",
+    "totalMinutes": "{minutes} 分",
+    "resultsFor": "「{query}」の検索結果 {count} 件",
+    "noMatches": "「{query}」に一致する曲はありません",
+    "clearSearch": "検索をクリア",
+    "loadError": "曲を読み込めませんでした。",
+    "selected": "{count} 曲を選択中",
+    "clearSelection": "選択を解除",
+    "bulk": {
+      "label": "選択した曲の操作",
+      "addToPlaylist": "プレイリストに追加",
+      "like": "お気に入り",
+      "enhance": "エンハンス",
+      "enhanceNone": "選択した曲はエンハンスできません"
+    }
   },
 
   "enhanceStudio": {
+    "reconstructed": "再構成",
+    "reconstructedHint": "MP3からAIで復元したもので、元のマスターではありません",
+    "retryFailed": "失敗したものを再試行",
+    "remove": "削除",
+    "undo": "元に戻す",
+    "canceledCount": "{count} 件をキャンセルしました",
+    "batchSummary": "{done} 件完了、{failed} 件失敗",
+    "etaAbout": "残り約 {time}",
+    "progressOf": "{done} / {total}",
+    "statusRunning": "{total} 件中 {done} 件を処理中",
+    "statusFinished": "完了: {done} 件成功、{failed} 件失敗",
+    "details": "詳細",
+    "hideDetails": "詳細を隠す",
+    "outputNote": "<名前>_reconstructed.flac として保存します。既存のファイルは上書きしません。",
+    "timeHint": "4分の曲で約1分かかります。FLACはMP3の約5〜6倍のサイズになります。",
+    "settings": "出力とパフォーマンス",
+    "dropOverlay": "MP3をドロップしてキューに追加",
+    "playlistLabel": "補正した曲の追加先",
+    "recommended": "おすすめ",
+    "abNotMatched": "オリジナルと補正後は音量が揃っていません。大きいほうが良く聞こえることがあります。",
+    "spectrumShow": "スペクトルを表示",
+    "spectrumHide": "スペクトルを隠す",
+    "spectrumLoading": "解析中…",
+    "spectrumFailed": "ファイルを解析できませんでした",
+    "spectrumTop": "高域: {original} kHz から {enhanced} kHz",
+    "spectrumLabel": "オリジナルと再構成ファイルの平均スペクトル",
+    "sizeChange": "{from} から {to}",
+    "errors": {
+      "disk-full": "ディスクがいっぱいです。空き容量を作って再試行してください。",
+      "permission": "出力フォルダに書き込めません。別のフォルダを選んで再試行してください。",
+      "offline": "ダウンロードサーバーに接続できません。接続を確認して再試行してください。",
+      "checksum": "ダウンロードしたエンジンの整合性チェックに失敗しました。もう一度ダウンロードしてください。",
+      "download": "エンジンをダウンロードできませんでした。しばらくしてから再試行してください。",
+      "missing": "元のファイルが見つかりません。",
+      "corrupt": "このファイルは破損している可能性があります。スキップしてください。",
+      "canceled": "キャンセルしました",
+      "unknown": "補正に失敗しました。詳細で技術的なメッセージを確認できます。"
+    },
     "libraryLoading": "ライブラリを読み込み中…",
     "libraryError": "ライブラリを読み込めませんでした",
     "download": "ダウンロード",
@@ -463,7 +734,7 @@
     "libraryNone": "追加する曲を選択",
     "queueTitle": "キュー",
     "title": "エンハンススタジオ",
-    "subtitle": "AI で MP3 をロスレス品質の FLAC にまとめて変換します",
+    "subtitle": "端末内のAIモデルでMP3をFLACに再構成します。結果は復元であり、元のマスターではありません。",
     "dropTitle": "MP3 ファイルをここにドロップ",
     "dropHint": "またはファイルを選んでキューに追加します",
     "chooseFiles": "ファイルを選択",
@@ -485,6 +756,12 @@
     "engineDownload": "高音質化エンジンをダウンロード中 ({size})",
     "unsupported": "このプラットフォームではまだ高音質化を利用できません",
     "parallelHint": "同時数が多いほど速くなりますが、CPU 負荷が上がります",
+    "parallelHints": {
+      "1": "1件ずつ処理。CPU負荷は最小",
+      "2": "2件を同時に処理",
+      "3": "3件を同時に処理。他のアプリが重くなることがあります",
+      "4": "4件を同時に処理。可能な限りコアを使います"
+    },
     "parallelLevels": {
       "1": "静か",
       "2": "標準",
@@ -498,6 +775,13 @@
     "hideResults": "完了したトラックを隠す",
     "engine": {
       "label": "高音質化エンジン",
+      "error": {
+        "title": "エンジンを準備できませんでした",
+        "chip": "失敗",
+        "desc": "初回ダウンロードが完了しませんでした。キューは保持されています。準備ができたら再試行してください。"
+      },
+      "retry": "ダウンロードを再試行",
+      "readyShort": "エンジン準備完了",
       "checking": {
         "title": "エンジンを確認しています",
         "chip": "確認中",
@@ -581,6 +865,8 @@
     "dismiss": "閉じる"
   },
   "playlistPicker": {
+    "addNamed": "「{name}」をプレイリストに追加",
+    "capped": "最初の {count} 件を表示しています。絞り込むと他の曲も見られます。",
     "title": "プレイリストに追加",
     "search": "プレイリストを検索",
     "newPlaylist": "新しいプレイリスト",
@@ -594,7 +880,8 @@
     "findSongs": "このプレイリストに曲を追加",
     "searchLibrary": "ライブラリを検索",
     "noSongsMatch": "一致する曲がありません",
-    "inPlaylist": "追加済み"
+    "inPlaylist": "追加済み",
+    "manySongs": "{count} 曲"
   },
   "engineChip": {
     "title": "再生エンジン",
@@ -620,8 +907,70 @@
       "stopped": "停止"
     }
   },
+  "artists": {
+    "count": "{count} 人のアーティスト",
+    "tracks": "{count} 曲",
+    "albums": "{count} 枚のアルバム",
+    "tier": { "lossless": "ロスレス", "lossy": "非可逆", "mixed": "形式が混在" },
+    "sort": { "label": "アーティストの並べ替え", "name": "名前", "tracks": "曲数が多い順", "recent": "最近追加" },
+    "letters": "頭文字へ移動",
+    "resultsShown": "{count} 人のアーティストを表示",
+    "open": "{name} を開く",
+    "play": "{name} を再生",
+    "pause": "一時停止",
+    "shuffle": "シャッフル",
+    "playNow": "再生",
+    "addToPlaylist": "プレイリストに追加",
+    "menuOpen": "アーティストを開く",
+    "noTracks": "再生できる曲がありません",
+    "shuffleOn": "シャッフルをオンにしました",
+    "loadFailed": "アーティストを読み込めませんでした。",
+    "retry": "再試行",
+    "empty": { "title": "アーティストがまだありません", "body": "音楽フォルダーを追加すると、ここに表示されます。", "add": "音楽フォルダーを追加" },
+    "noMatch": "「{query}」に一致するアーティストはいません",
+    "clearSearch": "検索をクリア",
+    "notFound": { "title": "アーティストが見つかりません", "body": "ライブラリから削除された可能性があります。", "back": "アーティスト一覧へ戻る" },
+    "filtered": "「{query}」に一致する {total} 曲中 {shown} 曲を表示",
+    "noTrackMatch": "「{query}」に一致する曲はありません",
+    "albumsShelf": "アルバム",
+    "albumPlay": "再生",
+    "duration": { "minSec": "{m}分{s}秒", "min": "{m}分", "sec": "{s}秒" }
+  },
+  "playerBar": {
+    "seek": "シーク",
+    "seekValue": "{total} 中 {current}",
+    "loadingShort": "読み込み中",
+    "nowPlaying": "再生中: {artist} の {title}",
+    "play": "再生",
+    "pause": "一時停止",
+    "previous": "前の曲",
+    "next": "次の曲",
+    "shuffle": "シャッフル",
+    "repeat": { "off": "リピート: オフ", "all": "リピート: 全曲", "one": "リピート: 1曲" },
+    "like": "お気に入りに追加",
+    "unlike": "お気に入りから削除",
+    "queue": "キュー",
+    "more": "その他の操作",
+    "immersive": "没入モード",
+    "mute": "ミュート",
+    "unmute": "ミュート解除",
+    "volume": "音量",
+    "volumeNote": "音量は出力の前に適用されるデジタルゲインです",
+    "artistLink": "{artist} のページへ",
+    "alacUnsupported": "ALAC はまだ再生できません",
+    "error": {
+      "missing": "「{title}」を再生できません: ファイルが見つからないか移動されました",
+      "damaged": "「{title}」を再生できません: ファイルが破損している可能性があります",
+      "unsupported": "「{title}」を再生できません: 対応していない形式です",
+      "unreadable": "「{title}」を再生できません: ドライブが接続されているか確認してください"
+    }
+  },
   "signal": {
     "title": "シグナルパス",
+    "engine": "エンジン",
+    "gain": "ゲイン",
+    "gainVolume": "音量はデジタルゲインで、出力の前に信号を下げます",
+    "gainNormalized": "ラウドネス正規化がレベルを変更しています",
     "source": "ソース",
     "eq": "イコライザー",
     "output": "出力",

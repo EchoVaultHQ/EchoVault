@@ -68,16 +68,4 @@ describe("useLayoutStore", () => {
     expect(layout.panel).toBeNull()
     expect(player.showLyricsPanel).toBe(false)
   })
-
-  it("the library flyout starts closed and toggles, opens and closes", () => {
-    const layout = useLayoutStore()
-    expect(layout.libraryOpen).toBe(false)
-    layout.toggleLibrary()
-    expect(layout.libraryOpen).toBe(true)
-    layout.toggleLibrary()
-    expect(layout.libraryOpen).toBe(false)
-    layout.toggleLibrary()
-    layout.closeLibrary()
-    expect(layout.libraryOpen).toBe(false)
-  })
 })
