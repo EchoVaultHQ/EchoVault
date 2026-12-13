@@ -250,48 +250,47 @@
 
   "settings": {
     "title": "Settings",
-    "close": "Close",
-    "comingSoon": "Coming Soon",
-    "tabs": {
-      "profile": "Profile",
-      "appearance": "Appearance",
-      "language": "Language & Region",
-      "audio": "Audio",
-      "audioDevices": "Devices",
-      "connectors": "Connectors",
-      "shortcuts": "Shortcuts",
-      "about": "About"
-    },
-    "profile": {
-      "title": "Profile",
-      "description": "Personalize your greeting",
-      "usernameLabel": "Display Name",
-      "usernamePlaceholder": "Enter your name",
-      "chooseImage": "Choose Image",
-      "removeImage": "Remove"
-    },
     "connectors": {
       "title": "Connectors",
-      "description": "Connect EchoVault with online music services and integrations."
-    },
-    "audioDevices": {
-      "title": "Audio Devices",
-      "description": "Select where music is played."
+      "description": "Online lookups and scrobbling. Nothing is sent until you turn it on.",
+      "lyrics": {
+        "title": "Fetch lyrics online",
+        "description": "Looks up synced lyrics when none are found locally. Sends the track title, artist, album and length to lrclib.net.",
+        "toggle": "Fetch lyrics online"
+      },
+      "lastfm": {
+        "title": "Last.fm scrobbling",
+        "description": "Send what you play to your Last.fm profile",
+        "stepsLabel": "Setup steps",
+        "steps": {
+          "keys": "API keys",
+          "connect": "Connect",
+          "authorize": "Authorize",
+          "done": "Connected"
+        },
+        "credentialsHint": "Register a free API application at the link below. Any application name works, for example “EchoVault”; the other fields can be left blank.",
+        "apiKeyLabel": "API key",
+        "apiSecretLabel": "API secret",
+        "saveKeys": "Save keys",
+        "saving": "Saving…",
+        "keysStored": "Your keys stay on this computer.",
+        "connect": "Connect",
+        "connecting": "Opening Last.fm…",
+        "authorizeHint": "Authorize EchoVault in the browser tab that just opened, then continue.",
+        "confirm": "I've authorized, continue",
+        "confirming": "Checking…",
+        "error": "Couldn't connect: {error}",
+        "connectedAs": "Connected as {username}",
+        "scrobbling": "Scrobble plays",
+        "disconnect": "Disconnect",
+        "confirmDisconnect": "Disconnect from Last.fm?",
+        "disconnectYes": "Disconnect",
+        "disconnectNo": "Stay connected"
+      }
     },
     "appearance": {
-      "ambient": {
-        "title": "Ambient glow",
-        "description": "Tint the background with colours from the playing album",
-        "toggle": "Show ambient glow"
-      },
       "title": "Appearance",
-      "description": "Customize the look and feel of your music player",
-      "themeMode": {
-        "title": "Theme",
-        "description": "Choose a look for the whole app",
-        "light": "Light",
-        "dark": "Dark"
-      },
+      "description": "Theme, accent colour and motion.",
       "themes": {
         "obsidian": "Obsidian",
         "paper": "Paper",
@@ -300,15 +299,16 @@
         "oled": "OLED",
         "album": "Album"
       },
-      "motion": {
-        "title": "Motion",
-        "description": "Control animations and transitions",
-        "reduce": "Reduce motion"
+      "themeMode": {
+        "title": "Theme",
+        "description": "Choose a look for the whole app",
+        "groupLabel": "Theme"
       },
       "accent": {
+        "title": "Accent colour",
+        "description": "Used for the active tab, selected rows and controls",
+        "groupLabel": "Accent colour",
         "albumNote": "The Album theme uses colours from the current album, so the accent colour is set automatically.",
-        "title": "Accent Color",
-        "description": "Select your preferred accent color",
         "reset": "Use theme default",
         "accentNames": {
           "purple": "Purple",
@@ -322,60 +322,84 @@
           "amber": "Amber",
           "cyan": "Cyan"
         }
-      }
-    },
-    "language": {
-      "title": "Language & Region",
-      "description": "Configure your language preferences",
-      "displayLanguage": {
-        "title": "Display Language",
-        "description": "Choose your preferred language"
       },
-      "languages": {
-        "en": { "name": "English", "native": "English" },
-        "ja": { "name": "Japanese", "native": "日本語" }
+      "ambient": {
+        "title": "Ambient tint",
+        "description": "Tint the background with colours from the playing album",
+        "toggle": "Show ambient tint"
+      },
+      "motion": {
+        "title": "Motion",
+        "description": "Control animations and transitions",
+        "reduce": "Reduce motion"
       }
     },
     "audio": {
-      "title": "Audio Settings",
-      "description": "Configure audio playback and equalizer",
+      "title": "Audio",
+      "description": "Engine, output device, equalizer and loudness. Changes apply immediately.",
+      "signalPath": {
+        "title": "Signal path",
+        "description": "What happens to the sound between the file and your output.",
+        "idle": "Play a track to see its signal path.",
+        "integrity": "Signal integrity",
+        "unaltered": "Unaltered: no equalizer, gain or volume change before the device.",
+        "mixer": "Mixed by the browser audio chain at {rate} kHz, so this is not a bit-perfect path.",
+        "mixerUnknown": "Mixed by the browser audio chain at the system sample rate, so this is not a bit-perfect path.",
+        "altered": "Altered by {reasons}.",
+        "reasons": {
+          "eq": "the equalizer",
+          "normalization": "loudness normalization",
+          "volume": "volume at {pct}%"
+        },
+        "join": ", ",
+        "and": " and "
+      },
       "engine": {
         "title": "Playback engine",
         "description": "Choose what plays your music. The native engine is a separate program that decodes and outputs audio itself.",
         "experimental": "Experimental",
+        "groupLabel": "Playback engine",
         "web": "Standard",
-        "webHint": "Plays through the app's built-in player. Works everywhere.",
+        "webHint": "Plays through the app's built-in audio chain. Works everywhere; the system mixer sets the sample rate.",
         "native": "Native engine",
-        "nativeHint": "Gapless-ready, with the equalizer and ReplayGain done by the engine. Downloads about {size} the first time. Plays FLAC, WAV, AIFF, MP3, AAC, ALAC, Vorbis, Opus and WavPack.",
+        "nativeHint": "A separate program decodes and outputs audio, so there is no browser resampling. Downloads once on first use. Plays FLAC, WAV, AIFF, MP3, AAC, Vorbis, Opus and WavPack.",
+        "switchNote": "Switching restarts the engine. Playback pauses briefly and resumes where it was.",
         "installing": "Downloading the engine… {pct}%",
         "installingUnknown": "Downloading the engine…",
         "starting": "Starting the engine…",
-        "failed": "Couldn't start the native engine: {error}",
-        "normalizationNote": "With the native engine, loudness normalization uses the ReplayGain tags in your files. Files without tags play at their original level."
+        "failed": "Couldn't start the native engine: {error}"
       },
-      "onlineLyrics": {
-        "title": "Fetch lyrics online",
-        "description": "Automatically look up synced lyrics online when none are found locally"
-      },
-      "lastfm": {
-        "title": "Last.fm Scrobbling",
-        "description": "Connect your Last.fm account to automatically scrobble what you play",
-        "credentialsHint": "Register a free API application at the link below (any application name works, e.g. \"EchoVault\" — the other fields can be left blank):",
-        "apiKeyLabel": "API Key",
-        "apiSecretLabel": "API Secret",
-        "saveAndConnect": "Save",
-        "connect": "Connect",
-        "authorizeHint": "Authorize EchoVault in the browser tab that just opened, then continue",
-        "confirm": "I've authorized, continue",
-        "error": "Couldn't connect: {error}",
-        "connectedAs": "Connected as {username}",
-        "disconnect": "Disconnect"
+      "devices": {
+        "title": "Output device",
+        "description": "Where playback is sent. The list follows the active engine.",
+        "groupLabel": "Output device",
+        "permissionHint": "Your system hides device names until you allow microphone access. EchoVault never records audio; this only reveals the names.",
+        "grantPermission": "Show device names",
+        "permissionDenied": "Permission was denied, so devices keep generic names. You can allow it in your system's privacy settings.",
+        "systemDefault": "System default",
+        "unnamedDevice": "Unnamed device",
+        "defaultBadge": "Default",
+        "unavailable": "{name} (not connected)",
+        "unavailableNote": "The saved device isn't connected. Pick another or switch to the system default.",
+        "loading": "Looking for output devices…",
+        "empty": "No output devices found.",
+        "listFailed": "Couldn't list the output devices.",
+        "retry": "Try again",
+        "switchFailed": "Couldn't switch to that device: {error}",
+        "playingThrough": "Playing through {name}"
       },
       "equalizer": {
         "title": "Equalizer",
         "description": "Adjust audio frequencies to your preference",
-        "enable": "Enable equalizer",
+        "enable": "Equalizer on",
         "preset": "Preset",
+        "reset": "Reset to flat",
+        "label": "eq / {count} bands",
+        "bandsGroup": "Equalizer bands",
+        "hz": "{freq} Hz",
+        "db": "{db} dB",
+        "clipWarning": "Boosted bands can clip loud tracks. If you hear distortion, lower the boosted bands.",
+        "altersSignal": "While on, the equalizer changes the signal.",
         "presets": {
           "Flat": "Flat",
           "Bass Booster": "Bass Booster",
@@ -393,15 +417,17 @@
         }
       },
       "normalization": {
-        "title": "Normalization",
-        "description": "Normalize volume levels across tracks",
-        "enable": "Normalize volume"
+        "title": "Loudness normalization",
+        "description": "Evens out volume between tracks. It only changes gain.",
+        "enable": "Normalize loudness",
+        "modeNative": "Native engine: applies ReplayGain tags and scanned loudness. Files with neither play unchanged.",
+        "modeWeb": "Standard player: measures each track as it starts and adjusts gain to match."
       },
       "loudness": {
         "title": "Loudness scan",
-        "description": "Measure how loud each song is, so normalization works on files without ReplayGain tags",
-        "summary": "{scanned} of {total} songs measured",
-        "allDone": "All {total} songs measured",
+        "description": "Measures how loud each song is, so normalization also works on files without ReplayGain tags. The results only take effect with the native engine and normalization on.",
+        "summary": "{scanned} of {total} song measured | {scanned} of {total} songs measured",
+        "allDone": "All {total} song measured | All {total} songs measured",
         "emptyLibrary": "Add music to your library to measure it",
         "start": "Scan library",
         "resume": "Scan the rest",
@@ -409,63 +435,121 @@
         "stopping": "Stopping after this album…",
         "reset": "Clear results",
         "confirmReset": "Clear every loudness measurement? You can scan again at any time.",
+        "confirmYes": "Clear",
+        "confirmNo": "Keep",
         "progress": "Measured {done} of {total}",
         "installing": "Downloading the native engine… {pct}%",
         "installingShort": "Downloading…",
         "failed": "Couldn't measure loudness: {error}",
-        "note": "Uses the native engine, and only has an effect when it is the active engine with normalization on. Songs are measured in the background and about 480 times faster than they play."
+        "note": "Songs are measured in the background, about 480 times faster than they play.",
+        "inactive": "Results aren't used yet. Switch to the native engine and turn normalization on."
       }
     },
-    "devices": {
-      "title": "Devices",
-      "description": "Choose which audio output device EchoVault plays through",
-      "output": {
-        "title": "Output Device",
-        "description": "Select the speaker or headphones to play audio through",
-        "permissionHint": "Grant permission to see device names.",
-        "grantPermission": "Allow",
-        "systemDefault": "System Default",
-        "unnamedDevice": "Unnamed device"
+    "tabs": {
+      "audio": "Audio",
+      "appearance": "Appearance",
+      "connectors": "Connectors",
+      "shortcuts": "Shortcuts",
+      "general": "General",
+      "about": "About"
+    },
+    "railLabel": "Settings sections",
+    "search": {
+      "label": "Search settings",
+      "placeholder": "Search settings",
+      "noResults": "No settings match “{query}”",
+      "results": "No results | 1 result | {count} results"
+    },
+    "general": {
+      "title": "General",
+      "description": "Your name, picture and display language. Changes apply immediately."
+    },
+    "profile": {
+      "title": "Profile",
+      "description": "Shown in the Home greeting.",
+      "usernameLabel": "Display name",
+      "usernamePlaceholder": "Enter your name",
+      "usernameSaved": "Saved",
+      "chooseImage": "Choose image",
+      "removeImage": "Remove image",
+      "avatarAlt": "Your profile picture"
+    },
+    "language": {
+      "displayLanguage": {
+        "title": "Display language",
+        "description": "The language of menus and labels"
+      },
+      "languages": {
+        "en": {
+          "name": "English",
+          "native": "English"
+        },
+        "ja": {
+          "name": "Japanese",
+          "native": "日本語"
+        }
       }
     },
     "shortcuts": {
-      "title": "Keyboard Shortcuts",
-      "description": "View and customize keyboard shortcuts",
-      "resetAll": "Reset to Defaults",
-      "pressKey": "Press a key…",
-      "conflict": "Already assigned to \"{action}\"",
-      "conflictOverwrite": "Use anyway",
+      "title": "Keyboard shortcuts",
+      "description": "Click a shortcut, then press the new keys.",
+      "resetAll": "Reset to defaults",
+      "resetConfirm": "Reset every shortcut?",
+      "resetYes": "Reset",
+      "resetNo": "Cancel",
+      "pressKey": "Press keys…",
+      "unassigned": "Not set",
+      "captureHelp": "Press the new key combination. Backspace clears it, Escape cancels.",
+      "keyAria": "{action}: {combo}. Press Enter to change.",
+      "unassignedAria": "{action}: not set. Press Enter to set.",
+      "conflict": "{combo} is already used by “{action}”.",
+      "conflictOverwrite": "Use it here instead",
+      "conflictCancel": "Cancel",
+      "selectionHint": "Select a shortcut and press the keys you want.",
       "playback": {
-        "title": "Playback Controls",
-        "description": "Shortcuts for play, pause, skip, and more"
+        "title": "Playback controls",
+        "description": "Play, pause, skip, seek and volume"
       },
       "navigation": {
-        "title": "Navigation Shortcuts",
-        "description": "Quick access to different sections"
+        "title": "Navigation",
+        "description": "Quick access to search and the library"
       },
       "actions": {
         "playPause": "Play / Pause",
-        "nextTrack": "Next Track",
-        "previousTrack": "Previous Track",
-        "seekForward": "Seek Forward 5s",
-        "seekBackward": "Seek Backward 5s",
-        "volumeUp": "Volume Up",
-        "volumeDown": "Volume Down",
+        "nextTrack": "Next track",
+        "previousTrack": "Previous track",
+        "seekForward": "Seek forward 5 s",
+        "seekBackward": "Seek backward 5 s",
+        "volumeUp": "Volume up",
+        "volumeDown": "Volume down",
         "muteToggle": "Mute / Unmute",
-        "shuffleToggle": "Toggle Shuffle",
-        "repeatCycle": "Cycle Repeat Mode",
-        "focusSearch": "Focus Search",
-        "goToLibrary": "Go to Library"
+        "shuffleToggle": "Toggle shuffle",
+        "repeatCycle": "Cycle repeat mode",
+        "focusSearch": "Focus search",
+        "goToLibrary": "Go to library"
       }
     },
     "about": {
       "title": "About",
-      "description": "Information about this music player",
+      "description": "Version, updates and diagnostics.",
       "version": "Version {version}",
-      "appDescription": "A modern, high-fidelity music player built with Electron",
+      "appDescription": "A high-fidelity music player for your local library.",
+      "iconAlt": "EchoVault icon",
       "upToDate": "You're up to date",
-      "checkForUpdates": "Check for Updates",
-      "checking": "Checking…"
+      "checkForUpdates": "Check for updates",
+      "checking": "Checking…",
+      "updateFailed": "Couldn't check for updates. Check your connection and try again.",
+      "openLinkFailed": "Could not open the download link.",
+      "attribution": "Echo dot icon by {author} from {source}",
+      "diagnostics": {
+        "title": "Diagnostics",
+        "engine": "Engine",
+        "platform": "Platform",
+        "copy": "Copy details",
+        "copied": "Copied",
+        "copyFailed": "Couldn't copy to the clipboard.",
+        "standardEngine": "Standard (Chromium audio)"
+      }
     }
   },
 

@@ -47,6 +47,11 @@ export const useShortcutsStore = defineStore("shortcuts", () => {
     return { ok: true }
   }
 
+  function clearShortcut(actionId) {
+    keymap.value = { ...keymap.value, [actionId]: null }
+    persist()
+  }
+
   function resetToDefaults() {
     keymap.value = { ...DEFAULT_SHORTCUTS }
     persist()
@@ -57,5 +62,5 @@ export const useShortcutsStore = defineStore("shortcuts", () => {
     persist()
   }
 
-  return { keymap, actionForCombo, setShortcut, resetToDefaults, resetOne }
+  return { keymap, actionForCombo, setShortcut, clearShortcut, resetToDefaults, resetOne }
 })

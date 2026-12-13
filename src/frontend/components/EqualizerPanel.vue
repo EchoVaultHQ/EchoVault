@@ -1,7 +1,7 @@
 <template>
   <div class="eq-panel" :class="{ disabled: !enabled }">
     <div class="eq-toolbar">
-      <span class="label-mono">eq <span class="sep">/</span> <span class="count">{{ EQ_BANDS.length }} bands</span></span>
+      <span class="label-mono">{{ t("settings.audio.equalizer.label", { count: EQ_BANDS.length }) }}</span>
       <Select
         class="eq-preset-select"
         pill
@@ -38,7 +38,7 @@
           <path class="curve-line" :d="linePath" />
         </svg>
 
-        <div class="eq-bands">
+        <div class="eq-bands" role="group" :aria-label="t('settings.audio.equalizer.bandsGroup')">
           <div v-for="(freq, i) in EQ_BANDS" :key="freq" class="eq-band">
             <span class="eq-db-label" :class="{ active: bands[i] !== 0 }">{{ formatDb(bands[i]) }}</span>
             <input
@@ -49,7 +49,8 @@
               step="1"
               :value="bands[i]"
               :disabled="!enabled"
-              :aria-label="`${formatFreq(freq)} Hz`"
+              :aria-label="t('settings.audio.equalizer.hz', { freq })"
+              :aria-valuetext="t('settings.audio.equalizer.db', { db: formatDb(bands[i]) })"
               @input="$emit('update-band', i, Number($event.target.value))"
             />
             <span class="eq-freq-label">{{ formatFreq(freq) }}</span>
@@ -171,7 +172,7 @@ const areaPath = computed(() => {
   right: 0;
   transform: translateY(-50%);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
 }
@@ -235,7 +236,7 @@ const areaPath = computed(() => {
   height: 24px;
   line-height: 24px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -249,7 +250,7 @@ const areaPath = computed(() => {
 .eq-freq-label {
   margin-top: var(--space-2);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   letter-spacing: 0.02em;
   color: var(--text-secondary);
 }
@@ -270,7 +271,7 @@ const areaPath = computed(() => {
 
 .eq-slider::-webkit-slider-runnable-track {
   width: 2px;
-  border-radius: 2px;
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--border-strong) 70%, transparent);
 }
 

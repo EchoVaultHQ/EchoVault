@@ -6,12 +6,14 @@ export const useUpdateStore = defineStore("update", () => {
   const version = ref("")
   const url = ref("")
   const checked = ref(false)
+  const failed = ref(false)
 
   function setResult(result) {
     available.value = Boolean(result?.available)
     version.value = result?.version || ""
     url.value = result?.url || ""
-    checked.value = true
+    failed.value = Boolean(result?.failed)
+    checked.value = !failed.value
   }
 
   async function checkNow() {
@@ -20,5 +22,5 @@ export const useUpdateStore = defineStore("update", () => {
     return result
   }
 
-  return { available, version, url, checked, setResult, checkNow }
+  return { available, version, url, checked, failed, setResult, checkNow }
 })

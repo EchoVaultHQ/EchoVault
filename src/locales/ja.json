@@ -250,50 +250,47 @@
 
   "settings": {
     "title": "設定",
-    "close": "閉じる",
-    "comingSoon": "近日対応",
-    "tabs": {
-      "profile": "プロフィール",
-      "appearance": "外観",
-      "language": "言語・地域",
-      "audio": "オーディオ",
-      "audioDevices": "デバイス",
-      "connectors": "連携サービス",
-      "shortcuts": "ショートカット",
-      "about": "情報"
-    },
-    "profile": {
-      "title": "プロフィール",
-      "description": "挨拶をパーソナライズします",
-      "usernameLabel": "表示名",
-      "usernamePlaceholder": "名前を入力してください",
-      "chooseImage": "画像を選択",
-      "removeImage": "削除"
-    },
-
     "connectors": {
       "title": "連携サービス",
-      "description": "Echoをオンライン音楽サービスや外部サービスと連携します。"
-    },
-
-    "audioDevices": {
-      "title": "オーディオデバイス",
-      "description": "音楽を再生する出力デバイスを選択します。"
+      "description": "オンライン検索とスクロブル。オンにするまで何も送信されません。",
+      "lyrics": {
+        "title": "歌詞をオンラインで取得",
+        "description": "ローカルに歌詞がない場合、同期歌詞を検索します。曲名、アーティスト、アルバム、長さをlrclib.netに送信します。",
+        "toggle": "歌詞をオンラインで取得"
+      },
+      "lastfm": {
+        "title": "Last.fm スクロブル",
+        "description": "再生した曲をLast.fmのプロフィールに送ります",
+        "stepsLabel": "セットアップの手順",
+        "steps": {
+          "keys": "APIキー",
+          "connect": "接続",
+          "authorize": "認証",
+          "done": "接続済み"
+        },
+        "credentialsHint": "下のリンクで無料のAPIアプリケーションを登録してください。アプリケーション名は「EchoVault」など何でもかまいません。ほかの項目は空欄で構いません。",
+        "apiKeyLabel": "APIキー",
+        "apiSecretLabel": "APIシークレット",
+        "saveKeys": "キーを保存",
+        "saving": "保存中…",
+        "keysStored": "キーはこのコンピューターにのみ保存されます。",
+        "connect": "接続",
+        "connecting": "Last.fmを開いています…",
+        "authorizeHint": "いま開いたブラウザーのタブでEchoVaultを認証してから、続行してください。",
+        "confirm": "認証しました、続行",
+        "confirming": "確認中…",
+        "error": "接続できませんでした: {error}",
+        "connectedAs": "{username}として接続済み",
+        "scrobbling": "再生をスクロブル",
+        "disconnect": "切断",
+        "confirmDisconnect": "Last.fmとの接続を解除しますか？",
+        "disconnectYes": "切断",
+        "disconnectNo": "接続したまま"
+      }
     },
     "appearance": {
-      "ambient": {
-        "title": "アンビエントグロー",
-        "description": "再生中のアルバムの色で背景を彩ります",
-        "toggle": "アンビエントグローを表示"
-      },
       "title": "外観",
-      "description": "音楽プレーヤーの見た目をカスタマイズします",
-      "themeMode": {
-        "title": "テーマ",
-        "description": "アプリ全体の外観を選択します",
-        "light": "ライト",
-        "dark": "ダーク"
-      },
+      "description": "テーマ、アクセントカラー、モーション。",
       "themes": {
         "obsidian": "オブシディアン",
         "paper": "ペーパー",
@@ -302,16 +299,17 @@
         "oled": "OLED",
         "album": "アルバム"
       },
-      "motion": {
-        "title": "モーション",
-        "description": "アニメーションとトランジションを調整します",
-        "reduce": "視覚効果を減らす"
+      "themeMode": {
+        "title": "テーマ",
+        "description": "アプリ全体の見た目を選びます",
+        "groupLabel": "テーマ"
       },
       "accent": {
-        "albumNote": "アルバムテーマでは現在のアルバムの色が自動的に使われます。",
         "title": "アクセントカラー",
-        "description": "好みのアクセントカラーを選択してください",
-        "reset": "テーマの既定色に戻す",
+        "description": "選択中のタブや行、コントロールに使われます",
+        "groupLabel": "アクセントカラー",
+        "albumNote": "アルバムテーマでは現在のアルバムの色を使うため、アクセントカラーは自動で設定されます。",
+        "reset": "テーマの既定を使う",
         "accentNames": {
           "purple": "パープル",
           "blue": "ブルー",
@@ -324,66 +322,90 @@
           "amber": "アンバー",
           "cyan": "シアン"
         }
-      }
-    },
-    "language": {
-      "title": "言語・地域",
-      "description": "表示言語の設定を行います",
-      "displayLanguage": {
-        "title": "表示言語",
-        "description": "好みの表示言語を選択してください"
       },
-      "languages": {
-        "en": { "name": "English", "native": "English" },
-        "ja": { "name": "Japanese", "native": "日本語" }
+      "ambient": {
+        "title": "アンビエントの色合い",
+        "description": "再生中のアルバムの色で背景を染めます",
+        "toggle": "アンビエントの色合いを表示"
+      },
+      "motion": {
+        "title": "モーション",
+        "description": "アニメーションと切り替え効果を調整します",
+        "reduce": "モーションを減らす"
       }
     },
     "audio": {
-      "title": "オーディオ設定",
-      "description": "再生とイコライザの設定を行います",
+      "title": "オーディオ",
+      "description": "エンジン、出力デバイス、イコライザー、ラウドネス。変更はすぐに反映されます。",
+      "signalPath": {
+        "title": "シグナルパス",
+        "description": "ファイルから出力までの間に、音に何が起きているかを示します。",
+        "idle": "曲を再生するとシグナルパスが表示されます。",
+        "integrity": "信号の状態",
+        "unaltered": "変更なし: デバイスの前にイコライザー、ゲイン、音量の変更はありません。",
+        "mixer": "ブラウザーのオーディオ処理で{rate} kHzにミックスされるため、ビットパーフェクトではありません。",
+        "mixerUnknown": "ブラウザーのオーディオ処理でシステムのサンプルレートにミックスされるため、ビットパーフェクトではありません。",
+        "altered": "{reasons}により変更されています。",
+        "reasons": {
+          "eq": "イコライザー",
+          "normalization": "ラウドネス正規化",
+          "volume": "音量{pct}%"
+        },
+        "join": "、",
+        "and": "と"
+      },
       "engine": {
         "title": "再生エンジン",
         "description": "音楽を再生するエンジンを選びます。ネイティブエンジンは、デコードと音声出力を自分で行う別のプログラムです。",
         "experimental": "試験的",
+        "groupLabel": "再生エンジン",
         "web": "標準",
-        "webHint": "アプリ内蔵のプレーヤーで再生します。どの環境でも動作します。",
+        "webHint": "アプリ内蔵のオーディオ処理で再生します。どの環境でも動作し、サンプルレートはシステムのミキサーが決めます。",
         "native": "ネイティブエンジン",
-        "nativeHint": "イコライザとReplayGainをエンジン側で処理します。初回は約{size}をダウンロードします。FLAC、WAV、AIFF、MP3、AAC、ALAC、Vorbis、Opus、WavPackを再生できます。",
+        "nativeHint": "別のプログラムがデコードと出力を行うため、ブラウザーによるリサンプリングがありません。初回のみダウンロードします。FLAC、WAV、AIFF、MP3、AAC、Vorbis、Opus、WavPackを再生できます。",
+        "switchNote": "切り替えるとエンジンが再起動し、再生は一瞬止まって同じ位置から再開します。",
         "installing": "エンジンをダウンロード中… {pct}%",
         "installingUnknown": "エンジンをダウンロード中…",
         "starting": "エンジンを起動中…",
-        "failed": "ネイティブエンジンを起動できませんでした: {error}",
-        "normalizationNote": "ネイティブエンジンでは、音量の正規化にファイル内のReplayGainタグを使います。タグのないファイルは元の音量で再生されます。"
+        "failed": "ネイティブエンジンを起動できませんでした: {error}"
       },
-      "onlineLyrics": {
-        "title": "歌詞をオンラインで取得",
-        "description": "ローカルで見つからない場合、同期歌詞をオンラインで自動検索します"
-      },
-      "lastfm": {
-        "title": "Last.fm スクロビング",
-        "description": "Last.fm アカウントを連携して再生履歴を自動送信します",
-        "credentialsHint": "下記リンクから無料の API アプリケーションを登録してください(アプリケーション名は自由入力可、例:「EchoVault」— 他の項目は空欄で構いません):",
-        "apiKeyLabel": "API キー",
-        "apiSecretLabel": "API シークレット",
-        "saveAndConnect": "保存",
-        "connect": "連携する",
-        "authorizeHint": "開いたブラウザタブで EchoVault を承認してから続行してください",
-        "confirm": "承認しました、続行",
-        "error": "接続に失敗しました: {error}",
-        "connectedAs": "{username} として接続中",
-        "disconnect": "連携解除"
+      "devices": {
+        "title": "出力デバイス",
+        "description": "再生の出力先です。一覧は使用中のエンジンに合わせて変わります。",
+        "groupLabel": "出力デバイス",
+        "permissionHint": "システムはマイクへのアクセスを許可するまでデバイス名を隠します。EchoVaultが録音することはなく、名前を表示するためだけに使います。",
+        "grantPermission": "デバイス名を表示",
+        "permissionDenied": "許可されなかったため、デバイスは汎用の名前のままです。システムのプライバシー設定で許可できます。",
+        "systemDefault": "システム既定",
+        "unnamedDevice": "名前のないデバイス",
+        "defaultBadge": "既定",
+        "unavailable": "{name}(未接続)",
+        "unavailableNote": "保存されたデバイスが接続されていません。別のデバイスかシステム既定を選んでください。",
+        "loading": "出力デバイスを探しています…",
+        "empty": "出力デバイスが見つかりません。",
+        "listFailed": "出力デバイスの一覧を取得できませんでした。",
+        "retry": "再試行",
+        "switchFailed": "そのデバイスに切り替えられませんでした: {error}",
+        "playingThrough": "{name}で再生中"
       },
       "equalizer": {
-        "title": "イコライザ",
-        "description": "音域を調整して好みの音にします",
-        "enable": "イコライザを有効にする",
+        "title": "イコライザー",
+        "description": "好みに合わせて周波数を調整します",
+        "enable": "イコライザーをオン",
         "preset": "プリセット",
+        "reset": "フラットに戻す",
+        "label": "eq / {count}バンド",
+        "bandsGroup": "イコライザーのバンド",
+        "hz": "{freq} Hz",
+        "db": "{db} dB",
+        "clipWarning": "ブーストしたバンドは音量の大きい曲でクリップすることがあります。歪みが気になる場合はブーストを下げてください。",
+        "altersSignal": "オンの間、イコライザーは信号を変更します。",
         "presets": {
           "Flat": "フラット",
-          "Bass Booster": "ベースブースト",
-          "Bass Reducer": "ベースリダクション",
-          "Treble Booster": "トレブルブースト",
-          "Treble Reducer": "トレブルリダクション",
+          "Bass Booster": "低音ブースト",
+          "Bass Reducer": "低音カット",
+          "Treble Booster": "高音ブースト",
+          "Treble Reducer": "高音カット",
           "Vocal Booster": "ボーカルブースト",
           "Rock": "ロック",
           "Pop": "ポップ",
@@ -395,55 +417,102 @@
         }
       },
       "normalization": {
-        "title": "正規化",
-        "description": "トラック間の音量を正規化します",
-        "enable": "音量を正規化する"
+        "title": "ラウドネス正規化",
+        "description": "曲ごとの音量差をならします。変更するのはゲインだけです。",
+        "enable": "ラウドネスを正規化",
+        "modeNative": "ネイティブエンジン: ReplayGainタグと測定済みのラウドネスを適用します。どちらもないファイルはそのまま再生されます。",
+        "modeWeb": "標準プレーヤー: 曲の開始時に音量を測り、ゲインを合わせます。"
       },
       "loudness": {
         "title": "ラウドネススキャン",
-        "description": "各曲の音量を測定し、ReplayGainタグのないファイルでも正規化が効くようにします",
-        "summary": "{total}曲中{scanned}曲を測定済み",
-        "allDone": "全{total}曲を測定済み",
-        "emptyLibrary": "ライブラリに音楽を追加すると測定できます",
+        "description": "各曲の音量を測定し、ReplayGainタグのないファイルでも正規化が効くようにします。測定結果はネイティブエンジンと正規化がオンのときに反映されます。",
+        "summary": "{scanned} / {total}曲を測定済み | {scanned} / {total}曲を測定済み",
+        "allDone": "{total}曲すべて測定済み | {total}曲すべて測定済み",
+        "emptyLibrary": "測定するにはライブラリに音楽を追加してください",
         "start": "ライブラリをスキャン",
         "resume": "残りをスキャン",
         "stop": "停止",
         "stopping": "このアルバムの後で停止します…",
         "reset": "結果を消去",
-        "confirmReset": "すべてのラウドネス測定結果を消去しますか？いつでも再スキャンできます。",
-        "progress": "{total}曲中{done}曲を測定",
+        "confirmReset": "すべてのラウドネス測定を消去しますか？ いつでも再スキャンできます。",
+        "confirmYes": "消去",
+        "confirmNo": "残す",
+        "progress": "{done} / {total}を測定済み",
         "installing": "ネイティブエンジンをダウンロード中… {pct}%",
         "installingShort": "ダウンロード中…",
-        "failed": "ラウドネスを測定できませんでした：{error}",
-        "note": "ネイティブエンジンを使用します。ネイティブエンジンが有効で、正規化がオンのときだけ効果があります。測定はバックグラウンドで行われ、再生の約480倍の速さです。"
+        "failed": "ラウドネスを測定できませんでした: {error}",
+        "note": "曲はバックグラウンドで、再生の約480倍の速さで測定されます。",
+        "inactive": "測定結果はまだ使われていません。ネイティブエンジンに切り替え、正規化をオンにしてください。"
       }
     },
-    "devices": {
-      "title": "デバイス",
-      "description": "EchoVaultが音声を再生するオーディオ出力デバイスを選択します",
-      "output": {
-        "title": "出力デバイス",
-        "description": "音声を再生するスピーカーやヘッドホンを選択します",
-        "permissionHint": "デバイス名を表示するには権限を許可してください。",
-        "grantPermission": "許可する",
-        "systemDefault": "システムのデフォルト",
-        "unnamedDevice": "名前のないデバイス"
+    "tabs": {
+      "audio": "オーディオ",
+      "appearance": "外観",
+      "connectors": "連携サービス",
+      "shortcuts": "ショートカット",
+      "general": "一般",
+      "about": "情報"
+    },
+    "railLabel": "設定のセクション",
+    "search": {
+      "label": "設定を検索",
+      "placeholder": "設定を検索",
+      "noResults": "「{query}」に一致する設定はありません",
+      "results": "結果なし | 1件の結果 | {count}件の結果"
+    },
+    "general": {
+      "title": "一般",
+      "description": "名前、画像、表示言語。変更はすぐに反映されます。"
+    },
+    "profile": {
+      "title": "プロフィール",
+      "description": "ホームのあいさつに表示されます。",
+      "usernameLabel": "表示名",
+      "usernamePlaceholder": "名前を入力",
+      "usernameSaved": "保存しました",
+      "chooseImage": "画像を選択",
+      "removeImage": "画像を削除",
+      "avatarAlt": "プロフィール画像"
+    },
+    "language": {
+      "displayLanguage": {
+        "title": "表示言語",
+        "description": "メニューやラベルの言語"
+      },
+      "languages": {
+        "en": {
+          "name": "英語",
+          "native": "English"
+        },
+        "ja": {
+          "name": "日本語",
+          "native": "日本語"
+        }
       }
     },
     "shortcuts": {
       "title": "キーボードショートカット",
-      "description": "ショートカットの表示・カスタマイズ",
-      "resetAll": "デフォルトに戻す",
+      "description": "ショートカットをクリックして、新しいキーを押します。",
+      "resetAll": "既定に戻す",
+      "resetConfirm": "すべてのショートカットを戻しますか？",
+      "resetYes": "戻す",
+      "resetNo": "キャンセル",
       "pressKey": "キーを押してください…",
-      "conflict": "「{action}」に既に割り当てられています",
-      "conflictOverwrite": "上書きする",
+      "unassigned": "未設定",
+      "captureHelp": "新しいキーの組み合わせを押します。Backspaceで解除、Escapeでキャンセルします。",
+      "keyAria": "{action}: {combo}。Enterで変更します。",
+      "unassignedAria": "{action}: 未設定。Enterで設定します。",
+      "conflict": "{combo}はすでに「{action}」に割り当てられています。",
+      "conflictOverwrite": "こちらに割り当てる",
+      "conflictCancel": "キャンセル",
+      "selectionHint": "ショートカットを選び、割り当てたいキーを押します。",
       "playback": {
-        "title": "再生操作",
-        "description": "再生・一時停止・スキップなどのショートカット"
+        "title": "再生コントロール",
+        "description": "再生、一時停止、スキップ、シーク、音量"
       },
       "navigation": {
-        "title": "ナビゲーションショートカット",
-        "description": "各セクションへのクイックアクセス"
+        "title": "ナビゲーション",
+        "description": "検索とライブラリへのすばやい移動"
       },
       "actions": {
         "playPause": "再生 / 一時停止",
@@ -453,21 +522,34 @@
         "seekBackward": "5秒戻る",
         "volumeUp": "音量を上げる",
         "volumeDown": "音量を下げる",
-        "muteToggle": "ミュート切り替え",
-        "shuffleToggle": "シャッフル切り替え",
-        "repeatCycle": "リピートモード切り替え",
-        "focusSearch": "検索欄にフォーカス",
+        "muteToggle": "ミュート / 解除",
+        "shuffleToggle": "シャッフルの切り替え",
+        "repeatCycle": "リピートモードの切り替え",
+        "focusSearch": "検索にフォーカス",
         "goToLibrary": "ライブラリへ移動"
       }
     },
     "about": {
       "title": "情報",
-      "description": "この音楽プレーヤーについて",
+      "description": "バージョン、アップデート、診断情報。",
       "version": "バージョン {version}",
-      "appDescription": "Electron で構築された、モダンで高音質な音楽プレーヤー",
+      "appDescription": "ローカルライブラリのための、ハイファイ音楽プレーヤー。",
+      "iconAlt": "EchoVaultのアイコン",
       "upToDate": "最新の状態です",
       "checkForUpdates": "アップデートを確認",
-      "checking": "確認中…"
+      "checking": "確認中…",
+      "updateFailed": "アップデートを確認できませんでした。接続を確認してもう一度お試しください。",
+      "openLinkFailed": "ダウンロードリンクを開けませんでした。",
+      "attribution": "Echo dotアイコン: {source}の{author}",
+      "diagnostics": {
+        "title": "診断情報",
+        "engine": "エンジン",
+        "platform": "プラットフォーム",
+        "copy": "詳細をコピー",
+        "copied": "コピーしました",
+        "copyFailed": "クリップボードにコピーできませんでした。",
+        "standardEngine": "標準(Chromiumオーディオ)"
+      }
     }
   },
 

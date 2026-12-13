@@ -87,3 +87,17 @@ describe("useShortcutsStore", () => {
     expect(store.keymap.muteToggle).toBe("X")
   })
 })
+
+describe("shortcuts store: clearShortcut", () => {
+  it("unassigns an action and keeps it unassigned across a reload", async () => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    const store = useShortcutsStore()
+    store.clearShortcut("muteToggle")
+    expect(store.keymap.muteToggle).toBeNull()
+    // an unassigned action must not count as a conflict for a real key
+    expect(store.actionForCombo("K")).toBeNull()
+    setActivePinia(createPinia())
+    expect(useShortcutsStore().keymap.muteToggle).toBeNull()
+  })
+})

@@ -4,6 +4,8 @@
     :class="{ active: modelValue }"
     role="switch"
     :aria-checked="modelValue"
+    :aria-label="ariaLabel || undefined"
+    :aria-labelledby="labelledby || undefined"
     :disabled="disabled"
     @click="$emit('update:modelValue', !modelValue)"
   >
@@ -15,6 +17,8 @@
 defineProps({
   modelValue: { type: Boolean, required: true },
   disabled: { type: Boolean, default: false },
+  ariaLabel: { type: String, default: "" },
+  labelledby: { type: String, default: "" },
 })
 defineEmits(["update:modelValue"])
 </script>

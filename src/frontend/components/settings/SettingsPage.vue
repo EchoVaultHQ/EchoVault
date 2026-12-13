@@ -1,31 +1,71 @@
 <template>
   <div class="settings-page">
-    <div class="settings-hero glow-hero has-shader">
-      <ShaderBackground variant="clouds" :intensity="0.3" />
-      <PageHeader :title="t('settings.title')" :meta="metaLine" />
-    </div>
+    <PageHeader :title="t('settings.title')" />
 
     <div class="settings-layout">
-      <nav class="settings-rail" role="tablist" :style="{ '--idx': activeIndex }">
-        <span class="rail-indicator" aria-hidden="true"></span>
-        <button
-          v-for="(tab, i) in tabs"
-          :key="tab.id"
-          class="rail-item"
-          :class="{ active: activeTab === tab.id }"
-          role="tab"
-          :aria-selected="activeTab === tab.id ? 'true' : 'false'"
-          :style="{ '--i': i }"
-          @click="selectTab(tab.id)"
+      <div class="settings-side">
+        <label class="search" :class="{ filled: query }">
+          <Search :size="15" aria-hidden="true" />
+          <input
+            v-model="query"
+            type="search"
+            class="search-input"
+            autocomplete="off"
+            :aria-label="t('settings.search.label')"
+            :placeholder="t('settings.search.placeholder')"
+            @keydown.escape="query = ''"
+          />
+        </label>
+
+        <div v-if="query.trim()" class="results" role="region" :aria-label="t('settings.search.label')">
+          <p class="results-count" role="status">{{ resultsLabel }}</p>
+          <ul v-if="results.length" class="results-list">
+            <li v-for="r in results" :key="r.anchor">
+              <button type="button" class="result" @click="jumpTo(r)">
+                <span class="result-title">{{ r.title }}</span>
+                <span class="result-tab">{{ r.tabLabel }}</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div
+          class="settings-rail"
+          role="tablist"
+          aria-orientation="vertical"
+          :aria-label="t('settings.railLabel')"
+          :style="{ '--idx': activeIndex }"
+          @keydown="onRailKey"
         >
-          <span class="rail-num">{{ String(i + 1).padStart(2, "0") }}</span>
-          <component :is="tab.icon" :size="15" class="rail-icon" />
-          <span class="rail-label">{{ t(tab.labelKey) }}</span>
-        </button>
-      </nav>
+          <span class="rail-indicator" aria-hidden="true"></span>
+          <button
+            v-for="tab in SETTINGS_TABS"
+            :id="`settings-tab-${tab.id}`"
+            :key="tab.id"
+            ref="tabEls"
+            type="button"
+            class="rail-item"
+            :class="{ active: activeTab === tab.id }"
+            role="tab"
+            aria-controls="settings-panel"
+            :aria-selected="activeTab === tab.id ? 'true' : 'false'"
+            :tabindex="activeTab === tab.id ? 0 : -1"
+            @click="selectTab(tab.id)"
+          >
+            <component :is="tab.icon" :size="15" class="rail-icon" aria-hidden="true" />
+            <span class="rail-label">{{ t(tab.labelKey) }}</span>
+          </button>
+        </div>
+      </div>
 
       <Transition name="panel" mode="out-in">
-        <div :key="activeTab" class="settings-panel">
+        <div
+          id="settings-panel"
+          :key="activeTab"
+          class="settings-panel"
+          role="tabpanel"
+          :aria-labelledby="`settings-tab-${activeTab}`"
+        >
           <component :is="activePanel" />
         </div>
       </Transition>
@@ -34,58 +74,102 @@
 </template>
 
 <script setup>
-import ShaderBackground from "../ui/ShaderBackground.vue"
-import { computed } from "vue"
-import PageHeader from "../ui/PageHeader.vue"
+import { computed, nextTick, onBeforeUnmount, ref } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
-import { User, Palette, Languages, SlidersHorizontal, Link, Headphones, Keyboard, Info } from "@lucide/vue"
-import SettingsProfile from "./SettingsProfile.vue"
-import SettingsAppearance from "./SettingsAppearance.vue"
-import SettingsLanguage from "./SettingsLanguage.vue"
-import SettingsAudio from "./SettingsAudio.vue"
-import SettingsConnectors from "./SettingsConnectors.vue"
-import SettingsDevices from "./SettingsDevices.vue"
-import SettingsShortcuts from "./SettingsShortcuts.vue"
-import SettingsAbout from "./SettingsAbout.vue"
+import { Search } from "@lucide/vue"
+import PageHeader from "../ui/PageHeader.vue"
+import {
+  SETTINGS_TABS,
+  SETTINGS_INDEX,
+  DEFAULT_TAB,
+  resolveTab,
+  rememberedTab,
+  rememberTab,
+} from "./settingsIndex.js"
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const tabEls = ref([])
+const query = ref("")
+let flashTimer = null
+let jumpTimer = null
 
-const tabs = [
-  { id: "profile", labelKey: "settings.tabs.profile", icon: User },
-  { id: "appearance", labelKey: "settings.tabs.appearance", icon: Palette },
-  { id: "language", labelKey: "settings.tabs.language", icon: Languages },
-  { id: "audio", labelKey: "settings.tabs.audio", icon: SlidersHorizontal },
-  { id: "connectors", labelKey: "settings.tabs.connectors", icon: Link },
-  { id: "devices", labelKey: "settings.tabs.audioDevices", icon: Headphones },
-  { id: "shortcuts", labelKey: "settings.tabs.shortcuts", icon: Keyboard },
-  { id: "about", labelKey: "settings.tabs.about", icon: Info },
-]
-
-const panels = {
-  profile: SettingsProfile,
-  appearance: SettingsAppearance,
-  language: SettingsLanguage,
-  audio: SettingsAudio,
-  connectors: SettingsConnectors,
-  devices: SettingsDevices,
-  shortcuts: SettingsShortcuts,
-  about: SettingsAbout,
-}
-
-const activeTab = computed(() => route.query.tab || "appearance")
-const activeIndex = computed(() => Math.max(0, tabs.findIndex((x) => x.id === activeTab.value)))
-const activePanel = computed(() => panels[activeTab.value] || SettingsAppearance)
-const metaLine = computed(() => {
-  const n = String(activeIndex.value + 1).padStart(2, "0")
-  return `settings / ${n} / ${activeTab.value}`
-})
+// One normalised id: ?tab= (with old aliases), else the last tab used, else Audio.
+const activeTab = computed(() => resolveTab(route.query.tab) || rememberedTab() || DEFAULT_TAB)
+const activeIndex = computed(() => Math.max(0, SETTINGS_TABS.findIndex((x) => x.id === activeTab.value)))
+const activePanel = computed(() => SETTINGS_TABS[activeIndex.value].panel)
 
 function selectTab(id) {
+  rememberTab(id)
   router.replace({ query: { ...route.query, tab: id } })
 }
+
+// Tabs pattern: arrows, Home and End move focus and select.
+function onRailKey(e) {
+  const keys = ["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Home", "End"]
+  if (!keys.includes(e.key)) return
+  const n = SETTINGS_TABS.length
+  let next = activeIndex.value
+  if (e.key === "Home") next = 0
+  else if (e.key === "End") next = n - 1
+  else if (e.key === "ArrowDown" || e.key === "ArrowRight") next = (next + 1) % n
+  else next = (next - 1 + n) % n
+  e.preventDefault()
+  selectTab(SETTINGS_TABS[next].id)
+  nextTick(() => tabEls.value[next]?.focus())
+}
+
+// ---- search -------------------------------------------------------------------
+
+const results = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  if (!q) return []
+  return SETTINGS_INDEX.map((e) => ({
+    ...e,
+    title: t(e.title),
+    description: e.desc ? t(e.desc) : "",
+    tabLabel: t(SETTINGS_TABS.find((x) => x.id === e.tab).labelKey),
+  }))
+    .filter((e) => `${e.title} ${e.description} ${e.tabLabel}`.toLowerCase().includes(q))
+    .slice(0, 8)
+})
+
+const resultsLabel = computed(() =>
+  results.value.length
+    ? t("settings.search.results", { count: results.value.length }, results.value.length)
+    : t("settings.search.noResults", { query: query.value.trim() }),
+)
+
+function jumpTo(entry) {
+  query.value = ""
+  if (entry.tab !== activeTab.value) selectTab(entry.tab)
+  clearTimeout(jumpTimer)
+  focusCard(entry.anchor, 0)
+}
+
+// The panel may still be swapping in, so wait (briefly) for the card to exist,
+// then scroll to it, focus it and flash it.
+function focusCard(anchor, attempt) {
+  const el = document.getElementById(`setting-${anchor}`)
+  if (!el) {
+    if (attempt < 20) jumpTimer = setTimeout(() => focusCard(anchor, attempt + 1), 30)
+    return
+  }
+  const reduced = document.documentElement.dataset.motion === "reduced" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  el.scrollIntoView?.({ block: "start", behavior: reduced ? "auto" : "smooth" })
+  el.setAttribute("tabindex", "-1")
+  el.focus({ preventScroll: true })
+  el.classList.add("flash")
+  clearTimeout(flashTimer)
+  flashTimer = setTimeout(() => el.classList.remove("flash"), 1300)
+}
+
+onBeforeUnmount(() => {
+  clearTimeout(flashTimer)
+  clearTimeout(jumpTimer)
+})
 </script>
 
 <style scoped>
@@ -94,11 +178,7 @@ function selectTab(id) {
   flex-direction: column;
   gap: var(--space-3);
   min-height: 100%;
-}
-
-.settings-hero {
-  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-2);
-  padding: var(--space-6) var(--space-5) var(--space-3);
+  container-type: inline-size;
 }
 
 .settings-layout {
@@ -109,9 +189,104 @@ function selectTab(id) {
   align-items: start;
 }
 
-.settings-rail {
+.settings-side {
   position: sticky;
   top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  color: var(--text-tertiary);
+}
+
+.search:focus-within {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+}
+
+.search-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.results {
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-raised);
+}
+
+.results-count {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: var(--space-2);
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.result:hover,
+.result:focus-visible {
+  background: var(--surface-3);
+}
+
+.result:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.result-title {
+  font-size: var(--font-size-sm);
+}
+
+.result-tab {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-tertiary);
+}
+
+.settings-rail {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -143,14 +318,14 @@ function selectTab(id) {
   gap: var(--space-3);
   height: var(--row-h);
   padding: 0 var(--space-3);
+  border: none;
   border-radius: var(--radius-md);
+  background: transparent;
   color: var(--text-tertiary);
   font-size: var(--font-size-sm);
   font-weight: 500;
   cursor: pointer;
   text-align: left;
-  animation: rise-in var(--dur-base) var(--ease-out) backwards;
-  animation-delay: calc(var(--i, 0) * 35ms);
   transition: color var(--dur-fast) var(--ease-out);
 }
 
@@ -159,19 +334,13 @@ function selectTab(id) {
   color: var(--text-primary);
 }
 
-.rail-num {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-tertiary);
+.rail-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .rail-icon {
   flex: none;
-  transition: transform var(--dur-base) var(--ease-spring), color var(--dur-fast) var(--ease-out);
-}
-
-.rail-item:hover .rail-icon {
-  transform: scale(1.15);
 }
 
 .rail-item.active .rail-icon {
@@ -188,36 +357,25 @@ function selectTab(id) {
   min-width: 0;
 }
 
-/* Cards cascade in when a panel mounts */
-.settings-panel :deep(.setting-card) {
-  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
-}
-.settings-panel :deep(.setting-card:nth-child(2)) { animation-delay: 50ms; }
-.settings-panel :deep(.setting-card:nth-child(3)) { animation-delay: 100ms; }
-.settings-panel :deep(.setting-card:nth-child(4)) { animation-delay: 150ms; }
-.settings-panel :deep(.setting-card:nth-child(5)) { animation-delay: 200ms; }
-.settings-panel :deep(.setting-card:nth-child(n + 6)) { animation-delay: 250ms; }
-
 .panel-enter-active {
-  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+  transition: opacity var(--dur-base) var(--ease-out);
 }
 .panel-leave-active {
   transition: opacity var(--dur-instant) var(--ease-in-out);
 }
-.panel-enter-from {
-  opacity: 0;
-  transform: translateX(10px);
-}
+.panel-enter-from,
 .panel-leave-to {
   opacity: 0;
 }
 
-@media (max-width: 760px) {
+@container (max-width: 760px) {
   .settings-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+  .settings-side {
+    position: static;
+  }
   .settings-rail {
-    position: relative;
     flex-direction: row;
     overflow-x: auto;
     scrollbar-width: none;
@@ -227,9 +385,6 @@ function selectTab(id) {
   }
   .rail-item.active {
     background: var(--surface-3);
-  }
-  .rail-num {
-    display: none;
   }
 }
 </style>

@@ -52,3 +52,16 @@ describe("useUpdateStore", () => {
     })
   })
 })
+
+describe("update store: failed checks", () => {
+  it("does not count a failed check as 'checked'", async () => {
+    setActivePinia(createPinia())
+    const store = useUpdateStore()
+    store.setResult({ available: false, failed: true })
+    expect(store.failed).toBe(true)
+    expect(store.checked).toBe(false)
+    store.setResult({ available: false })
+    expect(store.failed).toBe(false)
+    expect(store.checked).toBe(true)
+  })
+})

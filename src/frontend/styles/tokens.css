@@ -6,6 +6,10 @@
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Consolas, "Noto Sans JP", "Yu Gothic UI", "Meiryo", monospace;
 
   /* Type scale */
+  /* ink for marks drawn on user-chosen swatches (readable on light / on dark fills) */
+  --ink-on-light: oklch(0.15 0 0);
+  --ink-on-dark: oklch(0.98 0 0);
+
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-base: 1rem;
