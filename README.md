@@ -49,7 +49,8 @@ Everything runs on your machine. The library is a local SQLite database built by
 - Output device selection, persisted across restarts, with automatic fallback when a device is unplugged
 - Playback at the output device's native sample rate
 - Perceptual (cubic) volume taper, remembered between launches
-- Not yet supported: gapless playback, crossfade, ReplayGain, bit-perfect/exclusive output, ALAC/APE/WavPack/DSD (see the [Roadmap](#roadmap))
+- Experimental **native audio engine** (off by default, Settings > Audio): gapless playback, ReplayGain, ALAC and a separate-process decoder; see [Native engine](#native-engine-experimental)
+- Not yet supported: crossfade, bit-perfect/exclusive output, APE/DSD, and on the standard player gapless, ReplayGain and ALAC (see the [Roadmap](#roadmap))
 
 ### AI Audio Enhancement
 

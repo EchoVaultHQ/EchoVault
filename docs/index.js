@@ -476,6 +476,118 @@ addEventListener("load", () => {
   kick()
 })
 
+// ---------- Native engine: the same two songs through each player ----------
+// One shared time scale. The standard player loads song two after song one ends, so a gap opens
+// and it finishes later; the engine already has it queued, so it joins and finishes first.
+;(() => {
+  const wrap = document.querySelector("[data-gap]")
+  if (!wrap) return
+  const lanes = [...wrap.querySelectorAll("canvas[data-lane]")]
+  const note = wrap.querySelector("[data-gap-note]")
+  const ONE = 3.2, GAP = 0.6, TWO = 3.2, END = ONE + GAP + TWO, HOLD = 1.4
+  const NOTES = {
+    start: note ? note.textContent.trim() : "",
+    one: "Song one is playing.",
+    gap: "Standard player: loading song two. Native engine: already playing it.",
+    two: "Song two is playing.",
+    done: "The engine finished first. The standard player is still catching up.",
+  }
+  let colors = null
+  let colorsAt = -1e9
+  const readColors = (now) => {
+    if (colors && now - colorsAt < 400) return colors
+    const cs = getComputedStyle(root)
+    const v = (n) => cs.getPropertyValue(n).trim()
+    colors = { on: v("--text-primary"), off: v("--border-strong"), seam: v("--text-tertiary"), mono: v("--font-mono") }
+    colorsAt = now
+    return colors
+  }
+  // A made-up but steady waveform: loud in the middle of a song, softer at the ends.
+  const amp = (seed, u) => {
+    const env = Math.pow(Math.sin(Math.PI * clamp(u)), 0.35)
+    const wob = Math.abs(Math.sin(u * 53 + seed) * Math.cos(u * 23 + seed * 1.7))
+    return clamp(0.16 + 0.84 * env * (0.4 + 0.6 * wob))
+  }
+  const fit = (c) => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr)
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h }
+    return dpr
+  }
+  function draw(c, kind, t, now) {
+    const dpr = fit(c)
+    const ctx = c.getContext("2d")
+    const W = c.clientWidth, H = c.clientHeight, col = readColors(now)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, W, H)
+    const x = (s) => (s / END) * W
+    const web = kind === "web"
+    const songs = web
+      ? [{ s: 0, e: ONE, seed: 1 }, { s: ONE + GAP, e: END, seed: 2.7 }]
+      : [{ s: 0, e: ONE, seed: 1 }, { s: ONE, e: ONE + TWO, seed: 2.7 }]
+    const finish = web ? END : ONE + TWO
+    const head = x(Math.min(t, finish))
+    for (const song of songs) {
+      const x0 = x(song.s), x1 = x(song.e) - 2
+      for (let bx = x0; bx < x1; bx += 4) {
+        const h = Math.max(3, amp(song.seed, (bx - x0) / (x1 - x0)) * H * 0.82)
+        ctx.fillStyle = bx < head ? col.on : col.off
+        ctx.fillRect(bx, (H - h) / 2, 2, h)
+      }
+    }
+    if (web) {
+      // the silence between the songs
+      ctx.strokeStyle = col.seam
+      ctx.setLineDash([3, 4])
+      ctx.beginPath(); ctx.moveTo(x(ONE) + 2, H / 2); ctx.lineTo(x(ONE + GAP) - 2, H / 2); ctx.stroke()
+      ctx.setLineDash([])
+    } else {
+      // where the two songs join
+      ctx.globalAlpha = t >= ONE ? 1 : 0.35
+      ctx.fillStyle = col.seam
+      ctx.fillRect(x(ONE) - 1, H * 0.08, 1, H * 0.84)
+      ctx.globalAlpha = 1
+    }
+    if (t < finish + 0.02) {
+      ctx.fillStyle = col.on
+      ctx.fillRect(head - 0.5, 0, 1.5, H)
+    }
+  }
+  const noteFor = (t) => (t < ONE ? NOTES.one : t < ONE + GAP ? NOTES.gap : t < ONE + TWO ? NOTES.two : NOTES.done)
+  let shown = ""
+  const paint = (t, now) => {
+    lanes.forEach((c) => draw(c, c.dataset.lane, t, now))
+    const text = noteFor(t)
+    if (note && text !== shown) { shown = text; note.textContent = text }
+  }
+
+  if (reduce || !("IntersectionObserver" in window)) {
+    // Still frame: right where the standard player has a gap and the engine does not.
+    const still = () => paint(ONE + GAP * 0.5, 0)
+    still()
+    window.addEventListener("resize", still)
+    return
+  }
+  let raf = 0, t0 = 0
+  const frame = (now) => {
+    const t = ((now - t0) / 1000) % (END + HOLD)
+    paint(t, now)
+    raf = requestAnimationFrame(frame)
+  }
+  new IntersectionObserver(
+    (es) => {
+      if (es[0].isIntersecting) {
+        if (!raf) { t0 = performance.now(); raf = requestAnimationFrame(frame) }
+      } else if (raf) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
+    },
+    { threshold: 0.35 },
+  ).observe(wrap)
+  window.addEventListener("resize", () => { if (!raf) paint(ONE + GAP * 0.5, performance.now()) })
+})()
+
 // ---------- Footer: drifting field, typed tagline ----------
 ;(function () {
   const footer = document.getElementById("site-footer")
