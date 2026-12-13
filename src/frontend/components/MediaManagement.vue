@@ -140,11 +140,13 @@
                 <span class="spinner" aria-hidden="true"></span> {{ t("media.scanning") }}
               </p>
             </td>
-            <td class="col-formats formats">
-              <span v-if="folder.losslessCount">{{ t("media.formats.lossless", { count: folder.losslessCount }) }}</span>
-              <span v-if="folder.lossyCount">{{ t("media.formats.lossy", { count: folder.lossyCount }) }}</span>
-              <span v-if="folder.alacCount" class="alac">{{ t("media.formats.alac", { count: folder.alacCount }) }}</span>
-              <span v-if="!folder.trackCount">—</span>
+            <td class="col-formats">
+              <div class="formats">
+                <span v-if="folder.losslessCount">{{ t("media.formats.lossless", { count: folder.losslessCount }) }}</span>
+                <span v-if="folder.lossyCount">{{ t("media.formats.lossy", { count: folder.lossyCount }) }}</span>
+                <span v-if="folder.alacCount" class="alac">{{ t("media.formats.alac", { count: folder.alacCount }) }}</span>
+                <span v-if="!folder.trackCount">—</span>
+              </div>
             </td>
             <td class="col-loud num">{{ folder.trackCount ? `${folder.loudnessScanned || 0}/${folder.trackCount}` : "—" }}</td>
             <td class="col-tracks num">{{ folder.trackCount || 0 }}</td>
