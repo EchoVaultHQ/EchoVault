@@ -147,4 +147,29 @@ describe("PlaylistPicker", () => {
     expect(wrapper.findAll(".picker-row.in")).toHaveLength(0)
     expect(usePlaylistsStore().playlists.length).toBe(3)
   })
+
+  describe("adding several songs at once", () => {
+    async function openMany() {
+      window.api.getPlaylists.mockResolvedValue(lists)
+      const wrapper = mountWithPlugins(PlaylistPicker)
+      usePlaylistPickerStore().show([track, { id: 6, title: "Two" }, { id: 7, title: "Three" }])
+      await flushPromises()
+      return wrapper
+    }
+
+    it("describes the selection by count and hides the single-song Liked row", async () => {
+      const wrapper = await openMany()
+      expect(wrapper.find(".picker-song-title").text()).toBe("3 songs")
+      expect(wrapper.find(".picker-song-artist").exists()).toBe(false)
+      expect(wrapper.find(".picker-liked").exists()).toBe(false)
+    })
+
+    it("clicking a playlist adds every selected song to it", async () => {
+      const wrapper = await openMany()
+      await wrapper.findAll(".picker-row")[0].trigger("click")
+      await flushPromises()
+      expect(window.api.addTrackToPlaylist).toHaveBeenCalledTimes(3)
+      expect(window.api.removeTrackFromPlaylist).not.toHaveBeenCalled()
+    })
+  })
 })

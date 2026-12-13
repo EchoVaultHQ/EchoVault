@@ -10,6 +10,7 @@
       >
         <span class="toast-icon"><component :is="icon" :size="16" /></span>
         <span class="toast-message">{{ message }}</span>
+        <button v-if="action" class="toast-action" type="button" @click.stop="runAction">{{ action.label }}</button>
         <span class="toast-timer" :style="{ animationDuration: DURATION + 'ms' }" aria-hidden="true"></span>
       </div>
     </Transition>
@@ -24,6 +25,7 @@ const DURATION = 4000
 const visible = ref(false)
 const message = ref("")
 const type = ref("info")
+const action = ref(null) // optional { label, handler } shown as a button, e.g. Undo
 const serial = ref(0) // re-keys the toast so the timer bar restarts for each message
 let timer = null
 
@@ -34,8 +36,15 @@ function dismiss() {
   visible.value = false
 }
 
+function runAction() {
+  const a = action.value
+  dismiss()
+  a?.handler?.()
+}
+
 function onShow(e) {
   message.value = e.detail.message
+  action.value = e.detail.action || null
   type.value = e.detail.type || "info"
   serial.value++
   visible.value = true
@@ -94,6 +103,22 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--tone) 14%, var(--surface-0));
   color: var(--tone);
+}
+
+.toast-action {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toast-action:hover {
+  background: var(--surface-3);
 }
 
 .toast-message {

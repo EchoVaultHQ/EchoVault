@@ -1,10 +1,28 @@
 import { ref, computed, watch } from "vue"
+import { describeFormat } from "./audioFormat.js"
 
-export const SORT_FIELDS = ["default", "name", "artist", "album", "duration"]
+export const SORT_FIELDS = ["default", "name", "artist", "album", "duration", "format"]
+
+// Locale-aware, numeric-aware ("Track 2" before "Track 10"), accent/case-insensitive.
+// Japanese titles follow the runtime's collation for the active locale.
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" })
+
+const TIER_RANK = { hires: 0, lossless: 1, lossy: 2, unknown: 3 }
+
+function isMissing(v) {
+  return v == null || v === ""
+}
+
+// Best fidelity first when ascending: hi-res, lossless, lossy, then by codec.
+function compareFormat(a, b) {
+  const fa = describeFormat(a)
+  const fb = describeFormat(b)
+  return (TIER_RANK[fa.tier] - TIER_RANK[fb.tier]) || collator.compare(fa.codec, fb.codec)
+}
 
 export function useTrackSort(tracksRef, storageKey) {
   const stored = JSON.parse(localStorage.getItem(storageKey) || "null")
-  const sortField = ref(stored?.field ?? "default")
+  const sortField = ref(SORT_FIELDS.includes(stored?.field) ? stored.field : "default")
   const sortDirection = ref(stored?.direction ?? "asc")
 
   watch([sortField, sortDirection], () => {
@@ -18,10 +36,16 @@ export function useTrackSort(tracksRef, storageKey) {
     const list = tracksRef.value
     if (sortField.value === "default") return list
     const dir = sortDirection.value === "desc" ? -1 : 1
-    const key = sortField.value === "name" ? "title" : sortField.value
+    const field = sortField.value
+    const key = field === "name" ? "title" : field
     return [...list].sort((a, b) => {
-      if (key === "duration") return ((a.duration ?? 0) - (b.duration ?? 0)) * dir
-      return String(a[key] ?? "").localeCompare(String(b[key] ?? "")) * dir
+      if (field === "format") return compareFormat(a, b) * dir
+      if (field === "duration") return ((a.duration ?? 0) - (b.duration ?? 0)) * dir
+      // tracks with no value always sort last, whichever direction is chosen
+      const ma = isMissing(a[key])
+      const mb = isMissing(b[key])
+      if (ma || mb) return ma === mb ? 0 : ma ? 1 : -1
+      return collator.compare(String(a[key]), String(b[key])) * dir
     })
   })
 
@@ -33,5 +57,15 @@ export function useTrackSort(tracksRef, storageKey) {
     sortDirection.value = direction
   }
 
-  return { sortField, sortDirection, sortedTracks, setSortField, setSortDirection }
+  // Header click: a new column sorts ascending, the same column flips direction.
+  function toggleSort(field) {
+    if (sortField.value === field) {
+      sortDirection.value = sortDirection.value === "asc" ? "desc" : "asc"
+    } else {
+      sortField.value = field
+      sortDirection.value = "asc"
+    }
+  }
+
+  return { sortField, sortDirection, sortedTracks, setSortField, setSortDirection, toggleSort }
 }

@@ -1,27 +1,29 @@
 <template>
   <div
     class="entity-card"
-    :class="{ round }"
+    :class="{ round, still: !animate }"
     :style="{ '--i': Math.min(index, 12) }"
-    role="button"
-    tabindex="0"
     @click="emit('open')"
-    @keydown.enter.prevent="emit('open')"
   >
     <div class="entity-art">
-      <Cover :src="cover" :alt="title" :radius="round ? 'full' : 'md'" :thumb-width="256" />
+      <slot name="art">
+        <Cover :src="cover" alt="" :radius="round ? 'full' : 'md'" :thumb-width="256" />
+      </slot>
       <button
         v-if="playable"
         class="entity-play"
         type="button"
-        :aria-label="title"
+        :aria-label="`${playLabel} ${title}`.trim()"
         @click.stop="emit('play')"
       >
         <Play :size="20" fill="currentColor" />
       </button>
     </div>
-    <div class="entity-title">{{ title }}</div>
+    <button class="entity-open" type="button">
+      <span class="entity-title">{{ title }}</span>
+    </button>
     <div v-if="subtitle" class="entity-subtitle">{{ subtitle }}</div>
+    <div v-if="tag" class="entity-tag">{{ tag }}</div>
   </div>
 </template>
 
@@ -33,8 +35,14 @@ defineProps({
   cover: { type: String, default: "" },
   title: { type: String, required: true },
   subtitle: { type: String, default: "" },
+  // Format / fidelity line, e.g. "FLAC · 24-bit / 96 kHz".
+  tag: { type: String, default: "" },
+  // Verb for the play button's accessible name ("Play"); the title is appended.
+  playLabel: { type: String, default: "" },
   round: { type: Boolean, default: false },
   playable: { type: Boolean, default: true },
+  // false skips the entrance animation (e.g. when returning to a page).
+  animate: { type: Boolean, default: true },
   index: { type: Number, default: 0 },
 })
 const emit = defineEmits(["open", "play"])
@@ -42,10 +50,12 @@ const emit = defineEmits(["open", "play"])
 
 <style scoped>
 .entity-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-3);
+  border: 1px solid transparent;
   border-radius: var(--radius-lg);
   cursor: pointer;
   min-width: 0;
@@ -57,8 +67,8 @@ const emit = defineEmits(["open", "play"])
   animation-delay: calc(var(--i, 0) * 30ms);
 }
 
-.entity-card {
-  border: 1px solid transparent;
+.entity-card.still {
+  animation: none;
 }
 
 .entity-card:hover {
@@ -72,7 +82,7 @@ const emit = defineEmits(["open", "play"])
   transform: translateY(0) scale(0.98);
 }
 
-.entity-card:focus-visible {
+.entity-card:has(.entity-open:focus-visible) {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
@@ -126,7 +136,26 @@ const emit = defineEmits(["open", "play"])
   transform: scale(1.06);
 }
 
+.entity-play:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* The title is the card's one keyboard stop for "open"; the card itself handles mouse clicks. */
+.entity-open {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+
 .entity-title {
+  display: block;
   font-weight: 600;
   font-size: var(--font-size-sm);
   color: var(--text-primary);
@@ -135,13 +164,17 @@ const emit = defineEmits(["open", "play"])
   text-overflow: ellipsis;
 }
 
-.entity-subtitle {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.02em;
+.entity-subtitle,
+.entity-tag {
+  font-size: var(--font-size-xs);
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.entity-tag {
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
 }
 </style>

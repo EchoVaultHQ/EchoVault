@@ -2,17 +2,21 @@ import { defineStore } from "pinia"
 import { ref, computed } from "vue"
 
 // Drives the single app-wide "Add to playlist" dialog (PlaylistPicker.vue).
+// show() takes one track or an array of tracks (bulk add from a selection).
 export const usePlaylistPickerStore = defineStore("playlistPicker", () => {
-  const track = ref(null)
-  const isOpen = computed(() => track.value !== null)
+  const tracks = ref([])
+  const track = computed(() => tracks.value[0] ?? null) // first track: the one single-song UI describes
+  const count = computed(() => tracks.value.length)
+  const isOpen = computed(() => tracks.value.length > 0)
 
   function show(t) {
-    if (t) track.value = t
+    const list = (Array.isArray(t) ? t : [t]).filter(Boolean)
+    if (list.length) tracks.value = list
   }
 
   function close() {
-    track.value = null
+    tracks.value = []
   }
 
-  return { track, isOpen, show, close }
+  return { tracks, track, count, isOpen, show, close }
 })

@@ -21,4 +21,10 @@ describe("FormatBadge", () => {
     const w = mount(FormatBadge, { props: { track: null } })
     expect(w.html()).toBe("<!--v-if-->")
   })
+
+  it("codec shows the codec name in place of the tier word", () => {
+    const w = mount(FormatBadge, { props: { track: { file_path: "/a.flac" }, codec: true } })
+    expect(w.find(".label").text()).toBe("FLAC")
+    expect(w.classes()).toContain("tier-lossless")
+  })
 })

@@ -1,6 +1,6 @@
 <template>
   <span v-if="info.tier !== 'unknown'" class="format-badge" :class="`tier-${info.tier}`">
-    <span class="label">{{ info.label }}</span>
+    <span class="label">{{ codec ? info.codec : info.label }}</span>
     <span v-if="info.detail" class="detail t-mono">{{ info.detail }}</span>
   </span>
 </template>
@@ -9,7 +9,11 @@
 import { computed } from "vue"
 import { describeFormat } from "../../utils/audioFormat.js"
 
-const props = defineProps({ track: { type: Object, default: null } })
+const props = defineProps({
+  track: { type: Object, default: null },
+  // Show the codec ("FLAC", "MP3") instead of the tier word ("Lossless", "Lossy").
+  codec: { type: Boolean, default: false },
+})
 const info = computed(() => describeFormat(props.track))
 </script>
 

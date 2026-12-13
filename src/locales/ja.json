@@ -40,7 +40,27 @@
     },
     "yourCollection": "あなたの音楽コレクション",
     "rescan": "ライブラリを再スキャン",
-    "emptyCollection": "音楽が見つかりません。まずフォルダを追加してください。"
+    "emptyCollection": "音楽が見つかりません。まずフォルダを追加してください。",
+    "stats": "{tracks} 曲 · {artists} アーティスト · {albums} アルバム",
+    "seeAll": "すべて表示",
+    "scrollLeft": "左へスクロール",
+    "scrollRight": "右へスクロール",
+    "loadError": "ライブラリの一部を読み込めませんでした。",
+    "retry": "再試行",
+    "likedCount": "{count} 曲のお気に入り",
+    "queueReplaced": "再生キューを置き換えました",
+    "undo": "元に戻す",
+    "facts": {
+      "label": "ライブラリの音質",
+      "lossless": "ロスレス",
+      "losslessOf": "{total} 曲中 {count} 曲",
+      "listening": "再生時間の合計",
+      "hours": "{n} 時間",
+      "size": "ライブラリのサイズ",
+      "gb": "{n} GB",
+      "enhanceable": "非可逆・未エンハンス",
+      "enhanceableHint": "エンハンススタジオを開く"
+    }
   },
 
   "library": {
@@ -136,11 +156,12 @@
   },
 
   "sort": {
-    "default": "デフォルト",
+    "default": "ライブラリ順",
     "name": "名前",
     "artist": "アーティスト",
     "album": "アルバム",
     "duration": "再生時間",
+    "format": "フォーマット",
     "ascending": "昇順",
     "descending": "降順"
   },
@@ -164,6 +185,7 @@
   },
 
   "labels": {
+    "unknownAlbum": "不明なアルバム",
     "equalizer": "イコライザ",
     "allTime": "累計",
     "unknownArtist": "不明なアーティスト",
@@ -433,7 +455,35 @@
   },
   "trackList": {
     "number": "#",
-    "title": "タイトル"
+    "title": "タイトル",
+    "format": "フォーマット",
+    "moreActions": "その他の操作",
+    "unsupported": "まだ再生できません",
+    "sortBy": "{column}で並べ替え",
+    "goToAlbum": "アルバムへ移動",
+    "goToArtist": "アーティストへ移動",
+    "showInFolder": "フォルダで表示",
+    "removeFromPlaylist": "このプレイリストから削除",
+    "trackRemoved": "「{title}」をプレイリストから削除しました。",
+    "selectHint": "Ctrl または Shift を押しながらクリックして複数選択"
+  },
+
+  "songs": {
+    "totalDuration": "{hours} 時間 {minutes} 分",
+    "totalMinutes": "{minutes} 分",
+    "resultsFor": "「{query}」の検索結果 {count} 件",
+    "noMatches": "「{query}」に一致する曲はありません",
+    "clearSearch": "検索をクリア",
+    "loadError": "曲を読み込めませんでした。",
+    "selected": "{count} 曲を選択中",
+    "clearSelection": "選択を解除",
+    "bulk": {
+      "label": "選択した曲の操作",
+      "addToPlaylist": "プレイリストに追加",
+      "like": "お気に入り",
+      "enhance": "エンハンス",
+      "enhanceNone": "選択した曲はエンハンスできません"
+    }
   },
 
   "enhanceStudio": {
@@ -594,7 +644,8 @@
     "findSongs": "このプレイリストに曲を追加",
     "searchLibrary": "ライブラリを検索",
     "noSongsMatch": "一致する曲がありません",
-    "inPlaylist": "追加済み"
+    "inPlaylist": "追加済み",
+    "manySongs": "{count} 曲"
   },
   "engineChip": {
     "title": "再生エンジン",

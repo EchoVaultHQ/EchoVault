@@ -16,4 +16,16 @@ describe("Shelf", () => {
     await w.find(".shelf-action").trigger("click")
     expect(w.emitted("action")).toHaveLength(1)
   })
+
+  it("shows a play control only when a label is given, and emits play", async () => {
+    expect(mount(Shelf, { props: { title: "T" } }).text()).not.toContain("Play")
+    const w = mount(Shelf, { props: { title: "T", playLabel: "Play" } })
+    await w.findAll(".shelf-action")[0].trigger("click")
+    expect(w.emitted("play")).toHaveLength(1)
+  })
+
+  it("labels the region with its title", () => {
+    const w = mount(Shelf, { props: { title: "Recently added" } })
+    expect(w.find("section").attributes("aria-label")).toBe("Recently added")
+  })
 })

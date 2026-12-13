@@ -22,7 +22,7 @@
       "morning": "Good morning",
       "afternoon": "Good afternoon",
       "evening": "Good evening",
-      "night": "Good night"
+      "night": "Good evening"
     },
     "mostPlayed": "Most Played",
     "jumpBackIn": "Jump back in",
@@ -40,7 +40,27 @@
     },
     "yourCollection": "Your Music Collection",
     "rescan": "Rescan Library",
-    "emptyCollection": "No music found. Add a folder to get started."
+    "emptyCollection": "No music found. Add a folder to get started.",
+    "stats": "{tracks} tracks · {artists} artists · {albums} albums",
+    "seeAll": "See all",
+    "scrollLeft": "Scroll left",
+    "scrollRight": "Scroll right",
+    "loadError": "Couldn't load part of your library.",
+    "retry": "Retry",
+    "likedCount": "{count} liked",
+    "queueReplaced": "Queue replaced",
+    "undo": "Undo",
+    "facts": {
+      "label": "Library fidelity",
+      "lossless": "Lossless",
+      "losslessOf": "{count} of {total} tracks",
+      "listening": "Listening time",
+      "hours": "{n} h",
+      "size": "Library size",
+      "gb": "{n} GB",
+      "enhanceable": "Lossy, not enhanced",
+      "enhanceableHint": "Open Enhance Studio"
+    }
   },
 
   "library": {
@@ -136,11 +156,12 @@
   },
 
   "sort": {
-    "default": "Default",
+    "default": "Library order",
     "name": "Name",
     "artist": "Artist",
     "album": "Album",
     "duration": "Duration",
+    "format": "Format",
     "ascending": "Ascending",
     "descending": "Descending"
   },
@@ -167,6 +188,7 @@
     "equalizer": "Equalizer",
     "allTime": "all time",
     "unknownArtist": "Unknown Artist",
+    "unknownAlbum": "Unknown Album",
     "plays": "plays",
     "noTrackSelected": "No track selected",
     "tracks": "tracks",
@@ -431,7 +453,35 @@
   },
   "trackList": {
     "number": "#",
-    "title": "Title"
+    "title": "Title",
+    "format": "Format",
+    "moreActions": "More actions",
+    "unsupported": "Not playable yet",
+    "sortBy": "Sort by {column}",
+    "goToAlbum": "Go to album",
+    "goToArtist": "Go to artist",
+    "showInFolder": "Show in folder",
+    "removeFromPlaylist": "Remove from this playlist",
+    "trackRemoved": "\"{title}\" has been removed from the playlist.",
+    "selectHint": "Ctrl-click or Shift-click to select several songs"
+  },
+
+  "songs": {
+    "totalDuration": "{hours} h {minutes} min",
+    "totalMinutes": "{minutes} min",
+    "resultsFor": "{count} results for “{query}”",
+    "noMatches": "No songs match “{query}”",
+    "clearSearch": "Clear search",
+    "loadError": "Couldn't load your songs.",
+    "selected": "{count} selected",
+    "clearSelection": "Clear selection",
+    "bulk": {
+      "label": "Actions for selected songs",
+      "addToPlaylist": "Add to playlist",
+      "like": "Like",
+      "enhance": "Enhance",
+      "enhanceNone": "None of the selected songs can be enhanced"
+    }
   },
 
   "enhanceStudio": {
@@ -592,7 +642,8 @@
     "findSongs": "Find songs for this playlist",
     "searchLibrary": "Search your library",
     "noSongsMatch": "No songs match your search",
-    "inPlaylist": "In playlist"
+    "inPlaylist": "In playlist",
+    "manySongs": "{count} songs"
   },
   "engineChip": {
     "title": "Playback engine",

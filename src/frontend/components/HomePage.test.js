@@ -7,8 +7,6 @@ import { usePlaylistsStore } from "../store/playlists.js"
 import { useProfileStore } from "../store/profile.js"
 import { usePlayerStore } from "../store/player.js"
 import EntityCard from "./ui/EntityCard.vue"
-vi.mock("../utils/palette.js", async (orig) => ({ ...(await orig()), extractPalette: vi.fn(() => Promise.resolve(null)) }))
-import { extractPalette } from "../utils/palette.js"
 import HomePage from "./HomePage.vue"
 
 const track = (id, extra = {}) => ({ id, title: `T${id}`, artist: "A", file_path: `/m/${id}.flac`, ...extra })
@@ -50,12 +48,12 @@ describe("HomePage.vue", () => {
       [6, "Good morning"],
       [14, "Good afternoon"],
       [19, "Good evening"],
-      [23, "Good night"],
+      [23, "Good evening"],
     ])("at hour %s greets with %s", async (hour, expected) => {
       vi.useFakeTimers({ toFake: ["Date"] })
       vi.setSystemTime(new Date(2026, 0, 1, hour))
       const wrapper = await mountHome()
-      expect(wrapper.find(".greeting-text").text()).toBe(expected)
+      expect(wrapper.find(".page-title").text()).toBe(expected)
     })
 
     it("appends the profile username when set", async () => {
@@ -63,7 +61,7 @@ describe("HomePage.vue", () => {
       vi.setSystemTime(new Date(2026, 0, 1, 6))
       useProfileStore().username = "royal"
       const wrapper = await mountHome()
-      expect(wrapper.find(".greeting-text").text()).toBe("Good morning, royal")
+      expect(wrapper.find(".page-title").text()).toBe("Good morning, royal")
     })
   })
 
@@ -83,22 +81,28 @@ describe("HomePage.vue", () => {
       tracks: [track(1, { album: "A" }), track(2, { album: "A" }), track(3, { album: "B" }), track(4, { album: null })],
       artists: [{ id: 1 }, { id: 2 }, { id: 3 }],
     })
-    const stats = wrapper.find(".library-stats").text()
-    expect(stats).toContain("4 tracks")
-    expect(stats).toContain("3 Artists")
-    expect(stats).toContain("2 Albums")
+    expect(wrapper.find(".page-meta").text()).toBe("4 tracks · 3 artists · 2 albums")
   })
 
   describe("shelves", () => {
     it("renders a shelf per data source and hides the empty ones", async () => {
       const wrapper = await mountHome({
-        recentlyPlayed: [track(1)],
+        recentlyPlayed: [track(1), track(4)],
         recentlyAdded: [],
         topPlayed: [track(2), track(3)],
       })
-      expect(shelf(wrapper, "jump-back-in").exists()).toBe(true)
+      expect(shelf(wrapper, "jump-back-in").findAllComponents(EntityCard)).toHaveLength(1)
       expect(shelf(wrapper, "recently-added").exists()).toBe(false)
       expect(shelf(wrapper, "most-played").findAllComponents(EntityCard)).toHaveLength(2)
+    })
+
+    it("does not repeat the banner's track as the first card of its own shelf", async () => {
+      const wrapper = await mountHome({ recentlyPlayed: [track(1), track(2)] })
+      const titles = shelf(wrapper, "jump-back-in")
+        .findAllComponents(EntityCard)
+        .map((c) => c.props("title"))
+      expect(wrapper.find(".featured-title").text()).toBe("T1")
+      expect(titles).toEqual(["T2"])
     })
 
     it("tolerates the IPC returning nothing", async () => {
@@ -110,7 +114,7 @@ describe("HomePage.vue", () => {
     it("playing a card builds the queue from that shelf, once", async () => {
       const t1 = track(1)
       const t2 = track(2)
-      const wrapper = await mountHome({ topPlayed: [t1, t2] })
+      const wrapper = await mountHome({ recentlyAdded: [track(9)], topPlayed: [t1, t2] })
       const player = usePlayerStore()
       const clearSpy = vi.spyOn(player, "clearQueue")
       const cards = shelf(wrapper, "most-played").findAllComponents(EntityCard)
@@ -127,7 +131,7 @@ describe("HomePage.vue", () => {
     })
 
     it("opening a track card plays it too", async () => {
-      const wrapper = await mountHome({ recentlyAdded: [track(5)] })
+      const wrapper = await mountHome({ recentlyAdded: [track(4), track(5)] })
       const player = usePlayerStore()
       shelf(wrapper, "recently-added").findComponent(EntityCard).vm.$emit("open")
       expect(player.queueSource).toBe("home-recently-added")
@@ -159,13 +163,78 @@ describe("HomePage.vue", () => {
       expect(wrapper.find(".featured").exists()).toBe(false)
     })
 
-    it("tints from the cover palette and tolerates a missing palette", async () => {
-      extractPalette.mockResolvedValueOnce({ vibrant: { r: 10, g: 200, b: 30 }, muted: {}, dark: {}, avg: {} })
-      const wrapper = await mountHome({ recentlyPlayed: [track(1, { cover: "/c/1.jpg" })] })
+    it("labels the banner by where its track came from, not always 'continue listening'", async () => {
+      const played = await mountHome({ recentlyPlayed: [track(1)] })
+      expect(played.find(".featured-source").text()).toBe("Continue listening")
+      const added = await mountHome({ recentlyAdded: [track(2)] })
+      expect(added.find(".featured-source").text()).toBe("Recently added")
+      const top = await mountHome({ topPlayed: [track(3)] })
+      expect(top.find(".featured-source").text()).toBe("Most Played")
+    })
+  })
+
+  describe("library fidelity facts", () => {
+    it("summarises lossless share, listening time, size and enhanceable lossy tracks", async () => {
+      const wrapper = await mountHome({
+        tracks: [
+          track(1, { file_path: "/m/1.flac", duration: 1800, file_size: 5e8 }),
+          track(2, { file_path: "/m/2.flac", duration: 1800, file_size: 5e8 }),
+          track(3, { file_path: "/m/3.mp3", duration: 1800, file_size: 1e7 }),
+          track(4, { file_path: "/m/4.mp3", duration: 1800, file_size: 1e7, isEnhanced: 1 }),
+        ],
+      })
+      const text = wrapper.find(".facts").text()
+      expect(text).toContain("50%")
+      expect(text).toContain("2 of 4 tracks")
+      expect(text).toContain("2 h")
+      expect(text).toContain("1 GB")
+      expect(wrapper.find(".fact-link").text()).toContain("1")
+    })
+
+    it("hides the enhanceable link when there is nothing lossy to enhance", async () => {
+      const wrapper = await mountHome({ tracks: [track(1, { duration: 60, file_size: 1e6 })] })
+      expect(wrapper.find(".fact-link").exists()).toBe(false)
+    })
+  })
+
+  describe("loading, failure and queue replacement", () => {
+    it("shows skeletons until the data has loaded, never the empty state", async () => {
+      let release
+      window.api.getFolders.mockReturnValue(new Promise((r) => (release = r)))
+      const wrapper = mountWithPlugins(HomePage, {})
       await flushPromises()
-      expect(wrapper.find(".featured").attributes("style")).toContain("10, 200, 30")
-      const plain = await mountHome({ recentlyPlayed: [track(2, { cover: "/c/2.jpg" })] })
-      expect(plain.find(".featured").attributes("style") || "").not.toContain("10, 200, 30")
+      expect(wrapper.find(".home-loading").exists()).toBe(true)
+      expect(wrapper.find(".empty-state").exists()).toBe(false)
+      release([{ id: 1, path: "/music" }])
+      await flushPromises()
+      expect(wrapper.find(".home-loading").exists()).toBe(false)
+    })
+
+    it("shows a retry row when a query fails, and recovers on retry", async () => {
+      window.api.getTopPlayedTracks.mockRejectedValueOnce(new Error("db"))
+      const wrapper = await mountHome({ recentlyAdded: [track(1)] })
+      expect(wrapper.find(".load-error").exists()).toBe(true)
+      await wrapper.find(".load-error button").trigger("click")
+      await flushPromises()
+      expect(wrapper.find(".load-error").exists()).toBe(false)
+    })
+
+    it("offers Undo when playing a shelf replaces an existing queue", async () => {
+      const wrapper = await mountHome({ recentlyAdded: [track(4), track(5)] })
+      const player = usePlayerStore()
+      const previous = [{ id: 99, title: "old", file_path: "/m/99.flac" }]
+      player.queue = previous
+      player.queueSource = "all"
+      const events = []
+      const listener = (e) => events.push(e.detail)
+      document.addEventListener("show-toast", listener)
+      shelf(wrapper, "recently-added").findAllComponents(EntityCard)[0].vm.$emit("play")
+      document.removeEventListener("show-toast", listener)
+      expect(events[0].message).toBe("Queue replaced")
+      expect(player.queueSource).toBe("home-recently-added")
+      events[0].action.handler()
+      expect(player.queue).toEqual(previous)
+      expect(player.queueSource).toBe("all")
     })
   })
 

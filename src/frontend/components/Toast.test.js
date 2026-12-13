@@ -36,4 +36,21 @@ describe("Toast", () => {
     expect(w.find(".toast").exists()).toBe(false)
     w.unmount()
   })
+
+  it("shows an optional action button that runs its handler and dismisses the toast", async () => {
+    vi.useFakeTimers()
+    const w = mount(Toast)
+    const handler = vi.fn()
+    document.dispatchEvent(
+      new CustomEvent("show-toast", { detail: { message: "Queue replaced", action: { label: "Undo", handler } } })
+    )
+    await w.vm.$nextTick()
+    const btn = w.find(".toast-action")
+    expect(btn.text()).toBe("Undo")
+    await btn.trigger("click")
+    expect(handler).toHaveBeenCalledOnce()
+    await w.vm.$nextTick()
+    expect(w.find(".toast").exists()).toBe(false)
+    w.unmount()
+  })
 })
