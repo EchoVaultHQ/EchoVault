@@ -19,10 +19,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-20.04
-            asset: echovault-enhancer-linux
+          - os: ubuntu-22.04
+            arch: x64
+            manifest_key: linux-x64
+            asset: echovault-enhancer-linux-x64
+          - os: ubuntu-22.04-arm
+            arch: arm64
+            manifest_key: linux-arm64
+            asset: echovault-enhancer-linux-arm64
           - os: windows-latest
-            asset: echovault-enhancer-win.exe
+            arch: x64
+            manifest_key: win32-x64
+            asset: echovault-enhancer-win-x64.exe
+          - os: windows-11-arm
+            arch: arm64
+            manifest_key: win32-arm64
+            asset: echovault-enhancer-win-arm64.exe
+          - os: macos-15-intel
+            arch: x64
+            manifest_key: darwin-x64
+            asset: echovault-enhancer-macos-x64
+          - os: macos-15
+            arch: arm64
+            manifest_key: darwin-arm64
+            asset: echovault-enhancer-macos-arm64
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -38,6 +58,11 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          architecture: ${{ matrix.arch }}
+
+      - name: Verify target architecture
+        run: |
+          python -c "import platform, struct; print('machine:', platform.machine(), 'bits:', struct.calcsize('P') * 8)"
 
       - name: Install dependencies
         run: |
@@ -78,7 +103,7 @@ jobs:
           {
             echo "### ${{ matrix.asset }}"
             echo ""
-            echo "Paste into enhancer-manifest.json (binary.${{ runner.os == 'Windows' && 'win32' || 'linux' }}):"
+            echo "Paste into enhancer-manifest.json (binary.${{ matrix.manifest_key }}):"
             echo '```json'
             echo "\"file\": \"${{ matrix.asset }}\", \"sha256\": \"$SHA\", \"bytes\": $BYTES"
             echo '```'
@@ -95,7 +120,7 @@ jobs:
     # tag push, after the binaries have been built and self-tested.
     needs: build
     if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout (with LFS model)
         uses: actions/checkout@v4
