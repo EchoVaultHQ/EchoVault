@@ -254,6 +254,7 @@ Every capability the renderer has is an explicit entry in `preload.js`, backed b
 | `tray.js` | `tray:*` | Tray icon and its playback menu |
 | `enhance.js`, `enhanceQueueHandlers.js` | `enhance:*` | AI enhancement: readiness check, the batch queue (add, start, cancel, retry, concurrency), output folder, progress events |
 | `lastfm.js` | `lastfm:*` | Account connect, now-playing, scrobble |
+| `engineHandlers.js` | `engine:*` | Native audio engine: status, install, start/stop, playback requests, and the event/state/progress pushes |
 | `update.js` | `update:*`, `app:get-version` | Update check |
 | `profile.js` | `profile:*` | Username and avatar |
 
@@ -315,9 +316,18 @@ Audio is decoded and played **in the renderer** by Chromium's own media stack, n
 - **Shuffle:** a Fisher-Yates order that starts at the current track. It self-heals if a view replaces the queue directly.
 - **Stats:** a play only counts, and Last.fm "now playing" is only sent, for a track that actually started. Each repeat-one replay counts as a new play.
 
+#### Native engine (experimental)
+
+Settings > Audio > Playback engine switches between this web path and the **native engine**, a separate process (`echovault-engine`, its own repository) that decodes, equalises and outputs audio itself. The player store only talks to a `PlaybackBackend` (`src/frontend/audio/`): `WebAudioBackend` is everything described above, `EngineBackend` drives the engine. The choice is saved as `playbackEngine` in `localStorage`; the default is the web path.
+
+- **Process:** `backend/main/engine.js` spawns the binary, does the `hello` handshake, matches replies by id, restarts after a crash (0.5 s, 1 s, 2 s, 4 s, 8 s; five failures in a row is final) and stops it on quit. `engineHandlers.js` exposes it to the renderer as `window.api.engine`, with an allow-list of playback commands, not a free-form pipe.
+- **Download:** the binary is not bundled. `engineManifest.js` pins one engine release (version, URL, size and sha256 for each platform). `engineInstall.js` downloads it on first use into `userData/engine/<version>/`, checks the sha256 (a mismatch deletes the file), and removes older versions. To move to a new engine release, paste its `engine-manifest.json` into `engineManifest.js`.
+- **Fallback:** if the engine cannot be installed or started, or gives up after repeated crashes, the player goes back to the web backend with a message, keeping the current track and position. For development, `ECHOVAULT_ENGINE_PATH` points at a local build.
+- **Differences today:** volume, EQ and normalization map onto engine commands (normalization uses ReplayGain tags, so untagged files play unchanged), and output devices are the engine's own list, remembered separately from the web ones. Gapless playback (`set_next`), loudness scanning and an output-info readout are not wired up yet.
+
 #### Format support
 
-Because decoding is Chromium's built-in ffmpeg, support is whatever that build ships:
+On the web path, decoding is Chromium's built-in ffmpeg, so support is whatever that build ships (the native engine also plays ALAC, AIFF and WavPack):
 
 | Plays and seeks | Notes |
 | --- | --- |

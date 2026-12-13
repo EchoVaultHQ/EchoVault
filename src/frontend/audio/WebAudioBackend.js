@@ -245,6 +245,16 @@ export class WebAudioBackend extends PlaybackBackend {
     this.ctx.onerror = handler
   }
 
+  // --- lifecycle -------------------------------------------------------------
+
+  // Nothing can make the browser's audio stack permanently unavailable.
+  onUnavailable() {}
+
+  // The element and graph live as long as the renderer; just stop the sound.
+  dispose() {
+    this.el.pause()
+  }
+
   // --- diagnostics -----------------------------------------------------------
 
   diagnostics() {

@@ -122,6 +122,7 @@ function handleGlobalKeydown(e) {
 onMounted(() => {
   profileStore.load()
   useEnhanceQueueStore().init()
+  playerStore.initPlaybackEngine()
   unsubscribeUpdate = window.api.onUpdateAvailable((data) => updateStore.setResult(data))
   unsubscribeTrayControl = window.api.onTrayControl((action) => {
     if (action === "toggle-play") playerStore.togglePlay()

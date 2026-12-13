@@ -270,6 +270,20 @@
     "audio": {
       "title": "オーディオ設定",
       "description": "再生とイコライザの設定を行います",
+      "engine": {
+        "title": "再生エンジン",
+        "description": "音楽を再生するエンジンを選びます。ネイティブエンジンは、デコードと音声出力を自分で行う別のプログラムです。",
+        "experimental": "試験的",
+        "web": "標準",
+        "webHint": "アプリ内蔵のプレーヤーで再生します。どの環境でも動作します。",
+        "native": "ネイティブエンジン",
+        "nativeHint": "イコライザとReplayGainをエンジン側で処理します。初回は約{size}をダウンロードします。FLAC、WAV、AIFF、MP3、AAC、ALAC、Vorbis、Opus、WavPackを再生できます。",
+        "installing": "エンジンをダウンロード中… {pct}%",
+        "installingUnknown": "エンジンをダウンロード中…",
+        "starting": "エンジンを起動中…",
+        "failed": "ネイティブエンジンを起動できませんでした: {error}",
+        "normalizationNote": "ネイティブエンジンでは、音量の正規化にファイル内のReplayGainタグを使います。タグのないファイルは元の音量で再生されます。"
+      },
       "onlineLyrics": {
         "title": "歌詞をオンラインで取得",
         "description": "ローカルで見つからない場合、同期歌詞をオンラインで自動検索します"

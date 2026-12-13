@@ -177,6 +177,30 @@ contextBridge.exposeInMainWorld("api", {
   // covers
   getCoverPixels: (coverPath) => ipcRenderer.invoke("cover:pixels", coverPath),
 
+  // native audio engine (see src/backend/main/engineHandlers.js)
+  engine: {
+    status: () => ipcRenderer.invoke("engine:status"),
+    install: () => ipcRenderer.invoke("engine:install"),
+    start: () => ipcRenderer.invoke("engine:start"),
+    stop: () => ipcRenderer.invoke("engine:stop"),
+    request: (cmd, fields) => ipcRenderer.invoke("engine:request", cmd, fields),
+    onEvent: (cb) => {
+      const handler = (_e, data) => cb(data)
+      ipcRenderer.on("engine:event", handler)
+      return () => ipcRenderer.removeListener("engine:event", handler)
+    },
+    onState: (cb) => {
+      const handler = (_e, data) => cb(data)
+      ipcRenderer.on("engine:state", handler)
+      return () => ipcRenderer.removeListener("engine:state", handler)
+    },
+    onInstallProgress: (cb) => {
+      const handler = (_e, data) => cb(data)
+      ipcRenderer.on("engine:install-progress", handler)
+      return () => ipcRenderer.removeListener("engine:install-progress", handler)
+    },
+  },
+
   // profile
   profile: {
     get: () => ipcRenderer.invoke("profile:get"),

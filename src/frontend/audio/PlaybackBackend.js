@@ -127,6 +127,18 @@ export class PlaybackBackend {
     throw new Error("PlaybackBackend.onOutputError not implemented")
   }
 
+  // --- lifecycle -------------------------------------------------------------
+
+  /**
+   * The backend can no longer play and will not recover on its own (the native
+   * engine crashed for good). The store switches to another backend. The web
+   * backend never fires this.
+   */
+  onUnavailable(_handler) {}
+
+  /** Release what the backend holds (listeners, processes). Safe to call twice. */
+  dispose() {}
+
   // --- diagnostics -----------------------------------------------------------
 
   /** Plain-object snapshot for the "check audio memory" log. */
