@@ -181,7 +181,27 @@
 
     "browseAll": "すべてのプレイリストを見る",
 
-    "yourLibrary": "ライブラリ",
+    "yourLibrary": "プレイリスト",
+    "groupBrowse": "ブラウズ",
+    "groupTools": "ツール",
+    "newPlaylist": "新しいプレイリスト",
+    "createFirst": "最初のプレイリストを作成",
+    "loadingPlaylists": "プレイリストを読み込み中…",
+    "playlistsFailed": "プレイリストを読み込めませんでした。再試行",
+    "enhanceBusy": "エンハンス中…",
+    "mediaBusy": "ライブラリをスキャン中…",
+    "menuOpen": "開く",
+    "dialogNameLabel": "プレイリスト名",
+    "dialogCreate": "作成",
+    "dialogRename": "名前を変更",
+    "dialogDelete": "削除",
+    "deleteTitle": "「{name}」を削除しますか？",
+    "deleteBody": "プレイリストは削除されますが、曲はライブラリに残ります。",
+    "created": "「{name}」を作成しました",
+    "deleted": "「{name}」を削除しました",
+    "playlistFailed": "プレイリストを更新できませんでした。もう一度お試しください。",
+    "emptyPlaylist": "「{name}」にはまだ曲がありません",
+    "menuLabel": "{name}の操作",
 
     "filter": {
 
@@ -193,7 +213,7 @@
     "home": "ホーム",
     "allSongs": "すべての曲",
     "artists": "アーティスト",
-    "library": "ライブラリ",
+    "library": "アルバム",
     "enhance": "エンハンススタジオ",
     "media": "ライブラリのフォルダ",
     "playlists": "プレイリスト",
@@ -526,7 +546,11 @@
         "shuffleToggle": "シャッフルの切り替え",
         "repeatCycle": "リピートモードの切り替え",
         "focusSearch": "検索にフォーカス",
-        "goToLibrary": "ライブラリへ移動"
+        "goToLibrary": "アルバムへ移動",
+        "goToHome": "ホームへ移動",
+        "goToSongs": "すべての曲へ移動",
+        "goToArtists": "アーティストへ移動",
+        "goToPlaylists": "プレイリストへ移動"
       }
     },
     "about": {

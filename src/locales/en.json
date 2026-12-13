@@ -181,7 +181,27 @@
 
     "browseAll": "Browse all playlists",
 
-    "yourLibrary": "Your Library",
+    "yourLibrary": "Playlists",
+    "groupBrowse": "Browse",
+    "groupTools": "Tools",
+    "newPlaylist": "New playlist",
+    "createFirst": "Create your first playlist",
+    "loadingPlaylists": "Loading playlists…",
+    "playlistsFailed": "Couldn't load your playlists. Retry",
+    "enhanceBusy": "Enhancing…",
+    "mediaBusy": "Scanning your library…",
+    "menuOpen": "Open",
+    "dialogNameLabel": "Playlist name",
+    "dialogCreate": "Create",
+    "dialogRename": "Rename",
+    "dialogDelete": "Delete",
+    "deleteTitle": "Delete “{name}”?",
+    "deleteBody": "The playlist is removed. The songs stay in your library.",
+    "created": "Created “{name}”",
+    "deleted": "Deleted “{name}”",
+    "playlistFailed": "Couldn't update the playlist. Try again.",
+    "emptyPlaylist": "“{name}” has no songs yet",
+    "menuLabel": "{name} actions",
 
     "filter": {
 
@@ -193,7 +213,7 @@
     "home": "Home",
     "allSongs": "All Songs",
     "artists": "Artists",
-    "library": "Library",
+    "library": "Albums",
     "enhance": "Enhance Studio",
     "media": "Library folders",
     "playlists": "Playlists",
@@ -526,7 +546,11 @@
         "shuffleToggle": "Toggle shuffle",
         "repeatCycle": "Cycle repeat mode",
         "focusSearch": "Focus search",
-        "goToLibrary": "Go to library"
+        "goToLibrary": "Go to albums",
+      "goToHome": "Go to home",
+      "goToSongs": "Go to all songs",
+      "goToArtists": "Go to artists",
+      "goToPlaylists": "Go to playlists"
       }
     },
     "about": {

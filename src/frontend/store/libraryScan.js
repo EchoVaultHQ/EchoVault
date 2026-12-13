@@ -61,5 +61,5 @@ export const useLibraryScanStore = defineStore("libraryScan", () => {
     }
   }
 
-  return { progress, result, warnings, isScanning, isFolderScanning, start, clear, dismissResult, cancel }
+  return { progress, result, warnings, isScanning, isFolderScanning, wire: wireProgress, start, clear, dismissResult, cancel }
 })

@@ -14,6 +14,10 @@ export const DEFAULT_SHORTCUTS = {
   repeatCycle: "R",
   focusSearch: "/",
   goToLibrary: "Mod+L",
+  goToHome: "Mod+1",
+  goToSongs: "Mod+2",
+  goToArtists: "Mod+3",
+  goToPlaylists: "Mod+4",
 }
 
 function loadSaved() {

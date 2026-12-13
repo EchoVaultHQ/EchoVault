@@ -86,7 +86,7 @@ const playbackActions = [
   "shuffleToggle",
   "repeatCycle",
 ]
-const navigationActions = ["focusSearch", "goToLibrary"]
+const navigationActions = ["focusSearch", "goToHome", "goToSongs", "goToLibrary", "goToArtists", "goToPlaylists"]
 
 const capturingAction = ref(null)
 const conflictInfo = ref(null)

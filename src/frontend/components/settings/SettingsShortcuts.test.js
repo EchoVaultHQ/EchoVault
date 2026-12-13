@@ -16,7 +16,7 @@ describe("SettingsShortcuts.vue", () => {
 
   it("renders every shortcut as a real button that names its action and keys", () => {
     const wrapper = mountWithPlugins(SettingsShortcuts)
-    expect(keyButtons(wrapper)).toHaveLength(12)
+    expect(keyButtons(wrapper)).toHaveLength(16)
     expect(keyButtons(wrapper).every((b) => b.element.tagName === "BUTTON")).toBe(true)
     expect(key(wrapper, "Play / Pause").attributes("aria-label")).toBe("Play / Pause: Space. Press Enter to change.")
   })

@@ -116,6 +116,18 @@ function handleGlobalKeydown(e) {
     case "goToLibrary":
       router.push("/library")
       break
+    case "goToHome":
+      router.push("/")
+      break
+    case "goToSongs":
+      router.push("/songs")
+      break
+    case "goToArtists":
+      router.push("/artists")
+      break
+    case "goToPlaylists":
+      router.push("/playlists")
+      break
   }
 }
 
@@ -220,7 +232,6 @@ const openEqualizerFromImmersive = () => {
 /* The sidebar is two cards of its own (see SideNav.vue) */
 .main-layout > .side-nav {
   position: relative;
-  z-index: 20; /* the library flyout floats over the content card */
   margin: 0 0 var(--gutter) var(--gutter);
 }
 
