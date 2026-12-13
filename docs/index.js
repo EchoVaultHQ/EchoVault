@@ -475,3 +475,224 @@ addEventListener("load", () => {
   measure()
   kick()
 })
+
+// ---------- Footer: drifting field, echo emblem, typed tagline ----------
+;(function () {
+  const footer = document.getElementById("site-footer")
+  const field = document.getElementById("footer-field")
+  const emblem = document.getElementById("footer-emblem")
+  const typed = document.getElementById("footer-typed")
+  if (!footer || !field || !emblem) return
+  const wrap = emblem.parentElement
+  let visible = false
+  new IntersectionObserver(
+    (es) => {
+      visible = es[0].isIntersecting
+      if (visible) {
+        wrap.classList.add("in")
+        field.classList.add("ready")
+        startTyping()
+      }
+    },
+    { threshold: 0.12 },
+  ).observe(footer)
+
+  let typedOnce = false
+  function startTyping() {
+    if (typedOnce || !typed) return
+    typedOnce = true
+    const text = typed.dataset.text || ""
+    if (reduce) { typed.textContent = text; return }
+    typed.classList.add("typing")
+    let i = 0
+    const tick = () => {
+      typed.textContent = text.slice(0, ++i)
+      if (i < text.length) setTimeout(tick, 38)
+      else setTimeout(() => typed.classList.remove("typing"), 1600)
+    }
+    setTimeout(tick, 500)
+  }
+
+  const fctx = field.getContext("2d")
+  const ectx = emblem.getContext("2d")
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const size = () => {
+    // field renders at low res and scales up, so it stays soft and cheap
+    field.width = Math.max(2, Math.round(footer.clientWidth / 4)); field.height = Math.max(2, Math.round(footer.clientHeight / 4))
+    const r = emblem.getBoundingClientRect()
+    emblem.width = Math.max(2, Math.round(r.width * dpr)); emblem.height = Math.max(2, Math.round(r.height * dpr))
+  }
+  size()
+  new ResizeObserver(() => { size(); if (reduce) { drawField(4); drawEmblem(4) } }).observe(footer)
+
+  // soft blobs: cool silver, warm ember and a faint violet, like the page's own field
+  const blobs = [
+    { x: 0.08, y: 0.95, r: 0.55, c: "245,240,230", a: 0.34, sx: 0.11, sy: 0.17 },
+    { x: 0.5, y: 1.02, r: 0.5, c: "255,150,90", a: 0.26, sx: 0.15, sy: 0.12 },
+    { x: 0.92, y: 0.7, r: 0.6, c: "130,110,255", a: 0.3, sx: 0.09, sy: 0.14 },
+    { x: 0.3, y: 0.6, r: 0.4, c: "90,170,255", a: 0.12, sx: 0.13, sy: 0.1 },
+  ]
+  function drawField(t) {
+    const w = field.width, h = field.height
+    fctx.clearRect(0, 0, w, h)
+    fctx.globalCompositeOperation = "lighter"
+    blobs.forEach((b, i) => {
+      const x = (b.x + Math.sin(t * b.sx + i * 2) * 0.1) * w
+      const y = (b.y + Math.cos(t * b.sy + i) * 0.08) * h
+      const r = b.r * Math.max(w, h)
+      const g = fctx.createRadialGradient(x, y, 0, x, y, r)
+      g.addColorStop(0, `rgba(${b.c},${b.a})`)
+      g.addColorStop(1, `rgba(${b.c},0)`)
+      fctx.fillStyle = g
+      fctx.fillRect(0, 0, w, h)
+    })
+    fctx.globalCompositeOperation = "source-over"
+  }
+
+  // emblem: the app icon's rings as an echo. Each ring is a jittery, glowing
+  // polyline; pulses expand outward and fade, like sound bouncing back.
+  const rnd = (n) => Math.sin(n * 127.1) * 43758.5453 % 1
+  function ring(cx, cy, rad, t, seed, amp, alpha, lw) {
+    const N = 120
+    ectx.beginPath()
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2
+      const wob = Math.sin(a * 5 + t * 1.3 + seed) * amp + Math.sin(a * 11 - t * 2.1 + seed * 2) * amp * 0.5
+      const jit = reduce ? 0 : rnd(i * 3.1 + Math.floor(t * 14) + seed) * amp * 0.35
+      const r = rad + wob + jit
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.82
+      i ? ectx.lineTo(x, y) : ectx.moveTo(x, y)
+    }
+    ectx.closePath()
+    ectx.lineWidth = lw
+    ectx.strokeStyle = `rgba(255,248,235,${alpha})`
+    ectx.stroke()
+  }
+  function drawEmblem(t) {
+    const w = emblem.width, h = emblem.height, cx = w / 2, cy = h / 2
+    const base = Math.min(w, h * 1.1) * 0.2
+    ectx.clearRect(0, 0, w, h)
+    ectx.globalCompositeOperation = "lighter"
+    ectx.lineJoin = "round"
+    ectx.shadowColor = "rgba(255,235,200,.9)"
+    // the two icon rings: solid outer, dimmer inner
+    ectx.shadowBlur = 22 * dpr
+    ring(cx, cy, base * 1.55, t, 1, base * 0.035, 0.95, 3.2 * dpr)
+    ring(cx, cy, base * 1.55, t * 1.1, 2, base * 0.05, 0.4, 1.2 * dpr)
+    ring(cx, cy, base * 0.82, t, 3, base * 0.03, 0.6, 4.6 * dpr)
+    ring(cx, cy, base * 0.82, t * 0.9, 4, base * 0.05, 0.3, 1.2 * dpr)
+    // echo pulses
+    ectx.shadowBlur = 14 * dpr
+    for (let k = 0; k < 4; k++) {
+      const p = (reduce ? 0.35 + k * 0.15 : ((t * 0.16 + k / 4) % 1))
+      const rad = base * (1.7 + p * 3.1)
+      ring(cx, cy, rad, t, 10 + k, base * (0.03 + p * 0.1), (1 - p) * 0.5, (1.6 - p) * dpr * 1.4)
+    }
+    ectx.shadowBlur = 0
+    ectx.globalCompositeOperation = "source-over"
+  }
+
+  let raf = 0
+  const frame = (ms) => {
+    raf = 0
+    if (!visible && !reduce) return
+    const t = ms / 1000
+    drawField(t)
+    drawEmblem(t)
+    if (!reduce) raf = requestAnimationFrame(frame)
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame) }
+  new IntersectionObserver((es) => { if (es[0].isIntersecting) kick() }).observe(footer)
+  if (reduce) { drawField(4); drawEmblem(4) }
+  if (window.lucide) lucide.createIcons()
+})()
+
+// ---------- Footer spectrogram (WebGL): MP3 cut-off vs reconstructed FLAC ----------
+;(function () {
+  const footer = document.getElementById("site-footer")
+  const canvas = document.getElementById("footer-spectro")
+  if (!footer || !canvas) return
+  const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power" })
+  if (!gl) { canvas.parentElement.remove(); return }
+  const VERT = "attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }"
+  const FRAG = `
+precision highp float;
+uniform vec2 u_res; uniform float u_time; uniform float u_sweep;
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(float x){ float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(vec2(i, 3.0)), hash(vec2(i + 1.0, 3.0)), f); }
+void main(){
+  vec2 uv = gl_FragCoord.xy / u_res;
+  float cols = floor(u_res.x / 7.0);
+  float rows = floor(u_res.y / 7.0);
+  float cx = floor(uv.x * cols + u_time * 7.0);
+  vec2 cell = vec2(fract(uv.x * cols + u_time * 7.0), fract(uv.y * rows));
+  float fy = floor(uv.y * rows) / rows;
+  // level over time + a few moving harmonic ridges, like a sustained note
+  float level = 0.35 + 0.65 * noise(cx * 0.11);
+  float env = pow(1.0 - fy, 1.7) * level;
+  float f0 = 0.06 + 0.05 * noise(cx * 0.04);
+  float ridge = 0.0;
+  for (int k = 1; k < 9; k++) {
+    float h = f0 * float(k) * 1.55;
+    ridge += smoothstep(0.022, 0.0, abs(fy - h)) / float(k) * 1.6;
+  }
+  float e = clamp(env * (0.25 + 0.9 * hash(vec2(cx, fy * 91.0))) + ridge * level, 0.0, 1.0);
+  // the MP3 encoder's low-pass: nothing above the cutoff until the sweep reveals the reconstruction
+  float cutoff = 0.55;
+  float above = smoothstep(cutoff - 0.01, cutoff + 0.01, fy);
+  float isRight = step(u_sweep, uv.x);
+  // restored highs: harmonics and air that the MP3 threw away
+  float air = hash(vec2(cx * 1.7, fy * 57.0)) * (1.0 - (fy - cutoff) * 1.5) * (0.5 + 0.6 * noise(cx * 0.09 + 9.0));
+  float e2 = mix(e, max(e, air * 0.95), above);
+  float lit = e2 * (1.0 - above * (1.0 - isRight));
+  // LED-style cells
+  float bar = smoothstep(0.0, 0.18, cell.x) * smoothstep(1.0, 0.82, cell.x) * smoothstep(0.0, 0.18, cell.y) * smoothstep(1.0, 0.82, cell.y);
+  vec3 cool = vec3(0.86, 0.9, 1.0);
+  vec3 warm = vec3(1.0, 0.72, 0.45);
+  vec3 col = mix(cool, warm, above * isRight);
+  float a = lit * bar * 0.85;
+  // sweep line
+  float d = abs(uv.x - u_sweep) * u_res.x;
+  float line = exp(-d * 0.35) * 0.9 + exp(-d * 0.04) * 0.14;
+  vec3 lc = vec3(1.0, 0.92, 0.8);
+  vec3 outc = col * a + lc * line;
+  gl_FragColor = vec4(outc, clamp(max(a, line), 0.0, 1.0));
+}`
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s }
+  const prog = gl.createProgram()
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog)
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.parentElement.remove(); return }
+  gl.useProgram(prog)
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+  const loc = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+  const U = {}; ;["u_res", "u_time", "u_sweep"].forEach((n) => (U[n] = gl.getUniformLocation(prog, n)))
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+
+  const size = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+    canvas.width = Math.max(2, Math.round(canvas.clientWidth * dpr)); canvas.height = Math.max(2, Math.round(canvas.clientHeight * dpr))
+    gl.viewport(0, 0, canvas.width, canvas.height)
+  }
+  size()
+  new ResizeObserver(() => { size(); draw(last) }).observe(canvas)
+
+  // sweep drifts on its own and follows the pointer while it is over the footer
+  let sweep = 0.5, target = null, last = 0, visible = false, raf = 0
+  footer.addEventListener("pointermove", (e) => { const r = footer.getBoundingClientRect(); target = clamp((e.clientX - r.left) / r.width, 0.06, 0.94) })
+  footer.addEventListener("pointerleave", () => { target = null })
+  function draw(ms) {
+    last = ms
+    const t = ms / 1000
+    const goal = target != null ? target : 0.5 + 0.38 * Math.sin(t * 0.22)
+    sweep = reduce ? 0.5 : sweep + (goal - sweep) * 0.06
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.uniform2f(U.u_res, canvas.width, canvas.height); gl.uniform1f(U.u_time, reduce ? 3 : t); gl.uniform1f(U.u_sweep, sweep)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+  }
+  const frame = (ms) => { raf = 0; if (!visible) return; draw(ms); if (!reduce) raf = requestAnimationFrame(frame) }
+  new IntersectionObserver((es) => {
+    visible = es[0].isIntersecting
+    if (visible) { canvas.parentElement.classList.add("ready"); if (!raf) raf = requestAnimationFrame(frame) }
+  }).observe(footer)
+})()

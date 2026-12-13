@@ -299,8 +299,31 @@
       </section>
     </main>
 
-    <footer>
-      <p>&copy; 2026 EchoVault. Built for music lovers.</p>
+    <footer class="site-footer" id="site-footer">
+      <canvas class="footer-field" id="footer-field" aria-hidden="true"></canvas>
+      <div class="footer-spectro" aria-hidden="true">
+        <canvas id="footer-spectro"></canvas>
+        <span class="spectro-label spectro-lo">MP3 &middot; cut at 16 kHz</span>
+        <span class="spectro-label spectro-hi">FLAC &middot; full band</span>
+      </div>
+      <div class="footer-inner">
+        <div class="footer-emblem" role="img" aria-label="EchoVault emblem: concentric rings rippling outward like an echo">
+          <div class="emblem-halo" aria-hidden="true"></div>
+          <canvas id="footer-emblem" aria-hidden="true"></canvas>
+        </div>
+        <div class="footer-bar">
+          <div class="footer-brand">
+            <a href="#top" class="footer-name">EchoVault</a>
+            <span class="footer-tag"><span aria-hidden="true" class="ghost">Free, open source and offline.</span><span class="typed" id="footer-typed" data-text="Free, open source and offline."></span></span>
+          </div>
+          <nav class="footer-links" aria-label="Footer">
+            <a class="foot-btn" href="https://github.com/EchoVaultHQ/EchoVault" target="_blank" rel="noopener"><i data-lucide="github"></i><span>GitHub</span></a>
+            <a class="foot-btn" href="https://github.com/EchoVaultHQ/EchoVault/releases" target="_blank" rel="noopener"><i data-lucide="package"></i><span>Releases</span></a>
+            <a class="foot-btn" href="https://pypi.org/project/EchoVault-CLI/" target="_blank" rel="noopener"><i data-lucide="terminal"></i><span>CLI</span></a>
+            <a class="foot-btn foot-btn-solid" href="#install"><span>Download</span><i data-lucide="arrow-up-right"></i></a>
+          </nav>
+        </div>
+      </div>
     </footer>
 
     <div id="lightbox" class="lightbox hidden">
