@@ -36,3 +36,18 @@ describe("EqualizerPanel", () => {
     expect(w.classes()).toContain("disabled")
   })
 })
+
+// jsdom does no layout, so this guards the cause of a real bug by its source:
+// an <svg> ignores left/right: 0, and without an explicit width the response
+// curve rendered 160px wide (checked in Chromium), covering two bands of ten.
+describe("EqualizerPanel curve width", () => {
+  it("gives the curve svg an explicit full width", async () => {
+    const { readFileSync } = await import("node:fs")
+    const { resolve } = await import("node:path")
+    // (import.meta.url is not a file: URL under jsdom; vitest runs from the repo root.)
+    const source = readFileSync(resolve(process.cwd(), "src/frontend/components/EqualizerPanel.vue"), "utf8")
+    const rule = source.match(/\.eq-curve\s*\{([^}]*)\}/g).join("\n")
+    expect(rule).toMatch(/width:\s*100%/)
+  })
+})
+
