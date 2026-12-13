@@ -203,6 +203,7 @@ const engineMessage = computed(() => {
   margin: 0.75rem 0 0;
   font-size: 0.85rem;
   color: var(--muted-text);
+  overflow-wrap: anywhere;
 }
 
 .engine-status.error {

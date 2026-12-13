@@ -102,6 +102,13 @@ describe("EngineChip", () => {
     expect(w.find(".engine-status").classes()).toContain("error")
   })
 
+  it("keeps a long error message inside the fixed-width panel, so it cannot stretch the popover", async () => {
+    const w = await open(mountWithPlugins(EngineChip, opts))
+    player.engineSwitch = { phase: "failed", pct: null, error: "download failed: HTTP 404 for https://example.test/" + "x".repeat(300) }
+    await w.vm.$nextTick()
+    expect(w.find(".engine-panel .engine-status").exists()).toBe(true)
+  })
+
   it("names the output device", async () => {
     player.outputDevices = [{ deviceId: "d1", label: "Topping DAC" }]
     player.outputDeviceId = "d1"

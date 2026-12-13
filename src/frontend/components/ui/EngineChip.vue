@@ -13,37 +13,39 @@
     </button>
 
     <Popover v-model:open="open" :anchor="chipEl" placement="top">
-      <p class="engine-title t-caption">{{ t("engineChip.title") }}</p>
+      <div class="engine-panel">
+        <p class="engine-title t-caption">{{ t("engineChip.title") }}</p>
 
-      <div class="engine-options" role="radiogroup" :aria-label="t('engineChip.title')">
-        <button
-          v-for="opt in options"
-          :key="opt.id"
-          class="engine-option"
-          :class="{ active: player.playbackEngine === opt.id }"
-          role="radio"
-          :aria-checked="player.playbackEngine === opt.id ? 'true' : 'false'"
-          :disabled="switching"
-          @click="choose(opt.id)"
-        >
-          <span class="option-text">
-            <span class="option-name">{{ opt.name }}</span>
-            <span class="option-note">{{ opt.note }}</span>
-          </span>
-          <Check v-if="player.playbackEngine === opt.id" :size="16" />
-        </button>
+        <div class="engine-options" role="radiogroup" :aria-label="t('engineChip.title')">
+          <button
+            v-for="opt in options"
+            :key="opt.id"
+            class="engine-option"
+            :class="{ active: player.playbackEngine === opt.id }"
+            role="radio"
+            :aria-checked="player.playbackEngine === opt.id ? 'true' : 'false'"
+            :disabled="switching"
+            @click="choose(opt.id)"
+          >
+            <span class="option-text">
+              <span class="option-name">{{ opt.name }}</span>
+              <span class="option-note">{{ opt.note }}</span>
+            </span>
+            <Check v-if="player.playbackEngine === opt.id" :size="16" />
+          </button>
+        </div>
+
+        <p v-if="statusMessage" class="engine-status" :class="{ error: failed }" role="status">
+          {{ statusMessage }}
+        </p>
+
+        <ol class="info">
+          <li v-for="row in info" :key="row.label" class="info-row">
+            <span class="info-label">{{ row.label }}</span>
+            <span class="info-value t-mono">{{ row.value }}</span>
+          </li>
+        </ol>
       </div>
-
-      <p v-if="statusMessage" class="engine-status" :class="{ error: failed }" role="status">
-        {{ statusMessage }}
-      </p>
-
-      <ol class="info">
-        <li v-for="row in info" :key="row.label" class="info-row">
-          <span class="info-label">{{ row.label }}</span>
-          <span class="info-value t-mono">{{ row.value }}</span>
-        </li>
-      </ol>
     </Popover>
   </span>
 </template>
@@ -141,6 +143,11 @@ const info = computed(() => {
   cursor: progress;
 }
 
+/* A fixed width, so a long error message wraps instead of stretching the popover. */
+.engine-panel {
+  width: min(22rem, 90vw);
+}
+
 .engine-title {
   margin: 0 0 var(--space-2);
   text-transform: uppercase;
@@ -150,7 +157,6 @@ const info = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  min-width: 17rem;
 }
 
 .engine-option {
@@ -204,6 +210,7 @@ const info = computed(() => {
   margin: var(--space-2) 0 0;
   font-size: 0.78rem;
   color: var(--text-secondary);
+  overflow-wrap: anywhere; /* error text contains a long download URL */
 }
 
 .engine-status.error {
@@ -236,5 +243,7 @@ const info = computed(() => {
   color: var(--text-primary);
   text-align: right;
   font-size: 0.78rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 </style>

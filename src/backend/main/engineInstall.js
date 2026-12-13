@@ -22,12 +22,26 @@ export function installedEnginePath({
 }
 
 /**
+ * Development shortcut: `ECHOVAULT_ENGINE_PATH` names a local engine build.
+ * When it points at a file that exists, the app uses it as is: nothing is
+ * downloaded and the pinned checksum is not applied (it is your own build).
+ */
+export function engineOverride({ env = process.env, exists = fs.existsSync } = {}) {
+  const p = env.ECHOVAULT_ENGINE_PATH
+  return p && exists(p) ? p : null
+}
+
+/**
  * What the settings page needs to know:
  *   supported  - an engine binary exists for this OS and CPU
  *   installed  - the pinned version is on disk and its sha256 matches
  *   path       - where it is (or would be)
  */
 export async function engineStatus(opts = {}) {
+  const override = engineOverride(opts)
+  if (override) {
+    return { supported: true, installed: true, version: "local build", path: override, bytes: 0, override: true }
+  }
   const manifest = opts.manifest ?? ENGINE_MANIFEST
   const platformKey = "platformKey" in opts ? opts.platformKey : enginePlatformKey()
   if (!platformKey) return { supported: false, installed: false, version: manifest.version, path: null, bytes: 0 }
@@ -50,8 +64,21 @@ export async function engineStatus(opts = {}) {
  */
 export async function installEngine(
   onProgress = () => {},
-  { manifest = ENGINE_MANIFEST, platformKey = enginePlatformKey(), userData, download = downloadTo, sha256 = sha256File } = {}
+  {
+    manifest = ENGINE_MANIFEST,
+    platformKey = enginePlatformKey(),
+    userData,
+    download = downloadTo,
+    sha256 = sha256File,
+    env = process.env,
+    exists = fs.existsSync,
+  } = {}
 ) {
+  const override = engineOverride({ env, exists })
+  if (override) {
+    onProgress({ phase: "download", pct: 100 })
+    return override
+  }
   if (!platformKey) throw new Error("The native engine is not available for this platform")
   const entry = manifest.binaries[platformKey]
   const dest = installedEnginePath({ manifest, platformKey, userData })

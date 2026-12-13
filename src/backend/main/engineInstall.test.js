@@ -161,3 +161,41 @@ describe("installEngine", () => {
     await expect(installEngine(() => {}, { manifest, platformKey: null, userData: tmp() })).rejects.toThrow(/not available/)
   })
 })
+
+describe("ECHOVAULT_ENGINE_PATH (development shortcut)", () => {
+  const withFile = () => {
+    const f = path.join(tmp(), "my-engine.exe")
+    fs.writeFileSync(f, "a local build, not the pinned bytes")
+    return f
+  }
+
+  it("counts a local build as installed, whatever its checksum, and says so", async () => {
+    const f = withFile()
+    const s = await engineStatus({ ...base(tmp()), env: { ECHOVAULT_ENGINE_PATH: f } })
+    expect(s).toMatchObject({ supported: true, installed: true, path: f, override: true })
+  })
+
+  it("works on a machine the release has no binary for", async () => {
+    const f = withFile()
+    const s = await engineStatus({ manifest, platformKey: null, userData: tmp(), env: { ECHOVAULT_ENGINE_PATH: f } })
+    expect(s).toMatchObject({ supported: true, installed: true })
+  })
+
+  it("does not download anything", async () => {
+    const f = withFile()
+    const download = fakeDownload()
+    const got = await installEngine(() => {}, { ...base(tmp()), download, env: { ECHOVAULT_ENGINE_PATH: f } })
+    expect(got).toBe(f)
+    expect(download).not.toHaveBeenCalled()
+  })
+
+  it("is ignored when the path does not exist, so the normal install applies", async () => {
+    const s = await engineStatus({ ...base(tmp()), env: { ECHOVAULT_ENGINE_PATH: "/no/such/engine" } })
+    expect(s).toMatchObject({ installed: false, version: "9.9.9" })
+    expect(s.override).toBeUndefined()
+  })
+
+  it("is ignored when unset", async () => {
+    expect((await engineStatus({ ...base(tmp()), env: {} })).override).toBeUndefined()
+  })
+})
