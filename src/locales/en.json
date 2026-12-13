@@ -769,8 +769,41 @@
       "stopped": "Stopped"
     }
   },
+  "playerBar": {
+    "seek": "Seek",
+    "seekValue": "{current} of {total}",
+    "loadingShort": "Loading",
+    "nowPlaying": "Now playing: {title} by {artist}",
+    "play": "Play",
+    "pause": "Pause",
+    "previous": "Previous track",
+    "next": "Next track",
+    "shuffle": "Shuffle",
+    "repeat": { "off": "Repeat: off", "all": "Repeat: all", "one": "Repeat: one track" },
+    "like": "Like",
+    "unlike": "Remove from liked songs",
+    "queue": "Queue",
+    "more": "More controls",
+    "immersive": "Immersive mode",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "volume": "Volume",
+    "volumeNote": "Volume is a digital gain applied before the output",
+    "artistLink": "Go to {artist}",
+    "alacUnsupported": "ALAC isn't playable yet",
+    "error": {
+      "missing": "Can't play “{title}”: the file is missing or was moved",
+      "damaged": "Can't play “{title}”: the file may be damaged",
+      "unsupported": "Can't play “{title}”: format not supported",
+      "unreadable": "Can't play “{title}”: check that its drive is connected"
+    }
+  },
   "signal": {
     "title": "Signal path",
+    "engine": "Engine",
+    "gain": "Gain",
+    "gainVolume": "Volume is a digital gain; it lowers the signal before the output",
+    "gainNormalized": "Loudness normalization is changing the level",
     "source": "Source",
     "eq": "Equalizer",
     "output": "Output",

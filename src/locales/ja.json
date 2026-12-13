@@ -771,8 +771,41 @@
       "stopped": "停止"
     }
   },
+  "playerBar": {
+    "seek": "シーク",
+    "seekValue": "{total} 中 {current}",
+    "loadingShort": "読み込み中",
+    "nowPlaying": "再生中: {artist} の {title}",
+    "play": "再生",
+    "pause": "一時停止",
+    "previous": "前の曲",
+    "next": "次の曲",
+    "shuffle": "シャッフル",
+    "repeat": { "off": "リピート: オフ", "all": "リピート: 全曲", "one": "リピート: 1曲" },
+    "like": "お気に入りに追加",
+    "unlike": "お気に入りから削除",
+    "queue": "キュー",
+    "more": "その他の操作",
+    "immersive": "没入モード",
+    "mute": "ミュート",
+    "unmute": "ミュート解除",
+    "volume": "音量",
+    "volumeNote": "音量は出力の前に適用されるデジタルゲインです",
+    "artistLink": "{artist} のページへ",
+    "alacUnsupported": "ALAC はまだ再生できません",
+    "error": {
+      "missing": "「{title}」を再生できません: ファイルが見つからないか移動されました",
+      "damaged": "「{title}」を再生できません: ファイルが破損している可能性があります",
+      "unsupported": "「{title}」を再生できません: 対応していない形式です",
+      "unreadable": "「{title}」を再生できません: ドライブが接続されているか確認してください"
+    }
+  },
   "signal": {
     "title": "シグナルパス",
+    "engine": "エンジン",
+    "gain": "ゲイン",
+    "gainVolume": "音量はデジタルゲインで、出力の前に信号を下げます",
+    "gainNormalized": "ラウドネス正規化がレベルを変更しています",
     "source": "ソース",
     "eq": "イコライザー",
     "output": "出力",

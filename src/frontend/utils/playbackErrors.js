@@ -21,7 +21,7 @@ export function mediaErrorLabel(mediaError) {
 
 /**
  * Turns what we know about a failed track into a user-facing toast plus a short
- * machine-ish reason for the log. `mediaError` is the audio element's
+ * machine-ish reason for the log, plus a stable `kind` the UI can translate. `mediaError` is the audio element's
  * MediaError (code + Chromium's message), `missing` means the file could no
  * longer be read from disk.
  */
@@ -30,13 +30,14 @@ export function describePlaybackFailure({ title, missing, mediaError }) {
   const message = mediaError?.message || ""
 
   if (missing) {
-    return { toast: `${base} — the file is missing or was moved.`, reason: "file missing" }
+    return { toast: `${base} — the file is missing or was moved.`, reason: "file missing", kind: "missing" }
   }
 
   if (message.includes("DEMUXER_ERROR_COULD_NOT_OPEN")) {
     return {
       toast: `${base} — the file couldn't be opened and may be damaged.`,
       reason: "demuxer could not open the file",
+      kind: "damaged",
     }
   }
 
@@ -47,6 +48,7 @@ export function describePlaybackFailure({ title, missing, mediaError }) {
     return {
       toast: `${base} — this audio format isn't supported.`,
       reason: "format not supported",
+      kind: "unsupported",
     }
   }
 
@@ -54,6 +56,7 @@ export function describePlaybackFailure({ title, missing, mediaError }) {
     return {
       toast: `${base} — the audio data is corrupted.`,
       reason: "audio data could not be decoded",
+      kind: "damaged",
     }
   }
 
@@ -61,8 +64,9 @@ export function describePlaybackFailure({ title, missing, mediaError }) {
     return {
       toast: `${base} — the file couldn't be read. Check that its drive is connected.`,
       reason: "file could not be read",
+      kind: "unreadable",
     }
   }
 
-  return { toast: `${base} — unsupported or corrupted format.`, reason: "unknown" }
+  return { toast: `${base} — unsupported or corrupted format.`, reason: "unknown", kind: "unsupported" }
 }

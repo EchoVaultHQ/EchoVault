@@ -8,7 +8,7 @@
       :title="t('signal.title')"
       @click="open = !open"
     >
-      <span class="codec">{{ format.codec }}</span>
+      <span class="codec">{{ chipLabel }}</span>
       <span v-if="format.tier === 'hires'" class="hires-dot" aria-hidden="true"></span>
     </button>
     <Popover v-model:open="open" :anchor="chipEl" placement="top">
@@ -20,6 +20,7 @@
           <span class="stage-value t-mono">
             {{ s.value }}
             <small v-if="s.note" class="stage-note">{{ s.note }}</small>
+            <small v-else-if="s.noteKey" class="stage-note">{{ t(s.noteKey, { pct: s.notePct }) }}</small>
           </span>
         </li>
       </ol>
@@ -42,6 +43,18 @@ const chipEl = ref(null)
 
 const format = computed(() => describeFormat(player.currentTrack))
 
+// "FLAC 16/44.1" when the file says so, "MP3 320k" for lossy, else just the codec
+const chipLabel = computed(() => {
+  const trk = player.currentTrack
+  const f = format.value
+  if (f.tier === "lossless" || f.tier === "hires") {
+    if (trk?.bitDepth && trk?.sampleRate) return `${f.codec} ${trk.bitDepth}/${+(trk.sampleRate / 1000).toFixed(1)}`
+    return f.codec
+  }
+  const kbps = /^(\d+) kbps$/.exec(f.detail)
+  return kbps ? `${f.codec} ${kbps[1]}k` : f.codec
+})
+
 const outputName = computed(() => {
   const device = player.outputDevices?.find((d) => d.deviceId === player.outputDeviceId)
   return player.outputDeviceId && device?.label ? device.label : t("signal.defaultDevice")
@@ -53,6 +66,9 @@ const stages = computed(() =>
     eqPreset: player.eqPreset === "Custom" ? t("signal.customEq") : player.eqPreset,
     outputName: outputName.value,
     outputRate: player.outputSampleRate,
+    engine: player.playbackEngine,
+    engineVersion: player.engineInfo?.version || "",
+    gain: { volumePct: Math.round((player.volume ?? 1) * 100), normalized: !!player.normalizationEnabled },
   })
 )
 </script>
@@ -66,7 +82,7 @@ const stages = computed(() =>
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   letter-spacing: 0.06em;
   color: var(--text-secondary);
@@ -142,13 +158,13 @@ const stages = computed(() =>
 .stage-value {
   color: var(--text-primary);
   text-align: right;
-  font-size: 0.78rem;
+  font-size: var(--font-size-sm);
   line-height: var(--stage-line);
 }
 
 .stage-note {
   display: block;
   color: var(--text-tertiary);
-  font-size: 0.68rem;
+  font-size: var(--font-size-xs);
 }
 </style>

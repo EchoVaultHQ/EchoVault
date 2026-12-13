@@ -120,6 +120,10 @@ export const usePlayerStore = defineStore("player", {
   state: () => ({
     currentTrack: {},
     isPlaying: false,
+    // true from the moment a track starts loading until it plays or fails
+    isLoading: false,
+    // { title, kind } for a track that couldn't be played, until the next track starts
+    playbackError: null,
     lyrics: null,
     showLyricsPanel: false,
     cacheStats: {
@@ -228,6 +232,8 @@ export const usePlayerStore = defineStore("player", {
     async playTrack(filePath) {
       const requestId = ++playRequestId
       lastQueuedPath = null // loading a track clears whatever was queued behind it
+      this.isLoading = true
+      this.playbackError = null
       try {
         window.api.info(`player :: playing ${filePath}`)
 
@@ -261,6 +267,9 @@ export const usePlayerStore = defineStore("player", {
 
         await this.handlePlaybackFailure(requestId, "load", err)
         return false
+      } finally {
+        // a newer request owns the flag from here on
+        if (requestId === playRequestId) this.isLoading = false
       }
     },
 
@@ -414,7 +423,7 @@ export const usePlayerStore = defineStore("player", {
         }
       }
 
-      const { toast, reason } = describePlaybackFailure({ title, missing, mediaError })
+      const { toast, reason, kind } = describePlaybackFailure({ title, missing, mediaError })
       // The log bridge forwards a single argument, so build one message.
       const thrown = err ? ` | threw ${err.name || "Error"}: ${err.message || err}` : ""
       window.api.error?.(
@@ -425,6 +434,8 @@ export const usePlayerStore = defineStore("player", {
       if (requestId !== playRequestId) return
 
       window.api.showToast?.(toast, "error")
+      // stays visible on the bar until another track starts (or none is left)
+      this.playbackError = { title, kind }
 
       const hasNext = await this.playNext()
       if (!hasNext) {

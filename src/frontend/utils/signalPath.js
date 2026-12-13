@@ -1,7 +1,9 @@
 import { describeFormat } from "./audioFormat.js"
 
 // Ordered playback stages for display: source file → optional EQ → output device.
-export function buildSignalPath(track, { eqEnabled, eqPreset, outputName, outputRate }) {
+// engine ("web" | "native") and gain ({ volumePct, normalized }) are optional extras:
+// they say what else sits between the file and the speakers.
+export function buildSignalPath(track, { eqEnabled, eqPreset, outputName, outputRate, engine, engineVersion, gain }) {
   const fmt = describeFormat(track)
   if (fmt.tier === "unknown") return []
 
@@ -12,6 +14,18 @@ export function buildSignalPath(track, { eqEnabled, eqPreset, outputName, output
       value: `${fmt.codec} ${fmt.detail}`.trim(),
     },
   ]
+  if (engine) {
+    stages.push({ id: "engine", labelKey: "signal.engine", value: engine === "native" ? `echovault-engine${engineVersion ? ` ${engineVersion}` : ""}` : "Chromium audio" })
+  }
+  if (gain && (gain.normalized || gain.volumePct < 100)) {
+    stages.push({
+      id: "gain",
+      labelKey: "signal.gain",
+      value: gain.normalized ? "ReplayGain" : `${gain.volumePct}%`,
+      noteKey: gain.normalized ? "signal.gainNormalized" : "signal.gainVolume",
+      notePct: gain.volumePct,
+    })
+  }
   if (eqEnabled) stages.push({ id: "eq", labelKey: "signal.eq", value: eqPreset || "Flat" })
   stages.push({
     id: "output",
