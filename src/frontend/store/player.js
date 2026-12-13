@@ -235,7 +235,10 @@ export const usePlayerStore = defineStore("player", {
         // this one; the catch below covers failures while this track loads.
         backend.onError(null)
         this.bindAudioOutputEvents()
-        backend.load(filePath, { normalize: this.normalizationEnabled })
+        // Only the native engine looks anything up; the web path stays synchronous.
+        const replayGain = this.playbackEngine === "native" ? await this.replayGainFor(filePath) : undefined
+        if (requestId !== playRequestId) return false
+        backend.load(filePath, { normalize: this.normalizationEnabled, replayGain })
 
         if (backend.outputState === "suspended") await backend.resumeOutput()
         if (requestId !== playRequestId) return false
@@ -478,6 +481,19 @@ export const usePlayerStore = defineStore("player", {
       return hit?.track?.file_path ? hit : null
     },
 
+    // What the loudness scan measured for a file, in the engine's field names;
+    // undefined when there is nothing (web backend, never scanned, no answer).
+    // It is sent whether or not normalization is on, so switching it on while
+    // the track plays does not have to wait for the next track.
+    async replayGainFor(filePath) {
+      if (this.playbackEngine !== "native" || !filePath) return undefined
+      try {
+        return (await window.api.loudness.replayGain(filePath)) ?? undefined
+      } catch {
+        return undefined
+      }
+    },
+
     // Tell the backend which track to join on to the current one (or to drop
     // the queued one). Only the native engine can; for the web backend this
     // does nothing and each track is loaded when the last one ends.
@@ -487,7 +503,9 @@ export const usePlayerStore = defineStore("player", {
       if (wanted === lastQueuedPath) return
       lastQueuedPath = wanted
       const target = backend
-      const queued = await target.setNext(wanted)
+      const replayGain = wanted ? await this.replayGainFor(wanted) : undefined
+      if (lastQueuedPath !== wanted || target !== backend) return // superseded while looking it up
+      const queued = await target.setNext(wanted, { replayGain })
       // It could not be queued: forget it, so the track is loaded normally when
       // this one ends (and a later change can try again).
       if (!queued && wanted !== null && target === backend && lastQueuedPath === wanted) {
@@ -946,7 +964,8 @@ export const usePlayerStore = defineStore("player", {
         // track would just stop at its end once resumed.
         backend.onError(null)
         this.bindAudioOutputEvents()
-        backend.load(track, { normalize: this.normalizationEnabled })
+        const replayGain = await this.replayGainFor(track)
+        backend.load(track, { normalize: this.normalizationEnabled, replayGain })
         this.bindTrackEvents(playRequestId)
         if (position > 0) backend.seek(position)
         this.syncNextTrack()

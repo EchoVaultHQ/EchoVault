@@ -33,6 +33,7 @@ vi.mock("./engineInstall.js", () => ({
 }))
 
 import { registerEngineHandlers } from "./engineHandlers.js"
+import { leaseEngine, releaseEngine } from "./engineLease.js"
 import { EngineError } from "./engine.js"
 
 const win = { isDestroyed: () => false, webContents: { send: (...a) => h.sent.push(a) } }
@@ -171,5 +172,39 @@ describe("engine:stop", () => {
   it("stops the engine", async () => {
     expect(await call("engine:stop")).toEqual({ ok: true })
     expect(h.stopEngine).toHaveBeenCalled()
+  })
+
+  it("leaves the engine running for a loudness scan that still holds it, but silences it", async () => {
+    const engine = fakeEngine()
+    h.startEngine.mockResolvedValue(engine)
+    h.getEngine.mockReturnValue(engine)
+    await leaseEngine("scan") // the scan got there first
+    await call("engine:start")
+    h.stopEngine.mockClear()
+    expect(await call("engine:stop")).toEqual({ ok: true })
+    expect(h.stopEngine).not.toHaveBeenCalled()
+    expect(engine.request).toHaveBeenCalledWith("stop")
+    await releaseEngine("scan") // the scan finishes: now it ends
+    expect(h.stopEngine).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("engine started by the loudness scan first", () => {
+  it("still forwards events once playback starts it", async () => {
+    const engine = fakeEngine()
+    h.startEngine.mockResolvedValue(engine)
+    h.getEngine.mockReturnValue(engine) // already running when playback asks
+    await leaseEngine("scan")
+    await call("engine:start")
+    engine.emit("event", { event: "position", position_ms: 5 })
+    expect(h.sent).toEqual([["engine:event", { event: "position", position_ms: 5 }]])
+    await releaseEngine("scan")
+    await call("engine:stop")
+  })
+
+  it("does not send playback-only commands for scan", async () => {
+    const engine = fakeEngine()
+    h.getEngine.mockReturnValue(engine)
+    expect(await call("engine:request", "scan", { paths: ["/a.flac"] })).toMatchObject({ ok: false, code: "bad_request" })
   })
 })
