@@ -25,14 +25,19 @@ function readManifest() {
   throw new Error("enhancer-manifest.json not found in any known location")
 }
 
-/** platform key used inside the manifest's `binary` map; null when no binary ships for the OS */
-export function platformKey(platform = process.platform) {
-  return platform === "win32" || platform === "linux" ? platform : null
+/**
+ * Key into the manifest's `binary` map, "<platform>-<arch>" (e.g. "darwin-arm64",
+ * "win32-x64"), matching the build-enhancer.yml matrix `manifest_key`. Null when the
+ * manifest ships no binary for this OS/arch (e.g. a target not yet released).
+ */
+export function platformKey(platform = process.platform, arch = process.arch, manifest = readManifest()) {
+  const key = `${platform}-${arch}`
+  return manifest.binary?.[key] ? key : null
 }
 
-/** Whether an enhancer binary exists for this platform (none for macOS). */
-export function enhancerSupport(platform = process.platform) {
-  return platformKey(platform) ? { supported: true } : { supported: false, reason: "platform" }
+/** Whether an enhancer binary exists for this OS/arch. */
+export function enhancerSupport(platform = process.platform, arch = process.arch) {
+  return platformKey(platform, arch) ? { supported: true } : { supported: false, reason: "platform" }
 }
 
 const UNSUPPORTED_MSG = "AI enhancement is not available on this platform"
@@ -46,7 +51,7 @@ function enhancerDir() {
  */
 export function getEnhancerPaths() {
   const manifest = readManifest()
-  const key = platformKey()
+  const key = platformKey(process.platform, process.arch, manifest)
   if (!key) throw new Error(UNSUPPORTED_MSG)
   const bin = manifest.binary[key]
   const dir = enhancerDir()
@@ -84,7 +89,7 @@ export async function checkReady() {
   if (!platformKey()) return { supported: false, ready: false, totalBytes: 0, items: [] }
   const manifest = readManifest()
   const paths = getEnhancerPaths()
-  const bin = manifest.binary[platformKey()]
+  const bin = manifest.binary[platformKey(process.platform, process.arch, manifest)]
 
   const all = [
     { name: "model", url: `${manifest.baseUrl}/${manifest.model.file}`, dest: paths.modelPath, sha256: manifest.model.sha256, bytes: manifest.model.bytes || 0 },
