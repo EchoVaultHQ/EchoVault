@@ -1,0 +1,316 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T13:58:00+05:30",
+  "title": "Design System: EchoVault",
+  "extensions": {
+    "colorMeta": {
+      "crisp-white": {
+        "role": "primary",
+        "displayName": "Crisp White",
+        "canonical": "#ededed",
+        "tonalRamp": ["#262626", "#404040", "#5c5c5c", "#7a7a7a", "#9c9c9c", "#bdbdbd", "#d9d9d9", "#ededed"]
+      },
+      "zero-black": {
+        "role": "neutral",
+        "displayName": "Zero Black",
+        "canonical": "#000000",
+        "tonalRamp": ["#000000", "#0a0a0a", "#171717", "#262626", "#404040", "#737373", "#a3a3a3", "#e5e5e5"]
+      },
+      "chassis-dark": {
+        "role": "neutral",
+        "displayName": "Chassis Dark",
+        "canonical": "#0a0a0a",
+        "tonalRamp": ["#050505", "#0a0a0a", "#171717", "#292929", "#454545", "#6e6e6e", "#a8a8a8", "#ebebeb"]
+      },
+      "chassis-mid": {
+        "role": "neutral",
+        "displayName": "Chassis Mid",
+        "canonical": "#141414",
+        "tonalRamp": ["#0a0a0a", "#141414", "#242424", "#383838", "#575757", "#808080", "#b5b5b5", "#ededed"]
+      },
+      "chassis-raised": {
+        "role": "neutral",
+        "displayName": "Chassis Raised",
+        "canonical": "#1a1a1a",
+        "tonalRamp": ["#0d0d0d", "#1a1a1a", "#2b2b2b", "#404040", "#5e5e5e", "#878787", "#bababa", "#f0f0f0"]
+      },
+      "muted-slate": {
+        "role": "neutral",
+        "displayName": "Muted Slate",
+        "canonical": "#a0a0a0",
+        "tonalRamp": ["#1f1f1f", "#363636", "#525252", "#707070", "#8f8f8f", "#a0a0a0", "#c7c7c7", "#ededed"]
+      },
+      "dim-slate": {
+        "role": "neutral",
+        "displayName": "Dim Slate",
+        "canonical": "#828282",
+        "tonalRamp": ["#1c1c1c", "#303030", "#4a4a4a", "#666666", "#828282", "#a3a3a3", "#c9c9c9", "#ededed"]
+      },
+      "hairline-dim": {
+        "role": "neutral",
+        "displayName": "Hairline Dim",
+        "canonical": "#232323",
+        "tonalRamp": ["#121212", "#232323", "#363636", "#4f4f4f", "#6e6e6e", "#949494", "#c2c2c2", "#efefef"]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "#333333",
+        "tonalRamp": ["#171717", "#262626", "#333333", "#4d4d4d", "#6e6e6e", "#969696", "#c4c4c4", "#f0f0f0"]
+      },
+      "meter-green": {
+        "role": "secondary",
+        "displayName": "Meter Green",
+        "canonical": "#3fb67a",
+        "tonalRamp": ["#102e1f", "#184931", "#226846", "#2e8b5d", "#3fb67a", "#68cb97", "#a2e0be", "#e1f6ea"]
+      },
+      "signal-live": {
+        "role": "secondary",
+        "displayName": "Signal Live",
+        "canonical": "#3fcf6e",
+        "tonalRamp": ["#0f2f19", "#174b28", "#206c39", "#2c934e", "#3fcf6e", "#6bdd8f", "#a4ebb9", "#e2f9e9"]
+      },
+      "meter-amber": {
+        "role": "secondary",
+        "displayName": "Meter Amber",
+        "canonical": "#e5b84a",
+        "tonalRamp": ["#33260b", "#543f12", "#7a5c1a", "#a57d24", "#d1a136", "#e5b84a", "#f0d386", "#faf1d6"]
+      },
+      "peak-coral": {
+        "role": "secondary",
+        "displayName": "Peak Coral",
+        "canonical": "#e5594a",
+        "tonalRamp": ["#36120e", "#5b1d17", "#852a21", "#b33a2e", "#e5594a", "#ed8277", "#f5b3ac", "#fce4e1"]
+      }
+    },
+    "typographyMeta": {
+      "display-xl": {
+        "displayName": "Display XL",
+        "purpose": "Full-bleed hero titles and immersive listening displays."
+      },
+      "display-lg": {
+        "displayName": "Display LG / Page Title",
+        "purpose": "Primary screen titles (PageHeader) and settings section headers."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Shelf headings, panel headers, and modal titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Track names, descriptions (56ch max measure), button labels, and chip text."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Supporting labels, section eyebrows, and popover titles."
+      },
+      "mono": {
+        "displayName": "Mono Telemetry",
+        "purpose": "Tabular timestamps, section counters, codec badges, keycap hints, and signal-path telemetry."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-sm",
+        "value": "0 1px 3px rgba(0, 0, 0, 0.25)",
+        "purpose": "Micro-controls such as slider thumbs and subtle resting edges."
+      },
+      {
+        "name": "shadow-md",
+        "value": "0 4px 14px rgba(0, 0, 0, 0.3)",
+        "purpose": "Medium floating controls and secondary menus."
+      },
+      {
+        "name": "shadow-lg",
+        "value": "0 10px 30px rgba(0, 0, 0, 0.4)",
+        "purpose": "Large popovers and elevated dialogs."
+      },
+      {
+        "name": "elev-1",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04)",
+        "purpose": "Subtle lifted surface with 1px top highlight."
+      },
+      {
+        "name": "elev-2",
+        "value": "0 6px 18px rgba(0, 0, 0, 0.32), 0 1px 3px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05)",
+        "purpose": "Mid-tier floating panels and popovers."
+      },
+      {
+        "name": "elev-3",
+        "value": "0 18px 44px rgba(0, 0, 0, 0.42), 0 4px 10px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.06)",
+        "purpose": "High-elevation modals and command overlays."
+      },
+      {
+        "name": "shadow-raised",
+        "value": "0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px -6px rgba(0, 0, 0, 0.6)",
+        "purpose": "Resting hairline-ring elevation for cards, stat tiles, search bar, and sliding indicators."
+      },
+      {
+        "name": "shadow-float",
+        "value": "0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 32px -8px rgba(0, 0, 0, 0.7)",
+        "purpose": "Hovered card lift, floating tooltips, and elevated interactive states."
+      }
+    ],
+    "motion": [
+      {
+        "name": "dur-instant",
+        "value": "90ms",
+        "purpose": "Immediate micro-feedback."
+      },
+      {
+        "name": "dur-fast",
+        "value": "160ms",
+        "purpose": "Hover color shifts, press scales, slider track expansion, and route exits."
+      },
+      {
+        "name": "dur-base",
+        "value": "240ms",
+        "purpose": "Standard transitions, sliding tab/rail indicators, card hover lifts, and route entrances."
+      },
+      {
+        "name": "dur-slow",
+        "value": "420ms",
+        "purpose": "Shell grid panel open/close, staggered card reveals, and theme view-transitions."
+      },
+      {
+        "name": "dur-hero",
+        "value": "600ms",
+        "purpose": "Dynamic album-cover palette tweening across CSS @property variables."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Default smooth deceleration for surfaces, fades, and layout shifts."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Symmetric route exits and reversible transitions."
+      },
+      {
+        "name": "ease-spring",
+        "value": "linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163 27%, 1.154, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1 100%)",
+        "purpose": "Critically-damped spring with subtle overshoot for buttons, toggle knobs, slider thumbs, and sliding rail/tab pills."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "compact", "value": "768px" },
+      { "name": "tablet", "value": "900px" },
+      { "name": "wide", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-contrast pill action for primary playback and save actions.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg class=\"ds-btn-icon\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><polygon points=\"6 4 20 12 6 20 6 4\"/></svg>Play Album</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 18px; border: 1px solid transparent; border-radius: 999px; background: var(--accent, #ededed); color: var(--accent-contrast, #000000); font-family: var(--font-ui, 'Geist Sans', system-ui, sans-serif); font-size: 0.875rem; font-weight: 600; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-primary:hover { background: var(--accent-hover, #f6f6f6); } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid var(--focus-ring, rgba(237, 237, 237, 0.7)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Hairline-bordered pill button for secondary actions like queue or enhance.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Add to Queue</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 18px; border: 1px solid var(--border-strong, #333333); border-radius: 999px; background: transparent; color: var(--text-primary, #ededed); font-family: var(--font-ui, 'Geist Sans', system-ui, sans-serif); font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-secondary:hover { background: var(--surface-3, #1a1a1a); } .ds-btn-secondary:active { transform: scale(0.97); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--focus-ring, rgba(237, 237, 237, 0.7)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Toggleable pill chip for filtering tracks, formats, or genres.",
+      "html": "<div class=\"ds-chip-row\"><button class=\"ds-chip ds-chip-selected\" type=\"button\" aria-pressed=\"true\">Lossless</button><button class=\"ds-chip\" type=\"button\" aria-pressed=\"false\">Hi-Res 24-bit</button></div>",
+      "css": ".ds-chip-row { display: inline-flex; gap: 8px; } .ds-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--surface-2, #141414); border: 1px solid var(--border-subtle, #232323); color: var(--text-secondary, #a0a0a0); font-family: var(--font-ui, 'Geist Sans', system-ui, sans-serif); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-chip:hover { background: var(--surface-3, #1a1a1a); color: var(--text-primary, #ededed); } .ds-chip:active { transform: scale(0.96); } .ds-chip:focus-visible { outline: 2px solid var(--focus-ring, rgba(237, 237, 237, 0.7)); outline-offset: 2px; } .ds-chip-selected { background: var(--accent, #ededed); border-color: transparent; color: var(--accent-contrast, #000000); } .ds-chip-selected:hover { background: var(--accent-hover, #f6f6f6); color: var(--accent-contrast, #000000); }"
+    },
+    {
+      "name": "Segmented Tabs",
+      "kind": "nav",
+      "refersTo": "tabs",
+      "description": "Pill-track segmented control with a raised active indicator.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab ds-tab-active\" role=\"tab\" aria-selected=\"true\" type=\"button\">Now Playing</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\" type=\"button\">Queue</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\" type=\"button\">Lyrics</button></div>",
+      "css": ".ds-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface-1, #0a0a0a); box-shadow: inset 0 0 0 1px var(--border-subtle, #232323); } .ds-tab { padding: 6px 14px; border: none; border-radius: 999px; background: transparent; color: var(--text-tertiary, #828282); font-family: var(--font-ui, 'Geist Sans', system-ui, sans-serif); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: color 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-tab:hover { color: var(--text-primary, #ededed); } .ds-tab:focus-visible { outline: 2px solid var(--focus-ring, rgba(237, 237, 237, 0.7)); outline-offset: 2px; } .ds-tab-active { color: var(--text-primary, #ededed); background: var(--surface-3, #1a1a1a); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px -6px rgba(0, 0, 0, 0.6); }"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "search-input",
+      "description": "Global pill search bar with trailing monospace keyboard shortcut badge.",
+      "html": "<div class=\"ds-search\"><svg class=\"ds-search-icon\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" y1=\"21\" x2=\"16.65\" y2=\"16.65\"/></svg><input class=\"ds-search-field\" type=\"text\" placeholder=\"Search tracks, albums, or commands...\" /><kbd class=\"ds-kbd\">⌘K</kbd></div>",
+      "css": ".ds-search { display: flex; align-items: center; gap: 8px; width: 320px; padding: 8px 16px; border-radius: 999px; background: var(--surface-2, #141414); border: 1px solid var(--border-subtle, #232323); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px -6px rgba(0, 0, 0, 0.6); transition: border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-search:focus-within { border-color: var(--border-strong, #333333); box-shadow: inset 0 0 0 1px var(--accent, #ededed); } .ds-search-icon { color: var(--text-tertiary, #828282); flex-shrink: 0; } .ds-search-field { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--text-primary, #ededed); font-family: var(--font-ui, 'Geist Sans', system-ui, sans-serif); font-size: 0.875rem; } .ds-search-field::placeholder { color: var(--text-tertiary, #828282); } .ds-kbd { padding: 1px 6px; border-radius: 6px; border: 1px solid var(--border-strong, #333333); background: var(--surface-2, #141414); font-family: var(--font-mono, 'Geist Mono', monospace); font-size: 0.68rem; color: var(--text-tertiary, #828282); }"
+    },
+    {
+      "name": "Toggle Switch",
+      "kind": "input",
+      "refersTo": "toggle-switch",
+      "description": "Spring-loaded binary switch with tactile knob squish on press.",
+      "html": "<button class=\"ds-toggle ds-toggle-on\" role=\"switch\" aria-checked=\"true\" aria-label=\"ReplayGain\" type=\"button\"><span class=\"ds-toggle-knob\"></span></button>",
+      "css": ".ds-toggle { width: 52px; height: 28px; padding: 3px; border: none; border-radius: 999px; background: var(--surface-3, #1a1a1a); box-shadow: inset 0 0 0 1px var(--border-strong, #333333); cursor: pointer; display: inline-flex; align-items: center; transition: background-color 240ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-toggle-on { background: var(--accent, #ededed); } .ds-toggle-knob { display: block; width: 22px; height: 22px; border-radius: 50%; background: var(--text-primary, #ededed); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-toggle-on .ds-toggle-knob { transform: translateX(24px); background: var(--accent-contrast, #000000); } .ds-toggle:active .ds-toggle-knob { transform: scaleX(1.2); } .ds-toggle-on:active .ds-toggle-knob { transform: translateX(22px) scaleX(1.2); } .ds-toggle:focus-visible { outline: 2px solid var(--focus-ring, rgba(237, 237, 237, 0.7)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Entity Card",
+      "kind": "card",
+      "refersTo": "entity-card",
+      "description": "Album or playlist card that lifts on hover and reveals a floating play button.",
+      "html": "<div class=\"ds-entity-card\" role=\"button\" tabindex=\"0\"><div class=\"ds-entity-art\"><div class=\"ds-entity-cover\"></div><button class=\"ds-entity-play\" type=\"button\" aria-label=\"Play\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><polygon points=\"6 4 20 12 6 20 6 4\"/></svg></button></div><div class=\"ds-entity-title\">Kind of Blue</div><div class=\"ds-entity-subtitle\">Miles Davis · FLAC 24-bit</div></div>",
+      "css": ".ds-entity-card { width: 180px; display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 16px; border: 1px solid transparent; background: transparent; cursor: pointer; transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 240ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 240ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-entity-card:hover { background: var(--surface-2, #141414); border-color: var(--border-strong, #333333); transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 32px -8px rgba(0, 0, 0, 0.7); } .ds-entity-card:active { transform: translateY(0) scale(0.98); } .ds-entity-card:focus-visible { outline: 2px solid var(--focus-ring, rgba(237, 237, 237, 0.7)); outline-offset: 2px; } .ds-entity-art { position: relative; aspect-ratio: 1; width: 100%; margin-bottom: 8px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.35); } .ds-entity-cover { width: 100%; height: 100%; background: linear-gradient(135deg, #2a2a2a 0%, #101010 100%); } .ds-entity-play { position: absolute; right: 8px; bottom: 8px; width: 44px; height: 44px; border: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent, #ededed); color: var(--accent-contrast, #000000); cursor: pointer; opacity: 0; transform: translateY(8px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4); transition: opacity 240ms cubic-bezier(0.23, 1, 0.32, 1), transform 240ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-entity-card:hover .ds-entity-play, .ds-entity-card:focus-within .ds-entity-play { opacity: 1; transform: translateY(0); } .ds-entity-title { font-family: var(--font-ui, 'Geist Sans', system-ui, sans-serif); font-weight: 600; font-size: 0.875rem; color: var(--text-primary, #ededed); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-entity-subtitle { font-family: var(--font-mono, 'Geist Mono', monospace); font-size: 11px; letter-spacing: 0.02em; color: var(--text-secondary, #a0a0a0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }"
+    },
+    {
+      "name": "Signal Path Chip",
+      "kind": "custom",
+      "refersTo": "signal-chip",
+      "description": "Signature monospace codec indicator showing Lossless and Hi-Res audio tiers.",
+      "html": "<div class=\"ds-signal-group\"><button class=\"ds-signal ds-signal-lossless\" type=\"button\">FLAC</button><button class=\"ds-signal ds-signal-hires\" type=\"button\">FLAC<span class=\"ds-hires-dot\" aria-hidden=\"true\"></span></button></div>",
+      "css": ".ds-signal-group { display: inline-flex; gap: 8px; } .ds-signal { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border-strong, #333333); background: transparent; font-family: var(--font-mono, 'Geist Mono', monospace); font-size: 0.68rem; font-weight: 500; letter-spacing: 0.06em; color: var(--text-secondary, #a0a0a0); cursor: pointer; transition: border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-signal-lossless { color: var(--meter-low, #3fb67a); border-color: rgba(63, 182, 122, 0.45); } .ds-signal-hires { color: var(--meter-mid, #e5b84a); border-color: rgba(229, 184, 74, 0.55); } .ds-signal:hover { border-color: var(--text-tertiary, #828282); } .ds-signal:focus-visible { outline: 2px solid var(--focus-ring, rgba(237, 237, 237, 0.7)); outline-offset: 2px; } .ds-hires-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Hi-Fi Listening Room",
+    "overview": "EchoVault is built around the stillness and tactile precision of a dedicated listening room. Its interface recedes into a pure-black obsidian acoustic floor so album artwork, lossless audio telemetry, and editorial liner-note headings take center stage. Every region of the desktop shell—the fixed navigation rail, the scrolling library canvas, and the collapsible right-hand drawer—floats as a hairline-edged module separated by disciplined gutters, giving the workspace architectural calm without feeling sterile.\n\nThe system balances editorial warmth with instrument-grade discipline. Display headlines are set in classic serif typography (`Iowan Old Style`), while controls, track tables, and signal-path indicators rely on crisp `Geist Sans` and tabular `Geist Mono` readouts. Interactions feel spring-loaded and mechanical: active pills glide across rails, sliders expand on contact, and theme transitions bloom from the point of interaction while honoring reduced-motion preferences.\n\nEchoVault explicitly rejects loud neon streaming clutter, heavy diffuse drop shadows, and promotional banners. Color is earned—reserved for album artwork, active playback states, and real audio-quality indicators rather than decorative chrome.",
+    "keyCharacteristics": [
+      "Pure-black (`#000000`) canvas hosting hairline-bordered floating shell modules separated by `8px` gutters.",
+      "Monochrome default (`obsidian`) palette where high-contrast white (`#ededed`) leads interactive focus and color is reserved for audio meters, status states, and cover art.",
+      "Editorial serif display titles paired with `Geist Sans` UI controls and tabular-nums `Geist Mono` signal telemetry.",
+      "Ambient lifted elevation built from 1px hairline rings, subtle top-edge inner highlights, and deep grounded shadows.",
+      "Spring-loaded instrument controls (`--ease-spring`) animating strictly `transform` and `opacity`."
+    ],
+    "rules": [
+      {
+        "name": "The Earned Color Rule",
+        "body": "Keep chrome neutral across all surfaces and reserve chromatic hues for album artwork, active playback states, and audio-tier telemetry (`--meter-low`, `--meter-mid`, `--meter-peak`). Audit: removing cover art from any primary view should leave a calm monochrome composition punctuated only by audio-status badges.",
+        "section": "colors"
+      },
+      {
+        "name": "The Semantic Token Rule",
+        "body": "Never hardcode hex values or branch on theme IDs inside components; always reference `--surface-*`, `--text-*`, `--border-*`, and `--accent*`, keying light/dark adjustments strictly on `:root[data-scheme]`.",
+        "section": "colors"
+      },
+      {
+        "name": "The Liner-Note Pairing Rule",
+        "body": "Pair every serif `PageHeader` title (`--font-display`, weight `400`) with a lowercase or structured mono metadata line (`--font-mono`, `0.75rem`, `--text-tertiary`) so editorial warmth is immediately anchored by technical precision.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline-First Elevation Rule",
+        "body": "Always pair dark-mode shadows with a `1px` edge definition (`rgba(255, 255, 255, 0.07–0.08)` ring or `--border-subtle`) because shadows alone disappear on pure-black (`#000000`) and `#0a0a0a` surfaces.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use semantic CSS tokens (`--surface-0` through `--surface-3`, `--text-primary/secondary/tertiary`, `--accent`, `--meter-*`) so every component adapts seamlessly across all 6 themes including dynamic `album` mode.",
+      "Do animate strictly `transform` and `opacity` using `--dur-*` (`90ms`–`600ms`) and `--ease-out` / `--ease-spring` tokens so `:root[data-motion=\"reduced\"]` and `prefers-reduced-motion` zero out motion automatically.",
+      "Do pair `Geist Mono` with `font-variant-numeric: tabular-nums` (`.t-mono`) for all track durations, counts, sample rates, bitrates, and signal-path values so numbers never jitter during playback.",
+      "Do compose new library or browse views from shared primitives (`PageHeader`, `Shelf`, `EntityCard`, `BaseButton`, `Chip`, `Tabs`) and keep `box-sizing: border-box` intact on shell cards.",
+      "Do define dark-surface separation with 1px hairlines (`--border-subtle` or `--shadow-raised` ring) alongside ambient shadows."
+    ],
+    "donts": [
+      "Don't introduce neon gradients, decorative promotional banners, or unmotivated chromatic accents into the chrome—keep the listening room quiet and monochrome by default.",
+      "Don't apply heavy diffuse drop shadows without a 1px hairline border/ring on `#000000` or `#0a0a0a` surfaces.",
+      "Don't expand `SideNav` width beyond its fixed `64px` rail (`--sidebar-w`) or mount queue/lyrics panels outside `RightPanel.vue`.",
+      "Don't branch component CSS on specific theme IDs (such as `[data-theme=\"paper\"]`); key light/dark overrides on `:root[data-scheme=\"light\"]` or `:root[data-scheme=\"dark\"]` instead.",
+      "Don't use `Iowan Old Style` (`--font-display`) for dense track rows, buttons, or small labels—reserve it strictly for page titles and hero display headings (`≥ 2rem`)."
+    ]
+  }
+}
