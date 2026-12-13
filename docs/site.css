@@ -67,9 +67,18 @@ html { overflow-x: clip; scroll-padding-top: 88px; }
   padding: .5rem .85rem; border-radius: var(--radius-full); transition: color .2s, background .2s; }
 .nav-links a:hover { color: var(--text-primary); background: var(--surface-3); }
 .nav-actions { display: flex; align-items: center; gap: .4rem; }
-.star-link { display: grid; place-items: center; width: 38px; height: 38px; color: var(--text-secondary); border-radius: 50%; }
-.star-link:hover { color: var(--text-primary); background: var(--surface-3); }
-.star-link .gh { width: 19px; height: 19px; }
+.star-link { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; color: var(--text-secondary); border-radius: 6.8px; border: 1px solid rgba(255,255,255,.086); background: color-mix(in srgb, var(--surface-2) 65%, transparent); transition: border-color .2s ease-out, background-color .2s ease-out, color .2s ease-out, transform .2s ease-out; }
+.star-link:hover, .star-link:focus-visible { color: var(--text-primary); border-color: color-mix(in srgb, var(--text-primary) 20%, transparent); background: var(--surface-2); }
+.star-link:active { transform: scale(.95); }
+.star-link .gh { width: 16px; height: 16px; transition: transform .3s ease-out; }
+.star-link:hover .gh { transform: scale(1.1) rotate(-6deg); }
+.star-glint { position: absolute; top: -6px; right: -6px; display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: var(--surface-0); color: #e5951a; box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.086); pointer-events: none; transition: transform .3s ease-out; animation: star-glint 4.8s cubic-bezier(.22,1,.36,1) 1.6s infinite; }
+.star-glint svg { width: 10px; height: 10px; }
+.star-link:hover .star-glint { transform: scale(1.25) rotate(24deg); }
+.star-tip { position: absolute; top: 100%; left: 50%; margin-top: 8px; transform: translate(-50%, 4px); padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border-subtle); background: var(--surface-2); color: var(--text-primary); font-size: 12px; font-weight: 500; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.4); opacity: 0; pointer-events: none; z-index: 50; transition: opacity .2s ease-out, transform .2s ease-out; }
+.star-link:hover .star-tip, .star-link:focus-visible .star-tip { opacity: 1; transform: translate(-50%, 0); }
+@keyframes star-glint { 0%, 78%, 100% { transform: scale(1) rotate(0deg); } 86% { transform: scale(1.18) rotate(14deg); } 92% { transform: scale(.96) rotate(-6deg); } }
+@media (prefers-reduced-motion: reduce) { .star-glint { animation: none; } .star-link, .star-link .gh, .star-glint, .star-tip { transition: none; } .star-link:hover .gh, .star-link:hover .star-glint { transform: none; } }
 .nav-cta { background: var(--text-primary); color: var(--surface-0); text-decoration: none; font-weight: 600;
   font-size: .9rem; padding: .55rem 1.1rem; border-radius: var(--radius-full); }
 .nav-toggle { display: none; place-items: center; width: 38px; height: 38px; background: none; border: 0;
