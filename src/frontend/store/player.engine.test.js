@@ -81,6 +81,21 @@ describe("choosing the playback engine", () => {
     expect(store.engineSwitch.phase).toBe("idle")
   })
 
+  it("records the engine's version, protocol and state for the player bar, and follows its state", async () => {
+    const api = mockEngineApi()
+    api.start.mockResolvedValue({ ok: true, version: "0.1.0-alpha.2", protocolVersion: 1 })
+    await store.setPlaybackEngine("native")
+    expect(store.engineInfo).toEqual({ version: "0.1.0-alpha.2", protocolVersion: 1, state: "ready" })
+    api.emitState({ state: "restarting" })
+    expect(store.engineInfo.state).toBe("restarting")
+    expect(store.engineInfo.version).toBe("0.1.0-alpha.2")
+
+    await store.setPlaybackEngine("web")
+    expect(store.engineInfo).toEqual({ version: "", protocolVersion: null, state: "" })
+    api.emitState({ state: "ready" }) // no longer listening
+    expect(store.engineInfo.state).toBe("")
+  })
+
   it("downloads the engine first when it is not installed, reporting progress", async () => {
     const api = mockEngineApi({ installed: false })
     const phases = []

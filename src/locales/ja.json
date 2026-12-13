@@ -578,6 +578,30 @@
     "noSongsMatch": "一致する曲がありません",
     "inPlaylist": "追加済み"
   },
+  "engineChip": {
+    "title": "再生エンジン",
+    "webShort": "Web",
+    "nativeShort": "Native",
+    "web": "標準",
+    "webNote": "内蔵プレーヤー（既定）",
+    "native": "ネイティブエンジン",
+    "nativeNote": "echovault-engine（試験的）",
+    "active": "使用中",
+    "version": "バージョン",
+    "webVersion": "Chromiumオーディオ",
+    "protocol": "プロトコル",
+    "state": "状態",
+    "output": "出力",
+    "default": "既定",
+    "states": {
+      "ready": "動作中",
+      "starting": "起動中",
+      "restarting": "再起動中",
+      "failed": "停止（失敗）",
+      "unavailable": "利用不可",
+      "stopped": "停止"
+    }
+  },
   "signal": {
     "title": "シグナルパス",
     "source": "ソース",

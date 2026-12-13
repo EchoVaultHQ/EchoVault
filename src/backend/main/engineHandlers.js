@@ -1,6 +1,6 @@
 import { ipcMain } from "electron"
 import log from "../../logger.js"
-import { startEngine, stopEngine, getEngine, EngineError } from "./engine.js"
+import { startEngine, stopEngine, getEngine, EngineError, PROTOCOL_VERSION } from "./engine.js"
 import { engineStatus, installEngine, installedEnginePath } from "./engineInstall.js"
 
 // The renderer drives the engine with protocol requests. Only these commands
@@ -69,7 +69,7 @@ export function registerEngineHandlers(mainWindow) {
       const alreadyRunning = !!getEngine()
       const engine = await startEngine({ installedPath: installedEnginePath() })
       if (!alreadyRunning) attachForwarding(engine, mainWindow)
-      return { ok: true, version: engine.engineVersion }
+      return { ok: true, version: engine.engineVersion, protocolVersion: PROTOCOL_VERSION }
     } catch (err) {
       return toPlain(err)
     }

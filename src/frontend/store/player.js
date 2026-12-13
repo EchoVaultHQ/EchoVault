@@ -70,6 +70,8 @@ const webBackend = new WebAudioBackend({
 let backend = webBackend
 // True while setPlaybackEngine() is running.
 let engineSwitching = false
+// Unsubscribes the store from the engine's process-state events.
+let stopEngineStateWatch = null
 
 // The output device is chosen per engine: the web path names devices by
 // browser id, the native engine by its own.
@@ -147,6 +149,8 @@ export const usePlayerStore = defineStore("player", {
     playbackEngine: "web",
     // Progress of switching to the native engine, for the settings page.
     engineSwitch: { phase: "idle", pct: null, error: "" }, // idle | installing | starting | failed
+    // What the running native engine reported at startup, for the player bar.
+    engineInfo: { version: "", protocolVersion: null, state: "" },
   }),
   getters: {
     hasNext: (state) => state.currentIndex < state.queue.length - 1,
@@ -737,6 +741,11 @@ export const usePlayerStore = defineStore("player", {
         this.engineSwitch = { phase: "starting", pct: null, error: "" }
         const started = await api.start()
         if (!started.ok) return fail(started.message || started.code)
+        this.engineInfo = {
+          version: started.version || "",
+          protocolVersion: started.protocolVersion ?? null,
+          state: "ready",
+        }
       } catch (err) {
         return fail(err.message || String(err))
       } finally {
@@ -766,6 +775,10 @@ export const usePlayerStore = defineStore("player", {
       previous.onOutputStateChange(null)
       previous.onOutputError(null)
       previous.pause()
+      if (stopEngineStateWatch) {
+        stopEngineStateWatch()
+        stopEngineStateWatch = null
+      }
 
       // A new play request, so a track still loading in the old backend
       // cannot start itself afterwards.
@@ -777,6 +790,7 @@ export const usePlayerStore = defineStore("player", {
       }
 
       this.playbackEngine = mode
+      if (mode === "web") this.engineInfo = { version: "", protocolVersion: null, state: "" }
       this.outputSampleRate = backend.outputSampleRate
       this.outputDevices = []
       this.outputDeviceId = localStorage.getItem(OUTPUT_DEVICE_KEYS[mode]) || ""
@@ -790,6 +804,10 @@ export const usePlayerStore = defineStore("player", {
         if (this.outputDeviceId) backend.setOutputDevice(this.outputDeviceId).catch(() => {})
       } else {
         backend.onUnavailable((reason) => this.handleEngineUnavailable(reason))
+        // Keep the player bar's engine state (ready, restarting, ...) current.
+        stopEngineStateWatch = window.api.engine.onState(({ state }) => {
+          this.engineInfo = { ...this.engineInfo, state }
+        })
       }
 
       if (!track) return

@@ -18,6 +18,7 @@ vi.mock("./engine.js", () => ({
   startEngine: h.startEngine,
   stopEngine: h.stopEngine,
   getEngine: h.getEngine,
+  PROTOCOL_VERSION: 1,
   EngineError: class EngineError extends Error {
     constructor(code, message) {
       super(message ?? code)
@@ -98,7 +99,7 @@ describe("engine:start", () => {
   it("starts from the installed copy and forwards events and state to the window", async () => {
     const engine = fakeEngine()
     h.startEngine.mockResolvedValue(engine)
-    expect(await call("engine:start")).toEqual({ ok: true, version: "1.2.3" })
+    expect(await call("engine:start")).toEqual({ ok: true, version: "1.2.3", protocolVersion: 1 })
     expect(h.startEngine).toHaveBeenCalledWith({ installedPath: "/data/engine/1/engine" })
     engine.emit("event", { event: "position", position_ms: 100 })
     engine.emit("state", { state: "restarting" })

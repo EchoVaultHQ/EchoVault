@@ -576,6 +576,30 @@
     "noSongsMatch": "No songs match your search",
     "inPlaylist": "In playlist"
   },
+  "engineChip": {
+    "title": "Playback engine",
+    "webShort": "Web",
+    "nativeShort": "Native",
+    "web": "Standard",
+    "webNote": "Built-in player (default)",
+    "native": "Native engine",
+    "nativeNote": "echovault-engine, experimental",
+    "active": "Active",
+    "version": "Version",
+    "webVersion": "Chromium audio",
+    "protocol": "Protocol",
+    "state": "State",
+    "output": "Output",
+    "default": "Default",
+    "states": {
+      "ready": "Running",
+      "starting": "Starting",
+      "restarting": "Restarting",
+      "failed": "Stopped (failed)",
+      "unavailable": "Unavailable",
+      "stopped": "Stopped"
+    }
+  },
   "signal": {
     "title": "Signal path",
     "source": "Source",
