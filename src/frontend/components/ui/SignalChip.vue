@@ -5,13 +5,14 @@
       class="signal-chip"
       :class="`tier-${format.tier}`"
       :aria-expanded="open ? 'true' : 'false'"
+      :aria-controls="inline ? 'signal-drawer' : undefined"
       :title="t('signal.title')"
       @click="open = !open"
     >
       <span class="codec">{{ chipLabel }}</span>
       <span v-if="format.tier === 'hires'" class="hires-dot" aria-hidden="true"></span>
     </button>
-    <Popover v-model:open="open" :anchor="chipEl" placement="top">
+    <Popover v-if="!inline" v-model:open="open" :anchor="chipEl" placement="top">
       <p class="signal-title t-caption">{{ t("signal.title") }}</p>
       <ol class="stages">
         <li v-for="s in stages" :key="s.id" class="stage">
@@ -29,48 +30,19 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue"
+import { ref } from "vue"
 import { useI18n } from "vue-i18n"
-import { usePlayerStore } from "../../store/player.js"
-import { describeFormat } from "../../utils/audioFormat.js"
-import { buildSignalPath } from "../../utils/signalPath.js"
+import { useSignalStages } from "../../utils/useSignalStages.js"
 import Popover from "./Popover.vue"
 
+// inline: the parent owns the path readout (the player bar draws it inside itself),
+// so the chip only toggles `open` instead of raising its own popover.
+defineProps({ inline: { type: Boolean, default: false } })
+const open = defineModel("open", { type: Boolean, default: false })
+
 const { t } = useI18n()
-const player = usePlayerStore()
-const open = ref(false)
 const chipEl = ref(null)
-
-const format = computed(() => describeFormat(player.currentTrack))
-
-// "FLAC 16/44.1" when the file says so, "MP3 320k" for lossy, else just the codec
-const chipLabel = computed(() => {
-  const trk = player.currentTrack
-  const f = format.value
-  if (f.tier === "lossless" || f.tier === "hires") {
-    if (trk?.bitDepth && trk?.sampleRate) return `${f.codec} ${trk.bitDepth}/${+(trk.sampleRate / 1000).toFixed(1)}`
-    return f.codec
-  }
-  const kbps = /^(\d+) kbps$/.exec(f.detail)
-  return kbps ? `${f.codec} ${kbps[1]}k` : f.codec
-})
-
-const outputName = computed(() => {
-  const device = player.outputDevices?.find((d) => d.deviceId === player.outputDeviceId)
-  return player.outputDeviceId && device?.label ? device.label : t("signal.defaultDevice")
-})
-
-const stages = computed(() =>
-  buildSignalPath(player.currentTrack, {
-    eqEnabled: player.eqEnabled,
-    eqPreset: player.eqPreset === "Custom" ? t("signal.customEq") : player.eqPreset,
-    outputName: outputName.value,
-    outputRate: player.outputSampleRate,
-    engine: player.playbackEngine,
-    engineVersion: player.engineInfo?.version || "",
-    gain: { volumePct: Math.round((player.volume ?? 1) * 100), normalized: !!player.normalizationEnabled },
-  })
-)
+const { format, chipLabel, stages } = useSignalStages()
 </script>
 
 <style scoped>
@@ -93,6 +65,11 @@ const stages = computed(() =>
 .signal-chip:hover {
   color: var(--text-primary);
   border-color: var(--text-tertiary);
+}
+
+.signal-chip[aria-expanded="true"] {
+  color: var(--text-primary);
+  background: var(--surface-2);
 }
 
 .tier-lossless {

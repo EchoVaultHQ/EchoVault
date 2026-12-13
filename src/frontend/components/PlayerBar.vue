@@ -37,7 +37,14 @@
     <!-- Polite announcements: the current track (debounced) and any playback failure -->
     <p class="sr-only" role="status" aria-live="polite" data-testid="now-playing-status">{{ announcement }}</p>
 
-    <footer class="player-bar floating">
+    <footer class="player-bar floating" :class="{ 'signal-open': signalVisible }">
+      <!-- Signal path: the bar grows upward to hold it instead of raising a separate card -->
+      <div id="signal-drawer" class="signal-drawer" :inert="!signalVisible" @keydown.esc="signalOpen = false">
+        <div class="signal-drawer-inner">
+          <SignalReadout />
+        </div>
+      </div>
+      <div class="player-row">
       <!-- LEFT: Song Info -->
       <div class="song-info">
         <Cover
@@ -66,7 +73,7 @@
           </button>
           <span v-else class="artist-name" :title="artistName">{{ artistName }}</span>
         </div>
-        <SignalChip />
+        <SignalChip v-model:open="signalOpen" inline />
       </div>
 
       <!-- CENTER: Playback cluster -->
@@ -231,6 +238,7 @@
           <span class="volume-readout" aria-hidden="true">{{ Math.round(volume) }}</span>
         </div>
       </div>
+      </div>
     </footer>
   </div>
 </template>
@@ -242,6 +250,8 @@ import { useLayoutStore } from "../store/layout.js"
 import { useShortcutsStore } from "../store/shortcuts.js"
 import { useRouter } from "vue-router"
 import SignalChip from "./ui/SignalChip.vue"
+import SignalReadout from "./ui/SignalReadout.vue"
+import { useSignalStages } from "../utils/useSignalStages.js"
 import Popover from "./ui/Popover.vue"
 import Cover from "./ui/Cover.vue"
 import {
@@ -294,6 +304,11 @@ const layout = useLayoutStore()
 const shortcuts = useShortcutsStore()
 const isPlaying = computed(() => player.isPlaying)
 const router = useRouter()
+
+const signalOpen = ref(false)
+const { stages: signalStages } = useSignalStages()
+// the drawer only exists while there is a path to show (it closes itself when the track goes away)
+const signalVisible = computed(() => signalOpen.value && signalStages.value.length > 0)
 
 const moreOpen = ref(false)
 const moreEl = ref(null)
@@ -560,17 +575,48 @@ const openArtistFromPlayer = () => {
 
 /* Player bar layout: a hairline pill on the canvas (no tint, no glass) */
 .player-bar {
-  height: 80px;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: var(--space-4);
-  padding: 0 var(--space-5);
+  display: flex;
+  flex-direction: column;
   background: var(--surface-1);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-float);
   overflow: hidden;
+}
+
+.player-row {
+  height: 80px;
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-5);
+}
+
+/* Signal drawer: same surface as the bar, separated by a hairline. Rows animate
+   0fr -> 1fr so the bar's own height does the work; opacity follows. */
+.signal-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
+}
+
+.signal-open .signal-drawer {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.signal-drawer-inner {
+  min-height: 0;
+  overflow: hidden;
+  margin: 0 var(--space-5);
+}
+
+.signal-open .signal-drawer-inner {
+  padding: var(--space-4) 0 var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 /* LEFT */
@@ -868,9 +914,11 @@ const openArtistFromPlayer = () => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .signal-drawer { transition: none; }
   .spinner { animation: none; }
   .progress-fill { transition: none; }
 }
 :root[data-motion="reduced"] .spinner { animation: none; }
+:root[data-motion="reduced"] .signal-drawer { transition: none; }
 :root[data-motion="reduced"] .progress-fill { transition: none; }
 </style>
