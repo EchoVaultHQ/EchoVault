@@ -1,5 +1,3 @@
-if (window.lucide) lucide.createIcons()
-
 const root = document.documentElement
 const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 if (reduce) root.classList.add("reduce")
@@ -51,26 +49,46 @@ document.querySelectorAll(".copy-btn").forEach((btn) => {
 // ---------- Lightbox ----------
 const lightbox = document.getElementById("lightbox")
 const lightboxImg = document.getElementById("lightbox-img")
-document.querySelectorAll(".row-shot img").forEach((img) =>
-  img.addEventListener("click", () => {
-    lightboxImg.src = img.src
-    lightbox.classList.remove("hidden")
-  }),
-)
-lightbox.addEventListener("click", (e) => {
-  if (e.target === lightbox || e.target.classList.contains("lightbox-close")) lightbox.classList.add("hidden")
+document.querySelectorAll(".row-shot img").forEach((img) => {
+  const open = () => {
+    lightboxImg.src = img.currentSrc || img.src
+    lightboxImg.alt = img.alt
+    lightbox.showModal()
+  }
+  // the tour stacks seven shots; only the one on screen is reachable by keyboard
+  img.tabIndex = img.hasAttribute("data-shot") && !reduce ? -1 : 0
+  img.setAttribute("role", "button")
+  img.setAttribute("aria-label", "Enlarge: " + img.alt)
+  img.addEventListener("click", open)
+  img.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault()
+      open()
+    }
+  })
 })
-document.addEventListener("keydown", (e) => e.key === "Escape" && lightbox.classList.add("hidden"))
+lightbox.addEventListener("click", (e) => {
+  if (e.target === lightbox || e.target.classList.contains("lightbox-close")) lightbox.close()
+})
 
 // ---------- Visitor's OS and direct downloads ----------
 const REPO = "EchoVaultHQ/EchoVault"
+const isPhone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
 const detectOS = () => {
   const ua = navigator.userAgent
-  if (/iPhone|iPad|iPod|Android/i.test(ua)) return null // desktop app only
+  if (isPhone) return null // desktop app only
   return /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) ? "linux" : null
 }
 const osNow = detectOS()
 const osNames = { windows: "Windows", mac: "macOS", linux: "Linux" }
+if (isPhone) {
+  // a phone cannot install the desktop app, so say so instead of offering a download
+  document.querySelectorAll("[data-os-cta]").forEach((c) => {
+    c.textContent = c.dataset.osCta === "short" ? "Install" : "Get it on your computer"
+  })
+  const meta = document.querySelector("[data-hero-meta]")
+  if (meta) meta.textContent = "EchoVault is a desktop app for Windows, macOS and Linux. Open this page on your computer to download it."
+}
 if (osNow) {
   document.querySelector(`[data-os="${osNow}"]`)?.classList.add("is-detected")
   document.querySelectorAll("[data-os-cta]").forEach((c) => {
@@ -86,9 +104,12 @@ async function latestRelease() {
     const cached = JSON.parse(sessionStorage.getItem("ev-release") || "null")
     if (cached && Date.now() - cached.t < 3600e3) return cached.r
   } catch {}
-  const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } })
+  // "latest" can be a model-assets release with no installers, so take the newest release that ships the app
+  const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=20`, { headers: { Accept: "application/vnd.github+json" } })
   if (!res.ok) throw new Error(String(res.status))
-  const r = await res.json()
+  const hasApp = (rel) => rel.assets.some((a) => /\.(Setup\.exe|dmg|AppImage)$/i.test(a.name))
+  const r = (await res.json()).find((rel) => !rel.draft && hasApp(rel))
+  if (!r) throw new Error("no release with installers")
   const slim = { tag: r.tag_name, assets: r.assets.map((a) => ({ name: a.name, size: a.size, url: a.browser_download_url })) }
   try {
     sessionStorage.setItem("ev-release", JSON.stringify({ t: Date.now(), r: slim }))
@@ -115,6 +136,10 @@ latestRelease()
     const debLink = document.querySelector("[data-deb]")
     if (deb && debLink) debLink.href = deb.url
     if (osNow && found[osNow]) document.querySelectorAll("[data-os-cta]").forEach((c) => (c.href = found[osNow].url))
+    const meta = document.querySelector("[data-hero-meta]")
+    if (meta && osNow && found[osNow]) {
+      meta.textContent = `${rel.tag} for ${osNames[osNow]}, ${mb(found[osNow].size)}. Free and open source under the MIT licence.`
+    }
     const v = document.querySelector("[data-version]")
     if (v) v.textContent = "Latest: " + rel.tag + "."
   })
@@ -160,11 +185,26 @@ chips.forEach((chip) =>
   chip.addEventListener("click", () => {
     const id = chip.dataset.themePick
     root.dataset.theme = id
-    chips.forEach((c) => c.setAttribute("aria-checked", String(c === chip)))
+    chips.forEach((c) => {
+      c.setAttribute("aria-checked", String(c === chip))
+      c.tabIndex = c === chip ? 0 : -1
+    })
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColors[id] || "#000000")
     window.__bg?.refresh()
     readSpectroColors()
     scheduleSpectro()
+  }),
+)
+
+chips.forEach((c) => (c.tabIndex = c.getAttribute("aria-checked") === "true" ? 0 : -1))
+chips.forEach((chip, i) =>
+  chip.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+    const to = e.key === "Home" ? 0 : e.key === "End" ? chips.length - 1 : step ? (i + step + chips.length) % chips.length : -1
+    if (to < 0) return
+    e.preventDefault()
+    chips[to].focus()
+    chips[to].click()
   }),
 )
 
@@ -173,12 +213,6 @@ const $ = (s, r = document) => r.querySelector(s)
 const hero = $("[data-hero]")
 const heroCopy = $("[data-hero-copy]")
 const heroStage = $("[data-hero-stage] .window")
-const story = $("[data-story]")
-const storyTitle = $("[data-story-title]")
-const beats = [...document.querySelectorAll("[data-beat]")]
-const objs = [...document.querySelectorAll("[data-obj]")].map((el) => ({ el, x: +el.dataset.x, y: +el.dataset.y, s: +el.dataset.s, e: +el.dataset.e }))
-const mark = $("[data-mark]")
-const rings = [...document.querySelectorAll(".rings i")]
 const tour = $("[data-tour]")
 const chapters = [...document.querySelectorAll("[data-chapter]")]
 const shots = [...document.querySelectorAll("[data-shot]")]
@@ -191,33 +225,34 @@ let sy = scrollY
 let vh = innerHeight
 let tops = {}
 let tourIdx = -1
+let spyCur = null
+const navAnchors = [...document.querySelectorAll(".nav-links a[href^='#']")]
 let ticking = false
 
 function measure() {
   vh = innerHeight
   const abs = (el) => (el ? el.getBoundingClientRect().top + scrollY : 0)
   tops = {
-    story: abs(story),
     tour: abs(tour),
     enhance: abs(enhance),
+    engine: abs($("[data-engine]")),
     themes: abs($("[data-themes]")),
     install: abs($(".install")),
-    storyH: story ? story.offsetHeight : 0,
     tourH: tour ? tour.offsetHeight : 0,
     heroStage: abs($("[data-hero-stage]")),
   }
   scheduleSpectro()
 }
 
-// background mode: aurora -> clouds -> rings -> clouds -> aurora, tied to sections
+// background mode: aurora -> clouds -> rings (enhance, engine) -> clouds -> aurora, tied to sections
 function bgMode(y) {
   const c = y + vh * 0.5
   const stops = [
     [0, 0],
-    [tops.story, 0.3],
-    [tops.tour, 1],
-    [tops.enhance - vh * 0.2, 1],
+    [tops.enhance - vh * 0.4, 0.4],
     [tops.enhance + vh * 0.6, 2],
+    [tops.engine - vh * 0.3, 2],
+    [tops.tour, 1],
     [tops.themes, 1],
     [tops.install, 0.2],
   ]
@@ -244,44 +279,15 @@ function update() {
     heroStage.style.setProperty("--hy", (40 * (1 - t)).toFixed(1) + "px")
   }
 
-  if (reduce) return
-
-  // Story: pinned, screens fly toward you, three beats, closing mark with echo rings
-  if (story) {
-    const span = tops.storyH - vh
-    const p = clamp((y - tops.story) / span)
-    const tIn = clamp(p / 0.06)
-    const tOut = clamp((p - 0.84) / 0.08)
-    storyTitle.style.opacity = (tIn * (1 - tOut)).toFixed(3)
-    storyTitle.style.filter = `blur(${((1 - tIn) * 12 + tOut * 10).toFixed(1)}px)`
-    storyTitle.style.transform = `translateY(${((1 - tIn) * 14 - tOut * 24).toFixed(1)}px)`
-    const start = 0.06
-    const end = 0.84
-    const slot = (end - start) / beats.length
-    beats.forEach((b, i) => {
-      const a = start + i * slot
-      const v = clamp((p - a) / 0.04) * clamp((a + slot - p) / 0.04)
-      b.style.opacity = v.toFixed(3)
-      b.style.filter = `blur(${((1 - v) * 8).toFixed(1)}px)`
-      b.style.transform = `translateY(${((1 - v) * 12).toFixed(1)}px)`
-    })
-    objs.forEach((o) => {
-      const q = clamp((p - o.s) / (o.e - o.s))
-      const scale = 0.08 + Math.pow(q, 2.1) * 1.55
-      const op = clamp(q / 0.15) * clamp((1 - q) / 0.3) * 0.62
-      const spread = 0.35 + ease(q) * 1.15
-      o.el.style.opacity = op.toFixed(3)
-      o.el.style.transform = `translate(${(o.x * spread).toFixed(2)}vw, ${(o.y * spread).toFixed(2)}svh) scale(${scale.toFixed(3)})`
-    })
-    const m = clamp((p - 0.88) / 0.1)
-    mark.style.opacity = clamp(m * 2).toFixed(3)
-    mark.style.pointerEvents = m > 0.6 ? "auto" : "none"
-    mark.style.filter = `blur(${((1 - clamp(m * 1.6)) * 10).toFixed(1)}px)`
-    rings.forEach((r, i) => {
-      r.style.transform = `scale(${(0.08 + ease(m) * (0.45 + i * 0.3)).toFixed(3)})`
-      r.style.opacity = (clamp(m * 3) * (1 - i * 0.2) * (1 - m * 0.55)).toFixed(3)
-    })
+  // nav: mark the section in view
+  let cur = ""
+  for (const id of ["enhance", "engine", "tour", "themes", "install"]) if (y + vh * 0.4 >= tops[id]) cur = id
+  if (cur !== spyCur) {
+    spyCur = cur
+    navAnchors.forEach((a) => (a.hash === "#" + cur ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current")))
   }
+
+  if (reduce) return
 
   // Tour: pinned stage that steps through chapters as you scroll
   if (tour) {
@@ -290,9 +296,19 @@ function update() {
     const idx = Math.min(chapters.length - 1, Math.floor(p * chapters.length))
     if (idx !== tourIdx) {
       tourIdx = idx
-      chapters.forEach((c, i) => c.classList.toggle("is-on", i === idx))
-      shots.forEach((s, i) => s.classList.toggle("is-on", i === idx))
-      railBtns.forEach((b, i) => b.classList.toggle("is-on", i === idx))
+      chapters.forEach((c, i) => {
+        c.classList.toggle("is-on", i === idx)
+        c.setAttribute("aria-hidden", String(i !== idx))
+      })
+      shots.forEach((s, i) => {
+        s.classList.toggle("is-on", i === idx)
+        s.tabIndex = i === idx ? 0 : -1
+        s.setAttribute("aria-hidden", String(i !== idx))
+      })
+      railBtns.forEach((b, i) => {
+        b.classList.toggle("is-on", i === idx)
+        b.setAttribute("aria-current", String(i === idx))
+      })
       tourCount.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(chapters.length).padStart(2, "0")}`
     }
   }
@@ -475,6 +491,20 @@ addEventListener("load", () => {
   measure()
   kick()
 })
+// lazy screenshots can still nudge the layout; keep the section positions honest
+let remeasure = 0
+document.addEventListener(
+  "load",
+  (e) => {
+    if (e.target.tagName !== "IMG" || remeasure) return
+    remeasure = requestAnimationFrame(() => {
+      remeasure = 0
+      measure()
+      kick()
+    })
+  },
+  true,
+)
 
 // ---------- Native engine: the same two songs through each player ----------
 // One shared time scale. The standard player loads song two after song one ends, so a gap opens
@@ -665,7 +695,6 @@ addEventListener("load", () => {
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame) }
   new IntersectionObserver((es) => { if (es[0].isIntersecting) kick() }).observe(footer)
   if (reduce) { drawField(4) }
-  if (window.lucide) lucide.createIcons()
 })()
 
 // ---------- Footer spectrogram (WebGL): MP3 cut-off vs reconstructed FLAC ----------
