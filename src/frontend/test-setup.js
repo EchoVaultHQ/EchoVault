@@ -9,6 +9,12 @@ function buildApiMock() {
     getFolders: vi.fn(),
     removeFolder: vi.fn(),
     rescanLibrary: vi.fn(),
+    rescanFolder: vi.fn(),
+    cancelLibraryScan: vi.fn(),
+    getFolderRemovalImpact: vi.fn(),
+    revealFolder: vi.fn(),
+    onLibraryScanResult: vi.fn(() => () => {}),
+    onLibraryFolderWarnings: vi.fn(() => () => {}),
     getLastScannedAt: vi.fn(),
     onLibraryScanProgress: vi.fn(() => () => {}),
 

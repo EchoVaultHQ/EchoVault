@@ -63,4 +63,31 @@ describe("useLibraryScanStore", () => {
       expect(store.isScanning).toBe(false)
     })
   })
+
+  it("keeps the scan result and folder warnings from main until dismissed, and clears them on the next scan", async () => {
+    const cbs = {}
+    window.api.onLibraryScanProgress.mockImplementation((cb) => ((cbs.progress = cb), () => {}))
+    window.api.onLibraryScanResult.mockImplementation((cb) => ((cbs.result = cb), () => {}))
+    window.api.onLibraryFolderWarnings.mockImplementation((cb) => ((cbs.warn = cb), () => {}))
+    const store = useLibraryScanStore()
+    store.start("add")
+    cbs.warn([{ path: "/a", kind: "duplicate", other: "/a" }])
+    cbs.result({ checked: 5, added: 2, canceled: false, unreachable: [] })
+    expect(store.result.added).toBe(2)
+    expect(store.warnings).toHaveLength(1)
+    store.dismissResult()
+    expect(store.result).toBeNull()
+    expect(store.warnings).toEqual([])
+    cbs.result({ checked: 1, added: 0, canceled: true, unreachable: [] })
+    store.start("rescan")
+    expect(store.result).toBeNull()
+  })
+
+  it("cancel asks main to stop the scan and never throws", async () => {
+    const store = useLibraryScanStore()
+    await store.cancel()
+    expect(window.api.cancelLibraryScan).toHaveBeenCalled()
+    window.api.cancelLibraryScan.mockRejectedValueOnce(new Error("x"))
+    await expect(store.cancel()).resolves.toBeUndefined()
+  })
 })

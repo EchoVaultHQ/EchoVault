@@ -82,18 +82,67 @@
   },
 
   "media": {
-    "title": "メディア管理",
-    "eyebrow": "ライブラリ設定",
-    "subtitle": "ここに追加したフォルダは音楽が自動的に監視されます。新しいファイルはスキャンのたびに自動的に検出されます。",
-    "lastScanned": "最終スキャン: {time}",
-    "gridView": "グリッド表示",
-    "listView": "リスト表示",
-    "tracksHeader": "曲数",
-    "sizeHeader": "サイズ",
+    "title": "ライブラリのフォルダ",
+    "subtitle": "追加したフォルダは3階層までスキャンされ(FLAC、WAV、AIFF、MP3、M4A、OGG、Opus)、変更が監視されます。ファイルが移動・変更・削除されることはありません。",
+    "folders": "{count} フォルダ",
+    "tracks": "{count} 曲",
+    "filter": "フォルダを絞り込む",
+    "sortBy": "並べ替え",
+    "sort": { "name": "名前", "tracks": "曲数", "size": "サイズ", "scanned": "最終スキャン" },
+    "col": { "folder": "フォルダ", "formats": "形式", "loudness": "ラウドネス解析済み", "tracks": "曲数", "size": "サイズ", "scanned": "スキャン" },
+    "formats": { "lossless": "ロスレス {count}", "lossy": "非可逆 {count}", "alac": "ALAC {count}(まだ再生できません)" },
+    "neverScanned": "未スキャン",
+    "health": {
+      "missing": "フォルダが見つかりません。ドライブを接続し直すか、削除してください。",
+      "unreadable": "このフォルダを読み取れません。アクセス権限を確認してください。"
+    },
+    "action": {
+      "rescan": "{name} を再スキャン",
+      "reveal": "{name} をファイルマネージャーで開く",
+      "remove": "{name} をライブラリから削除"
+    },
+    "selectAll": "すべてのフォルダを選択",
+    "selectFolder": "{name} を選択",
+    "selected": "{count} 件選択中",
+    "removeSelected": "選択を削除",
+    "clearSelection": "選択を解除",
+    "rescanAll": "すべて再スキャン",
+    "cancelScan": "スキャンをキャンセル",
+    "canceling": "キャンセル中…",
     "scanning": "スキャン中...",
     "scanningProgress": "スキャン中 {current}/{total}",
     "scanningPreparing": "スキャンを準備中…",
-    "rescanComplete": "ライブラリの再スキャンが完了しました！"
+    "result": {
+      "done": "スキャンが完了しました",
+      "canceled": "スキャンをキャンセルしました",
+      "body": "{checked} 個のファイルを確認し、{added} 曲を追加しました。",
+      "unreachable": "{path} をスキップしました: {reason}",
+      "dismiss": "閉じる"
+    },
+    "warn": {
+      "duplicate": "{path} はすでにライブラリにあります。",
+      "inside": "{path} は追加済みの {other} の中にあります。",
+      "contains": "{path} は追加済みの {other} を含んでいます。"
+    },
+    "confirm": {
+      "title": "このフォルダをライブラリから削除しますか? | {count} 個のフォルダをライブラリから削除しますか?",
+      "tracks": "{count} 曲がライブラリから外れます。 | {count} 曲がライブラリから外れます。",
+      "playlists": "そのうち {count} 曲はプレイリストに入っており、プレイリストからも外れます。",
+      "plays": "再生回数の記録も失われます。",
+      "files": "ディスク上の音楽ファイルは削除されません。",
+      "remove": "ライブラリから削除",
+      "cancel": "キャンセル"
+    },
+    "removed": "{count} 個のフォルダをライブラリから削除しました。 | {count} 個のフォルダをライブラリから削除しました。",
+    "removeFailed": "フォルダを削除できませんでした。もう一度お試しください。",
+    "addFailed": "フォルダを追加できませんでした。読み取り可能か確認して、もう一度お試しください。",
+    "scanFailed": "スキャンに失敗しました。フォルダに接続できるか確認して、もう一度お試しください。",
+    "empty": {
+      "title": "フォルダがまだありません",
+      "desc": "音楽が入っているフォルダを追加すると、EchoVault がスキャンします。ファイルはそのままの場所に残ります。"
+    },
+    "noMatches": "「{query}」に一致するフォルダはありません",
+    "scannedAgo": "{time}にスキャン"
   },
 
   "table": {
@@ -146,7 +195,7 @@
     "artists": "アーティスト",
     "library": "ライブラリ",
     "enhance": "エンハンススタジオ",
-    "media": "メディア管理",
+    "media": "ライブラリのフォルダ",
     "playlists": "プレイリスト",
     "section": {
       "app": "EchoVault",

@@ -9,6 +9,20 @@ contextBridge.exposeInMainWorld("api", {
   getFolders: () => ipcRenderer.invoke("library:get-folders"),
   removeFolder: (path) => ipcRenderer.invoke("library:remove-folder", path),
   rescanLibrary: () => ipcRenderer.invoke("library:rescan-library"),
+  rescanFolder: (path) => ipcRenderer.invoke("library:rescan-folder", path),
+  cancelLibraryScan: () => ipcRenderer.invoke("library:cancel-scan"),
+  getFolderRemovalImpact: (path) => ipcRenderer.invoke("library:folder-impact", path),
+  revealFolder: (path) => ipcRenderer.invoke("library:reveal-folder", path),
+  onLibraryScanResult: (cb) => {
+    const handler = (_e, data) => cb(data)
+    ipcRenderer.on("library:scan-result", handler)
+    return () => ipcRenderer.removeListener("library:scan-result", handler)
+  },
+  onLibraryFolderWarnings: (cb) => {
+    const handler = (_e, data) => cb(data)
+    ipcRenderer.on("library:folder-warnings", handler)
+    return () => ipcRenderer.removeListener("library:folder-warnings", handler)
+  },
   getLastScannedAt: () => ipcRenderer.invoke("library:get-last-scanned"),
   onLibraryScanProgress: (cb) => {
     const handler = (_e, data) => cb(data)

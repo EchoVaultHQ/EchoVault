@@ -82,18 +82,67 @@
   },
 
   "media": {
-    "title": "Media Management",
-    "eyebrow": "Library Settings",
-    "subtitle": "Folders you add here are watched for music. New files are picked up automatically on every scan.",
-    "lastScanned": "Last scanned {time}",
-    "gridView": "Grid view",
-    "listView": "List view",
-    "tracksHeader": "Tracks",
-    "sizeHeader": "Size",
+    "title": "Library folders",
+    "subtitle": "Folders you add are scanned for music, up to 3 levels deep (FLAC, WAV, AIFF, MP3, M4A, OGG, Opus), and watched for changes. Your files are never moved, changed or deleted.",
+    "folders": "{count} folder | {count} folders",
+    "tracks": "{count} track | {count} tracks",
+    "filter": "Filter folders",
+    "sortBy": "Sort by",
+    "sort": { "name": "Name", "tracks": "Tracks", "size": "Size", "scanned": "Last scanned" },
+    "col": { "folder": "Folder", "formats": "Formats", "loudness": "Loudness analysed", "tracks": "Tracks", "size": "Size", "scanned": "Scanned" },
+    "formats": { "lossless": "{count} lossless", "lossy": "{count} lossy", "alac": "{count} ALAC (not playable yet)" },
+    "neverScanned": "Never scanned",
+    "health": {
+      "missing": "Folder not found. Reconnect the drive or remove it.",
+      "unreadable": "EchoVault can't read this folder. Check its permissions."
+    },
+    "action": {
+      "rescan": "Rescan {name}",
+      "reveal": "Open {name} in the file manager",
+      "remove": "Remove {name} from the library"
+    },
+    "selectAll": "Select all folders",
+    "selectFolder": "Select {name}",
+    "selected": "{count} selected",
+    "removeSelected": "Remove selected",
+    "clearSelection": "Clear selection",
+    "rescanAll": "Rescan all",
+    "cancelScan": "Cancel scan",
+    "canceling": "Canceling…",
     "scanning": "Scanning...",
     "scanningProgress": "Scanning {current}/{total}",
     "scanningPreparing": "Preparing scan…",
-    "rescanComplete": "Library rescanned successfully!"
+    "result": {
+      "done": "Scan finished",
+      "canceled": "Scan canceled",
+      "body": "{checked} files checked, {added} new tracks added.",
+      "unreachable": "Skipped {path}: {reason}",
+      "dismiss": "Dismiss"
+    },
+    "warn": {
+      "duplicate": "{path} is already in your library.",
+      "inside": "{path} is inside {other}, which is already added.",
+      "contains": "{path} contains {other}, which is already added."
+    },
+    "confirm": {
+      "title": "Remove this folder from your library? | Remove {count} folders from your library?",
+      "tracks": "{count} track will leave the library. | {count} tracks will leave the library.",
+      "playlists": "{count} of them are in playlists and will be taken out of them.",
+      "plays": "Their play counts will be lost.",
+      "files": "Your music files on disk are not deleted.",
+      "remove": "Remove from library",
+      "cancel": "Cancel"
+    },
+    "removed": "Removed {count} folder from the library. | Removed {count} folders from the library.",
+    "removeFailed": "Couldn't remove the folder. Try again.",
+    "addFailed": "Couldn't add the folder. Check that it is readable and try again.",
+    "scanFailed": "The scan failed. Check that the folders are reachable and try again.",
+    "empty": {
+      "title": "No folders yet",
+      "desc": "Add the folder where your music lives and EchoVault will scan it. Your files stay where they are."
+    },
+    "noMatches": "No folders match \"{query}\"",
+    "scannedAgo": "Scanned {time}"
   },
 
   "table": {
@@ -146,7 +195,7 @@
     "artists": "Artists",
     "library": "Library",
     "enhance": "Enhance Studio",
-    "media": "Media Management",
+    "media": "Library folders",
     "playlists": "Playlists",
     "section": {
       "app": "EchoVault",

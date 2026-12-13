@@ -68,10 +68,10 @@ describe("SideNav.vue (spine)", () => {
     expect(wrapper.find(".active-indicator").exists()).toBe(true)
   })
 
-  it("keeps the full accessible name for Media Management", async () => {
+  it("keeps the full accessible name for Library folders", async () => {
     const { wrapper } = await mountNav("/")
     const media = wrapper.findAll(".nav-item").find((a) => a.attributes("href") === "#/media")
-    expect(media.attributes("aria-label")).toBe("Media Management")
+    expect(media.attributes("aria-label")).toBe("Library folders")
   })
 })
 

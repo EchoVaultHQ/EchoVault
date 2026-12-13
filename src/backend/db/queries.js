@@ -1,10 +1,29 @@
 //  Folders
 export const GET_FOLDERS_WITH_TRACK_COUNT = `
-  SELECT f.*, COUNT(t.id) AS trackCount, COALESCE(SUM(t.file_size), 0) AS totalSize
+  SELECT f.*,
+         COUNT(t.id) AS trackCount,
+         COALESCE(SUM(t.file_size), 0) AS totalSize,
+         COALESCE(SUM(CASE WHEN LOWER(t.file_path) LIKE '%.flac' OR LOWER(t.file_path) LIKE '%.wav'
+                             OR LOWER(t.file_path) LIKE '%.aiff' OR LOWER(t.file_path) LIKE '%.aif'
+                           THEN 1 ELSE 0 END), 0) AS losslessCount,
+         COALESCE(SUM(CASE WHEN LOWER(t.file_path) LIKE '%.mp3' OR LOWER(t.file_path) LIKE '%.ogg'
+                             OR LOWER(t.file_path) LIKE '%.opus' OR LOWER(t.file_path) LIKE '%.aac'
+                           THEN 1 ELSE 0 END), 0) AS lossyCount,
+         COALESCE(SUM(CASE WHEN LOWER(t.file_path) LIKE '%.alac' THEN 1 ELSE 0 END), 0) AS alacCount,
+         COALESCE(SUM(CASE WHEN t.loudness_scanned_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS loudnessScanned
   FROM folders f
   LEFT JOIN tracks t ON f.id = t.folder_id
   GROUP BY f.id
 `
+// What removing a folder takes with it: tracks, how many sit in playlists, and play counts.
+export const GET_FOLDER_REMOVAL_IMPACT = `
+  SELECT COUNT(t.id) AS tracks,
+         COALESCE(SUM(t.noOfPlays), 0) AS plays,
+         COALESCE(SUM(CASE WHEN EXISTS (SELECT 1 FROM playlist_tracks pt WHERE pt.track_id = t.id) THEN 1 ELSE 0 END), 0) AS inPlaylists
+  FROM tracks t
+  WHERE t.folder_id = (SELECT id FROM folders WHERE path = ?)
+`
+export const GET_TOTAL_TRACK_COUNT = `SELECT COUNT(*) AS total FROM tracks`
 export const UPDATE_FOLDER_LAST_SCANNED = `
   UPDATE folders SET last_scanned_at = datetime('now') WHERE id = ?
 `
