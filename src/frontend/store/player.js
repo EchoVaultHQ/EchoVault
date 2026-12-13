@@ -1,54 +1,10 @@
 import { defineStore } from "pinia"
 import { toRaw } from "vue"
 import { EQ_BANDS, EQ_PRESETS } from "../utils/eqPresets.js"
+import { WebAudioBackend } from "../audio/WebAudioBackend.js"
 import { describePlaybackFailure, mediaErrorLabel } from "../utils/playbackErrors.js"
 
-// No forced sampleRate: matches the output device's native rate instead of
-// always resampling to a fixed 48kHz regardless of the device or source file.
-const audioCtx = new AudioContext()
-const gainNode = audioCtx.createGain() // master gain for volume
-gainNode.connect(audioCtx.destination)
-
-// Pre-gain stage for loudness normalization, applied before EQ so the tone
-// curve never skews the loudness estimate. Unity (1.0) when disabled.
-const normalizationGain = audioCtx.createGain()
-
-// Persistent 10-band graphic EQ. Created once and reused across tracks like
-// gainNode above (AudioNodes other than sources aren't single-use).
-const eqFilters = EQ_BANDS.map((freq) => {
-  const filter = audioCtx.createBiquadFilter()
-  filter.type = "peaking"
-  filter.frequency.value = freq
-  filter.Q.value = 1.4
-  filter.gain.value = 0
-  return filter
-})
-
-// Chain: audioEl -> normalizationGain -> eq[0] -> ... -> eq[9] -> gainNode -> destination
-eqFilters.reduce((prev, node) => {
-  prev.connect(node)
-  return node
-}, normalizationGain)
-eqFilters[eqFilters.length - 1].connect(gainNode)
-
-// Streamed playback: a single persistent <audio> element (never recreated,
-// same pattern as gainNode/eqFilters above) whose src is swapped per track.
-// Replaces the old whole-file IPC-read + decodeAudioData() approach, so a
-// track no longer needs to be fully downloaded/decoded into memory before
-// playback can start. createMediaElementSource can only be called once per
-// element, which is exactly why it's created once here rather than per-track.
-const audioEl = new Audio()
-audioEl.crossOrigin = "anonymous" // pairs with the corsEnabled custom protocol, so AnalyserNode reads below aren't blocked as "tainted"
-const mediaSource = audioCtx.createMediaElementSource(audioEl)
-mediaSource.connect(normalizationGain)
-
-// Parallel analysis tap for live loudness normalization — doesn't affect the
-// audible signal chain above, just reads from it.
-const normalizerAnalyser = audioCtx.createAnalyser()
-normalizerAnalyser.fftSize = 2048
-mediaSource.connect(normalizerAnalyser)
-
-// Identifies the most recent playTrack() call. audioEl.load() aborts any
+// Identifies the most recent playTrack() call. backend.load() aborts any
 // in-flight play() promise, so a rapid skip makes the previous call fail; each
 // call compares its token against this to know it has been superseded.
 let playRequestId = 0
@@ -61,16 +17,6 @@ function pushTrayUpdate(track, isPlaying, shuffleEnabled) {
     isPlaying,
     shuffleEnabled,
   })
-}
-
-function toStreamUrl(filePath) {
-  // Fixed "local" host + encoded path in the URL's path component. This
-  // scheme is registered "standard", so a bare "echovault-audio://<encoded>"
-  // would put the encoded path where the HOST goes and get mangled by host
-  // canonicalization - a real, non-empty host segment sidesteps that
-  // entirely (and empty-host handling varies between the legacy
-  // registerBufferProtocol API and the modern protocol.handle API).
-  return `echovault-audio://local/${encodeURIComponent(filePath)}`
 }
 
 function readPersistedBands() {
@@ -94,12 +40,6 @@ const initialEqBands = readPersistedBands() || EQ_PRESETS.Flat.slice()
 const initialNormalizationEnabled =
   localStorage.getItem("normalizationEnabled") === "true" // default false
 
-// Cubic taper approximates perceived loudness so the slider's range feels
-// even, instead of most change being audible only near the top.
-function volumeToGain(volume) {
-  return volume === 0 ? 0 : Math.pow(volume, 3)
-}
-
 function readPersistedVolume(key, fallback) {
   const raw = localStorage.getItem(key)
   if (raw === null) return fallback
@@ -111,114 +51,19 @@ function readPersistedVolume(key, fallback) {
 const initialVolume = readPersistedVolume("volume", 0.5)
 const initialPreviousVolume = readPersistedVolume("previousVolume", 0.5)
 
-// The gain node starts at 1.0 (full scale); apply the volume the UI shows
-// before first playback, or the slider says 50% while audio plays at 100%.
-gainNode.gain.value = volumeToGain(initialVolume)
+const initialOutputDeviceId = localStorage.getItem("outputDeviceId") || "" // "" = system default
 
-// Apply persisted gains to the real nodes before first playback.
-eqFilters.forEach((filter, i) => {
-  filter.gain.value = initialEqEnabled ? initialEqBands[i] : 0
+// Everything that makes sound lives behind the backend (see ../audio). It
+// applies the persisted volume, EQ gains and output device before first
+// playback, so the slider never reads 50% while audio plays at 100%.
+const backend = new WebAudioBackend({
+  volume: initialVolume,
+  eqGainsDb: initialEqBands.map((gain) => (initialEqEnabled ? gain : 0)),
+  normalizationEnabled: initialNormalizationEnabled,
+  outputDeviceId: initialOutputDeviceId,
 })
 
-// Output device selection, via the Audio Output Devices API
-// (AudioContext.setSinkId) — a direct Chromium/Web Audio feature, no manual
-// MediaStreamAudioDestinationNode/hidden-<audio> routing needed. "" means
-// the system default device.
-const initialOutputDeviceId = localStorage.getItem("outputDeviceId") || ""
-if (initialOutputDeviceId && typeof audioCtx.setSinkId === "function") {
-  audioCtx.setSinkId(initialOutputDeviceId).catch((err) => {
-    console.warn("Saved output device unavailable, using default:", err)
-  })
-}
-
-// Live-adaptive loudness normalization (NOT true LUFS/EBU R128, and not a
-// continuous compressor/leveler either): the analyser is sampled for a short
-// window at the start of each track, one RMS-based gain is computed from
-// that window, then held steady for the rest of the track — matching
-// "normalize per track" semantics without needing the whole file decoded
-// upfront. Upgrade path: replace with a proper ITU-R BS.1770 K-weighted
-// loudness meter if perceptual accuracy becomes a requirement.
-const TARGET_RMS_DBFS = -18
-const NORMALIZATION_MEASURE_WINDOW_SEC = 1.5
-let normMeasureSumSquares = 0
-let normMeasureCount = 0
-let normMeasureStartTime = 0
-let normMeasurePeak = 0
-let normSettled = true
-let normTrackKey = null
-// A boost is never allowed to push the measured peak past this (just under
-// full scale), since there is no limiter after the gain stage to catch it.
-const NORMALIZATION_PEAK_CEILING = 0.97
-// Gain already worked out for tracks heard this session, so replaying one
-// (or repeat-one) starts at its right level at once instead of re-measuring
-// for 1.5 s with the previous track's level.
-const NORMALIZATION_CACHE_LIMIT = 500
-const normGainCache = new Map()
-const normSampleBuffer = new Float32Array(normalizerAnalyser.fftSize)
-
-function gainDbFromRms(rms) {
-  if (rms <= 0 || !isFinite(rms)) return 0 // silent/degenerate signal: no boost
-  const measuredDb = 20 * Math.log10(rms)
-  const gainDb = TARGET_RMS_DBFS - measuredDb
-  return Math.max(-12, Math.min(12, gainDb))
-}
-
-function resetNormalizationMeasurement() {
-  normMeasureSumSquares = 0
-  normMeasureCount = 0
-  normMeasurePeak = 0
-  normMeasureStartTime = audioCtx.currentTime
-  normSettled = false
-}
-
-// Start (or skip) measuring for the track that is about to play.
-function beginNormalization(filePath, normalizationEnabled) {
-  normTrackKey = filePath
-  const cached = normalizationEnabled ? normGainCache.get(filePath) : undefined
-  if (cached === undefined) {
-    resetNormalizationMeasurement()
-    return
-  }
-  normalizationGain.gain.setTargetAtTime(cached, audioCtx.currentTime, 0.01)
-  normSettled = true
-}
-
-function rememberNormalizationGain(key, linear) {
-  if (!key) return
-  normGainCache.delete(key) // re-insert so the oldest entry is the stalest
-  normGainCache.set(key, linear)
-  if (normGainCache.size > NORMALIZATION_CACHE_LIMIT) {
-    normGainCache.delete(normGainCache.keys().next().value)
-  }
-}
-
-function tickNormalizationMeasurement(normalizationEnabled) {
-  if (!normalizationEnabled || normSettled) return
-
-  normalizerAnalyser.getFloatTimeDomainData(normSampleBuffer)
-  for (let i = 0; i < normSampleBuffer.length; i++) {
-    const s = normSampleBuffer[i]
-    normMeasureSumSquares += s * s
-    const abs = Math.abs(s)
-    if (abs > normMeasurePeak) normMeasurePeak = abs
-  }
-  normMeasureCount += normSampleBuffer.length
-
-  const elapsed = audioCtx.currentTime - normMeasureStartTime
-  if (elapsed < NORMALIZATION_MEASURE_WINDOW_SEC || normMeasureCount === 0) return
-
-  const rms = Math.sqrt(normMeasureSumSquares / normMeasureCount)
-  let linear = Math.pow(10, gainDbFromRms(rms) / 20)
-  // Only boosts can clip: keep the loudest sample heard under full scale.
-  if (linear > 1 && normMeasurePeak > 0) {
-    linear = Math.max(1, Math.min(linear, NORMALIZATION_PEAK_CEILING / normMeasurePeak))
-  }
-  normalizationGain.gain.setTargetAtTime(linear, audioCtx.currentTime, 0.3)
-  rememberNormalizationGain(normTrackKey, linear)
-  normSettled = true
-}
-
-// How long to wait for AudioContext.resume() after the output was interrupted
+// How long to wait for the output to resume() after the output was interrupted
 // (e.g. a Bluetooth device dropped) before giving up on it.
 const OUTPUT_RESUME_TIMEOUT_MS = 1500
 
@@ -284,7 +129,7 @@ export const usePlayerStore = defineStore("player", {
     normalizationEnabled: initialNormalizationEnabled,
     outputDeviceId: initialOutputDeviceId, // '' = system default
     outputDevices: [], // populated at runtime via refreshOutputDevices()
-    outputSampleRate: audioCtx.sampleRate, // what the device actually runs at
+    outputSampleRate: backend.outputSampleRate, // what the device actually runs at
   }),
   getters: {
     hasNext: (state) => state.currentIndex < state.queue.length - 1,
@@ -362,43 +207,36 @@ export const usePlayerStore = defineStore("player", {
 
         // Drop the previous track's handler so its late events can't act on
         // this one; the catch below covers failures while this track loads.
-        audioEl.onerror = null
+        backend.onError(null)
         this.bindAudioOutputEvents()
-        audioEl.pause()
-        audioEl.src = toStreamUrl(filePath)
-        audioEl.load()
+        backend.load(filePath, { normalize: this.normalizationEnabled })
 
-        beginNormalization(filePath, this.normalizationEnabled)
-        if (!this.normalizationEnabled) {
-          normalizationGain.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.01)
-        }
-
-        if (audioCtx.state === "suspended") await audioCtx.resume()
+        if (backend.outputState === "suspended") await backend.resumeOutput()
         if (requestId !== playRequestId) return false
-        await audioEl.play()
+        await backend.play()
         if (requestId !== playRequestId) return false
 
         this.currentTime = 0
         this.progress = 0
-        this.duration = isFinite(audioEl.duration) ? audioEl.duration : 0
+        this.duration = isFinite(backend.duration) ? backend.duration : 0
         this.startProgressUpdater()
         this.isPlaying = true
 
         // Fatal decode/IO errors that surface after play() has already
         // resolved (corrupt data mid-file, file deleted, drive disconnected).
-        audioEl.onerror = () => {
+        backend.onError(() => {
           if (requestId !== playRequestId) return
           this.handlePlaybackFailure(requestId, "mid-playback")
-        }
+        })
 
         // Handle track end
-        audioEl.onended = async () => {
+        backend.onEnded(async () => {
           window.api.info("Track ended")
 
           if (this.repeatMode === "one") {
-            audioEl.currentTime = 0
+            backend.seek(0)
             try {
-              await audioEl.play()
+              await backend.play()
             } catch (err) {
               if (requestId !== playRequestId || err?.name === "AbortError") return
               await this.handlePlaybackFailure(requestId, "load", err)
@@ -429,7 +267,7 @@ export const usePlayerStore = defineStore("player", {
             this.isPlaying = false
             window.api.info("Queue finished")
           }
-        }
+        })
         return true
       } catch (err) {
         // A newer track took over the element, or the user paused while it
@@ -446,8 +284,8 @@ export const usePlayerStore = defineStore("player", {
     // handlers whenever playback starts or resumes; assigning the same
     // handlers again is harmless, like onended/onerror above.
     bindAudioOutputEvents() {
-      audioCtx.onstatechange = () => this.handleContextStateChange()
-      audioCtx.onerror = () => this.handleOutputError()
+      backend.onOutputStateChange(() => this.handleContextStateChange())
+      backend.onOutputError(() => this.handleOutputError())
       if (navigator.mediaDevices) {
         navigator.mediaDevices.ondevicechange = () => this.handleDeviceChange()
       }
@@ -457,7 +295,7 @@ export const usePlayerStore = defineStore("player", {
     // back (a device switch often suspends it briefly); if that fails, make
     // the UI tell the truth instead of showing a silent "playing" state.
     async handleContextStateChange() {
-      const state = audioCtx.state
+      const state = backend.outputState
       if (state === "running" || !this.isPlaying) return
 
       window.api.warn?.(`player :: audio context became ${state} while playing`)
@@ -467,15 +305,15 @@ export const usePlayerStore = defineStore("player", {
         const timeout = new Promise((resolve) => {
           timer = setTimeout(resolve, OUTPUT_RESUME_TIMEOUT_MS)
         })
-        await Promise.race([audioCtx.resume().catch(() => {}), timeout])
+        await Promise.race([backend.resumeOutput().catch(() => {}), timeout])
         clearTimeout(timer)
-        if (audioCtx.state === "running") {
+        if (backend.outputState === "running") {
           window.api.info?.("player :: audio context resumed after interruption")
           return
         }
       }
 
-      audioEl.pause()
+      backend.pause()
       this.isPlaying = false
       pushTrayUpdate(this.currentTrack, false, this.shuffleEnabled)
       window.api.showToast?.(
@@ -490,7 +328,7 @@ export const usePlayerStore = defineStore("player", {
       window.api.warn?.("player :: audio output reported an error")
       if (this.outputDeviceId) {
         await this.fallBackToDefaultOutput("output error")
-      } else if (audioCtx.state !== "running") {
+      } else if (backend.outputState !== "running") {
         await this.handleContextStateChange()
       }
     },
@@ -525,10 +363,8 @@ export const usePlayerStore = defineStore("player", {
     async handlePlaybackFailure(requestId, source = "load", err = null) {
       const filePath = this.currentTrack?.file_path
       const title = this.currentTrack?.title || "Unknown"
-      // Capture now: starting the next track resets audioEl.error.
-      const mediaError = audioEl.error
-        ? { code: audioEl.error.code, message: audioEl.error.message }
-        : null
+      // Capture now: starting the next track resets the backend's error.
+      const mediaError = backend.getError()
 
       // The element reports a missing file the same way as an undecodable
       // one, so ask the main process whether the file is still readable.
@@ -700,18 +536,18 @@ export const usePlayerStore = defineStore("player", {
 
       // play - pause
       if (this.isPlaying) {
-        audioEl.pause()
+        backend.pause()
         this.isPlaying = false
         pushTrayUpdate(this.currentTrack, false, this.shuffleEnabled)
         return
       }
 
       this.bindAudioOutputEvents()
-      if (audioCtx.state === "suspended") await audioCtx.resume()
+      if (backend.outputState === "suspended") await backend.resumeOutput()
 
       // pause - play (track already loaded) vs play new track
-      if (audioEl.src) {
-        await audioEl.play()
+      if (backend.hasSource) {
+        await backend.play()
       } else {
         await this.playTrack(this.currentTrack.file_path)
       }
@@ -721,11 +557,7 @@ export const usePlayerStore = defineStore("player", {
 
     setVolume(level) {
       this.volume = Math.max(0, Math.min(level, 1))
-      gainNode.gain.setTargetAtTime(
-        volumeToGain(this.volume),
-        audioCtx.currentTime,
-        0.01
-      )
+      backend.setVolume(this.volume)
       localStorage.setItem("volume", String(this.volume))
     },
 
@@ -743,9 +575,7 @@ export const usePlayerStore = defineStore("player", {
       const clamped = Math.max(-12, Math.min(12, gainDb))
       this.eqBands = this.eqBands.map((v, i) => (i === index ? clamped : v))
       this.eqPreset = "Custom"
-      if (this.eqEnabled) {
-        eqFilters[index].gain.setTargetAtTime(clamped, audioCtx.currentTime, 0.01)
-      }
+      if (this.eqEnabled) backend.setEq(this.eqBands)
       localStorage.setItem("eqBands", JSON.stringify(this.eqBands))
       localStorage.setItem("eqPreset", "Custom")
     },
@@ -755,32 +585,21 @@ export const usePlayerStore = defineStore("player", {
       if (!bands) return
       this.eqBands = bands.slice()
       this.eqPreset = name
-      if (this.eqEnabled) {
-        eqFilters.forEach((filter, i) => {
-          filter.gain.setTargetAtTime(this.eqBands[i], audioCtx.currentTime, 0.01)
-        })
-      }
+      if (this.eqEnabled) backend.setEq(this.eqBands)
       localStorage.setItem("eqBands", JSON.stringify(this.eqBands))
       localStorage.setItem("eqPreset", name)
     },
 
     setEQEnabled(enabled) {
       this.eqEnabled = enabled
-      eqFilters.forEach((filter, i) => {
-        const target = enabled ? this.eqBands[i] : 0
-        filter.gain.setTargetAtTime(target, audioCtx.currentTime, 0.01)
-      })
+      backend.setEq(enabled ? this.eqBands : this.eqBands.map(() => 0))
       localStorage.setItem("eqEnabled", String(enabled))
     },
 
     setNormalizationEnabled(enabled) {
       this.normalizationEnabled = enabled
       localStorage.setItem("normalizationEnabled", String(enabled))
-      if (enabled) {
-        beginNormalization(normTrackKey, true)
-      } else {
-        normalizationGain.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.01)
-      }
+      backend.setNormalization(enabled)
     },
 
     async refreshOutputDevices() {
@@ -808,9 +627,8 @@ export const usePlayerStore = defineStore("player", {
     async setOutputDevice(deviceId) {
       this.outputDeviceId = deviceId
       localStorage.setItem("outputDeviceId", deviceId)
-      if (typeof audioCtx.setSinkId !== "function") return
       try {
-        await audioCtx.setSinkId(deviceId)
+        await backend.setOutputDevice(deviceId)
       } catch (err) {
         console.error("Failed to set output device:", err)
         window.api.showToast?.("Couldn't switch to that output device.", "error")
@@ -912,16 +730,13 @@ export const usePlayerStore = defineStore("player", {
     checkAudioMemory() {
       window.api.info("=== Audio Memory Check ===")
 
-      window.api.info("AudioContext state:", audioCtx.state)
-      window.api.info("AudioContext sample rate:", audioCtx.sampleRate)
-      window.api.info(
-        "AudioContext current time:",
-        audioCtx.currentTime.toFixed(2),
-        "s"
-      )
-      window.api.info("Audio element src set:", !!audioEl.src)
-      window.api.info("Audio element readyState:", audioEl.readyState)
-      window.api.info("Audio element duration:", audioEl.duration)
+      const d = backend.diagnostics()
+      window.api.info("AudioContext state:", d.outputState)
+      window.api.info("AudioContext sample rate:", d.outputSampleRate)
+      window.api.info("AudioContext current time:", d.outputTime.toFixed(2), "s")
+      window.api.info("Audio element src set:", d.hasSource)
+      window.api.info("Audio element readyState:", d.readyState)
+      window.api.info("Audio element duration:", d.duration)
 
       // Check performance memory
       if (performance.memory) {
@@ -949,7 +764,7 @@ export const usePlayerStore = defineStore("player", {
     // Frame-accurate playback position — used for lyric sync, which needs
     // finer-grained updates than the 200ms progress-bar interval.
     getLiveTime() {
-      return audioEl.currentTime || this.currentTime
+      return backend.currentTime || this.currentTime
     },
 
     startProgressUpdater() {
@@ -957,11 +772,11 @@ export const usePlayerStore = defineStore("player", {
 
       this.progressTimer = setInterval(() => {
         if (this.isPlaying) {
-          tickNormalizationMeasurement(this.normalizationEnabled)
+          const position = backend.poll({ normalize: this.normalizationEnabled })
 
-          this.currentTime = audioEl.currentTime
-          this.duration = isFinite(audioEl.duration)
-            ? audioEl.duration
+          this.currentTime = position.currentTime
+          this.duration = isFinite(position.duration)
+            ? position.duration
             : this.duration
           this.progress =
             this.duration > 0
@@ -987,14 +802,13 @@ export const usePlayerStore = defineStore("player", {
 
     seekTo(targetTime) {
       if (!this.currentTrack?.file_path) return
-      if (!isFinite(audioEl.duration)) return
+      const duration = backend.duration
+      if (!isFinite(duration)) return
 
-      // Setting currentTime on a native media element preserves play/pause
-      // state on its own — no manual "was it playing" bookkeeping needed.
-      const t = Math.max(0, Math.min(targetTime, audioEl.duration))
-      audioEl.currentTime = t
+      const t = Math.max(0, Math.min(targetTime, duration))
+      backend.seek(t)
       this.currentTime = t
-      this.progress = audioEl.duration > 0 ? t / audioEl.duration : 0
+      this.progress = duration > 0 ? t / duration : 0
     },
   },
 })
