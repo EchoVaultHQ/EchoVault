@@ -211,6 +211,112 @@ describe("position and end of track", () => {
   })
 })
 
+describe("gapless", () => {
+  async function playing(b) {
+    b.load("/m/a.flac")
+    await settle()
+    api.emit({ event: "track_changed", path: "/m/a.flac" })
+  }
+
+  it("says it can join tracks", () => {
+    expect(create().supportsGapless).toBe(true)
+  })
+
+  it("queues the next track with set_next, and clears it with null", async () => {
+    const b = create()
+    await playing(b)
+    api.calls.length = 0
+    expect(await b.setNext("/m/b.flac")).toBe(true)
+    expect(await b.setNext(null)).toBe(false)
+    expect(api.calls).toEqual([
+      ["set_next", { path: "/m/b.flac" }],
+      ["set_next", { path: null }],
+    ])
+  })
+
+  it("reports the join when the engine carries on with the queued track, with no ended", async () => {
+    const b = create()
+    await playing(b)
+    const onChanged = vi.fn()
+    const onEnded = vi.fn()
+    b.onTrackChanged(onChanged)
+    b.onEnded(onEnded)
+    api.emit({ event: "position", position_ms: 9900, duration_ms: 10000 })
+    await b.setNext("/m/b.flac")
+
+    api.emit({ event: "track_changed", path: "/m/b.flac" })
+    expect(onChanged).toHaveBeenCalledWith("/m/b.flac")
+    expect(onEnded).not.toHaveBeenCalled()
+    // position restarts for the new track, its length is not known yet
+    expect(b.currentTime).toBe(0)
+    expect(Number.isNaN(b.duration)).toBe(true)
+    api.emit({ event: "position", position_ms: 100, duration_ms: 5000 })
+    expect(b.poll()).toEqual({ currentTime: 0.1, duration: 5 })
+    // and `ended` still comes once, after the last track
+    api.emit({ event: "ended" })
+    expect(onEnded).toHaveBeenCalledTimes(1)
+  })
+
+  it("reports a join only once per queued track", async () => {
+    const b = create()
+    await playing(b)
+    const onChanged = vi.fn()
+    b.onTrackChanged(onChanged)
+    await b.setNext("/m/b.flac")
+    api.emit({ event: "track_changed", path: "/m/b.flac" })
+    api.emit({ event: "track_changed", path: "/m/b.flac" })
+    expect(onChanged).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not mistake the answer to a load for a join", async () => {
+    const b = create()
+    await playing(b)
+    const onChanged = vi.fn()
+    b.onTrackChanged(onChanged)
+    await b.setNext("/m/b.flac")
+    b.load("/m/c.flac") // clears the engine's queue
+    await settle()
+    api.emit({ event: "track_changed", path: "/m/c.flac" })
+    expect(onChanged).not.toHaveBeenCalled()
+    // the old queue is gone: a later stray event is not a join either
+    api.emit({ event: "track_changed", path: "/m/b.flac" })
+    expect(onChanged).not.toHaveBeenCalled()
+  })
+
+  it("ignores a track_changed when nothing is queued", async () => {
+    const b = create()
+    await playing(b)
+    const onChanged = vi.fn()
+    b.onTrackChanged(onChanged)
+    api.emit({ event: "track_changed", path: "/m/x.flac" })
+    expect(onChanged).not.toHaveBeenCalled()
+  })
+
+  it("reports false and forgets the queue when the engine cannot queue the file", async () => {
+    const b = create()
+    await playing(b)
+    const onChanged = vi.fn()
+    b.onTrackChanged(onChanged)
+    api.replies.set_next = { ok: false, code: "file_not_found", message: "gone" }
+    expect(await b.setNext("/m/missing.flac")).toBe(false)
+    expect(window.api.warn).toHaveBeenCalledWith(expect.stringContaining("set_next failed"))
+    api.emit({ event: "track_changed", path: "/m/missing.flac" })
+    expect(onChanged).not.toHaveBeenCalled()
+  })
+
+  it("forgets the queue when the engine restarts", async () => {
+    const b = create()
+    await playing(b)
+    const onChanged = vi.fn()
+    b.onTrackChanged(onChanged)
+    await b.setNext("/m/b.flac")
+    api.state({ state: "restarting" })
+    api.state({ state: "ready" })
+    api.emit({ event: "track_changed", path: "/m/b.flac" })
+    expect(onChanged).not.toHaveBeenCalled()
+  })
+})
+
 describe("errors", () => {
   it("passes an unsolicited decode error to onError", async () => {
     const b = create()

@@ -162,6 +162,20 @@ export class WebAudioBackend extends PlaybackBackend {
     return !!this.el.src
   }
 
+  // --- gapless ----------------------------------------------------------------
+
+  // An <audio> element cannot join two files without a gap, so the store loads
+  // each track when the last one ends.
+  get supportsGapless() {
+    return false
+  }
+
+  async setNext() {
+    return false
+  }
+
+  onTrackChanged() {}
+
   // --- position ------------------------------------------------------------
 
   get currentTime() {

@@ -288,3 +288,214 @@ describe("choosing the playback engine", () => {
     })
   })
 })
+
+describe("gapless playback through the native engine", () => {
+  let store
+  let api
+  const A = "/a.flac"
+  const B = "/b.flac"
+  const C = "/c.flac"
+  const nextCalls = () => api.requests.filter(([cmd]) => cmd === "set_next").map(([, f]) => f.path)
+
+  async function startAt(index) {
+    store.queue = [track({ id: 1, file_path: A }), track({ id: 2, file_path: B }), track({ id: 3, file_path: C })]
+    store.currentIndex = index
+    await store.setTrack(store.queue[index], false)
+    api.emit({ event: "track_changed", path: store.queue[index].file_path })
+    await settle()
+  }
+
+  beforeEach(async () => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    const el = audioMocks.audioElements[0]
+    el.src = ""
+    el.paused = true
+    playerContext.state = "running"
+    window.api.showToast = vi.fn()
+    window.api.warn = vi.fn()
+    window.api.lastfmNowPlaying = vi.fn()
+    store = usePlayerStore()
+    store.playbackEngine = "web"
+    api = mockEngineApi()
+    await store.setPlaybackEngine("native")
+    api.requests.length = 0
+  })
+  afterEach(async () => {
+    if (store.playbackEngine === "native") await store.setPlaybackEngine("web")
+    if (store.progressTimer) clearInterval(store.progressTimer)
+  })
+
+  it("queues the following track in the engine as soon as a track starts", async () => {
+    await startAt(0)
+    expect(nextCalls()).toEqual([B])
+  })
+
+  it("queues nothing after the last track, and the first one again with repeat all", async () => {
+    await startAt(2)
+    expect(nextCalls()).toEqual([]) // nothing was queued, nothing to clear
+    store.toggleRepeat() // all
+    await settle()
+    expect(nextCalls()).toEqual([A])
+  })
+
+  it("queues the same track again with repeat one", async () => {
+    store.repeatMode = "one"
+    await startAt(1)
+    expect(nextCalls()).toEqual([B])
+  })
+
+  it("follows the queue when the next track is removed or the queue is reordered", async () => {
+    await startAt(0)
+    store.removeFromQueue(store.queue[1]) // B goes, C is next
+    await settle()
+    expect(nextCalls()).toEqual([B, C])
+    store.removeFromQueue(store.queue[1]) // C goes, nothing is next
+    await settle()
+    expect(nextCalls()).toEqual([B, C, null])
+  })
+
+  it("queues what shuffle will play next", async () => {
+    await startAt(0)
+    api.requests.length = 0
+    store.toggleShuffle()
+    await settle()
+    const order = store.shuffleOrder
+    const expected = store.queue[order[store.currentIndex + 1]].file_path
+    expect(store.queue[order[store.currentIndex]].file_path).toBe(A)
+    // set_next is only sent if the shuffled next differs from what was queued
+    const sent = nextCalls()
+    expect(sent.length === 0 ? B : sent.at(-1)).toBe(expected)
+  })
+
+  it("moves on to the joined track without loading anything or scrobbling twice", async () => {
+    await startAt(0)
+    store.scrobbleSent = true
+    api.requests.length = 0
+
+    api.emit({ event: "track_changed", path: B }) // the engine carried on by itself
+    await settle()
+
+    expect(store.currentTrack.file_path).toBe(B)
+    expect(store.currentIndex).toBe(1)
+    expect(store.isPlaying).toBe(true)
+    expect(store.scrobbleSent).toBe(false) // a new listen
+    expect(api.names()).not.toContain("load")
+    expect(api.names()).not.toContain("play")
+    expect(window.api.lastfmNowPlaying).toHaveBeenCalledWith(expect.objectContaining({ title: "Song" }))
+    expect(nextCalls()).toEqual([C]) // and the one after is queued
+  })
+
+  it("keeps going through the whole queue without a load, then stops after the last track", async () => {
+    await startAt(0)
+    api.requests.length = 0
+    api.emit({ event: "track_changed", path: B })
+    await settle()
+    api.emit({ event: "track_changed", path: C })
+    await settle()
+    expect(store.currentTrack.file_path).toBe(C)
+    expect(store.currentIndex).toBe(2)
+    expect(api.names()).not.toContain("load")
+
+    api.emit({ event: "ended" })
+    await settle()
+    expect(store.isPlaying).toBe(false)
+    expect(api.names()).not.toContain("load")
+  })
+
+  it("wraps from the last track to the first with repeat all", async () => {
+    store.repeatMode = "all"
+    await startAt(2)
+    api.requests.length = 0
+    api.emit({ event: "track_changed", path: A })
+    await settle()
+    expect(store.currentTrack.file_path).toBe(A)
+    expect(store.currentIndex).toBe(0)
+    expect(api.names()).not.toContain("load")
+  })
+
+  it("counts a repeat-one replay as a new listen", async () => {
+    store.repeatMode = "one"
+    await startAt(1)
+    store.scrobbleSent = true
+    api.requests.length = 0
+    api.emit({ event: "track_changed", path: B })
+    await settle()
+    expect(store.currentTrack.file_path).toBe(B)
+    expect(store.scrobbleSent).toBe(false)
+    expect(api.names()).not.toContain("load")
+  })
+
+  it("follows what is really playing when the queue changed after the engine was told", async () => {
+    await startAt(0)
+    // The engine was told B; C is what the queue says now, but B already started.
+    store.queue.splice(1, 1)
+    store.queue.splice(1, 0, track({ id: 9, file_path: "/z.flac" }), track({ id: 2, file_path: B }))
+    api.emit({ event: "track_changed", path: B })
+    await settle()
+    expect(store.currentTrack.file_path).toBe(B)
+    expect(store.queue[store.currentIndex].file_path).toBe(B)
+    expect(window.api.warn).toHaveBeenCalledWith(expect.stringContaining("gapless join"))
+  })
+
+  it("loads the next track the normal way when the engine could not queue it", async () => {
+    const answer = api.request.getMockImplementation()
+    api.request.mockImplementation(async (cmd, fields) =>
+      cmd === "set_next" ? { ok: false, code: "file_not_found", message: "gone" } : answer(cmd, fields)
+    )
+    await startAt(0)
+    api.requests.length = 0
+    api.emit({ event: "ended" })
+    await settle()
+    expect(api.requests).toContainEqual(["load", { path: B }])
+  })
+
+  it("tries again to queue a track after a failure when the situation changes", async () => {
+    const answer = api.request.getMockImplementation()
+    let failing = true
+    api.request.mockImplementation(async (cmd, fields) =>
+      cmd === "set_next" && failing ? { ok: false, code: "file_not_found", message: "gone" } : answer(cmd, fields)
+    )
+    await startAt(0)
+    failing = false
+    store.removeFromQueue(store.queue[1]) // C is next now
+    await settle()
+    expect(nextCalls()).toEqual([C]) // B's attempt failed (not logged); C was tried and queued
+  })
+
+  it("re-queues the next track after a load (a load clears the engine's queue)", async () => {
+    await startAt(0)
+    api.requests.length = 0
+    await store.playNext() // user presses next: B loads
+    api.emit({ event: "track_changed", path: B })
+    await settle()
+    expect(api.requests).toContainEqual(["load", { path: B }])
+    expect(nextCalls()).toEqual([C])
+  })
+
+  it("queues the same next track again after the current one is loaded again (a load drops the engine's queue)", async () => {
+    await startAt(1) // B playing, C queued
+    expect(nextCalls()).toEqual([C])
+    await store.setTrack(store.queue[1], false) // play B again: the engine's queue is empty now
+    await settle()
+    expect(nextCalls()).toEqual([C, C])
+  })
+
+  it("does not queue anything on the web backend, and stops watching when it leaves the engine", async () => {
+    await startAt(0)
+    await store.setPlaybackEngine("web")
+    api.requests.length = 0
+    store.removeFromQueue(store.queue[1])
+    await settle()
+    expect(nextCalls()).toEqual([])
+  })
+
+  it("starts queueing again when the engine is switched back on", async () => {
+    await store.setPlaybackEngine("web")
+    await store.setPlaybackEngine("native")
+    api.requests.length = 0
+    await startAt(0)
+    expect(nextCalls()).toEqual([B])
+  })
+})

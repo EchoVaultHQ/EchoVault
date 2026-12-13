@@ -54,6 +54,10 @@ export class EngineBackend extends PlaybackBackend {
   #lastError = null
   #state = "ready"
 
+  /** The file the engine has been told to play after this one, or null. */
+  #queuedPath = null
+
+  #onTrackChanged = null
   #onEnded = null
   #onError = null
   #onOutputStateChange = null
@@ -100,6 +104,7 @@ export class EngineBackend extends PlaybackBackend {
 
   load(filePath) {
     this.#hasSource = true
+    this.#queuedPath = null // a load clears the engine's queue
     this.#position = 0
     this.#duration = NaN
     this.#lastError = null
@@ -142,6 +147,30 @@ export class EngineBackend extends PlaybackBackend {
     return this.#hasSource
   }
 
+  // --- gapless ---------------------------------------------------------------
+
+  get supportsGapless() {
+    return true
+  }
+
+  async setNext(filePath) {
+    const path = filePath || null
+    const r = await this.#request("set_next", { path })
+    if (!r.ok) {
+      // The engine keeps whatever was queued before; the store falls back to
+      // loading the track when this one ends.
+      this.#queuedPath = null
+      window.api?.warn?.(`engine :: set_next failed :: ${r.code}: ${r.message}`)
+      return false
+    }
+    this.#queuedPath = path
+    return path !== null
+  }
+
+  onTrackChanged(handler) {
+    this.#onTrackChanged = handler
+  }
+
   // --- position --------------------------------------------------------------
 
   get currentTime() {
@@ -173,7 +202,20 @@ export class EngineBackend extends PlaybackBackend {
   #handleEvent(ev) {
     switch (ev?.event) {
       case "track_changed":
-        if (this.#pendingChanges > 0) this.#pendingChanges -= 1
+        // Owed to a load we sent: that track is now ready.
+        if (this.#pendingChanges > 0) {
+          this.#pendingChanges -= 1
+          return
+        }
+        // Otherwise the engine reached the end of the track and carried on
+        // with the one we queued: same output stream, no gap, no `ended`.
+        if (this.#queuedPath !== null) {
+          const path = this.#queuedPath
+          this.#queuedPath = null
+          this.#position = 0
+          this.#duration = NaN // the next position event brings the new length
+          this.#onTrackChanged?.(path)
+        }
         return
       case "position":
         // Until the track we asked for has started, positions belong to the last one.
@@ -203,6 +245,7 @@ export class EngineBackend extends PlaybackBackend {
       // The engine came back after a crash with nothing loaded and default
       // settings: whatever played is gone. The store reloads on its error path.
       this.#hasSource = false
+      this.#queuedPath = null
       this.#onOutputStateChange?.()
       return
     }
@@ -267,7 +310,7 @@ export class EngineBackend extends PlaybackBackend {
 
   dispose() {
     this.#unsubscribe.splice(0).forEach((off) => off())
-    this.#onEnded = this.#onError = this.#onOutputStateChange = null
+    this.#onEnded = this.#onError = this.#onOutputStateChange = this.#onTrackChanged = null
     this.#onOutputError = this.#onUnavailable = null
     this.#fire("stop")
   }

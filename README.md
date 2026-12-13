@@ -323,7 +323,7 @@ Settings > Audio > Playback engine switches between this web path and the **nati
 - **Process:** `backend/main/engine.js` spawns the binary, does the `hello` handshake, matches replies by id, restarts after a crash (0.5 s, 1 s, 2 s, 4 s, 8 s; five failures in a row is final) and stops it on quit. `engineHandlers.js` exposes it to the renderer as `window.api.engine`, with an allow-list of playback commands, not a free-form pipe.
 - **Download:** the binary is not bundled. `engineManifest.js` pins one engine release (version, URL, size and sha256 for each platform). `engineInstall.js` downloads it on first use into `userData/engine/<version>/`, checks the sha256 (a mismatch deletes the file), and removes older versions. To move to a new engine release, paste its `engine-manifest.json` into `engineManifest.js`.
 - **Fallback:** if the engine cannot be installed or started, or gives up after repeated crashes, the player goes back to the web backend with a message, keeping the current track and position. For development, set `ECHOVAULT_ENGINE_PATH` to a local engine build before `npm start`: the app then uses that file as is, with no download and no checksum.
-- **Differences today:** volume, EQ and normalization map onto engine commands (normalization uses ReplayGain tags, so untagged files play unchanged), and output devices are the engine's own list, remembered separately from the web ones. Gapless playback (`set_next`), loudness scanning and an output-info readout are not wired up yet.
+- **Differences today:** volume, EQ and normalization map onto engine commands (normalization uses ReplayGain tags, so untagged files play unchanged), and output devices are the engine's own list, remembered separately from the web ones. **Gapless:** with the native engine the player queues the track that plays next (`set_next`, following the queue, shuffle and repeat), and the engine joins the two with no gap; the standard player still loads each track when the last one ends. Loudness scanning and an output-info readout are not wired up yet.
 
 #### Format support
 
@@ -434,7 +434,7 @@ EchoVault aims to be a serious audiophile player. Playback runs through Chromium
 | Area | Today | Next |
 | --- | --- | --- |
 | Formats | FLAC, WAV, MP3, AAC, Vorbis, Opus | ALAC, AIFF, APE, WavPack, DSD, WMA, CUE sheets |
-| Gapless / crossfade | No | Gapless first, then crossfade |
+| Gapless / crossfade | Gapless: native engine only | Crossfade is next |
 | Loudness | Per-track RMS estimate | ReplayGain tags and true EBU R128 |
 | Output | Shared system mixer, resampled to the device rate | Exclusive/bit-perfect output (WASAPI, CoreAudio, ALSA) and ASIO |
 | DSP | 10-band EQ | Resampler, parametric EQ, crossfeed, convolution |

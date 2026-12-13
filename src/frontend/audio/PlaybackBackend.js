@@ -38,6 +38,29 @@ export class PlaybackBackend {
     throw new Error("PlaybackBackend.hasSource not implemented")
   }
 
+  // --- gapless ----------------------------------------------------------------
+
+  /** True if this backend can join the next track without a gap (setNext works). */
+  get supportsGapless() {
+    throw new Error("PlaybackBackend.supportsGapless not implemented")
+  }
+
+  /**
+   * Queue the track that should follow the loaded one (null clears it). When
+   * the loaded track has been played out, the backend carries straight on
+   * with it and calls the onTrackChanged handler; no onEnded in between.
+   * Resolves true if the track was queued, false if it could not be (the
+   * store then simply loads it when the current one ends).
+   */
+  async setNext(_filePath) {
+    throw new Error("PlaybackBackend.setNext not implemented")
+  }
+
+  /** The queued track has started playing: handler(filePath). */
+  onTrackChanged(_handler) {
+    throw new Error("PlaybackBackend.onTrackChanged not implemented")
+  }
+
   // --- position ------------------------------------------------------------
 
   /** Current position in seconds. */
