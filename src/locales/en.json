@@ -76,9 +76,12 @@
     "albums": "Albums",
     "recentlyPlayed": "Recently Played",
     "newPlaylist": "New Playlist",
-    "sortRecent": "Recent",
-    "sortAZ": "A-Z",
-    "sortArtist": "Artist"
+    "sort": { "label": "Sort albums", "recent": "Recently added", "az": "A–Z", "artist": "Artist" },
+    "albumCount": "{count} album | {count} albums",
+    "trackCount": "{count} track | {count} tracks",
+    "mixedFormats": "Mixed formats",
+    "loadFailed": "Couldn't load your albums.",
+    "retry": "Try again"
   },
 
   "media": {

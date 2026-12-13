@@ -76,9 +76,12 @@
     "albums": "アルバム",
     "recentlyPlayed": "最近再生した項目",
     "newPlaylist": "新しいプレイリスト",
-    "sortRecent": "最近",
-    "sortAZ": "A-Z",
-    "sortArtist": "アーティスト"
+    "sort": { "label": "アルバムを並べ替え", "recent": "最近追加した順", "az": "A–Z", "artist": "アーティスト" },
+    "albumCount": "{count} 枚のアルバム",
+    "trackCount": "{count} 曲",
+    "mixedFormats": "形式が混在",
+    "loadFailed": "アルバムを読み込めませんでした。",
+    "retry": "再試行"
   },
 
   "media": {
