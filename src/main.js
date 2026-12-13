@@ -7,6 +7,7 @@ import log from "electron-log/main"
 import { initDB } from "./backend/db/index.js"
 import { registerAllHandlers } from "./backend/main/ipcHandlers.js"
 import { cancelEnhanceQueue } from "./backend/main/enhanceQueueHandlers.js"
+import { stopEngine } from "./backend/main/engine.js"
 import { watchFolders } from "./backend/main/watcher.js"
 import { mergeMetadataDuplicates } from "./backend/main/trackDedupe.js"
 import { destroyTray } from "./backend/main/tray.js"
@@ -239,5 +240,7 @@ app.on("before-quit", () => {
   log.info("main :: App quitting")
   isQuitting = true
   cancelEnhanceQueue()
+  // No-op unless the native engine was started; closes its stdin so it exits.
+  stopEngine().catch((err) => log.warn("main :: engine stop failed ::", err.message))
   destroyTray()
 })
