@@ -37,6 +37,23 @@ if (started) app.quit()
 let mainWindow
 let isQuitting = false
 
+// Single instance: closing the window only hides it to the tray, so the app
+// stays resident and a second launch would fight the first over userData
+// (DB, Chromium cache). Dev runs skip the lock so `npm run start` can coexist
+// with an installed build.
+const gotSingleInstanceLock = !app.isPackaged || app.requestSingleInstanceLock()
+if (!gotSingleInstanceLock) {
+  log.info("main :: Another instance is already running - quitting")
+  app.quit()
+}
+
+app.on("second-instance", () => {
+  if (!mainWindow) return
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+})
+
 // MUST be before app.whenReady()
 protocol.registerSchemesAsPrivileged([
   {
@@ -145,6 +162,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  if (!gotSingleInstanceLock) return
   log.info("main :: Registering echovault protocol...")
 
   const thumbCacheDir = path.join(app.getPath("userData"), "covers", "thumbs")
