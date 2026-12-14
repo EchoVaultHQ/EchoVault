@@ -25,10 +25,10 @@ describe("Popover", () => {
     expect(left - 150).toBeGreaterThanOrEqual(8)
   })
 
-  it("sits centred on the anchor when there is room", async () => {
+  it("centres the panel on the anchor when there is room", async () => {
     const w = mountPopover({ anchor: anchorAt(470), panelWidth: 200, viewport: 1200 })
     await flushPromises()
-    expect(w.find(".popover").element.style.left).toBe("500px")
+    expect(w.find(".popover").element.style.left).toBe("400px") // left edge = anchor centre (500) - half the panel (100)
   })
 
   it("moves back inside when the window is resized smaller", async () => {
