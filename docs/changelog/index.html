@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en" data-theme="obsidian">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Changelog: what's new in EchoVault</title>
+    <meta name="description" content="Every EchoVault release in plain words: what's new, what's fixed and what changed under the hood. Latest: 2.10.0 (Dec 14, 2026)." />
+    <script>document.documentElement.classList.add("js")</script>
+    <meta name="theme-color" content="#000000" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Changelog: what's new in EchoVault" />
+    <meta property="og:description" content="Every EchoVault release in plain words: what's new, what's fixed and what changed under the hood. Latest: 2.10.0 (Dec 14, 2026)." />
+    <meta property="og:image" content="https://raw.githubusercontent.com/EchoVaultHQ/EchoVault/main/docs/assets/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="alternate" type="application/atom+xml" title="EchoVault releases" href="./feed.xml" />
+    <link rel="stylesheet" href="../index.css" />
+    <link rel="stylesheet" href="../site.css" />
+    <link rel="stylesheet" href="./changelog.css" />
+    <link rel="icon" type="image/png" href="../assets/app-icon.png" />
+    <link rel="preload" href="../assets/fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../assets/fonts/geist-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body class="changelog">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-nav">
+      <a class="nav-brand" href="../" aria-label="EchoVault home">
+        <img src="../assets/app-icon.png" alt="" width="28" height="28" />
+        <span>EchoVault</span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="../#enhance">Enhance</a>
+        <a href="../#engine">Engine</a>
+        <a href="../#tour">Tour</a>
+        <a href="../#themes">Themes</a>
+        <a href="../#install">Install</a>
+        <a href="./" aria-current="page">Changelog</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="star-link" href="https://github.com/EchoVaultHQ/EchoVault" target="_blank" rel="noopener" aria-label="Star EchoVault on GitHub">
+          <svg class="gh" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12.297c0-6.627-5.373-12-12-12"/></svg>
+          <span class="star-tip" aria-hidden="true">Star on GitHub</span>
+        </a>
+        <a class="nav-cta" href="../#install">Download</a>
+        <button class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">
+          <svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12" /> <line x1="4" x2="20" y1="6" y2="6" /> <line x1="4" x2="20" y1="18" y2="18" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="cl-hero">
+        <div class="cl-hero-inner">
+          <h1 class="display">What&rsquo;s new in EchoVault</h1>
+          <p class="lead">Every release in plain words: what you can do now, what was fixed, and what changed under the hood. EchoVault is in beta and ships often.</p>
+          <div class="cta-row">
+            <a class="btn btn-solid" href="../#install">Download 2.10.0</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="cl-wrap">
+        <nav class="cl-rail" aria-label="Releases">
+          <details class="rail-group" open data-series>
+            <summary><span class="rail-series">2.10</span><span class="rail-count">1</span></summary>
+            <ol><li><a href="#v2-10-0" data-rail="v2-10-0"><span class="rv">2.10.0</span><span class="rd">Dec 14, 2026</span></a></li></ol>
+          </details>
+          <details class="rail-group" data-series>
+            <summary><span class="rail-series">2.9</span><span class="rail-count">1</span></summary>
+            <ol><li><a href="#v2-9-0" data-rail="v2-9-0"><span class="rv">2.9.0</span><span class="rd">Dec 13, 2026</span></a></li></ol>
+          </details>
+          <details class="rail-group" data-series>
+            <summary><span class="rail-series">2.8</span><span class="rail-count">2</span></summary>
+            <ol><li><a href="#v2-8-1" data-rail="v2-8-1"><span class="rv">2.8.1</span><span class="rd">Dec 13, 2026</span></a></li><li><a href="#v2-8-0" data-rail="v2-8-0"><span class="rv">2.8.0</span><span class="rd">Dec 13, 2026</span></a></li></ol>
+          </details>
+          <details class="rail-group" data-series>
+            <summary><span class="rail-series">2.7</span><span class="rail-count">2</span></summary>
+            <ol><li><a href="#v2-7-1" data-rail="v2-7-1"><span class="rv">2.7.1</span><span class="rd">Dec 12, 2026</span></a></li><li><a href="#v2-7-0" data-rail="v2-7-0"><span class="rv">2.7.0</span><span class="rd">Dec 12, 2026</span></a></li></ol>
+          </details>
+          <details class="rail-group" data-series>
+            <summary><span class="rail-series">2.6</span><span class="rail-count">1</span></summary>
+            <ol><li><a href="#v2-6-0" data-rail="v2-6-0"><span class="rv">2.6.0</span><span class="rd">Dec 12, 2026</span></a></li></ol>
+          </details>
+          <details class="rail-group" data-series>
+            <summary><span class="rail-series">2.5</span><span class="rail-count">9</span></summary>
+            <ol><li><a href="#v2-5-9" data-rail="v2-5-9"><span class="rv">2.5.9</span><span class="rd">Dec 11, 2026</span></a></li><li><a href="#v2-5-8" data-rail="v2-5-8"><span class="rv">2.5.8</span><span class="rd">Jul 15, 2026</span></a></li><li><a href="#v2-5-7" data-rail="v2-5-7"><span class="rv">2.5.7</span><span class="rd">Jul 13, 2026</span></a></li><li><a href="#v2-5-6" data-rail="v2-5-6"><span class="rv">2.5.6</span><span class="rd">Jul 12, 2026</span></a></li><li><a href="#v2-5-5" data-rail="v2-5-5"><span class="rv">2.5.5</span><span class="rd">Jul 12, 2026</span></a></li><li><a href="#v2-5-4" data-rail="v2-5-4"><span class="rv">2.5.4</span><span class="rd">Jul 12, 2026</span></a></li><li><a href="#v2-5-3" data-rail="v2-5-3"><span class="rv">2.5.3</span><span class="rd">Jul 12, 2026</span></a></li><li><a href="#v2-5-2" data-rail="v2-5-2"><span class="rv">2.5.2</span><span class="rd">Jul 12, 2026</span></a></li><li><a href="#v2-5-0" data-rail="v2-5-0"><span class="rv">2.5.0</span><span class="rd">Jul 12, 2026</span></a></li></ol>
+          </details>
+          <details class="rail-group" data-series>
+            <summary><span class="rail-series">2.4</span><span class="rail-count">1</span></summary>
+            <ol><li><a href="#v2-4-0" data-rail="v2-4-0"><span class="rv">2.4.0</span><span class="rd">Jul 11, 2026</span></a></li></ol>
+          </details>
+          <details class="rail-group" data-series>
+            <summary><span class="rail-series">2.3</span><span class="rail-count">2</span></summary>
+            <ol><li><a href="#v2-3-1" data-rail="v2-3-1"><span class="rv">2.3.1</span><span class="rd">Jul 10, 2026</span></a></li><li><a href="#v2-3-0" data-rail="v2-3-0"><span class="rv">2.3.0</span><span class="rd">Jul 10, 2026</span></a></li></ol>
+          </details>
+          <details class="rail-group" data-series>
+            <summary><span class="rail-series">2.2</span><span class="rail-count">3</span></summary>
+            <ol><li><a href="#v2-2-4" data-rail="v2-2-4"><span class="rv">2.2.4</span><span class="rd">Jul 10, 2026</span></a></li><li><a href="#v2-2-3" data-rail="v2-2-3"><span class="rv">2.2.3</span><span class="rd">Jul 10, 2026</span></a></li><li><a href="#v2-2-0" data-rail="v2-2-0"><span class="rv">2.2.0</span><span class="rd">Jul 10, 2026</span></a></li></ol>
+          </details>
+          <details class="rail-group" data-series>
+            <summary><span class="rail-series">2.1</span><span class="rail-count">1</span></summary>
+            <ol><li><a href="#v2-1-0" data-rail="v2-1-0"><span class="rv">2.1.0</span><span class="rd">Jul 9, 2026</span></a></li></ol>
+          </details>
+          <details class="rail-group" data-series>
+            <summary><span class="rail-series">2.0</span><span class="rail-count">1</span></summary>
+            <ol><li><a href="#v2-0-0" data-rail="v2-0-0"><span class="rv">2.0.0</span><span class="rd">Jul 8, 2026</span></a></li></ol>
+          </details>
+          <details class="rail-group" data-series>
+            <summary><span class="rail-series">1.2</span><span class="rail-count">1</span></summary>
+            <ol><li><a href="#v1-2-0" data-rail="v1-2-0"><span class="rv">1.2.0</span><span class="rd">Jul 7, 2026</span></a></li></ol>
+          </details>
+          <details class="rail-group" data-series>
+            <summary><span class="rail-series">1.1</span><span class="rail-count">1</span></summary>
+            <ol><li><a href="#v1-1-1" data-rail="v1-1-1"><span class="rv">1.1.1</span><span class="rd">Jul 7, 2026</span></a></li></ol>
+          </details>
+          <details class="rail-group" data-series>
+            <summary><span class="rail-series">1.0</span><span class="rail-count">2</span></summary>
+            <ol><li><a href="#v1-0-1" data-rail="v1-0-1"><span class="rv">1.0.1</span><span class="rd">Dec 2, 2025</span></a></li><li><a href="#v1-0-0" data-rail="v1-0-0"><span class="rv">1.0.0</span><span class="rd">Nov 20, 2025</span></a></li></ol>
+          </details>
+        </nav>
+        <div class="cl-col">
+        <article class="rel is-latest" id="v2-10-0" data-version="v2-10-0">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-10-0">2.10.0</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-12-14">December 14, 2026</time><span class="pill">Latest</span></p>
+            
+            <p class="rel-sum">This release updates the app's core runtime and build tools (Electron, Vite and Node), adds a folder picker to Enhance Studio, and fixes launching a second copy and the player bar on narrow windows.</p>
+          </header>
+          <section class="rel-sec"><h3>New</h3><ul><li>Add folder in Enhance Studio. There's now an &quot;Add folder&quot; button on the drop zone. It queues every MP3 in the folder and its subfolders, and a toast tells you how many were added. An empty folder shows a &quot;no new MP3s&quot; message. English and Japanese are both covered.</li></ul></section>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>Only one EchoVault runs at a time. Closing the window only hides EchoVault to the tray, so launching it again used to start a second copy that fought the first over the database and cache. A second launch now brings the existing window forward instead.</li><li>Player bar on narrow windows.<ul><li>Below 1100px the volume slider was hidden and only the mute icon was left. It now collapses into a speaker button that opens a vertical slider. Mute, scroll-wheel and drag all work.</li><li>Popup menus, such as the player bar &quot;more&quot; menu, were shifted right and clipped at the window edge. They're positioned correctly now.</li></ul></li></ul></section>
+          <details class="rel-sec rel-hood"><summary><h3>Under the hood</h3></summary><ul><li>Electron 38 to 45. This brings the latest Chromium and a long list of upstream security fixes.</li><li>Security. We fixed the vulnerable runtime dependencies. npm audit for the shipped app now reports 0 vulnerabilities, down from 11. That includes Vue and vue-i18n XSS issues and denial-of-service bugs in the audio tag parser.</li><li>Faster builds. The package step went from about 22s to about 10s, thanks to Vite 8 (Rolldown).</li><li>Other upgrades.<ul><li>electron-forge 8</li><li>better-sqlite3 13</li><li>music-metadata 13</li><li>Pinia 4</li><li>Vue Router 5</li><li>chokidar 6</li><li>Vitest 5</li></ul></li><li>Node 24 for contributors. Building from source now needs Node 22.13 or newer. .nvmrc is set to 24.</li><li>Cover art is now served through Electron's current protocol.handle API, replacing a deprecated one. Nothing changes for users.</li></ul></details>
+          <section class="rel-sec"><h3>Known issues</h3><ul><li>17 npm audit findings remain in build-only tooling (the dmg, deb and Squirrel packagers). None of that code ships in the app.</li><li>Electron 45 logs a deprecation warning for safeStorage.decryptString in the Last.fm sign-in code. It still works and is planned for a follow-up.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.10.0-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-9-0" data-version="v2-9-0">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-9-0">2.9.0</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-12-13">December 13, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>Loudness</h3><ul><li><strong>Loudness scan with the native engine.</strong> Files with no ReplayGain tags can now be measured by the engine, so normalization works on untagged music too. Turn on the native engine in Settings, Audio, Playback engine (experimental, off by default).</li></ul></section>
+          <section class="rel-sec"><h3>Interface</h3><ul><li><strong>Signal path in the player bar.</strong> The signal path now shows inside the bar instead of in a popover.</li><li><strong>Design pass across the app.</strong> The side nav, Home, Library, Artists, Playlists, Songs, Media management, Enhance Studio and Settings were reworked with a shared set of components (select menus, prompt dialog, settings sections, signal readout). Library, playlist and artist screens use the same shelves and cards.</li></ul></section>
+          <section class="rel-sec"><h3>AI enhancement</h3><ul><li><strong>macOS enhancer.</strong> The enhancer is now built per platform and architecture, including macOS, and is pinned to enhancer v1.1.0. The enhancer still downloads on first use and is checked against a pinned checksum.</li></ul></section>
+          <section class="rel-sec"><h3>Site</h3><ul><li><strong>Product page refresh.</strong> Clearer copy about what is and isn't supported, a shorter tour, fresh screenshots, and no third-party requests (fonts and icons are self-hosted). The download buttons now pick the newest release that ships installers.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.9.0-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-8-1" data-version="v2-8-1">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-8-1">2.8.1</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-12-13">December 13, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>Native engine (experimental, off by default)</h3><ul><li><strong>Gapless playback.</strong> With the native engine on, the next song is lined up ahead of time and joins with no gap. It follows the queue, shuffle and repeat. The standard player is unchanged.</li></ul></section>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>Switching between the standard player and the native engine while a song was paused left the song stopping at its end instead of moving on. Fixed.</li><li>The update notification was unreadable in dark themes and covered the search bar. It is now readable in every theme and sits below the top bar.</li><li>Fewer harmless &quot;not running&quot; warnings in the log when leaving the native engine.</li></ul></section>
+          <section class="rel-sec"><h3>Site</h3><ul><li>A new section explaining the native engine.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.8.1-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-8-0" data-version="v2-8-0">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-8-0">2.8.0</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-12-13">December 13, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>New: native audio engine (experimental, off by default)</h3><ul><li>Turn it on in Settings &gt; Audio &gt; Playback engine, or from the <strong>WEB / NATIVE</strong> chip in the player bar. You can switch in the middle of a song; the track and position carry over.</li><li>The engine is a separate program that decodes, equalizes and outputs audio itself. It is downloaded the first time you turn it on (about 3 MB, checksum verified). If it can't start, EchoVault goes back to the standard player.</li><li>Plays FLAC, WAV, AIFF, MP3, AAC, ALAC, Vorbis, Opus and WavPack, including formats the standard player can't (ALAC, AIFF, WavPack).</li><li>The equalizer and ReplayGain run in the engine. With the native engine, loudness normalization uses the ReplayGain tags in your files.</li><li>You can pick the output device from the engine's own device list.</li></ul></section>
+          <section class="rel-sec"><h3>Known limitations</h3><ul><li>Gapless playback isn't used by the app yet; the engine supports it.</li><li>The standard player stays the default. macOS Intel and Windows on ARM have no engine build, so they stay on the standard player.</li></ul></section>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>Popovers no longer run off the edge of a narrow window.</li><li>The equalizer curve now spans all ten bands.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.8.0-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-7-1" data-version="v2-7-1">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-7-1">2.7.1</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-12-12">December 12, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>Improved</h3><ul><li>macOS now ships as a .dmg. Open it and drag EchoVault into Applications. It replaces the zip.</li><li>New app icon. The glowing blue rings are now white and grey on black, to match the app's look. It applies to the window, taskbar, tray, installer and the website.</li><li>macOS icon. The app now has a proper macOS icon. Mac builds were falling back to the default Electron icon before.</li></ul></section>
+          <section class="rel-sec"><h3>Includes everything from 2.7.0</h3><p class="rel-p">Enhance Studio (batch MP3 to FLAC with a queue, drag-and-drop, 1 to 4 parallel jobs, a playlist destination and an engine status card), plus these fixes:</p><ul><li>Enhancing a FLAC no longer shows an error.</li><li>macOS no longer downloads the Linux enhancer.</li><li>Duplicate outputs and cancelled jobs are handled safely.</li></ul></section>
+          <section class="rel-sec"><h3>Notes</h3><ul><li>Enhancement works on Windows and Linux. macOS can't enhance yet.</li><li>This is a beta.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.7.1-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-7-0" data-version="v2-7-0">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-7-0">2.7.0</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-12-12">December 12, 2026</time></p>
+            <p class="rel-title">Enhance Studio</p>
+            
+          </header>
+          <section class="rel-sec"><h3>New: Enhance Studio</h3><p class="rel-p">Turn MP3s into lossless FLAC in bulk, on your own machine. Open it from the sidebar or the command menu (Ctrl+K → &quot;Open Enhance Studio&quot;).</p><ul><li>Add tracks your way: drag and drop files or whole folders, choose files, or pick from your library. The library picker only lists tracks that match your search, so it stays fast on large libraries.</li><li>A real queue: review your list, then press Start. You can cancel or retry any job, and you can see overall progress and an estimated time left.</li><li>Run in parallel: choose 1 to 4 tracks at once, from Quiet to Max.</li><li>Your files, your folder: FLACs go to EchoVault Enhanced in your Music folder (created if missing, on Windows, macOS and Linux), or any folder you pick. Your originals are never changed.</li><li>Playlist destination: finished tracks join your Enhanced playlist automatically. You can also send them to one of your own playlists at the same time.</li><li>Finished section: completed tracks collect in a collapsible section, closed by default.</li><li>Engine status: a clear card shows whether the enhancement engine is installed, downloading or ready, with a one-time download. Everything runs on your device and nothing is uploaded.</li></ul></section>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>Choosing Enhance on a FLAC or other lossless track no longer shows an error. The menu item is now disabled, with the reason shown.</li><li>Only MP3 files can be enhanced, and the menu shows why for other formats.</li><li>macOS no longer downloads and tries to run the Linux enhancer. It now says enhancement isn't available on macOS yet, and Start is disabled.</li><li>Enhancing the same track twice no longer overwrites the first result. Later copies get a (2) suffix.</li><li>Cancelling a job clears its &quot;Enhancing…&quot; state, and quitting the app mid-run stops the enhancer.</li><li>Unfinished output is written to a temporary file and only moved into place when it succeeds, so a cancel can't leave a broken FLAC behind.</li></ul></section>
+          <section class="rel-sec"><h3>Notes</h3><ul><li>Enhancement works on Windows and Linux. macOS can't enhance yet.</li><li>This is a beta.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.7.0-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-6-0" data-version="v2-6-0">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-6-0">2.6.0</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-12-12">December 12, 2026</time></p>
+            <p class="rel-title">The UI overhaul</p>
+            <p class="rel-sum">A ground-up redesign of the whole app: new look, new motion, redesigned screens and a restyled settings area. Your library, playlists and playback behave the same.</p>
+          </header>
+          <section class="rel-sec"><h3>A new look</h3><ul><li><strong>New design language.</strong> Near-black surfaces, hairline-ring cards, mono labels and serif display headings, in Geist and Geist Mono with a serif for titles.</li><li><strong>Obsidian</strong> is now a neutral near-black with a white accent. <strong>Amber</strong> is a warm editorial theme. Paper, Midnight, OLED and Album are all kept.</li><li><strong>WebGL backgrounds</strong> (soft clouds, rings and aurora) behind page headers, the Now Playing panel and Immersive mode. They run at about 30 fps, pause when off screen and hold still if you turn on reduced motion.</li><li><strong>Smoother motion</strong> throughout: staggered reveals, spring hover effects and a consistent easing curve. No glow or halo effects.</li></ul></section>
+          <section class="rel-sec"><h3>A new shell</h3><ul><li>Floating rounded cards on a black canvas.</li><li>A slim icon rail. Under the divider it shows your <strong>playlists as a stack of covers</strong> (Liked Songs first), with hover tooltips and a link to all playlists.</li><li>A right panel for <strong>Now Playing, Queue and Lyrics</strong> that slides in and out smoothly.</li><li>A floating player bar with a format badge and signal-path details.</li><li><strong>Command menu:</strong> click the search box while it's empty, or type <code>&gt;</code>, to jump to a page or toggle a panel. Ctrl+K still focuses search.</li></ul></section>
+          <section class="rel-sec"><h3>Redesigned screens</h3><ul><li><strong>Home:</strong> library stat tiles, a featured &quot;continue listening&quot; card and shelves.</li><li><strong>Library, All Songs, Albums and album pages</strong>, with hairline track lists and cover-first cards.</li><li><strong>Artists:</strong> numbered portrait tiles instead of round avatars.</li><li><strong>Playlists:</strong> card grid and a new playlist page with a hero, shuffle and an add-songs finder. The back button is gone.</li><li><strong>Media Management:</strong> folder cards with per-folder track counts and size, and a slimmer scan progress bar.</li><li><strong>Search results:</strong> songs, artists and playlists in labelled sections.</li><li><strong>Queue and toast notifications</strong> were restyled.</li></ul></section>
+          <section class="rel-sec"><h3>Settings</h3><ul><li>A sticky numbered side rail with a sliding highlight, and restyled panels for Profile, Appearance, Language, Audio, Connectors, Devices, Shortcuts and About.</li><li>The <strong>equalizer</strong> is now a dB graph with a live response curve and vertical faders.</li></ul></section>
+          <section class="rel-sec"><h3>Playback and lyrics</h3><ul><li><strong>Lyrics</strong> glide between lines with a fade and blur instead of jumping, and long active lines are no longer clipped.</li><li><strong>Mini player</strong> is slimmer. It keeps lyrics, previous, play, next and queue, plus like and expand. The volume popup, shuffle, repeat and format badge were removed.</li><li><strong>Album-driven colour:</strong> the Album theme and ambient background follow the playing cover.</li><li>Faster cover thumbnails, and new tracks now store bit depth, sample rate and bitrate.</li></ul></section>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>No more white flash when switching pages.</li><li>Liked-song badge, button text and cover colours stay readable with the new near-white accent.</li><li>A newer toast is no longer hidden early by the previous toast's timer.</li></ul></section>
+          <section class="rel-sec"><h3>Known notes</h3><ul><li>This is a beta. Please report any visual glitches, especially on Paper (light) and Album themes.</li><li>Search results still show round artist covers.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.6.0-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-5-9" data-version="v2-5-9">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-5-9">2.5.9</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-12-11">December 11, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>Playback that fails less, and says why when it does</h3><ul><li>Some FLAC files wouldn't play at all because of a malformed embedded cover. They play now (about a quarter of one test library was affected). Your files are never changed</li><li>Skipping quickly through tracks no longer shows false &quot;can't be played&quot; errors or jumps past good songs</li><li>If a track fails, the message now says what happened: missing file, damaged file, corrupted audio, unreadable drive or unsupported format. Playback no longer sits on &quot;playing&quot; with no sound</li><li>If your headphones or Bluetooth speaker disconnect, playback pauses and tells you instead of going silent. A removed output device falls back to your system default</li><li>Volume now starts at the level the slider shows and is remembered between launches. It used to start at full volume until you touched the slider, so the first track will sound quieter than before</li></ul></section>
+          <section class="rel-sec"><h3>Library and media management</h3><ul><li>Reworked media management: scanning shows live progress (Scanning 12/340) when you add a folder or rescan</li><li>Duplicate copies of the same song are detected by content and grouped under one track instead of listed twice</li><li><code>.opus</code> files are now imported, and <code>.aac</code> files added later are picked up by the folder watcher</li></ul></section>
+          <section class="rel-sec"><h3>Smarter play counts and Last.fm</h3><ul><li>Tracks that fail to start or are skipped before they begin no longer count as plays or show up as &quot;now playing&quot; on Last.fm</li><li>Repeat-one now counts and scrobbles every replay</li><li>Shuffle stays correct when you start a new queue, and the order is now uniformly random</li></ul></section>
+          <section class="rel-sec"><h3>Loudness normalization</h3><ul><li>Boosts are limited so quiet tracks can no longer clip, and a track you replay starts at the right level straight away</li></ul></section>
+          <details class="rel-sec rel-hood"><summary><h3>Under the hood</h3></summary><ul><li>Fixed how the audio stream handles one kind of seek request, and file errors (permissions, I/O) no longer break it</li><li>Redesigned website and a much more detailed README covering the app's architecture</li></ul></details>
+          <section class="rel-sec"><h3>Known limitation</h3><ul><li>ALAC (<code>.m4a</code>) files can't be decoded by the built-in engine and will show an &quot;unsupported format&quot; message</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.5.9-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-5-8" data-version="v2-5-8">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-5-8">2.5.8</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-15">July 15, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>Playlist pages, redesigned</h3><ul><li>New playlist detail layout: album-style cover placeholder, track count + total duration, and a rename/delete menu right on the page</li><li>Now-playing tracks show a speaker icon instead of a track number</li><li>Sort control moved to the top-right of the track list, matching every other view</li></ul></section>
+          <section class="rel-sec"><h3>Lyrics, everywhere</h3><ul><li>Lyrics can now be opened and closed from any page via a new button in the player bar — no more getting stuck with the panel open</li><li>The lyrics panel can also close itself with an X</li></ul></section>
+          <section class="rel-sec"><h3>Cleaner UI</h3><ul><li>Play Queue and Show Lyrics panels now match — same header style, same sizing</li><li>Back and lyrics buttons redesigned as minimal icon-only controls</li></ul></section>
+          <section class="rel-sec"><h3>Progress bar, rebuilt</h3><ul><li>Elapsed and remaining time now shown at all times</li><li>Drag the scrubber to seek (not just click)</li><li>Thicker, glowing bar on hover with a proper playback thumb</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.5.8-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-5-7" data-version="v2-5-7">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-5-7">2.5.7</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-13">July 13, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>New</h3><ul><li>Enhanced tracks (AI-upscaled MP3 → FLAC) now automatically group into their own Enhanced Songs system playlist, right alongside Liked Songs.</li></ul></section>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>Like button did nothing when clicked (player bar, Immersive Mode, and Home) — a Vue event-binding bug was swallowing the click before it ever reached the track.</li><li>&quot;Enhance to FLAC (AI)&quot; always failed with a database error (&quot;Too few parameter values were provided&quot;) — the enhanced track insert was missing a required column value.</li><li>Track &quot;...&quot; menu could render off-screen past the right edge of the window — it now anchors to the button and opens leftward instead of guessing a fixed width.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.5.7-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-5-6" data-version="v2-5-6">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-5-6">2.5.6</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-12">July 12, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>New</h3><p class="rel-p"><strong>Redesigned Immersive Mode</strong> — new header controls, cleaner layout, like button moved under the track title, and the background now shows your album art bleeding in behind the lyrics instead of a flat blur. Press <code>Esc</code> to exit.</p><p class="rel-p"><strong>Redesigned Player Bar</strong> — now a floating, rounded control bar with a cleaner icon set and playback controls grouped together.</p><p class="rel-p"><strong>Redesigned Play Queue</strong> — album art thumbnails for every track, a cleaner list, and a proper empty-state message.</p><p class="rel-p"><strong>Redesigned song list menu</strong> — the &quot;...&quot; menu on each track now has icons, and you can Like/Unlike a song directly from it.</p></section>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>Fixed liked-song and shuffle icons sometimes showing as a dark, unreadable blob instead of highlighting properly</li><li>Fixed the &quot;...&quot; menu in Immersive Mode getting clipped/cut off</li><li>Fixed your chosen accent color not applying until you opened Settings — it now applies immediately on launch</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.5.6-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-5-5" data-version="v2-5-5">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-5-5">2.5.5</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-12">July 12, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>LastFM Scrobble Issue</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.5.5-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-5-4" data-version="v2-5-4">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-5-4">2.5.4</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-12">July 12, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>Improved</h3><ul><li>Updated SettingPage UI</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.5.4-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-5-3" data-version="v2-5-3">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-5-3">2.5.3</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-12">July 12, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>New</h3><ul><li>Lyrics view in side panel.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.5.3-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-5-2" data-version="v2-5-2">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-5-2">2.5.2</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-12">July 12, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>specific to app image , logger writing to stdout pipe nobody's listening to, packaged/detached run. Electron treats uncaught EPIPE as fatal main-process exception → shows crash dialog, but app state itself fine. Fix stops crash dialog from popping.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.5.2-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-5-0" data-version="v2-5-0">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-5-0">2.5.0</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-12">July 12, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>Profile &amp; Greeting</h3><ul><li>Add time-of-day greeting (&quot;Good morning&quot; etc.) above Now Playing on the homepage.</li><li>Add optional username: Profile tab in Settings, shown in TopBar and greeting.</li><li>Move profile storage from localStorage to the SQLite DB (username + avatar), loaded at startup.</li><li>Add local avatar image picker in Settings → Profile; avatar now renders in TopBar.</li></ul></section>
+          <section class="rel-sec"><h3>Keyboard Shortcuts</h3><ul><li>Add configurable keyboard shortcuts system (store/shortcuts.js, utils/keyCombo.js) covering playback and navigation actions.</li></ul></section>
+          <section class="rel-sec"><h3>Media Management</h3><ul><li>Full redesign of the Media Management (Library Settings) page: eyebrow/title/subtitle header, folder/track/last-scanned stats row, redesigned grid cards and list table to match new reference design.</li><li>Add folder size and last-scanned tracking: new tracks.file_size and folders.last_scanned_at DB columns, populated on scan and file-watch.</li><li>Replace blocking alert() on rescan with the app's toast notification.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.5.0-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-4-0" data-version="v2-4-0">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-4-0">2.4.0</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-11">July 11, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>UI Overhaul</h3><ul><li>Updated Homepage</li><li>Updated All songs view</li><li>New Album view</li><li>Updated Library view</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.4.0-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-3-1" data-version="v2-3-1">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-3-1">2.3.1</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-10">July 10, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>Fixed an issue where the <strong>Download</strong> button in <strong>Settings</strong> had no effect.</li><li>Fixed external hyperlinks opening inside the application instead of launching in the system's default web browser.</li><li>Fixed <strong>Add to Playlist</strong> incorrectly displaying <strong>&quot;No playlists found&quot;</strong> from the <strong>All Songs</strong> view.</li><li>Fixed newly created playlists not updating their cover artwork until the application was restarted.</li><li>Fixed the <strong>Liked</strong> indicator not appearing immediately after liking a track; rows now update instantly without requiring a refresh.</li><li>Improved Home page statistics animations to eliminate stuttering and provide smoother transitions.</li><li>Fixed a layout issue causing the <strong>Library</strong> page to jitter during the initial loading animation.</li><li>Fixed playlist view scrollbar alignment so it now correctly appears at the right edge of the content area.</li><li>Improved <strong>Show Queue</strong> reliability and fixed cases where the queue panel would fail to open or update consistently.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.3.1-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-3-0" data-version="v2-3-0">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-3-0">2.3.0</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-10">July 10, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>UI Overhaul</h3><ul><li>Redesigned All Songs view with improved spacing, typography, and responsive layout<ul><li>New compact library overview replacing dashboard-style statistics</li><li>Refined playlist cards and Most Played section for better browsing</li><li>Improved hover states, animations, and visual hierarchy throughout the application</li><li>Updated track list with a cleaner, more polished appearance</li><li>Refreshed icons, spacing, and component styling for a more consistent design language</li></ul></li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.3.0-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-2-4" data-version="v2-2-4">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-2-4">2.2.4</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-10">July 10, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>New</h3><ul><li>Check for app updates in about page</li><li>Show echovault activity in os system tray</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.2.4-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-2-3" data-version="v2-2-3">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-2-3">2.2.3</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-10">July 10, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>New</h3><ul><li>adds ci/cd pipeline for autodeployment</li><li>app checks for a latest release on startup</li></ul></section>
+          <section class="rel-sec"><h3>Improved</h3><ul><li>seperate global search page</li><li>search can now show both artists and songs</li><li>upgraded UI for dark / light mode switch</li><li>player bar theme is now correlated to the artist album art</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.2.3-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-2-0" data-version="v2-2-0">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-2-0">2.2.0</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-10">July 10, 2026</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>Mini Player v2</h3><p class="rel-p">Redesign of the mini-player window to match a premium compact-mode layout, plus internal views for queue/lyrics and several polish passes.</p></section>
+          <section class="rel-sec"><h3>UI</h3><ul><li><strong>Full-bleed album art layout</strong> — art fills the top of the window edge-to-edge; a glass card (blurred, translucent) overlaps its bottom edge with title/artist — album (left-aligned) and an expand icon back to the full app.</li><li><strong>Unified bottom control row</strong> — volume, more, shuffle, previous, play/pause (solid accent-filled), next, repeat, lyrics, queue in one row, replacing the old stacked layout.</li><li><strong>Inline progress row</strong> — elapsed time / progress bar / remaining time (<code>-mm:ss</code> countdown) in a single line inside the glass card.</li><li><strong>In-place queue view</strong> — &quot;Up Next&quot; list (with Clear) now renders inside the mini-player's own art region instead of opening the app-wide queue sidebar.</li><li><strong>In-place lyrics view</strong> — synced lyrics render inside the mini-player using the same RAF-driven sync as the full immersive view, with <code>TransitionGroup</code>-based smoothing between lines.</li><li><strong>Volume popup</strong> — mute button now opens a rounded pill popup with a horizontal accent-styled slider, instead of no control at all.</li><li><strong>More menu</strong> — new dropdown: Like/Unlike current track, Exit Mini Player.</li><li><strong>Window controls</strong> — minimize/close buttons overlaid on the art; a full-width translucent gradient bar fades in on hover so the buttons stay visible over bright artwork.</li><li>Window height reduced for a tighter, less top-heavy layout.</li></ul></section>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>Album art took up excessive vertical space — layout switched from absolute overlap to flex column, shrinking perceived art height.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.2.0-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-1-0" data-version="v2-1-0">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-1-0">2.1.0</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-09">July 9, 2026</time></p>
+            
+            <p class="rel-sum">This release brings a major audio engine upgrade, a powerful new equalizer, smarter loudness normalization, and several quality-of-life improvements to make your listening experience smoother than ever.</p>
+          </header>
+          <section class="rel-sec"><h3>10-Band Graphic Equalizer</h3><p class="rel-p">Fine-tune your music with the new built-in <strong>10-band graphic equalizer</strong>.</p><p class="rel-p">Prefer your own sound? Every frequency band can be adjusted manually.</p></section>
+          <section class="rel-sec"><h3>Loudness Normalization</h3><p class="rel-p">Enable <strong>Normalize Volume</strong> to automatically balance playback loudness between songs using adaptive RMS-based gain.</p><p class="rel-p">No more reaching for the volume knob when switching tracks.</p></section>
+          <section class="rel-sec"><h3>Quick Equalizer Shortcut</h3><p class="rel-p">A new <strong>Equalizer</strong> button has been added to the player controls, giving you one-click access to the Audio settings.</p></section>
+          <section class="rel-sec"><h3>Audio Output Device Selection</h3><p class="rel-p">Choose which output device EchoVault should use for playback.</p><p class="rel-p">Your selected device is automatically remembered across restarts.</p></section>
+          <section class="rel-sec"><h3>New Streaming Audio Engine</h3><p class="rel-p">EchoVault now streams playback through a custom <code>echovault-audio://</code> protocol instead of loading entire audio files into memory.</p></section>
+          <section class="rel-sec"><h3>Benefits</h3><ul><li>Instant playback</li><li>True byte-range streaming</li><li>Accurate seeking</li><li>Lower memory usage</li><li>Faster loading for large files</li></ul></section>
+          <section class="rel-sec"><h3>Natural Volume Curve</h3><p class="rel-p">The volume slider now uses a <strong>perceptual (cubic) taper</strong> instead of linear gain, resulting in smoother and more natural volume adjustments throughout the entire range.</p></section>
+          <section class="rel-sec"><h3>Native Sample Rate Playback</h3><p class="rel-p">EchoVault now matches your audio device's native sample rate instead of forcing playback through a fixed 48 kHz <code>AudioContext</code>.</p><p class="rel-p">This reduces unnecessary resampling and preserves audio fidelity.</p></section>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>Fixed volume slider synchronization between <strong>Normal</strong>, <strong>Immersive</strong>, and <strong>Mini Player</strong> modes.</li><li>Fixed volume bar fill animation not updating correctly when switching player layouts.</li><li>Fixed seeking while paused unexpectedly resuming playback.</li><li>Fixed loudness normalization only measuring a single audio channel. Measurements now correctly average all channels for improved consistency.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.1.0-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-0-0" data-version="v2-0-0">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-0-0">2.0.0</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-08">July 8, 2026</time></p>
+            
+            <p class="rel-sum">A milestone update adding on-device AI audio enhancement, so you can upscale lossy tracks to lossless FLAC without ever leaving EchoVault or uploading anything to the cloud — plus a fix for a scan bug that could silently drop mislabeled audio files from your library.</p>
+          </header>
+          <section class="rel-sec"><h3>AI Audio Enhancement</h3><ul><li>Select &quot;Enhance to FLAC (AI)&quot; on any lossy track (MP3, etc.) to reconstruct lost detail and re-encode it as lossless FLAC, using a local inference model — no cloud upload, no external tools.</li><li>Already-lossless or uncompressed sources (FLAC/WAV/ALAC) are rejected, since enhancement only helps lossy audio.</li></ul></section>
+          <section class="rel-sec"><h3>Mac build is live</h3><ul><li>Mac users can install the app from the binary zip.</li></ul></section>
+          <section class="rel-sec"><h3>Improved</h3><ul><li>The AI inference engine downloads once on first use and is cached locally, so later enhancements start instantly.</li><li>Enhanced tracks are written as new files and automatically re-scanned into your library tagged <code>(Enhanced)</code> — your original file is never overwritten.</li><li>Live progress is shown while a track is processing, with clear error messaging if enhancement can't complete.</li></ul></section>
+          <section class="rel-sec"><h3>Metadata Scan Failures on Mislabeled Files</h3><ul><li>Some tracks were silently disappearing from library scans with an internal error like <code>FourCC contains invalid characters: ff fb e0 6c</code>.</li><li>Root cause: the metadata reader picked its format parser based on a file's *extension*. A file with a mismatched extension (e.g. an MP3 saved with a <code>.flac</code> extension) would be parsed with the wrong decoder and fail outright, with no indication of which track was skipped.</li><li>Fix: EchoVault now inspects each file's actual content to determine its real audio format, instead of trusting the extension alone. Mislabeled files are now scanned and added correctly, and any file that still can't be read is logged with its exact path.</li></ul></section>
+          <section class="rel-sec"><h3>Known Limitations</h3><ul><li>Enhancement needs an internet connection for the one-time model/engine download; all processing after that is fully offline.</li><li>A track can only be enhanced once — re-running enhancement on an already-enhanced track is blocked.</li><li>Lossless sources (FLAC/WAV/ALAC) cannot be enhanced; the feature is scoped to lossy formats only.</li></ul></section>
+          <section class="rel-sec"><h3>---</h3><p class="rel-p">_For the full commit history, see the project changelog._</p></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.0.0-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v1-2-0" data-version="v1-2-0">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v1-2-0">1.2.0</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-07">July 7, 2026</time></p>
+            
+            <p class="rel-sum">A focused update adding optional Last.fm scrobbling, so your listening history can sync to your Last.fm profile without compromising EchoVault's offline-first design.</p>
+          </header>
+          <section class="rel-sec"><h3>Last.fm Scrobbling</h3><ul><li>Added optional, opt-in Last.fm account connection via Settings → Connections.</li><li>Now Playing status updates in real time as tracks start.</li><li>Scrobbles are submitted automatically once a track passes Last.fm's play threshold (50% played or 4 minutes, whichever comes first).</li><li>Scrobbling can be paused at any time without disconnecting your account.</li></ul></section>
+          <section class="rel-sec"><h3>Improved</h3><ul><li>Scrobbles queue locally when offline and sync automatically once your connection is restored — nothing is lost if you're listening without internet.</li><li>Settings panel shows connection status, connected username, and a count of any scrobbles still pending sync.</li></ul></section>
+          <section class="rel-sec"><h3>Fixes</h3><p class="rel-p">N/A for this release.</p></section>
+          <section class="rel-sec"><h3>Known Limitations</h3><ul><li>Only one Last.fm account can be connected at a time.</li><li>ListenBrainz support is not yet available.</li><li>Individual queued scrobbles can't be edited or removed — the sync queue is first-in, first-out.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v1.2.0-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v1-1-1" data-version="v1-1-1">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v1-1-1">1.1.1</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-07-07">July 7, 2026</time></p>
+            
+            <p class="rel-sum">A significant update focused on the listening experience with</p><p class="rel-sum">synchronized live lyrics and a redesigned immersive player.</p>
+          </header>
+          <section class="rel-sec"><h3>Live Lyrics</h3><ul><li>Added synchronized <code>.lrc</code> lyric support.</li><li>Lyrics now update in real time with music playback.</li><li>Automatic lyric parsing and timestamp synchronization.</li></ul></section>
+          <section class="rel-sec"><h3>Redesigned Immersive Mode</h3><ul><li>New two-panel immersive layout.</li><li>Large album artwork with a dedicated lyrics panel.</li><li>Active lyric remains centered for improved readability.</li><li>Improved typography, spacing, and overall presentation.</li></ul></section>
+          <section class="rel-sec"><h3>Improved</h3><ul><li>Smoother lyric transitions and animations.</li><li>Improved lyric highlighting.</li><li>Better responsiveness across different screen sizes.</li><li>Optimized lyric rendering for improved performance.</li><li>Enhanced overall immersive playback experience.</li></ul></section>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>Fixed lyric synchronization during playback.</li><li>Improved lyric state handling.</li><li>Various UI refinements and stability improvements.</li></ul></section>
+          <section class="rel-sec"><h3>Known Limitations</h3><ul><li>Supports timestamped <code>.lrc</code> lyric files.</li><li>Word-by-word lyric highlighting is not yet supported.</li><li>Users may experience weird UI rendering blocks issue , please report if it persists.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v1.1.1-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v1-0-1" data-version="v1-0-1">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v1-0-1">1.0.1</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2025-12-02">December 2, 2025</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>New</h3><ul><li>Immersive Mode.</li></ul></section>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>Fixed: Color theme was not saved.</li><li>Improved: A new home page for library management.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v1.0.1-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v1-0-0" data-version="v1-0-0">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v1-0-0">1.0.0</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2025-11-20">November 20, 2025</time></p>
+            
+            
+          </header>
+          <section class="rel-sec"><h3>New</h3><ul><li>Playlist Creation: Users can now create and manage custom playlists.</li><li>Enhanced Playback Queue: A more intuitive and improved track queue experience.</li><li>New Settings Menu: Added a dedicated settings panel for easier customization of the app.</li><li>Smarter Library Scanning: Folders are now scanned recursively up to 3 levels to automatically detect and add tracks.</li></ul></section>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>Fixed: Fullscreen launch issue on startup.</li><li>Improved: Performance optimizations for handling large music libraries.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v1.0.0-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+          <p class="cl-end">That&rsquo;s the whole history. Older notes, source and issues live on <a href="https://github.com/EchoVaultHQ/EchoVault/releases" target="_blank" rel="noopener">GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a>.</p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="cl-footer">
+      <div class="cl-footer-bar">
+        <div class="footer-brand">
+          <a href="../" class="footer-name">EchoVault</a>
+          <span class="footer-tag">Free, open source and local-first.</span>
+        </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a class="foot-btn" href="https://github.com/EchoVaultHQ/EchoVault" target="_blank" rel="noopener"><span>GitHub</span></a>
+          <a class="foot-btn" href="./feed.xml"><span>Feed</span></a>
+          <a class="foot-btn foot-btn-solid" href="../#install"><span>Download</span></a>
+        </nav>
+      </div>
+    </footer>
+
+    <script src="./changelog.js"></script>
+  </body>
+</html>

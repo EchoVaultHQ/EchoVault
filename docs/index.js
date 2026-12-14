@@ -237,6 +237,7 @@ function measure() {
     enhance: abs(enhance),
     engine: abs($("[data-engine]")),
     themes: abs($("[data-themes]")),
+    about: abs($(".about")),
     install: abs($(".install")),
     tourH: tour ? tour.offsetHeight : 0,
     heroStage: abs($("[data-hero-stage]")),
@@ -281,7 +282,7 @@ function update() {
 
   // nav: mark the section in view
   let cur = ""
-  for (const id of ["enhance", "engine", "tour", "themes", "install"]) if (y + vh * 0.4 >= tops[id]) cur = id
+  for (const id of ["enhance", "engine", "tour", "themes", "about", "install"]) if (y + vh * 0.4 >= tops[id]) cur = id
   if (cur !== spyCur) {
     spyCur = cur
     navAnchors.forEach((a) => (a.hash === "#" + cur ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current")))

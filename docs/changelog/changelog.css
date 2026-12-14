@@ -1,0 +1,105 @@
+/* Changelog page. Tokens, themes, base and nav come from ../index.css and ../site.css. */
+html { scroll-padding-top: 96px; }
+body.changelog { background: var(--surface-0); }
+
+/* ---------- Masthead ---------- */
+.cl-hero { padding: 132px 24px 48px; }
+.cl-hero-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 1.25rem; }
+.cl-hero h1 { font-size: clamp(2.6rem, 6vw, 4.8rem); }
+.cl-hero .lead { max-width: 52ch; }
+.cl-hero .cta-row { justify-content: flex-start; }
+
+/* ---------- Frame: release rail + reading column ---------- */
+.cl-wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px 7rem; display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); column-gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
+
+.cl-rail { position: sticky; top: 96px; max-height: calc(100svh - 120px); overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: .15rem; padding: .25rem .25rem 1rem 0; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.rail-group > summary { display: flex; align-items: center; gap: .5rem; padding: .45rem .6rem; border-radius: var(--radius-sm); cursor: pointer; list-style: none;
+  color: var(--text-secondary); transition: color var(--dur-fast), background-color var(--dur-fast); }
+.rail-group > summary::-webkit-details-marker { display: none; }
+.rail-group > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform var(--dur-fast) var(--ease-out); flex: none; margin-right: 2px; }
+.rail-group[open] > summary::before { transform: rotate(45deg); }
+.rail-group > summary:hover { color: var(--text-primary); background: var(--surface-2); }
+.rail-series { font-family: var(--font-mono); font-size: .85rem; font-weight: 500; }
+.rail-count { margin-left: auto; font-family: var(--font-mono); font-size: .75rem; color: var(--text-tertiary); }
+.rail-group ol { padding-left: .9rem; margin-bottom: .4rem; }
+.cl-rail ol { list-style: none; display: flex; flex-direction: column; gap: 1px; }
+.cl-rail a { display: flex; flex-direction: column; gap: 1px; padding: .45rem .6rem; border-radius: var(--radius-sm); text-decoration: none;
+  color: var(--text-secondary); transition: color var(--dur-fast), background-color var(--dur-fast); }
+.cl-rail a:hover { color: var(--text-primary); background: var(--surface-2); }
+.cl-rail a.is-on { color: var(--text-primary); background: var(--surface-2); }
+.rv { font-family: var(--font-mono); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.rd { font-size: .75rem; color: var(--text-tertiary); }
+
+/* ---------- Releases ---------- */
+.cl-col { min-width: 0; }
+.rel { padding: 3.5rem 0 3.25rem; border-top: 1px solid var(--border-subtle); }
+.rel:first-child { border-top: 0; padding-top: 0; }
+.rel-head { display: flex; flex-direction: column; gap: .6rem; margin-bottom: 2rem; }
+.rel .display { display: flex; align-items: baseline; gap: .9rem; font-size: clamp(2.4rem, 4.4vw, 3.4rem); font-variant-numeric: lining-nums; }
+.rel .display a { color: inherit; text-decoration: none; }
+.rel .display a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 8px; }
+.chan { font-family: var(--font-mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-full); padding: .2rem .6rem; transform: translateY(-.35em); }
+.rel-meta { display: flex; align-items: center; gap: .75rem; font-family: var(--font-mono); font-size: .8rem; color: var(--text-tertiary); }
+.pill { background: var(--text-primary); color: var(--surface-0); border-radius: var(--radius-full); padding: .15rem .6rem; font-weight: 500; font-size: .75rem; }
+.rel-title { font-family: var(--font-display); font-size: 1.5rem; letter-spacing: -.01em; color: var(--text-primary); }
+.rel-sum { color: var(--text-secondary); font-size: 1.05rem; line-height: 1.65; max-width: 66ch; }
+
+/* Section labels hang in the left margin, so New / Fixes / Under the hood scan as a column */
+.rel-sec { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); column-gap: 1.5rem; padding: 1.25rem 0; border-top: 1px solid var(--border-subtle); }
+.rel-sec > h3, .rel-sec > summary h3 { font: 600 .95rem/1.4 var(--font-ui); color: var(--text-primary); letter-spacing: 0; }
+.rel-sec ul { list-style: none; display: flex; flex-direction: column; gap: .7rem; max-width: 68ch; }
+.rel-sec li { position: relative; padding-left: 1.1rem; color: var(--text-secondary); font-size: 1rem; line-height: 1.65; }
+.rel-sec li::before { content: ""; position: absolute; left: 0; top: .82em; width: 6px; height: 1px; background: var(--text-tertiary); }
+.rel-sec li ul { margin-top: .55rem; gap: .4rem; }
+.rel-sec li ul li { font-size: .95rem; }
+.rel-sec strong { color: var(--text-primary); font-weight: 600; }
+.rel-sec code { font-family: var(--font-mono); font-size: .88em; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: 4px; padding: .08em .35em; }
+.rel-sec a { color: var(--text-primary); text-underline-offset: 3px; }
+.rel-p { color: var(--text-secondary); line-height: 1.65; max-width: 68ch; }
+.rel-p + ul, ul + .rel-p, .rel-p + .rel-p { margin-top: .9rem; }
+.rel-sec > :not(h3):not(summary) { grid-column: 2; }
+
+/* "Under the hood" is for contributors: collapsed until asked for */
+.rel-hood > summary { display: contents; cursor: pointer; list-style: none; }
+.rel-hood > summary::-webkit-details-marker { display: none; }
+.rel-hood > summary h3 { display: flex; align-items: center; gap: .5rem; cursor: pointer; grid-column: 1; }
+.rel-hood > summary h3::after { content: "+"; display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1px solid var(--border-strong); border-radius: 50%; font-size: 13px; font-weight: 400; color: var(--text-secondary); }
+.rel-hood[open] > summary h3::after { content: "\2212"; }
+.rel-hood:not([open]) > :not(summary) { display: none; }
+
+.rel-foot { margin-top: .5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-subtle); font-size: .9rem; }
+.rel-foot a { color: var(--text-secondary); text-decoration: none; display: inline-flex; align-items: center; gap: .35rem; transition: color var(--dur-fast); }
+.rel-foot a:hover { color: var(--text-primary); }
+.rel-foot .ext, .cl-end .ext { width: 12px; height: 12px; opacity: .7; }
+
+/* The newest release is lifted onto a card; the rest of the history stays flat */
+.rel.is-latest { padding: 2.25rem 2.25rem 1.5rem; margin-bottom: 1rem; border: 1px solid var(--border-strong); border-radius: var(--radius-xl);
+  background: var(--surface-1); box-shadow: var(--shadow-raised); }
+.rel.is-latest + .rel { border-top: 0; padding-top: 2rem; }
+.rel.is-latest .rel-head { margin-bottom: 1.5rem; }
+.rel.is-latest .rel-sec:first-of-type { border-top: 1px solid var(--border-subtle); }
+
+.cl-end { padding-top: 2rem; border-top: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: .95rem; line-height: 1.6; }
+.cl-end a { color: var(--text-primary); text-underline-offset: 3px; }
+
+/* ---------- Footer ---------- */
+.cl-footer { border-top: 1px solid var(--border-subtle); background: var(--surface-0); }
+.cl-footer-bar { max-width: 1160px; margin: 0 auto; padding: 1.5rem 24px; display: flex; flex-direction: column; gap: 1.2rem; }
+@media (min-width: 640px) { .cl-footer-bar { flex-direction: row; align-items: center; justify-content: space-between; } }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .cl-wrap { grid-template-columns: minmax(0, 1fr); }
+  .cl-rail { display: none; }
+  .cl-hero { padding-top: 112px; }
+}
+@media (max-width: 640px) {
+  .rel-sec { grid-template-columns: minmax(0, 1fr); row-gap: .6rem; }
+  .rel-sec > :not(h3):not(summary) { grid-column: 1; }
+  .rel.is-latest { padding: 1.5rem 1.25rem 1rem; }
+  .rel .display { font-size: 2.3rem; }
+}
+.reduce *, .reduce *::before { transition: none !important; }
