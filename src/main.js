@@ -91,7 +91,7 @@ function createWindow() {
     autoHideMenuBar: true,
     icon: path.join(__dirname, "assets", "icons", "app-icon.png"),
     webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
+      preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       // webSecurity stays true (default)

@@ -471,7 +471,7 @@ cd EchoVault
 
 ### 2. Install dependencies
 
-Make sure you have Node.js **v20.20.2** installed (see `.nvmrc`), then run:
+Make sure you have Node.js **v24** installed (see `.nvmrc`), then run:
 
 ```bash
 npm install
