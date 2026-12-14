@@ -13,7 +13,7 @@ npm run package    # Package without making installers
 npm run publish    # Package + publish to GitHub Releases (needs GITHUB_TOKEN)
 ```
 
-- Node **v20.20.2** (`.nvmrc`). `npm run lint` is a no-op. `npm test` runs vitest (frontend project is green; the `backend` project needs `better-sqlite3` built for Node's ABI, so it fails under a normal install). E2E: `npm run test:e2e` (playwright).
+- Node **v24** (`.nvmrc`; electron-forge 8 and better-sqlite3 13 need Node >= 22). `npm run lint` is a no-op. `npm test` runs vitest (frontend project is green; the `backend` project needs `better-sqlite3` built for Node's ABI, so it fails under a normal install). E2E: `npm run test:e2e` (playwright).
 - Native module `better-sqlite3` is rebuilt against Electron on install/package (`@electron/rebuild`, `rebuildConfig.force`).
 
 ## Architecture

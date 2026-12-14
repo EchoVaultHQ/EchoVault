@@ -5,10 +5,9 @@ import fs from "fs"
 export default defineConfig({
   build: {
     sourcemap: false,
-    minify: "esbuild",
     cssCodeSplit: true,
     target: "esnext",
-    rollupOptions: {
+    rolldownOptions: {
       external: ["better-sqlite3", "fs", "path", "os"],
     },
   },
@@ -28,10 +27,10 @@ export default defineConfig({
         // manually copy app icon and schema to build folder to maintain path
         function copyAppIcon() {
           const src = resolve(
-            __dirname,
+            import.meta.dirname,
             "src/frontend/assets/icons/app-icon.png"
           )
-          const destDir = resolve(__dirname, ".vite/build/assets/icons")
+          const destDir = resolve(import.meta.dirname, ".vite/build/assets/icons")
           const dest = path.join(destDir, "app-icon.png")
 
           try {
@@ -52,8 +51,8 @@ export default defineConfig({
 
         copyAppIcon()
 
-        const src = resolve(__dirname, "src/backend/db/schema.sql")
-        const dest = resolve(__dirname, ".vite/build/schema.sql")
+        const src = resolve(import.meta.dirname, "src/backend/db/schema.sql")
+        const dest = resolve(import.meta.dirname, ".vite/build/schema.sql")
 
         if (fs.existsSync(src)) {
           fs.copyFileSync(src, dest)
@@ -64,9 +63,9 @@ export default defineConfig({
 
         // copy the enhancer download manifest so downloader.js can resolve it
         // via __dirname (same strategy initDB uses for schema.sql)
-        const manifestSrc = resolve(__dirname, "enhancer-manifest.json")
+        const manifestSrc = resolve(import.meta.dirname, "enhancer-manifest.json")
         const manifestDest = resolve(
-          __dirname,
+          import.meta.dirname,
           ".vite/build/enhancer-manifest.json"
         )
         if (fs.existsSync(manifestSrc)) {
