@@ -31,6 +31,7 @@
     <Toast />
     <PlaylistPicker />
     <UpdateBanner />
+    <OnboardingTour />
   </div>
 </template>
 
@@ -47,6 +48,8 @@ import PlaylistPicker from "./components/PlaylistPicker.vue"
 import MiniPlayer from "./components/MiniPlayer.vue"
 import ImmersiveMode from "./components/ImmersiveMode.vue"
 import UpdateBanner from "./components/UpdateBanner.vue"
+import OnboardingTour from "./components/OnboardingTour.vue"
+import { useTourStore } from "./store/tour.js"
 import { useUpdateStore } from "./store/update.js"
 import { usePlayerStore } from "./store/player.js"
 import { useShortcutsStore } from "./store/shortcuts.js"
@@ -70,6 +73,7 @@ useDynamicColorStore()
 const router = useRouter()
 let unsubscribeUpdate = null
 let unsubscribeTrayControl = null
+let tourTimer = null
 
 function handleGlobalKeydown(e) {
   if (isEditableTarget(e.target)) return
@@ -145,11 +149,14 @@ onMounted(() => {
     else if (action === "volume-down") playerStore.setVolume(playerStore.volume - 0.1)
   })
   window.addEventListener("keydown", handleGlobalKeydown)
+  // First launch only: let the shell settle, then offer the walkthrough.
+  tourTimer = setTimeout(() => useTourStore().maybeAutoStart(), 800)
 })
 
 onUnmounted(() => {
   if (unsubscribeUpdate) unsubscribeUpdate()
   if (unsubscribeTrayControl) unsubscribeTrayControl()
+  clearTimeout(tourTimer)
   window.removeEventListener("keydown", handleGlobalKeydown)
 })
 

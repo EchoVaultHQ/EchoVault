@@ -37,7 +37,7 @@
     <!-- Polite announcements: the current track (debounced) and any playback failure -->
     <p class="sr-only" role="status" aria-live="polite" data-testid="now-playing-status">{{ announcement }}</p>
 
-    <footer class="player-bar floating" :class="{ 'signal-open': signalVisible }">
+    <footer class="player-bar floating" data-tour="player" :class="{ 'signal-open': signalVisible }">
       <!-- Signal path: the bar grows upward to hold it instead of raising a separate card -->
       <div id="signal-drawer" class="signal-drawer" :inert="!signalVisible" @keydown.esc="signalOpen = false">
         <div class="signal-drawer-inner">

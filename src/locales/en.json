@@ -485,7 +485,12 @@
     },
     "general": {
       "title": "General",
-      "description": "Your name, picture and display language. Changes apply immediately."
+      "description": "Your name, picture and display language. Changes apply immediately.",
+      "tour": {
+        "title": "Welcome tour",
+        "description": "A short walkthrough of the main parts of EchoVault.",
+        "replay": "Replay tour"
+      }
     },
     "profile": {
       "title": "Profile",
@@ -580,6 +585,50 @@
     }
   },
 
+  "tour": {
+    "skip": "Skip tour",
+    "done": "Done",
+    "start": "Show me around",
+    "next": "Next",
+    "addMusic": "Add my music",
+    "progress": "Step {n} of {total}",
+    "welcome": {
+      "title": "Welcome to EchoVault",
+      "body": "Your own music files, played with the care they were mastered with. No account, and nothing leaves your computer unless you turn it on. The tour takes about a minute."
+    },
+    "folders": {
+      "title": "Start with your folders",
+      "body": "Library folders is where you point EchoVault at your collection. It reads three levels deep and picks up new files on its own."
+    },
+    "enhance": {
+      "title": "Enhance Studio",
+      "body": "Turn MP3s into lossless FLAC with an AI model that runs entirely on your computer. The model downloads once, the first time you use it, and your originals are never touched. Enhanced copies appear as new tracks."
+    },
+    "browse": {
+      "title": "Browse your way",
+      "body": "Home, All Songs, Albums and Artists are four doors into the same library. Pick whichever matches how you remember a record."
+    },
+    "playlists": {
+      "title": "Playlists and Liked Songs",
+      "body": "Your playlists sit here as covers. Press + to start one, or right-click a cover to rename or delete it."
+    },
+    "player": {
+      "title": "Playback, queue and lyrics",
+      "body": "Shuffle, repeat, the queue and synced lyrics live in this bar. Click the format chip beside the title to see the signal path from file to output."
+    },
+    "sound": {
+      "title": "Shape the sound",
+      "body": "Settings holds the 10-band equalizer, output device, loudness normalization, themes and keyboard shortcuts."
+    },
+    "engine": {
+      "title": "Your audio engine",
+      "body": "Under Settings, Audio, pick what plays your music. Standard uses the built-in player. The experimental native engine, echovault-engine, decodes and outputs audio itself, with no browser resampling. It downloads once, on first use."
+    },
+    "ready": {
+      "title": "You're ready",
+      "body": "Press {search} anywhere to search. You can replay this tour from Settings, under General."
+    }
+  },
   "playlist": {
     "smartLists": "Smart lists",
     "yourPlaylists": "Your playlists",
