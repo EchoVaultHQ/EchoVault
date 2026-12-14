@@ -167,20 +167,20 @@ app.whenReady().then(() => {
 
   const thumbCacheDir = path.join(app.getPath("userData"), "covers", "thumbs")
 
-  protocol.registerBufferProtocol("echovault", async (request, callback) => {
+  protocol.handle("echovault", async (request) => {
     try {
       // ?w=<px> asks for a cached, downscaled copy (see coverThumb.js)
       const { filePath, width } = parseCoverRequest(request.url)
 
       if (!fs.existsSync(filePath)) {
         log.error(`main :: File not found: ${filePath}`)
-        return callback({ error: -6 })
+        return new Response("Not found", { status: 404 })
       }
 
       const served = width
         ? await getThumbPath(filePath, width, { fs, nativeImage, cacheDir: thumbCacheDir })
         : filePath
-      const data = fs.readFileSync(served)
+      const data = await fs.promises.readFile(served)
       const ext = path.extname(served).toLowerCase()
 
       const mimeTypes = {
@@ -191,13 +191,13 @@ app.whenReady().then(() => {
         ".webp": "image/webp",
       }
 
-      callback({
-        mimeType: mimeTypes[ext] || "image/jpeg",
-        data: data,
+      return new Response(data, {
+        status: 200,
+        headers: { "Content-Type": mimeTypes[ext] || "image/jpeg" },
       })
     } catch (err) {
       log.error("main :: [echovault] Protocol error:", err)
-      callback({ error: -2 })
+      return new Response(null, { status: 500 })
     }
   })
 
@@ -205,10 +205,10 @@ app.whenReady().then(() => {
   // renderer never has to read/decode a whole track into memory up front.
   // Uses a fixed "local" host segment (echovault-audio://local/<encoded>,
   // see toStreamUrl in player.js) rather than an empty authority - protocol
-  // .handle builds a real WHATWG URL/Request internally, which is stricter
-  // about empty hosts on "standard" schemes than the legacy
-  // registerBufferProtocol API the echovault:// cover-art protocol above
-  // uses, so this avoids relying on that leniency.
+  // .handle builds a real WHATWG URL/Request internally, which can be
+  // stricter about empty hosts on "standard" schemes. (The echovault://
+  // cover URLs above do use an empty host and work, but a real host
+  // segment avoids relying on that.)
   protocol.handle("echovault-audio", async (request) => {
     const prefix = "echovault-audio://local/"
     const encoded = request.url.startsWith(prefix)
