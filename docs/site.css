@@ -188,6 +188,26 @@ p, li, dd { text-wrap: pretty; }
 .details { padding: 6rem 0; }
 .engine-list.details-list { grid-template-columns: repeat(3, 1fr); column-gap: 2.5rem; margin-top: 0; }
 
+/* ---------- About + team ---------- */
+.about { padding: 6rem 0 2rem; }
+.engine-list.about-list { grid-template-columns: repeat(2, 1fr); column-gap: 3.5rem; max-width: 960px; margin-top: 0; }
+.engine-list.about-list li { display: block; }
+.engine-list.about-list p { grid-column: auto; }
+.about-item { display: flex; flex-direction: column; gap: .6rem; }
+.about-list p { max-width: 46ch; }
+.team { margin-top: 6rem; }
+.team .section-head .display { font-size: clamp(2rem, 4vw, 3rem); }
+.team-grid { list-style: none; max-width: 800px; margin: 0 auto; padding: 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); }
+.team-card { display: flex; align-items: center; gap: 1.1rem; padding: 1.25rem 1.4rem; min-width: 0; }
+.team-card:hover { border-color: var(--border-strong); }
+.team-card img { width: 72px; height: 72px; border-radius: 50%; border: 1px solid var(--border-strong); flex: none; }
+.team-card h4 { font-family: var(--font-display); font-weight: 400; font-size: 1.4rem; letter-spacing: -.01em; line-height: 1.2; }
+.team-links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .35rem; }
+.team-links a { display: inline-flex; align-items: center; gap: .3rem; color: var(--text-secondary); text-decoration: none;
+  font-family: var(--font-mono); font-size: .8rem; transition: color var(--dur-fast); }
+.team-links a:hover { color: var(--text-primary); }
+.team-links .ext { width: 12px; height: 12px; opacity: .7; }
+
 /* ---------- Install ---------- */
 .install { padding: 6rem 0 7rem; }
 .install-grid { max-width: 1120px; margin: 0 auto; padding: 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); }
@@ -299,6 +319,8 @@ p, li, dd { text-wrap: pretty; }
   .enhance-points { grid-template-columns: 1fr 1fr; }
   .engine-list, .engine-list.details-list { grid-template-columns: 1fr; }
   .install-grid { grid-template-columns: minmax(0, 1fr); }
+  .engine-list.about-list { grid-template-columns: 1fr; }
+  .team-grid { grid-template-columns: minmax(0, 1fr); max-width: 460px; }
 }
 @media (max-width: 560px) {
   .gap-row { grid-template-columns: 1fr; gap: 6px; }
