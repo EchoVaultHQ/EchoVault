@@ -53,6 +53,7 @@ function buildApiMock() {
     enhanceQueueSetConcurrency: vi.fn(),
     enhanceQueueState: vi.fn(() => Promise.resolve(null)),
     pickEnhanceFiles: vi.fn(),
+    pickEnhanceFolder: vi.fn(),
     pickEnhanceOutputFolder: vi.fn(),
     setEnhanceOutputPref: vi.fn(),
     resolveEnhanceOutputFolder: vi.fn(),

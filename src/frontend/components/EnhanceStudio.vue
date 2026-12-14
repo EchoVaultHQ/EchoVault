@@ -36,7 +36,7 @@
       {{ t("enhanceStudio.engine.readyShort") }} · {{ t("enhanceStudio.engine.ready.desc") }}
     </p>
 
-    <EnhanceDropZone @files="addFiles($event)" @pick="pickFiles()" @library="libraryOpen = true" />
+    <EnhanceDropZone @files="addFiles($event)" @pick="pickFiles()" @folder="pickFolder()" @library="libraryOpen = true" />
     <p class="time-hint">{{ t("enhanceStudio.timeHint") }}</p>
 
     <section v-if="store.rejected.length" class="rejected glass-card" data-testid="rejected">
@@ -185,6 +185,12 @@ const engineState = computed(() => {
 
 const addFiles = (files) => store.addFiles(files)
 const pickFiles = () => store.pickFiles()
+async function pickFolder() {
+  const res = await store.pickFolder()
+  if (!res || res.success === false) return
+  const n = res.accepted?.length ?? 0
+  toast(n ? t("enhanceStudio.folderAdded", { n }, n) : t("enhanceStudio.folderNone"))
+}
 
 function toast(message, action) {
   document.dispatchEvent(new CustomEvent("show-toast", { detail: { message, type: "info", action } }))

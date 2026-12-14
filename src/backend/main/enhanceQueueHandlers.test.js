@@ -97,6 +97,7 @@ const CHANNELS = [
   "enhance:queue-set-concurrency",
   "enhance:queue-state",
   "enhance:pick-files",
+  "enhance:pick-folder",
   "enhance:pick-output-folder",
   "enhance:resolve-output-folder",
   "enhance:set-output-pref",
@@ -228,6 +229,17 @@ describe("dialogs, output folder and reveal", () => {
   it("pick-files returns [] when canceled", async () => {
     h.showOpenDialog.mockResolvedValue({ canceled: true, filePaths: [] })
     expect(await h.handlers["enhance:pick-files"]()).toEqual([])
+  })
+
+  it("pick-folder opens a directory dialog and returns the chosen path", async () => {
+    h.showOpenDialog.mockResolvedValue({ canceled: false, filePaths: ["/music"] })
+    expect(await h.handlers["enhance:pick-folder"]()).toEqual(["/music"])
+    expect(h.showOpenDialog.mock.calls[0][1].properties).toEqual(["openDirectory"])
+  })
+
+  it("pick-folder returns [] when canceled", async () => {
+    h.showOpenDialog.mockResolvedValue({ canceled: true, filePaths: [] })
+    expect(await h.handlers["enhance:pick-folder"]()).toEqual([])
   })
 
   it("pick-output-folder updates the preference used by the queue", async () => {

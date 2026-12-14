@@ -80,6 +80,7 @@ contextBridge.exposeInMainWorld("api", {
   enhanceQueueSetConcurrency: (n) => ipcRenderer.invoke("enhance:queue-set-concurrency", n),
   enhanceQueueState: () => ipcRenderer.invoke("enhance:queue-state"),
   pickEnhanceFiles: () => ipcRenderer.invoke("enhance:pick-files"),
+  pickEnhanceFolder: () => ipcRenderer.invoke("enhance:pick-folder"),
   pickEnhanceOutputFolder: () => ipcRenderer.invoke("enhance:pick-output-folder"),
   setEnhanceOutputPref: (dir) => ipcRenderer.invoke("enhance:set-output-pref", dir),
   resolveEnhanceOutputFolder: (requested) => ipcRenderer.invoke("enhance:resolve-output-folder", requested),
