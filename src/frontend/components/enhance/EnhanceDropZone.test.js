@@ -60,19 +60,21 @@ describe("EnhanceDropZone", () => {
     expect(w.attributes("data-dragover")).toBeUndefined()
   })
 
-  it("is a plain group whose two buttons are the keyboard path (no nested interactive role)", () => {
+  it("is a plain group whose three buttons are the keyboard path (no nested interactive role)", () => {
     const w = mountZone()
     expect(w.attributes("role")).toBe("group")
     expect(w.attributes("tabindex")).toBeUndefined()
-    expect(w.findAll("button")).toHaveLength(2)
+    expect(w.findAll("button")).toHaveLength(3)
   })
 
-  it("emits pick and library from the action buttons", async () => {
+  it("emits pick, folder and library from the action buttons", async () => {
     const w = mountZone()
     const btns = w.findAll("button")
     await btns[0].trigger("click")
     await btns[1].trigger("click")
+    await btns[2].trigger("click")
     expect(w.emitted("pick")).toHaveLength(1)
+    expect(w.emitted("folder")).toHaveLength(1)
     expect(w.emitted("library")).toHaveLength(1)
   })
 

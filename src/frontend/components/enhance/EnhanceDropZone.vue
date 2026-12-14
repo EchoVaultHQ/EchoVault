@@ -17,6 +17,9 @@
       <BaseButton variant="primary" size="sm" :disabled="disabled" @click="$emit('pick')">
         {{ t("enhanceStudio.chooseFiles") }}
       </BaseButton>
+      <BaseButton variant="secondary" size="sm" :disabled="disabled" @click="$emit('folder')">
+        {{ t("enhanceStudio.addFolder") }}
+      </BaseButton>
       <BaseButton variant="secondary" size="sm" :disabled="disabled" @click="$emit('library')">
         {{ t("enhanceStudio.fromLibrary") }}
       </BaseButton>
@@ -32,7 +35,7 @@ import BaseButton from "../ui/BaseButton.vue"
 const props = defineProps({
   disabled: { type: Boolean, default: false },
 })
-const emit = defineEmits(["files", "pick", "library"])
+const emit = defineEmits(["files", "pick", "folder", "library"])
 const { t } = useI18n()
 
 const dragging = ref(false)
@@ -118,6 +121,8 @@ onBeforeUnmount(() => {
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-2);
   margin-top: var(--space-2);
 }

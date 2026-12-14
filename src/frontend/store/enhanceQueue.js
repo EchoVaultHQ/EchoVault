@@ -154,6 +154,19 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
     return add({ paths })
   }
 
+  async function pickFolder() {
+    try {
+      const paths = await window.api.pickEnhanceFolder()
+      if (!paths?.length) return null
+      return add({ paths })
+    } catch (err) {
+      // an old preload/main (not restarted since the update) lacks the folder picker
+      logError(err)
+      window.api.showToast?.("Couldn't open the folder picker. Restart EchoVault and try again.", "error")
+      return null
+    }
+  }
+
   function addLibraryTracks(trackIds) {
     return add({ trackIds })
   }
@@ -248,6 +261,7 @@ export const useEnhanceQueueStore = defineStore("enhanceQueue", () => {
     refreshEngine,
     addFiles,
     pickFiles,
+    pickFolder,
     addLibraryTracks,
     start,
     cancel,

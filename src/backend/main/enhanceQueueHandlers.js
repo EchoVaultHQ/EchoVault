@@ -322,6 +322,12 @@ export function registerEnhanceQueueHandlers(mainWindow, db, opts = {}) {
     return result.canceled ? [] : result.filePaths
   })
 
+  // Source folder: collectInputs expands it (MP3s only, subfolders included).
+  ipcMain.handle("enhance:pick-folder", async () => {
+    const result = await dialog.showOpenDialog(mainWindow, { properties: ["openDirectory"] })
+    return result.canceled ? [] : result.filePaths
+  })
+
   ipcMain.handle("enhance:pick-output-folder", async () => {
     const result = await dialog.showOpenDialog(mainWindow, {
       properties: ["openDirectory", "createDirectory"],
