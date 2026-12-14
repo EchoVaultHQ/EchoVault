@@ -66,8 +66,5 @@
     "electron-winstaller@5.4.4": true,
     "fsevents@2.3.2": true,
     "fsevents@2.3.3": true
-  },
-  "overrides": {
-    "tar": "^8.1.8"
   }
 }
