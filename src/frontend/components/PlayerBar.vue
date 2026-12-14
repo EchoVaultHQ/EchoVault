@@ -1,5 +1,5 @@
 <template>
-  <div class="playerbar-wrapper">
+  <div ref="wrapperEl" class="playerbar-wrapper">
     <!-- === PROGRESS BAR === -->
     <div class="progress-bar-row">
       <span class="time-label time-elapsed" aria-hidden="true">{{ formatTime(player.currentTime) }}</span>
@@ -210,7 +210,51 @@
           </Popover>
         </div>
 
-        <div class="volume">
+        <div v-if="compact" class="volume-compact">
+          <button
+            ref="volumeEl"
+            type="button"
+            class="icon-btn"
+            :class="{ active: volumeOpen }"
+            aria-haspopup="dialog"
+            :aria-expanded="volumeOpen ? 'true' : 'false'"
+            :aria-label="t('playerBar.volume')"
+            :title="t('playerBar.volume')"
+            @click="volumeOpen = !volumeOpen"
+          >
+            <component :is="currentVolumeIcon" :size="17" aria-hidden="true" />
+          </button>
+          <Popover v-model:open="volumeOpen" :anchor="volumeEl" placement="top" narrow>
+            <div class="volume-pop">
+              <span class="volume-readout" aria-hidden="true">{{ Math.round(volume) }}</span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                v-model="volume"
+                class="volume-slider vertical"
+                :aria-label="t('playerBar.volume')"
+                :aria-valuetext="`${volume}%`"
+                :aria-orientation="'vertical'"
+                :style="{ '--range-progress': volume + '%' }"
+                @input="onVolumeChange"
+                @wheel.prevent="onVolumeWheel"
+              />
+              <button
+                type="button"
+                class="icon-btn"
+                :aria-label="volume === 0 ? t('playerBar.unmute') : t('playerBar.mute')"
+                :title="volume === 0 ? t('playerBar.unmute') : t('playerBar.mute')"
+                @click="toggleMute"
+              >
+                <component :is="currentVolumeIcon" :size="17" aria-hidden="true" />
+              </button>
+            </div>
+          </Popover>
+        </div>
+
+        <div v-else class="volume">
           <button
             type="button"
             class="icon-btn"
@@ -244,7 +288,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch, onBeforeUnmount } from "vue"
+import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue"
 import { usePlayerStore } from "../store/player.js"
 import { useLayoutStore } from "../store/layout.js"
 import { useShortcutsStore } from "../store/shortcuts.js"
@@ -312,6 +356,23 @@ const signalVisible = computed(() => signalOpen.value && signalStages.value.leng
 
 const moreOpen = ref(false)
 const moreEl = ref(null)
+
+// narrow bar: the volume slider moves into a vertical popup instead of being cut
+const COMPACT_BELOW = 1100
+const wrapperEl = ref(null)
+const compact = ref(false)
+const volumeOpen = ref(false)
+const volumeEl = ref(null)
+let resizeObs = null
+onMounted(() => {
+  if (!wrapperEl.value || typeof ResizeObserver === "undefined") return
+  resizeObs = new ResizeObserver(([entry]) => {
+    compact.value = entry.contentRect.width < COMPACT_BELOW
+    if (!compact.value) volumeOpen.value = false
+  })
+  resizeObs.observe(wrapperEl.value)
+})
+onBeforeUnmount(() => resizeObs?.disconnect())
 
 const { volume, onVolumeChange, toggleMute } = useVolumeControl(player)
 const {
@@ -897,14 +958,37 @@ const openArtistFromPlayer = () => {
 }
 
 /* narrow windows: drop the least critical controls first instead of clipping */
-@container (max-width: 1100px) {
-  .volume-slider,
-  .volume-readout {
-    display: none;
-  }
+/* compact volume: a vertical slider in a popup (see `compact` in the script) */
+.volume-pop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.volume-slider.vertical {
+  writing-mode: vertical-lr;
+  direction: rtl; /* min at the bottom */
+  width: 24px;
+  height: 120px;
+}
+
+.volume-slider.vertical::-webkit-slider-runnable-track {
+  width: 4px;
+  height: auto;
+  background: linear-gradient(to top, var(--accent) var(--range-progress, 0%), var(--border-strong) var(--range-progress, 0%));
+}
+
+.volume-slider.vertical::-webkit-slider-thumb {
+  margin-top: 0;
+  margin-left: -4px;
 }
 
 @container (max-width: 820px) {
+  .player-row {
+    gap: var(--space-2);
+    padding: 0 var(--space-3);
+  }
   .queue-btn,
   .lyrics-btn,
   .toggle-shuffle,
@@ -912,6 +996,7 @@ const openArtistFromPlayer = () => {
     display: none;
   }
 }
+
 
 @media (prefers-reduced-motion: reduce) {
   .signal-drawer { transition: none; }

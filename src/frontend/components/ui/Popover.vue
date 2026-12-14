@@ -4,7 +4,7 @@
       v-if="open"
       ref="panel"
       class="popover anim-rise"
-      :class="`placement-${placement}`"
+      :class="[`placement-${placement}`, { narrow }]"
       :style="position"
       role="dialog"
     >
@@ -21,6 +21,7 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   anchor: { type: Object, default: null }, // HTMLElement
   placement: { type: String, default: "top" }, // top | bottom
+  narrow: { type: Boolean, default: false }, // shrink-wrap instead of the 240px minimum
 })
 const emit = defineEmits(["update:open"])
 
@@ -32,7 +33,8 @@ function reposition() {
   if (!rect) return
   const width = panel.value?.offsetWidth || 0
   position.value = {
-    left: `${clampCenter(rect.left + rect.width / 2, width, window.innerWidth)}px`,
+    // left edge, not centre: the rise animation owns `transform`, so we can't centre with translateX
+    left: `${clampCenter(rect.left + rect.width / 2, width, window.innerWidth) - width / 2}px`,
     ...(props.placement === "top"
       ? { bottom: `${window.innerHeight - rect.top + 8}px` }
       : { top: `${rect.bottom + 8}px` }),
@@ -82,7 +84,6 @@ onBeforeUnmount(unlisten)
 .popover {
   position: fixed;
   z-index: var(--z-overlay);
-  transform: translateX(-50%);
   min-width: 240px;
   max-width: calc(100vw - 16px);
   padding: var(--space-3);
@@ -93,5 +94,11 @@ onBeforeUnmount(unlisten)
   border: 1px solid var(--border-subtle);
   box-shadow: var(--elev-3), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent);
   color: var(--text-primary);
+}
+
+.popover.narrow {
+  min-width: 0;
+  width: max-content;
+  padding: var(--space-2);
 }
 </style>
