@@ -5,6 +5,7 @@ import { EQ_BANDS, EQ_PRESETS } from "../utils/eqPresets.js"
 import { WebAudioBackend } from "../audio/WebAudioBackend.js"
 import { EngineBackend } from "../audio/EngineBackend.js"
 import { describePlaybackFailure, mediaErrorLabel } from "../utils/playbackErrors.js"
+import { filterEngineDevices } from "../utils/engineDevices.js"
 
 // Identifies the most recent playTrack() call. backend.load() aborts any
 // in-flight play() promise, so a rapid skip makes the previous call fail; each
@@ -779,7 +780,7 @@ export const usePlayerStore = defineStore("player", {
         if (this.playbackEngine === "native") {
           const r = await window.api.engine.request("list_devices")
           if (!r.ok) throw new Error(r.message || r.code)
-          this.outputDevices = (r.reply.devices || []).map((d) => ({
+          this.outputDevices = filterEngineDevices(r.reply.devices).map((d) => ({
             deviceId: d.id,
             label: d.name,
             kind: "audiooutput",
