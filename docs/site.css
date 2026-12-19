@@ -235,6 +235,10 @@ p, li, dd { text-wrap: pretty; }
 .text-link { color: var(--text-primary); text-underline-offset: 4px; margin-top: auto; }
 
 
+.install-more code { font-family: var(--font-mono); font-size: .86em; color: var(--text-secondary); }
+.card-links { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin-top: auto; }
+.card-links .text-link { margin-top: 0; }
+.install-cli-shot { width: calc(100% - 48px); max-width: 1072px; margin: var(--gutter) auto 0; }
 .install-more { font-size: .92rem; color: var(--text-tertiary); margin-top: -.2rem; }
 .install-more a { color: var(--text-secondary); text-underline-offset: 3px; }
 .install-more a:hover { color: var(--text-primary); }
@@ -319,6 +323,7 @@ p, li, dd { text-wrap: pretty; }
   .enhance-points { grid-template-columns: 1fr 1fr; }
   .engine-list, .engine-list.details-list { grid-template-columns: 1fr; }
   .install-grid { grid-template-columns: minmax(0, 1fr); }
+  .cmd code { font-size: .85rem; }
   .engine-list.about-list { grid-template-columns: 1fr; }
   .team-grid { grid-template-columns: minmax(0, 1fr); max-width: 460px; }
 }
