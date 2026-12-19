@@ -18,6 +18,7 @@ const stubs = {
   MiniPlayer: true,
   Toast: true,
   UpdateBanner: true,
+  OnboardingTour: true,
   PlayerBar: {
     emits: ["toggle-queue", "toggle-immersive-mode", "open-equalizer"],
     template:

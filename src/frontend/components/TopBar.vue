@@ -103,6 +103,7 @@
           <button
             title="Settings"
             class="icon-btn"
+            data-tour="settings"
             @click="toggleSettingMenuView"
           >
             <img

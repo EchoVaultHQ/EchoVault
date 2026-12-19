@@ -3,7 +3,7 @@
     <nav ref="navEl" class="rail" :aria-label="t('nav.mainNav')">
       <span class="active-indicator" :class="{ settled }" :style="indicatorStyle" aria-hidden="true"></span>
 
-      <ul class="nav-group" role="list" :aria-label="t('nav.groupBrowse')">
+      <ul class="nav-group" data-tour="browse" role="list" :aria-label="t('nav.groupBrowse')">
         <li v-for="item in browseItems" :key="item.to">
           <router-link
             :to="item.to"
@@ -28,6 +28,7 @@
           <router-link
             :to="item.to"
             class="nav-item"
+            :data-tour="item.tour"
             :class="{ active: isActive(item.to) }"
             :aria-label="itemLabel(item)"
             :aria-current="isActive(item.to) ? 'page' : undefined"
@@ -48,6 +49,7 @@
       <ul
         ref="stackEl"
         class="library-stack"
+        data-tour="library"
         :class="{ scrolled }"
         role="list"
         :aria-label="t('nav.yourLibrary')"
@@ -222,8 +224,8 @@ const browseItems = [
   { to: "/artists", labelKey: "nav.artists", icon: User, action: "goToArtists" },
 ]
 const toolItems = [
-  { to: "/enhance", labelKey: "nav.enhance", icon: Sparkles, statusKey: "nav.enhanceBusy", busy: () => !!enhanceQueue.running },
-  { to: "/media", labelKey: "nav.media", icon: FolderCog, statusKey: "nav.mediaBusy", busy: () => libraryScan.isScanning },
+  { to: "/enhance", tour: "enhance", labelKey: "nav.enhance", icon: Sparkles, statusKey: "nav.enhanceBusy", busy: () => !!enhanceQueue.running },
+  { to: "/media", tour: "folders", labelKey: "nav.media", icon: FolderCog, statusKey: "nav.mediaBusy", busy: () => libraryScan.isScanning },
 ]
 
 function isActive(to) {
