@@ -10,7 +10,7 @@ EchoVault is designed to provide a clean, responsive interface and rich playback
 
 ## Related Projects
 
-- **EchoVault CLI** — Official command-line interface for EchoVault.
+- **[EchoVault CLI](https://github.com/EchoVaultHQ/EchoVault-CLI)** — A terminal player for your EchoVault library, written in Rust and styled like the desktop app. Install with `pipx install EchoVault-CLI`.
 
 ---
 
