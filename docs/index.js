@@ -1,6 +1,9 @@
 const root = document.documentElement
-const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+// "Pause animations" in the nav is stored here and read again on load, so it behaves like the OS setting
+const motionOff = (() => { try { return localStorage.getItem("ev-motion") === "off" } catch { return false } })()
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches || motionOff
 if (reduce) root.classList.add("reduce")
+
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const ease = (t) => 1 - Math.pow(1 - t, 3)
 const lerp = (a, b, t) => a + (b - a) * t
@@ -13,12 +16,46 @@ if (navToggle && navLinks) {
     const open = navLinks.classList.toggle("open")
     navToggle.setAttribute("aria-expanded", String(open))
   })
+  const closeNav = () => {
+    navLinks.classList.remove("open")
+    navToggle.setAttribute("aria-expanded", "false")
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && navLinks.classList.contains("open")) {
+      closeNav()
+      navToggle.focus()
+    }
+  })
+  document.addEventListener("click", (e) => {
+    if (navLinks.classList.contains("open") && !e.target.closest(".site-nav")) closeNav()
+  })
   navLinks.querySelectorAll("a").forEach((a) =>
     a.addEventListener("click", () => {
       navLinks.classList.remove("open")
       navToggle.setAttribute("aria-expanded", "false")
     }),
   )
+}
+
+// ---------- Pause animations ----------
+const motionBtn = document.getElementById("motion-toggle")
+if (motionBtn) {
+  const osReduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  if (osReduce) {
+    // the system setting already decides; nothing to toggle
+    motionBtn.hidden = true
+  } else {
+    const label = motionOff ? "Play animations" : "Pause animations"
+    motionBtn.setAttribute("aria-pressed", String(motionOff))
+    motionBtn.setAttribute("aria-label", label)
+    motionBtn.title = label
+    const shown = motionBtn.querySelector(".motion-label")
+    if (shown) shown.textContent = motionOff ? "Play motion" : "Pause motion"
+    motionBtn.addEventListener("click", () => {
+      try { localStorage.setItem("ev-motion", motionOff ? "on" : "off") } catch {}
+      location.reload()
+    })
+  }
 }
 
 // ---------- Copy buttons ----------
@@ -55,8 +92,7 @@ document.querySelectorAll(".row-shot img").forEach((img) => {
     lightboxImg.alt = img.alt
     lightbox.showModal()
   }
-  // the tour stacks seven shots; only the one on screen is reachable by keyboard
-  img.tabIndex = img.hasAttribute("data-shot") && !reduce ? -1 : 0
+  img.tabIndex = 0
   img.setAttribute("role", "button")
   img.setAttribute("aria-label", "Enlarge: " + img.alt)
   img.addEventListener("click", open)
@@ -72,7 +108,6 @@ lightbox.addEventListener("click", (e) => {
 })
 
 // ---------- Visitor's OS and direct downloads ----------
-const REPO = "EchoVaultHQ/EchoVault"
 const isPhone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
 const detectOS = () => {
   const ua = navigator.userAgent
@@ -89,32 +124,15 @@ if (isPhone) {
   const meta = document.querySelector("[data-hero-meta]")
   if (meta) meta.textContent = "EchoVault is a desktop app for Windows, macOS and Linux. Open this page on your computer to download it."
 }
-if (osNow) {
-  document.querySelector(`[data-os="${osNow}"]`)?.classList.add("is-detected")
-  document.querySelectorAll("[data-os-cta]").forEach((c) => {
-    if (c.dataset.osCta !== "short") c.textContent = "Download for " + osNames[osNow]
-  })
-}
+if (osNow) document.querySelector(`[data-os="${osNow}"]`)?.classList.add("is-detected")
 
-// The Windows and Linux files carry the version in their name, so ask GitHub which
-// assets the latest release has and point each button straight at its file. Until that
-// answers (or if it fails) every button keeps working as a link to the install section.
+// The Windows and Linux files carry the version in their name, so each button needs the real file URL.
+// release.json is written next to this page by the changelog workflow whenever a release is published, so
+// the visitor's browser talks to no one else. If it is missing, every button stays a link to the install section.
 async function latestRelease() {
-  try {
-    const cached = JSON.parse(sessionStorage.getItem("ev-release") || "null")
-    if (cached && Date.now() - cached.t < 3600e3) return cached.r
-  } catch {}
-  // "latest" can be a model-assets release with no installers, so take the newest release that ships the app
-  const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=20`, { headers: { Accept: "application/vnd.github+json" } })
+  const res = await fetch("./release.json")
   if (!res.ok) throw new Error(String(res.status))
-  const hasApp = (rel) => rel.assets.some((a) => /\.(Setup\.exe|dmg|AppImage)$/i.test(a.name))
-  const r = (await res.json()).find((rel) => !rel.draft && hasApp(rel))
-  if (!r) throw new Error("no release with installers")
-  const slim = { tag: r.tag_name, assets: r.assets.map((a) => ({ name: a.name, size: a.size, url: a.browser_download_url })) }
-  try {
-    sessionStorage.setItem("ev-release", JSON.stringify({ t: Date.now(), r: slim }))
-  } catch {}
-  return slim
+  return res.json()
 }
 
 latestRelease()
@@ -126,24 +144,33 @@ latestRelease()
       const asset = rel.assets.find((a) => pick[os].test(a.name))
       if (!asset) continue
       found[os] = asset
-      const link = document.querySelector(`[data-os="${os}"]`)
-      if (!link) continue
-      link.href = asset.url
-      const small = link.querySelector("small")
-      if (small) small.textContent += " · " + mb(asset.size)
+      // the install panel and the footer both link to each installer
+      document.querySelectorAll(`[data-os="${os}"]`).forEach((link) => {
+        link.href = asset.url
+        const small = link.querySelector("small")
+        if (small) small.textContent += " · " + mb(asset.size)
+      })
     }
     const deb = rel.assets.find((a) => /\.deb$/i.test(a.name))
-    const debLink = document.querySelector("[data-deb]")
-    if (deb && debLink) debLink.href = deb.url
-    if (osNow && found[osNow]) document.querySelectorAll("[data-os-cta]").forEach((c) => (c.href = found[osNow].url))
+    if (deb) document.querySelectorAll("[data-deb]").forEach((l) => (l.href = deb.url))
+    // the label says "Download" only once the button really is a file link
+    if (osNow && found[osNow])
+      document.querySelectorAll("[data-os-cta]").forEach((c) => {
+        c.href = found[osNow].url
+        if (c.dataset.osCta !== "short") c.textContent = "Download for " + osNames[osNow]
+      })
     const meta = document.querySelector("[data-hero-meta]")
     if (meta && osNow && found[osNow]) {
-      meta.textContent = `${rel.tag} for ${osNames[osNow]}, ${mb(found[osNow].size)}. Free and open source under the MIT licence.`
+      meta.textContent = `${rel.tag} for ${osNames[osNow]}, ${mb(found[osNow].size)}. Free and open source under the MIT license.`
     }
     const v = document.querySelector("[data-version]")
     if (v) v.textContent = "Latest: " + rel.tag + "."
+    document.querySelectorAll("[data-footer-version]").forEach((el) => (el.textContent = " · " + rel.tag))
   })
   .catch(() => {})
+
+// the copyright line follows the calendar
+document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = String(new Date().getFullYear())))
 
 // ---------- Word-by-word headline reveal ----------
 document.querySelectorAll("[data-split]").forEach((el) => {
@@ -214,17 +241,12 @@ const hero = $("[data-hero]")
 const heroCopy = $("[data-hero-copy]")
 const heroStage = $("[data-hero-stage] .window")
 const tour = $("[data-tour]")
-const chapters = [...document.querySelectorAll("[data-chapter]")]
-const shots = [...document.querySelectorAll("[data-shot]")]
-const railBtns = [...document.querySelectorAll("[data-goto]")]
-const tourCount = $("[data-tour-count]")
 const enhance = $("[data-enhance]")
 const spectroCard = $("[data-spectro]")
 
 let sy = scrollY
 let vh = innerHeight
 let tops = {}
-let tourIdx = -1
 let spyCur = null
 const navAnchors = [...document.querySelectorAll(".nav-links a[href^='#']")]
 let ticking = false
@@ -233,27 +255,27 @@ function measure() {
   vh = innerHeight
   const abs = (el) => (el ? el.getBoundingClientRect().top + scrollY : 0)
   tops = {
+    control: abs($("#control")),
     tour: abs(tour),
     enhance: abs(enhance),
     engine: abs($("[data-engine]")),
     themes: abs($("[data-themes]")),
     about: abs($(".about")),
     install: abs($(".install")),
-    tourH: tour ? tour.offsetHeight : 0,
     heroStage: abs($("[data-hero-stage]")),
   }
   scheduleSpectro()
 }
 
-// background mode: aurora -> clouds -> rings (enhance, engine) -> clouds -> aurora, tied to sections
+// background mode: aurora -> clouds (tour) -> rings (enhance, engine) -> clouds -> aurora, tied to sections
 function bgMode(y) {
   const c = y + vh * 0.5
   const stops = [
     [0, 0],
-    [tops.enhance - vh * 0.4, 0.4],
+    [tops.tour, 0.5],
+    [tops.enhance - vh * 0.4, 1],
     [tops.enhance + vh * 0.6, 2],
-    [tops.engine - vh * 0.3, 2],
-    [tops.tour, 1],
+    [tops.engine + vh * 0.3, 2],
     [tops.themes, 1],
     [tops.install, 0.2],
   ]
@@ -275,14 +297,15 @@ function update() {
     heroCopy.style.transform = `translate3d(0, ${(y * 0.22).toFixed(1)}px, 0)`
     heroCopy.style.opacity = (1 - out * 0.9).toFixed(3)
     const t = ease(clamp((y + vh * 0.95 - tops.heroStage) / (vh * 0.85)))
-    heroStage.style.setProperty("--hr", (16 * (1 - t)).toFixed(2) + "deg")
-    heroStage.style.setProperty("--hs", (0.86 + 0.14 * t).toFixed(4))
-    heroStage.style.setProperty("--hy", (40 * (1 - t)).toFixed(1) + "px")
+    heroStage.style.setProperty("--hr", (8 * (1 - t)).toFixed(2) + "deg")
+    heroStage.style.setProperty("--hs", (0.95 + 0.05 * t).toFixed(4))
+    heroStage.style.setProperty("--hy", (20 * (1 - t)).toFixed(1) + "px")
   }
 
   // nav: mark the section in view
   let cur = ""
-  for (const id of ["enhance", "engine", "tour", "themes", "about", "install"]) if (y + vh * 0.4 >= tops[id]) cur = id
+  for (const id of ["control", "tour", "enhance", "engine", "themes", "about", "install"]) if (y + vh * 0.4 >= tops[id]) cur = id
+  if (["control", "tour", "enhance", "engine"].includes(cur)) cur = "control"
   if (cur !== spyCur) {
     spyCur = cur
     navAnchors.forEach((a) => (a.hash === "#" + cur ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current")))
@@ -290,40 +313,8 @@ function update() {
 
   if (reduce) return
 
-  // Tour: pinned stage that steps through chapters as you scroll
-  if (tour) {
-    const span = tops.tourH - vh
-    const p = clamp((y - tops.tour) / span)
-    const idx = Math.min(chapters.length - 1, Math.floor(p * chapters.length))
-    if (idx !== tourIdx) {
-      tourIdx = idx
-      chapters.forEach((c, i) => {
-        c.classList.toggle("is-on", i === idx)
-        c.setAttribute("aria-hidden", String(i !== idx))
-      })
-      shots.forEach((s, i) => {
-        s.classList.toggle("is-on", i === idx)
-        s.tabIndex = i === idx ? 0 : -1
-        s.setAttribute("aria-hidden", String(i !== idx))
-      })
-      railBtns.forEach((b, i) => {
-        b.classList.toggle("is-on", i === idx)
-        b.setAttribute("aria-current", String(i === idx))
-      })
-      tourCount.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(chapters.length).padStart(2, "0")}`
-    }
-  }
-
   scheduleSpectro()
 }
-
-railBtns.forEach((b, i) =>
-  b.addEventListener("click", () => {
-    if (reduce) return
-    const span = tops.tourH - vh
-    scrollTo({ top: tops.tour + ((i + 0.5) / chapters.length) * span, behavior: "smooth" })
-  }),
-)
 
 // Smoothed scroll value gives the page its Apple-like inertia without hijacking scrolling.
 function loop() {
@@ -453,6 +444,8 @@ function drawSpectro() {
   if (w - divX > 250 * dpr) tag("+ 16–22 kHz REBUILT", Math.max(divX + 10 * dpr, w - 230 * dpr), cy + 8 * dpr, false, spectroColors.rebuilt)
   sctx.textBaseline = "alphabetic"
   const full = split > 0.97
+  cvs.setAttribute("aria-valuenow", String(Math.round(split * 100)))
+  cvs.setAttribute("aria-valuetext", split < 0.03 ? "Original MP3" : full ? "Enhanced FLAC" : `Enhanced FLAC from ${Math.round(split * 100)} percent across`)
   khzEl.textContent = split < 0.03 ? "16.0 kHz" : "22.0 kHz"
   stateEl.textContent = splitManual === null && split < 0.03 ? "Original MP3 · nothing above 16 kHz" : full ? "Enhanced FLAC · full range" : "Drag or scroll · original vs enhanced"
 }
@@ -476,6 +469,16 @@ if (cvs) {
   cvs.addEventListener("pointercancel", end)
   cvs.addEventListener("dblclick", () => {
     splitManual = null
+    drawSpectro()
+  })
+  // arrow keys move the divider, Home/End jump to either end, Escape hands it back to scrolling
+  cvs.addEventListener("keydown", (e) => {
+    const cur = splitManual ?? clamp((innerHeight - cvs.getBoundingClientRect().top - cvs.clientHeight * 0.5) / innerHeight)
+    const to = { ArrowRight: cur + 0.05, ArrowUp: cur + 0.05, ArrowLeft: cur - 0.05, ArrowDown: cur - 0.05, PageUp: cur + 0.2, PageDown: cur - 0.2, Home: 0.02, End: 0.98 }[e.key]
+    if (e.key === "Escape") splitManual = null
+    else if (to === undefined) return
+    else splitManual = clamp(to, 0.02, 0.98)
+    e.preventDefault()
     drawSpectro()
   })
 }
@@ -619,171 +622,135 @@ document.addEventListener(
   window.addEventListener("resize", () => { if (!raf) paint(ONE + GAP * 0.5, performance.now()) })
 })()
 
-// ---------- Footer: drifting field, typed tagline ----------
-;(function () {
-  const footer = document.getElementById("site-footer")
-  const field = document.getElementById("footer-field")
-  const typed = document.getElementById("footer-typed")
-  if (!footer || !field) return
-  let visible = false
-  new IntersectionObserver(
-    (es) => {
-      visible = es[0].isIntersecting
-      if (visible) {
-        field.classList.add("ready")
-        startTyping()
-      }
-    },
-    { threshold: 0.12 },
-  ).observe(footer)
-
-  let typedOnce = false
-  function startTyping() {
-    if (typedOnce || !typed) return
-    typedOnce = true
-    const text = typed.dataset.text || ""
-    if (reduce) { typed.textContent = text; return }
-    typed.classList.add("typing")
-    let i = 0
-    const tick = () => {
-      typed.textContent = text.slice(0, ++i)
-      if (i < text.length) setTimeout(tick, 38)
-      else setTimeout(() => typed.classList.remove("typing"), 1600)
-    }
-    setTimeout(tick, 500)
-  }
-
-  const fctx = field.getContext("2d")
-  const size = () => {
-    // field renders at low res and scales up, so it stays soft and cheap
-    field.width = Math.max(2, Math.round(footer.clientWidth / 4)); field.height = Math.max(2, Math.round(footer.clientHeight / 4))
-  }
-  size()
-  new ResizeObserver(() => { size(); if (reduce) { drawField(4) } }).observe(footer)
-
-  // soft blobs: cool silver, warm ember and a faint violet, like the page's own field
-  const blobs = [
-    { x: 0.08, y: 0.95, r: 0.55, c: "245,240,230", a: 0.34, sx: 0.11, sy: 0.17 },
-    { x: 0.5, y: 1.02, r: 0.5, c: "255,150,90", a: 0.26, sx: 0.15, sy: 0.12 },
-    { x: 0.92, y: 0.7, r: 0.6, c: "130,110,255", a: 0.3, sx: 0.09, sy: 0.14 },
-    { x: 0.3, y: 0.6, r: 0.4, c: "90,170,255", a: 0.12, sx: 0.13, sy: 0.1 },
-  ]
-  function drawField(t) {
-    const w = field.width, h = field.height
-    fctx.clearRect(0, 0, w, h)
-    fctx.globalCompositeOperation = "lighter"
-    blobs.forEach((b, i) => {
-      const x = (b.x + Math.sin(t * b.sx + i * 2) * 0.1) * w
-      const y = (b.y + Math.cos(t * b.sy + i) * 0.08) * h
-      const r = b.r * Math.max(w, h)
-      const g = fctx.createRadialGradient(x, y, 0, x, y, r)
-      g.addColorStop(0, `rgba(${b.c},${b.a})`)
-      g.addColorStop(1, `rgba(${b.c},0)`)
-      fctx.fillStyle = g
-      fctx.fillRect(0, 0, w, h)
-    })
-    fctx.globalCompositeOperation = "source-over"
-  }
-
-  let raf = 0
-  const frame = (ms) => {
-    raf = 0
-    if (!visible && !reduce) return
-    const t = ms / 1000
-    drawField(t)
-    if (!reduce) raf = requestAnimationFrame(frame)
-  }
-  const kick = () => { if (!raf) raf = requestAnimationFrame(frame) }
-  new IntersectionObserver((es) => { if (es[0].isIntersecting) kick() }).observe(footer)
-  if (reduce) { drawField(4) }
-})()
-
-// ---------- Footer spectrogram (WebGL): MP3 cut-off vs reconstructed FLAC ----------
+// ---------- Footer spectrogram: MP3 cut-off vs reconstructed FLAC ----------
+// Plain 2D canvas on purpose: the page-wide background already owns the one GL context.
 ;(function () {
   const footer = document.getElementById("site-footer")
   const canvas = document.getElementById("footer-spectro")
   if (!footer || !canvas) return
-  const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power" })
-  if (!gl) { canvas.parentElement.remove(); return }
-  const VERT = "attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }"
-  const FRAG = `
-precision highp float;
-uniform vec2 u_res; uniform float u_time; uniform float u_sweep;
-float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float noise(float x){ float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(vec2(i, 3.0)), hash(vec2(i + 1.0, 3.0)), f); }
-void main(){
-  vec2 uv = gl_FragCoord.xy / u_res;
-  float cols = floor(u_res.x / 7.0);
-  float rows = floor(u_res.y / 7.0);
-  float cx = floor(uv.x * cols + u_time * 7.0);
-  vec2 cell = vec2(fract(uv.x * cols + u_time * 7.0), fract(uv.y * rows));
-  float fy = floor(uv.y * rows) / rows;
-  // level over time + a few moving harmonic ridges, like a sustained note
-  float level = 0.35 + 0.65 * noise(cx * 0.11);
-  float env = pow(1.0 - fy, 1.7) * level;
-  float f0 = 0.06 + 0.05 * noise(cx * 0.04);
-  float ridge = 0.0;
-  for (int k = 1; k < 9; k++) {
-    float h = f0 * float(k) * 1.55;
-    ridge += smoothstep(0.022, 0.0, abs(fy - h)) / float(k) * 1.6;
+  const ctx = canvas.getContext("2d")
+  const CELL = 7
+  const CUTOFF = 0.55
+  const sstep = (a, b, x) => {
+    const t = clamp((x - a) / (b - a))
+    return t * t * (3 - 2 * t)
   }
-  float e = clamp(env * (0.25 + 0.9 * hash(vec2(cx, fy * 91.0))) + ridge * level, 0.0, 1.0);
-  // the MP3 encoder's low-pass: nothing above the cutoff until the sweep reveals the reconstruction
-  float cutoff = 0.55;
-  float above = smoothstep(cutoff - 0.01, cutoff + 0.01, fy);
-  float isRight = step(u_sweep, uv.x);
-  // restored highs: harmonics and air that the MP3 threw away
-  float air = hash(vec2(cx * 1.7, fy * 57.0)) * (1.0 - (fy - cutoff) * 1.5) * (0.5 + 0.6 * noise(cx * 0.09 + 9.0));
-  float e2 = mix(e, max(e, air * 0.95), above);
-  float lit = e2 * (1.0 - above * (1.0 - isRight));
-  // LED-style cells
-  float bar = smoothstep(0.0, 0.18, cell.x) * smoothstep(1.0, 0.82, cell.x) * smoothstep(0.0, 0.18, cell.y) * smoothstep(1.0, 0.82, cell.y);
-  vec3 cool = vec3(0.86, 0.9, 1.0);
-  vec3 warm = vec3(1.0, 0.72, 0.45);
-  vec3 col = mix(cool, warm, above * isRight);
-  float a = lit * bar * 0.85;
-  // sweep line
-  float d = abs(uv.x - u_sweep) * u_res.x;
-  float line = exp(-d * 0.35) * 0.9 + exp(-d * 0.04) * 0.14;
-  vec3 lc = vec3(1.0, 0.92, 0.8);
-  vec3 outc = col * a + lc * line;
-  gl_FragColor = vec4(outc, clamp(max(a, line), 0.0, 1.0));
-}`
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s }
-  const prog = gl.createProgram()
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog)
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.parentElement.remove(); return }
-  gl.useProgram(prog)
-  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
-  const loc = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
-  const U = {}; ;["u_res", "u_time", "u_sweep"].forEach((n) => (U[n] = gl.getUniformLocation(prog, n)))
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+  const fract = (x) => x - Math.floor(x)
+  const hash = (x, y) => {
+    let px = fract(x * 123.34)
+    let py = fract(y * 456.21)
+    const d = px * (px + 45.32) + py * (py + 45.32)
+    px += d
+    py += d
+    return fract(px * py)
+  }
+  const noise = (x) => {
+    const i = Math.floor(x)
+    let f = x - i
+    f = f * f * (3 - 2 * f)
+    return lerp(hash(i, 3), hash(i + 1, 3), f)
+  }
 
+  let W = 0
+  let H = 0
+  let dpr = 1
   const size = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-    canvas.width = Math.max(2, Math.round(canvas.clientWidth * dpr)); canvas.height = Math.max(2, Math.round(canvas.clientHeight * dpr))
-    gl.viewport(0, 0, canvas.width, canvas.height)
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+    W = canvas.clientWidth
+    H = canvas.clientHeight
+    canvas.width = Math.max(2, Math.round(W * dpr))
+    canvas.height = Math.max(2, Math.round(H * dpr))
   }
   size()
-  new ResizeObserver(() => { size(); draw(last) }).observe(canvas)
 
   // sweep drifts on its own and follows the pointer while it is over the footer
-  let sweep = 0.5, target = null, last = 0, visible = false, raf = 0
-  footer.addEventListener("pointermove", (e) => { const r = footer.getBoundingClientRect(); target = clamp((e.clientX - r.left) / r.width, 0.06, 0.94) })
-  footer.addEventListener("pointerleave", () => { target = null })
+  let sweep = 0.5
+  let target = null
+  let last = 0
+  let visible = false
+  let raf = 0
+  footer.addEventListener("pointermove", (e) => {
+    const r = footer.getBoundingClientRect()
+    target = clamp((e.clientX - r.left) / r.width, 0.06, 0.94)
+  })
+  footer.addEventListener("pointerleave", () => (target = null))
+
   function draw(ms) {
     last = ms
-    const t = ms / 1000
+    const t = reduce ? 3 : ms / 1000
     const goal = target != null ? target : 0.5 + 0.38 * Math.sin(t * 0.22)
     sweep = reduce ? 0.5 : sweep + (goal - sweep) * 0.06
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT)
-    gl.uniform2f(U.u_res, canvas.width, canvas.height); gl.uniform1f(U.u_time, reduce ? 3 : t); gl.uniform1f(U.u_sweep, sweep)
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, W, H)
+    const cols = Math.floor(W / CELL)
+    const rows = Math.floor(H / CELL)
+    if (cols < 2 || rows < 2) return
+    const cw = W / cols
+    const ch = H / rows
+    const shift = t * 7
+    const base = Math.floor(shift)
+    // cells are batched by brightness (5 steps), one fill per step
+    const STEPS = 5
+    const lossy = Array.from({ length: STEPS }, () => new Path2D())
+    const rebuilt = Array.from({ length: STEPS }, () => new Path2D())
+    for (let c = 0; c <= cols + 1; c++) {
+      const k = base + c
+      const x = (k - shift) * cw
+      if (x < -cw || x > W) continue
+      const level = 0.35 + 0.65 * noise(k * 0.11)
+      const f0 = 0.06 + 0.05 * noise(k * 0.04)
+      const right = (x + cw / 2) / W >= sweep
+      const airN = 0.5 + 0.6 * noise(k * 0.09 + 9)
+      for (let j = 0; j < rows; j++) {
+        const fy = j / rows
+        const env = Math.pow(1 - fy, 1.7) * level
+        let ridge = 0
+        for (let n = 1; n < 9; n++) ridge += sstep(0.022, 0, Math.abs(fy - f0 * n * 1.55)) / n * 1.6
+        const e = clamp(env * (0.25 + 0.9 * hash(k, fy * 91)) + ridge * level)
+        const above = sstep(CUTOFF - 0.01, CUTOFF + 0.01, fy)
+        const air = hash(k * 1.7, fy * 57) * (1 - (fy - CUTOFF) * 1.5) * airN
+        const e2 = lerp(e, Math.max(e, air * 0.95), above)
+        const lit = e2 * (1 - above * (right ? 0 : 1))
+        const a = lit * 0.85
+        if (a < 0.14) continue
+        const step = Math.min(STEPS - 1, Math.floor((a / 0.85) * STEPS))
+        const set = above * (right ? 1 : 0) > 0.5 ? rebuilt : lossy
+        set[step].rect(x + 1, H - (j + 1) * ch + 1, cw - 2, ch - 2)
+      }
+    }
+    // lossy band and restored highs use the same two colors as the Enhance chart
+    for (let i = 0; i < STEPS; i++) {
+      const level = (i + 1) / STEPS
+      ctx.fillStyle = `rgba(${spectroColors.lossy},${(0.08 + level * 0.5).toFixed(2)})`
+      ctx.fill(lossy[i])
+      ctx.fillStyle = `rgba(${spectroColors.rebuilt},${(0.2 + level * 0.7).toFixed(2)})`
+      ctx.fill(rebuilt[i])
+    }
+    // sweep line
+    ctx.fillStyle = `rgba(${spectroColors.line},0.85)`
+    ctx.fillRect(sweep * W - 1, 0, 2, H)
   }
-  const frame = (ms) => { raf = 0; if (!visible) return; draw(ms); if (!reduce) raf = requestAnimationFrame(frame) }
+
+  new ResizeObserver(() => {
+    size()
+    draw(last)
+  }).observe(canvas)
+  // 30 fps is plenty for a drifting background
+  let prev = 0
+  const frame = (ms) => {
+    raf = 0
+    if (!visible) return
+    if (ms - prev >= 33) {
+      prev = ms
+      draw(ms)
+    }
+    if (!reduce) raf = requestAnimationFrame(frame)
+  }
   new IntersectionObserver((es) => {
     visible = es[0].isIntersecting
-    if (visible) { canvas.parentElement.classList.add("ready"); if (!raf) raf = requestAnimationFrame(frame) }
+    if (visible) {
+      canvas.parentElement.classList.add("ready")
+      if (!raf) raf = requestAnimationFrame(frame)
+    }
   }).observe(footer)
 })()

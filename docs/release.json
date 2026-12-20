@@ -1,0 +1,35 @@
+{
+  "tag": "v2.10.0-beta",
+  "assets": [
+    {
+      "name": "echovault-2.10.0-beta-full.nupkg",
+      "size": 178861641,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.0-beta/echovault-2.10.0-beta-full.nupkg"
+    },
+    {
+      "name": "EchoVault-2.10.0-beta-x64.AppImage",
+      "size": 151247352,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.0-beta/EchoVault-2.10.0-beta-x64.AppImage"
+    },
+    {
+      "name": "EchoVault-2.10.0-beta.Setup.exe",
+      "size": 179622912,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.0-beta/EchoVault-2.10.0-beta.Setup.exe"
+    },
+    {
+      "name": "EchoVault.dmg",
+      "size": 142234520,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.0-beta/EchoVault.dmg"
+    },
+    {
+      "name": "echovault_2.10.0.beta_amd64.deb",
+      "size": 114327804,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.0-beta/echovault_2.10.0.beta_amd64.deb"
+    },
+    {
+      "name": "RELEASES",
+      "size": 86,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.0-beta/RELEASES"
+    }
+  ]
+}

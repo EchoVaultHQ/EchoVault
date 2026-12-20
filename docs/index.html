@@ -38,15 +38,13 @@
         <span>EchoVault</span>
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a href="#enhance">Enhance</a>
-        <a href="#engine">Engine</a>
-        <a href="#tour">Tour</a>
+        <a href="#control">Features</a>
         <a href="#themes">Themes</a>
         <a href="#about">About</a>
-        <a href="#install">Install</a>
         <a href="./changelog/">Changelog</a>
       </nav>
       <div class="nav-actions">
+        <button class="motion-toggle" id="motion-toggle" type="button" aria-pressed="false" aria-label="Pause animations" title="Pause animations"><svg class="lucide icon-pause" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1" /> <rect x="6" y="4" width="4" height="16" rx="1" /></svg><svg class="lucide icon-play" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" /></svg><span class="motion-label">Pause motion</span></button>
         <a class="star-link" href="https://github.com/EchoVaultHQ/EchoVault" target="_blank" rel="noopener" aria-label="Star EchoVault on GitHub">
           <svg class="gh" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12.297c0-6.627-5.373-12-12-12"/></svg>
           <span class="star-glint" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></svg></span>
@@ -63,7 +61,7 @@
       <!-- HERO -->
       <section class="hero" id="top" data-hero>
         <div class="hero-copy" data-hero-copy>
-          <h1 class="display" data-split>Your lossless library, under full control.</h1>
+          <h1 class="display">Your lossless library, under full control.</h1>
           <p class="lead">
             EchoVault plays your own FLAC, WAV and MP3 files straight from your folders, with a 10&#8209;band equalizer,
             loudness normalization, your choice of output device and a live signal path. No account, no streaming.
@@ -72,11 +70,10 @@
             <a class="btn btn-solid" href="#install" data-os-cta>Download EchoVault</a>
             <a class="btn btn-ghost" href="#tour">Take the tour</a>
           </div>
-          <p class="cta-meta" data-hero-meta>Free and open source under the MIT licence. For Windows, macOS and Linux.</p>
+          <p class="cta-meta" data-hero-meta>Free and open source under the MIT license. For Windows, macOS and Linux.</p>
         </div>
         <figure class="hero-stage" data-hero-stage>
           <div class="window">
-            <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
             <img
               src="./assets/screenshots/home.webp"
               fetchpriority="high"
@@ -91,6 +88,64 @@
           <div><dt class="label">Platforms</dt><dd>Windows, macOS, Linux</dd></div>
           <div><dt class="label">Data</dt><dd>Local-first, no account</dd></div>
         </dl>
+      </section>
+
+      <!-- CONTROL -->
+      <section class="control" id="control" aria-labelledby="control-title">
+        <div class="section-head">
+          <h2 class="display" id="control-title" data-split>You decide where the sound goes.</h2>
+          <p class="lead" data-reveal style="--i: 3">
+            Choose the output device, shape the sound with a 10&#8209;band equalizer and even out album volumes.
+            A live signal path in the player shows what is happening to the track that is playing.
+          </p>
+        </div>
+        <ol class="chain card" data-reveal aria-label="The signal path, from your files to your speakers">
+          <li><span class="label">Source</span><strong>Your files</strong><span>FLAC, WAV, MP3, M4A/AAC, OGG and Opus, straight from your folders.</span></li>
+          <li><span class="label">Equalizer</span><strong>10 bands</strong><span>Nine presets, plus control over every band.</span></li>
+          <li><span class="label">Loudness</span><strong>Adaptive</strong><span>Albums play at an even level.</span></li>
+          <li><span class="label">Output</span><strong>Your device</strong><span>Headphones, a DAC or speakers, your choice.</span></li>
+        </ol>
+      </section>
+
+      <!-- TOUR -->
+      <section class="tour" id="tour" data-tour aria-labelledby="tour-title">
+        <h2 class="sr-only" id="tour-title">A tour of the app</h2>
+        <article class="tour-row" data-reveal>
+          <div class="tour-text">
+            <h3 class="display">Every format, one place.</h3>
+            <p>FLAC, WAV, MP3, M4A/AAC, OGG and Opus files are read into one searchable library, with a page for every artist. It keeps watching your folders, so new files appear on their own.</p>
+          </div>
+          <figure class="window row-shot tour-shot">
+            <img src="./assets/screenshots/library.webp" alt="Library screen in EchoVault" width="2400" height="1308" loading="lazy" />
+          </figure>
+        </article>
+        <article class="tour-row flip" data-reveal>
+          <div class="tour-text">
+            <h3 class="display">Playlists that keep up.</h3>
+            <p>Build playlists with cover art, and keep your liked songs in one automatic list. Add songs from anywhere in a click.</p>
+          </div>
+          <figure class="window row-shot tour-shot">
+            <img src="./assets/screenshots/playlists.webp" alt="Playlist screen in EchoVault" width="2400" height="1308" loading="lazy" />
+          </figure>
+        </article>
+        <article class="tour-row" data-reveal>
+          <div class="tour-text">
+            <h3 class="display">Search as you type.</h3>
+            <p>Songs, albums and artists as you type. Press Ctrl+K anywhere for a command menu to jump to any page.</p>
+          </div>
+          <figure class="window row-shot tour-shot">
+            <img src="./assets/screenshots/search.webp" alt="Search results screen in EchoVault" width="2400" height="1308" loading="lazy" />
+          </figure>
+        </article>
+        <article class="tour-row flip" data-reveal>
+          <div class="tour-text">
+            <h3 class="display">Now Playing, immersive.</h3>
+            <p>Full-screen artwork with colors pulled from the cover, synced lyrics on request, and a queue you can reorder. A mini player keeps the music out of your way.</p>
+          </div>
+          <figure class="window row-shot tour-shot">
+            <img src="./assets/screenshots/now-playing.webp" alt="Now Playing screen in EchoVault" width="2560" height="1440" loading="lazy" />
+          </figure>
+        </article>
       </section>
 
       <!-- ENHANCE: sticky spectrogram -->
@@ -109,7 +164,7 @@
               <span class="label" data-spectro-state>Original MP3 · nothing above 16 kHz</span>
               <span class="label spectro-khz" data-spectro-khz>16 kHz</span>
             </div>
-            <canvas id="spectro" aria-label="Illustrated before and after spectrogram. Drag the divider to compare an original MP3 with an enhanced FLAC" role="img"></canvas>
+            <canvas id="spectro" role="slider" tabindex="0" aria-label="Compare an original MP3 with an enhanced FLAC. Illustrated spectrogram" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="3" aria-valuetext="Original MP3"></canvas>
             <div class="spectro-axis label" aria-hidden="true"><span>0 kHz</span><span>22 kHz</span></div>
             <p class="label spectro-note">Illustration of the effect, not a measurement of a real file.</p>
           </div>
@@ -117,12 +172,11 @@
             <li data-reveal><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4.1 12 6" /> <path d="m5.1 8-2.9-.8" /> <path d="m6 12-1.9 2" /> <path d="M7.2 2.2 8 5.1" /> <path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z" /></svg><span>Drag and drop files or folders</span></li>
             <li data-reveal style="--i: 1"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></svg><span>Queue with cancel, retry and ETA</span></li>
             <li data-reveal style="--i: 2"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2" /> <rect width="6" height="6" x="9" y="9" rx="1" /> <path d="M15 2v2" /> <path d="M15 20v2" /> <path d="M2 15h2" /> <path d="M2 9h2" /> <path d="M20 15h2" /> <path d="M20 9h2" /> <path d="M9 2v2" /> <path d="M9 20v2" /></svg><span>1 to 4 tracks at once</span></li>
-            <li data-reveal style="--i: 3"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15V6" /> <path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" /> <path d="M12 12H3" /> <path d="M16 6H3" /> <path d="M12 18H3" /></svg><span>Lands in your Enhanced playlist</span></li>
+            <li data-reveal style="--i: 3"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15V6" /> <path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" /> <path d="M12 12H3" /> <path d="M16 6H3" /> <path d="M12 18H3" /></svg><span>Collected in your Enhanced Songs list</span></li>
           </ul>
         </div>
         <div class="enhance-shots">
           <figure class="window row-shot" data-reveal>
-            <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
             <img src="./assets/screenshots/enhance-queue.webp" alt="Enhance Studio queue in EchoVault" width="2400" height="2000" loading="lazy" />
           </figure>
         </div>
@@ -131,10 +185,11 @@
       <!-- NATIVE ENGINE -->
       <section class="engine" id="engine" data-engine aria-labelledby="engine-title">
         <div class="section-head">
-          <h2 class="display" id="engine-title" data-split>No gap between songs.</h2>
+          <h2 class="display" id="engine-title" data-split>Gapless, when you want it.</h2>
           <p class="lead" data-reveal style="--i: 3">
-            EchoVault can play through its own audio engine, a small separate program that decodes, equalizes and
-            outputs the sound itself. It is experimental and off by default, so the standard player stays as it is.
+            EchoVault can play through our own audio engine, written in Rust. It runs as its own process and does the
+            decoding, equalizing, loudness leveling and output itself, instead of the browser. It's experimental and off
+            by default, so the standard player stays as it is.
           </p>
         </div>
 
@@ -162,7 +217,7 @@
           <li data-reveal style="--i: 1">
             <svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M6 12c0-1.7.7-3.2 1.8-4.2" /> <circle cx="12" cy="12" r="2" /> <path d="M18 12c0 1.7-.7 3.2-1.8 4.2" /></svg>
             <h3>Plays Apple Lossless</h3>
-            <p>ALAC files in .m4a import into the standard player but cannot play there. The engine plays them.</p>
+            <p>ALAC files in .m4a import into the standard player but cannot play there. The engine can play them.</p>
           </li>
           <li data-reveal style="--i: 2">
             <svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></svg>
@@ -191,51 +246,6 @@
           Available on Windows, Linux and Apple Silicon Macs.</span></p>
       </section>
 
-      <!-- TOUR: sticky chapters -->
-      <section class="tour" id="tour" data-tour aria-label="Feature tour">
-        <a class="skip-link skip-tour" href="#themes">Skip the feature tour</a>
-        <div class="tour-stage">
-          <div class="tour-text">
-            <p class="label" data-tour-count>01 / 04</p>
-            <div class="tour-copy">
-              <article class="chapter is-on" data-chapter>
-                <h2 class="display">Every format, one place.</h2>
-                <p>FLAC, WAV, MP3, M4A/AAC, OGG and Opus files are read into one searchable library, with a page for every artist. It keeps watching your folders, so new files appear on their own.</p>
-              </article>
-              <article class="chapter" data-chapter>
-                <h2 class="display">Playlists that keep up.</h2>
-                <p>Build playlists with cover art, and keep your liked songs in one automatic list. Add songs from anywhere in a click.</p>
-              </article>
-              <article class="chapter" data-chapter>
-                <h2 class="display">Search that's instant.</h2>
-                <p>Songs, albums and artists as you type. Press Ctrl+K anywhere for a command menu to jump to any page.</p>
-              </article>
-              <article class="chapter" data-chapter>
-                <h2 class="display">Now Playing, immersive.</h2>
-                <p>Full-screen artwork with colours pulled from the cover, synced lyrics on request, and a queue you can reorder. A mini player keeps the music out of your way.</p>
-              </article>
-            </div>
-            <ol class="rail" aria-label="Chapters">
-              <li><button type="button" data-goto="0">Library</button></li>
-              <li><button type="button" data-goto="1">Playlists</button></li>
-              <li><button type="button" data-goto="2">Search</button></li>
-              <li><button type="button" data-goto="3">Now Playing</button></li>
-            </ol>
-          </div>
-          <div class="tour-shots">
-            <div class="window row-shot">
-              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-              <div class="shot-stack">
-                <img class="is-on" data-shot src="./assets/screenshots/library.webp" alt="Library screen in EchoVault" width="2400" height="1308" loading="lazy" />
-                <img data-shot src="./assets/screenshots/playlists.webp" alt="Playlist screen in EchoVault" width="2400" height="1308" loading="lazy" />
-                <img data-shot src="./assets/screenshots/search.webp" alt="Search results screen in EchoVault" width="2400" height="1308" loading="lazy" />
-                <img data-shot src="./assets/screenshots/now-playing.webp" alt="Now Playing screen in EchoVault" width="2560" height="1440" loading="lazy" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <!-- THEMES -->
       <section class="themes" id="themes" data-themes>
         <div class="section-head">
@@ -250,7 +260,6 @@
           <button type="button" role="radio" aria-checked="false" data-theme-pick="oled"><i style="--c:#3498db;--b:#000"></i>OLED</button>
         </div>
         <figure class="window row-shot themes-shot" data-reveal>
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
           <img src="./assets/screenshots/settings.webp" alt="Settings screen in EchoVault with theme choices" width="2400" height="1308" loading="lazy" />
         </figure>
       </section>
@@ -261,9 +270,8 @@
           <h2 class="display" id="details-title" data-split>Small things, done properly.</h2>
         </div>
         <ul class="engine-list details-list">
-          <li data-reveal><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4" /> <line x1="10" x2="3" y1="4" y2="4" /> <line x1="21" x2="12" y1="12" y2="12" /> <line x1="8" x2="3" y1="12" y2="12" /> <line x1="21" x2="16" y1="20" y2="20" /> <line x1="12" x2="3" y1="20" y2="20" /> <line x1="14" x2="14" y1="2" y2="6" /> <line x1="8" x2="8" y1="10" y2="14" /> <line x1="16" x2="16" y1="18" y2="22" /></svg><h3>Built-in equalizer</h3><p>Ten bands with nine presets and per-band control, plus adaptive loudness normalization so albums play at an even level.</p></li>
-          <li data-reveal style="--i: 1"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /> <path d="M12 7v5l4 2" /></svg><h3>Last.fm scrobbling</h3><p>Scrobble every track using your own API credentials. No cloud service in between.</p></li>
-          <li data-reveal style="--i: 2"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg><h3>Private by default</h3><p>No analytics, and your library stays on your computer. The network is used only for features you turn on, such as synced lyrics, Last.fm and update checks.</p></li>
+          <li data-reveal><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /> <path d="M12 7v5l4 2" /></svg><h3>Last.fm scrobbling</h3><p>Scrobble every track using your own API credentials. No cloud service in between.</p></li>
+          <li id="privacy" data-reveal style="--i: 1"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg><h3>Private by default</h3><p>No analytics, and your library stays on your computer. The network is used only for features you turn on, such as synced lyrics, Last.fm and update checks.</p></li>
         </ul>
       </section>
 
@@ -280,7 +288,7 @@
         <div class="team" id="team" role="group" aria-labelledby="team-title">
           <div class="section-head">
             <h3 class="display" id="team-title" data-split>Meet the team.</h3>
-            <p class="lead">Passionate about building the best audio experience on every platform.</p>
+            <p class="lead">The people building EchoVault in the open.</p>
           </div>
           <ul class="team-grid">
           <li class="card team-card" data-reveal style="--i: 0">
@@ -322,12 +330,13 @@
                 <a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-os="windows"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></svg><span>Windows</span><small>.exe installer</small></a>
               </li>
               <li>
-                <a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-os="mac"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16" /></svg><span>macOS</span><small>.dmg</small></a>
+                <a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-os="mac"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16" /></svg><span>macOS <i class="arch">Apple Silicon</i></span><small>.dmg</small></a>
               </li>
               <li>
                 <a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-os="linux"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5" /> <line x1="12" x2="20" y1="19" y2="19" /></svg><span>Linux</span><small>.AppImage</small></a>
               </li>
             </ul>
+            <p class="install-warn">On a Mac? The app isn't signed by Apple yet, so the first launch needs one Terminal command. It's explained just below.</p>
             <p class="install-more">Debian or Ubuntu? <a data-deb href="https://github.com/EchoVaultHQ/EchoVault/releases">Get the .deb</a> &middot; <a href="https://github.com/EchoVaultHQ/EchoVault/releases">All downloads</a></p>
             <details class="install-note">
               <summary>macOS says the app is damaged?</summary>
@@ -356,24 +365,63 @@
     </main>
 
     <footer class="site-footer" id="site-footer">
-      <canvas class="footer-field" id="footer-field" aria-hidden="true"></canvas>
       <div class="footer-spectro" aria-hidden="true">
         <canvas id="footer-spectro"></canvas>
         <span class="spectro-label spectro-lo">MP3 &middot; cut at 16 kHz</span>
         <span class="spectro-label spectro-hi">FLAC &middot; full band</span>
       </div>
       <div class="footer-inner">
-        <div class="footer-bar">
-          <div class="footer-brand">
-            <a href="#top" class="footer-name">EchoVault</a>
-            <span class="footer-tag"><span aria-hidden="true" class="ghost">Free, open source and local-first.</span><span class="typed" id="footer-typed" data-text="Free, open source and local-first."></span></span>
+        <h2 class="sr-only">More about EchoVault</h2>
+        <div class="footer-top">
+          <div class="footer-id">
+            <a href="#top" class="footer-name" aria-label="EchoVault, back to the top"><img src="./assets/app-icon.png" alt="" width="32" height="32" /><span>EchoVault</span></a>
+            <p class="footer-blurb">A lossless music player for your own library. Free, open source and local-first.</p>
+            <p class="footer-facts">Windows, macOS and Linux<span data-footer-version></span></p>
+            <a class="btn btn-solid" href="#install" data-os-cta="short">Download</a>
           </div>
-          <nav class="footer-links" aria-label="Footer">
-            <a class="foot-btn" href="https://github.com/EchoVaultHQ/EchoVault" target="_blank" rel="noopener"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /> <path d="M9 18c-4.51 2-5-2-7-2" /></svg><span>GitHub</span></a>
-            <a class="foot-btn" href="./changelog/"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /> <path d="M12 22V12" /> <path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7" /> <path d="m7.5 4.27 9 5.15" /></svg><span>Releases</span></a>
-            <a class="foot-btn" href="https://pypi.org/project/EchoVault-CLI/" target="_blank" rel="noopener"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5" /> <line x1="12" x2="20" y1="19" y2="19" /></svg><span>CLI</span></a>
-            <a class="foot-btn foot-btn-solid" href="#install"><span>Download</span><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+          <nav class="footer-col" aria-label="Product">
+            <h3>Product</h3>
+            <ul>
+              <li><a href="#control">Features</a></li>
+              <li><a href="#enhance">Enhance Studio</a></li>
+              <li><a href="#engine">Native engine</a></li>
+              <li><a href="#themes">Themes</a></li>
+              <li><a href="./changelog/">Changelog</a></li>
+            </ul>
           </nav>
+          <nav class="footer-col" aria-label="Download">
+            <h3>Download</h3>
+            <ul>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-os="windows">Windows</a></li>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-os="mac">macOS (Apple Silicon)</a></li>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-os="linux">Linux (AppImage)</a></li>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-deb>Debian and Ubuntu (.deb)</a></li>
+              <li><a href="https://pypi.org/project/EchoVault-CLI/" target="_blank" rel="noopener">Command line (PyPI)<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></li>
+            </ul>
+          </nav>
+          <nav class="footer-col" aria-label="Resources">
+            <h3>Resources</h3>
+            <ul>
+              <li><a href="#privacy">Privacy</a></li>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault" target="_blank" rel="noopener">Source code<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></li>
+              <li><a href="https://github.com/EchoVaultHQ/echovault-engine" target="_blank" rel="noopener">Audio engine source<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></li>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault/issues" target="_blank" rel="noopener">Report an issue<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></li>
+            </ul>
+          </nav>
+          <nav class="footer-col" aria-label="Project">
+            <h3>Project</h3>
+            <ul>
+              <li><a href="#about">About</a></li>
+              <li><a href="#team">The team</a></li>
+              <li><a href="./changelog/">All releases</a></li>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault/blob/main/LICENSE" target="_blank" rel="noopener">MIT license<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></li>
+            </ul>
+          </nav>
+        </div>
+        <div class="footer-bottom">
+          <p>&copy; 2025&ndash;<span data-year>2026</span> EchoVault. Released under the <a href="https://github.com/EchoVaultHQ/EchoVault/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>.</p>
+          <p>No analytics. The network is used only for features you turn on.</p>
+          <a class="to-top" href="#top">Back to top<svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /></svg></a>
         </div>
       </div>
     </footer>

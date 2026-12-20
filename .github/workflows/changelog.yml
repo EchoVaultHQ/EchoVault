@@ -1,6 +1,6 @@
 name: Update changelog page
 
-# Regenerates docs/changelog from the GitHub releases and commits it to main.
+# Regenerates docs/changelog and docs/release.json (the home page's download links) from the GitHub releases and commits them to main.
 # Releases are created as drafts by `npm run publish`; publishing one (or editing its notes) triggers this.
 on:
     release:
@@ -35,13 +35,13 @@ jobs:
 
             - name: Commit changes
               run: |
-                  if git diff --quiet -- docs/changelog; then
-                    echo "Changelog already up to date"
+                  if [ -z "$(git status --porcelain -- docs/changelog docs/release.json)" ]; then
+                    echo "Changelog and release info already up to date"
                     exit 0
                   fi
                   git config user.name "github-actions[bot]"
                   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-                  git add docs/changelog
+                  git add docs/changelog docs/release.json
                   git commit -m "docs(site): update changelog for ${{ github.event.release.tag_name || 'latest release' }}"
                   git pull --rebase origin main
                   git push origin HEAD:main

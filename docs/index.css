@@ -22,7 +22,7 @@
   --elev-1: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   --shadow-raised: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.4),
     0 6px 16px -6px rgba(0, 0, 0, 0.6);
-  --shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 30px 80px -20px rgba(0, 0, 0, 0.85);
+  --shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 32px -8px rgba(0, 0, 0, 0.7);
   --glass-blur: blur(20px) saturate(1.2);
 }
 

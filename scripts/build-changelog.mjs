@@ -1,4 +1,5 @@
-// Builds docs/changelog/index.html and docs/changelog/feed.xml from the GitHub releases of EchoVault.
+// Builds docs/changelog/index.html, docs/changelog/feed.xml and docs/release.json from the GitHub releases of EchoVault.
+// release.json is what the download buttons on the home page read, so visitors never call the GitHub API themselves.
 //
 //   node scripts/build-changelog.mjs                 # fetch from the GitHub API (GITHUB_TOKEN is used if set)
 //   node scripts/build-changelog.mjs --from file.json  # read a saved API response instead (offline / tests)
@@ -243,11 +244,9 @@ function renderPage(releases) {
         <span>EchoVault</span>
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a href="../#enhance">Enhance</a>
-        <a href="../#engine">Engine</a>
-        <a href="../#tour">Tour</a>
+        <a href="../#control">Features</a>
         <a href="../#themes">Themes</a>
-        <a href="../#install">Install</a>
+        <a href="../#about">About</a>
         <a href="./" aria-current="page">Changelog</a>
       </nav>
       <div class="nav-actions">
@@ -352,8 +351,25 @@ const releases = raw
   .filter((r) => r.notes.sections.length || r.notes.summary.length)
   .sort((a, b) => new Date(b.date) - new Date(a.date))
 
+// The newest published release that actually ships installers ("latest" can be a model-assets release without any).
+// The home page's download buttons read this file instead of asking GitHub.
+const isApp = (a) => /\.(Setup\.exe|dmg|AppImage)$/i.test(a.name)
+const appRelease = raw
+  .filter((r) => !(r.draft ?? r.isDraft) && (r.assets ?? []).some(isApp))
+  .sort((a, b) => new Date(b.published_at ?? b.publishedAt) - new Date(a.published_at ?? a.publishedAt))[0]
+
 if (!releases.length) throw new Error("No releases to render")
 await mkdir(outDir, { recursive: true })
 await writeFile(join(outDir, "index.html"), renderPage(releases))
 await writeFile(join(outDir, "feed.xml"), renderFeed(releases))
+if (appRelease) {
+  const slim = {
+    tag: appRelease.tag_name ?? appRelease.tagName,
+    assets: appRelease.assets.map((a) => ({ name: a.name, size: a.size, url: a.browser_download_url ?? a.url })),
+  }
+  await writeFile(join(root, "docs", "release.json"), JSON.stringify(slim, null, 2) + "\n")
+  console.log(`changelog :: wrote release.json (${slim.tag}, ${slim.assets.length} assets)`)
+} else {
+  console.log("changelog :: no release with installers in this input; release.json left as it is")
+}
 console.log(`changelog :: wrote ${releases.length} releases (latest ${releases[0].version})`)

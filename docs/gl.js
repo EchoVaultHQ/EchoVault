@@ -108,7 +108,9 @@ void main(){
     return
   }
 
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
+  const paused = (() => { try { return localStorage.getItem("ev-motion") === "off" } catch { return false } })()
+  const reduce = { get matches() { return mq.matches || paused } }
   const SCALE = 0.3
   let color = [0.9, 0.9, 0.9]
   let intensity = 0.3
