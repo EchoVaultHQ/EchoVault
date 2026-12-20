@@ -217,6 +217,17 @@ contextBridge.exposeInMainWorld("api", {
     },
   },
 
+  // companion command line (see src/backend/main/cliHandlers.js)
+  cli: {
+    status: () => ipcRenderer.invoke("cli:status"),
+    install: () => ipcRenderer.invoke("cli:install"),
+    onInstallLog: (cb) => {
+      const handler = (_e, line) => cb(line)
+      ipcRenderer.on("cli:install-log", handler)
+      return () => ipcRenderer.removeListener("cli:install-log", handler)
+    },
+  },
+
   // loudness scan (see src/backend/main/loudnessHandlers.js)
   loudness: {
     status: () => ipcRenderer.invoke("loudness:status"),

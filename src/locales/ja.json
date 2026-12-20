@@ -276,6 +276,25 @@
     "connectors": {
       "title": "連携サービス",
       "description": "オンライン検索とスクロブル。オンにするまで何も送信されません。",
+      "cli": {
+        "title": "コマンドライン",
+        "description": "ターミナルからライブラリを操作します。PyPIからEchoVault CLIをインストールします。それ以外は外部に送信されません。",
+        "requiresTag": "Python 3が必要",
+        "requires": "コマンドラインはPythonパッケージです。このコンピューターにPython 3がインストールされている必要があります。",
+        "checking": "Pythonを確認中…",
+        "installed": "インストール済み(バージョン {version})",
+        "copy": "コマンドをコピー",
+        "install": "コマンドラインをインストール",
+        "update": "更新",
+        "installing": "インストーラーを起動中…",
+        "installingShort": "インストール中…",
+        "viaPipx": "pipxでインストールします",
+        "viaPip": "pipでユーザー領域にインストールします",
+        "done": "完了しました。新しいターミナルを開き、上のコマンドを実行してください。",
+        "failed": "インストールに失敗しました: {error}",
+        "noPython": "Python 3が見つかりません。インストールしてから次のコマンドを実行するか、再確認してください。",
+        "recheck": "再確認"
+      },
       "lyrics": {
         "title": "歌詞をオンラインで取得",
         "description": "ローカルに歌詞がない場合、同期歌詞を検索します。曲名、アーティスト、アルバム、長さをlrclib.netに送信します。",
