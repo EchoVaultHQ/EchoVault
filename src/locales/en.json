@@ -276,6 +276,23 @@
     "connectors": {
       "title": "Connectors",
       "description": "Online lookups and scrobbling. Nothing is sent until you turn it on.",
+      "cli": {
+        "title": "Command line",
+        "description": "Control your library from a terminal. Installs the EchoVault CLI from PyPI; nothing else leaves your machine.",
+        "checking": "Looking for Python…",
+        "installed": "Installed, version {version}",
+        "copy": "Copy command",
+        "install": "Install command line",
+        "update": "Update",
+        "installing": "Starting installer…",
+        "installingShort": "Installing…",
+        "viaPipx": "Installs with pipx",
+        "viaPip": "Installs with pip for your user",
+        "done": "Done. Open a new terminal and run the command above.",
+        "failed": "Install failed: {error}",
+        "noPython": "Python 3 was not found. Install it, then run this command, or check again.",
+        "recheck": "Check again"
+      },
       "lyrics": {
         "title": "Fetch lyrics online",
         "description": "Looks up synced lyrics when none are found locally. Sends the track title, artist, album and length to lrclib.net.",

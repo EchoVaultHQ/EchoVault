@@ -139,6 +139,13 @@ function buildApiMock() {
       onInstallProgress: vi.fn(() => () => {}),
     },
 
+    // companion command line
+    cli: {
+      status: vi.fn(() => Promise.resolve({ installer: "pipx", installed: false, version: null, manual: "pip install EchoVault-CLI" })),
+      install: vi.fn(() => Promise.resolve({ ok: true })),
+      onInstallLog: vi.fn(() => () => {}),
+    },
+
     // loudness scan
     loudness: {
       status: vi.fn(() => Promise.resolve(null)),

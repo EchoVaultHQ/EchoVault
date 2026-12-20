@@ -100,6 +100,7 @@
         {{ t("settings.connectors.lastfm.error", { error: lastfmStore.error }) }}
       </p>
     </SettingCard>
+  <CliCard />
   </SettingsSection>
 </template>
 
@@ -114,6 +115,7 @@ import SettingsSection from "../ui/SettingsSection.vue"
 import SettingCard from "../ui/SettingCard.vue"
 import ToggleSwitch from "../ui/ToggleSwitch.vue"
 import BaseButton from "../ui/BaseButton.vue"
+import CliCard from "./CliCard.vue"
 
 const { t } = useI18n()
 const lastfmStore = useLastfmStore()

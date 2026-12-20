@@ -14,6 +14,7 @@ import { registerProfileHandlers } from "./profile";
 import { registerCoverHandlers } from "./covers";
 import { registerEngineHandlers } from "./engineHandlers";
 import { registerLoudnessHandlers } from "./loudnessHandlers";
+import { registerCliHandlers } from "./cliHandlers";
 
 export function registerAllHandlers(mainWindow, db) {
   registerArtistHandlers(db);
@@ -32,4 +33,5 @@ export function registerAllHandlers(mainWindow, db) {
   registerCoverHandlers();
   registerEngineHandlers(mainWindow);
   registerLoudnessHandlers(mainWindow, db);
+  registerCliHandlers(mainWindow);
 }
