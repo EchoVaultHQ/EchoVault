@@ -37,6 +37,34 @@ jobs:
                   cargo build --release --manifest-path apple-helper/Cargo.toml -p echovault-apple-helper
                   chmod +x apple-helper/target/release/echovault-apple-helper
 
+            # Guard the "works on older distros" promise. The helper is built here
+            # on glibc 2.35, so it must not need anything newer. The vendored
+            # prebuilt libhybris-core.so / hybris-linker/q.so are checked too, but
+            # only warn: they currently need glibc 2.38 (strlcpy, __isoc23_*) and
+            # cannot be rebuilt from this repo. Make that step fail once they are fixed.
+            - name: Check glibc requirements of the Apple Music sidecar
+              env:
+                  MAX_GLIBC: "2.35"
+              run: |
+                  max_of() { objdump -T "$1" | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -uV | tail -1; }
+                  too_new() { [ "$(printf '%s\n%s\n' "$MAX_GLIBC" "$1" | sort -V | tail -1)" != "$MAX_GLIBC" ]; }
+
+                  helper=apple-helper/target/release/echovault-apple-helper
+                  v=$(max_of "$helper")
+                  echo "echovault-apple-helper needs glibc ${v:-none}"
+                  if [ -n "$v" ] && too_new "$v"; then
+                    echo "::error::echovault-apple-helper needs glibc $v, newer than $MAX_GLIBC"
+                    exit 1
+                  fi
+
+                  for lib in resources/apple/libhybris-core.so resources/apple/hybris-linker/q.so; do
+                    v=$(max_of "$lib")
+                    echo "$lib needs glibc ${v:-none}"
+                    if [ -n "$v" ] && too_new "$v"; then
+                      echo "::warning file=$lib::needs glibc $v; fails to load on distros older than that (Ubuntu 22.04, Debian 12, RHEL 9)"
+                    fi
+                  done
+
             - name: Upload apple-helper artifact
               uses: actions/upload-artifact@v4
               with:
