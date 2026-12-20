@@ -18,6 +18,9 @@ module.exports = {
     // onnx/ and apple-helper/ are build/dev-only directories — runtime binaries
     // ship in resources/ (or download to userData on first use).
     ignore: [/node_modules\/(?!(better-sqlite3|bindings|file-uri-to-path)\/)/, /(^|[\\/])onnx[\\/]/, /(^|[\\/])apple-helper[\\/]/],
+    // Bundle the Linux x86_64 Apple Music sidecar + libhybris runtime on Linux & Windows (WSL2).
+    // macOS is excluded from Apple Music support, so skip bundling unused Linux binaries there.
+    extraResource: process.platform === "darwin" ? [] : ["./resources/apple"],
   },
   rebuildConfig: {
     force: true,

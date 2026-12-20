@@ -80,9 +80,9 @@ export default defineConfig({
 
         // copy the Apple FairPlay manifest so appleDownloader.js can resolve it
         // via __dirname (same strategy as enhancer-manifest.json)
-        const appleManifestSrc = resolve(__dirname, "apple-fairplay-manifest.json")
+        const appleManifestSrc = resolve(import.meta.dirname, "apple-fairplay-manifest.json")
         const appleManifestDest = resolve(
-          __dirname,
+          import.meta.dirname,
           ".vite/build/apple-fairplay-manifest.json"
         )
         if (fs.existsSync(appleManifestSrc)) {

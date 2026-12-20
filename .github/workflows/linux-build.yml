@@ -49,6 +49,20 @@ jobs:
                   npx electron-rebuild --force --types prod || true
                   npm rebuild better-sqlite3 --build-from-source || true
 
+            - name: Install Rust toolchain
+              uses: dtolnay/rust-toolchain@stable
+
+            - name: Cache Cargo dependencies
+              uses: Swatinem/rust-cache@v2
+              with:
+                  workspaces: apple-helper
+
+            - name: Build Apple Music sidecar (glibc 2.35)
+              run: |
+                  cargo build --release --manifest-path apple-helper/Cargo.toml -p echovault-apple-helper
+                  cp -f apple-helper/target/release/echovault-apple-helper resources/apple/echovault-apple-helper
+                  chmod +x resources/apple/echovault-apple-helper
+
             - name: Build artifacts (AppImage + deb)
               run: |
                   npm run make -- --platform=linux --arch=x64
