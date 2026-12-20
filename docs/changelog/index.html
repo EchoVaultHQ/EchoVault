@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Changelog: what's new in EchoVault</title>
-    <meta name="description" content="Every EchoVault release in plain words: what's new, what's fixed and what changed under the hood. Latest: 2.10.1 (Dec 20, 2026)." />
+    <meta name="description" content="Every EchoVault release in plain words: what's new, what's fixed and what changed under the hood. Latest: 2.10.2 (Dec 20, 2026)." />
     <script>document.documentElement.classList.add("js")</script>
     <meta name="theme-color" content="#000000" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Changelog: what's new in EchoVault" />
-    <meta property="og:description" content="Every EchoVault release in plain words: what's new, what's fixed and what changed under the hood. Latest: 2.10.1 (Dec 20, 2026)." />
+    <meta property="og:description" content="Every EchoVault release in plain words: what's new, what's fixed and what changed under the hood. Latest: 2.10.2 (Dec 20, 2026)." />
     <meta property="og:image" content="https://raw.githubusercontent.com/EchoVaultHQ/EchoVault/main/docs/assets/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="alternate" type="application/atom+xml" title="EchoVault releases" href="./feed.xml" />
@@ -53,7 +53,7 @@
           <h1 class="display">What&rsquo;s new in EchoVault</h1>
           <p class="lead">Every release in plain words: what you can do now, what was fixed, and what changed under the hood. EchoVault is in beta and ships often.</p>
           <div class="cta-row">
-            <a class="btn btn-solid" href="../#install">Download 2.10.1</a>
+            <a class="btn btn-solid" href="../#install">Download 2.10.2</a>
           </div>
         </div>
       </section>
@@ -61,8 +61,8 @@
       <div class="cl-wrap">
         <nav class="cl-rail" aria-label="Releases">
           <details class="rail-group" open data-series>
-            <summary><span class="rail-series">2.10</span><span class="rail-count">2</span></summary>
-            <ol><li><a href="#v2-10-1" data-rail="v2-10-1"><span class="rv">2.10.1</span><span class="rd">Dec 20, 2026</span></a></li><li><a href="#v2-10-0" data-rail="v2-10-0"><span class="rv">2.10.0</span><span class="rd">Dec 14, 2026</span></a></li></ol>
+            <summary><span class="rail-series">2.10</span><span class="rail-count">3</span></summary>
+            <ol><li><a href="#v2-10-2" data-rail="v2-10-2"><span class="rv">2.10.2</span><span class="rd">Dec 20, 2026</span></a></li><li><a href="#v2-10-1" data-rail="v2-10-1"><span class="rv">2.10.1</span><span class="rd">Dec 20, 2026</span></a></li><li><a href="#v2-10-0" data-rail="v2-10-0"><span class="rv">2.10.0</span><span class="rd">Dec 14, 2026</span></a></li></ol>
           </details>
           <details class="rail-group" data-series>
             <summary><span class="rail-series">2.9</span><span class="rail-count">1</span></summary>
@@ -118,10 +118,24 @@
           </details>
         </nav>
         <div class="cl-col">
-        <article class="rel is-latest" id="v2-10-1" data-version="v2-10-1">
+        <article class="rel is-latest" id="v2-10-2" data-version="v2-10-2">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-10-2">2.10.2</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-12-20">December 20, 2026</time><span class="pill">Latest</span></p>
+            
+            <p class="rel-sum">This release adds Apple Music streaming for Windows and Linux. You can sign in with your Apple Account, browse and search Apple Music, and play it next to your own files. It's optional and off until you connect it.</p>
+          </header>
+          <section class="rel-sec"><h3>New</h3><ul><li>Apple Music (Windows and Linux). Settings &gt; Connectors has a new Apple Music card. Sign in with your Apple Account and a new Apple Music page appears in the sidebar. It needs an Apple Music subscription and an internet connection.<ul><li>Browse Home, search with suggestions, and open your library (songs, albums, artists and playlists, loaded in pages) plus album, playlist and artist pages.</li><li>Stream Lossless and Hi-Res Lossless, up to 24-bit / 192 kHz depending on the track, or choose AAC. Song rows show a Lossless or Hi-Res tag.</li><li>Play it like any other song. Use Play next, Add to queue and Shuffle, read synced lyrics, and shape the sound with the equalizer. Seeking works.</li><li>The heart on a row, in the player bar, in the mini player and in immersive mode adds the song to your Apple Music Favorites.</li><li>The page explains what's missing if Apple Music can't run on your system, asks you to sign in again when your session ends, and remembers your place when you leave and come back.</li></ul></li><li>Setup. On Linux (x86_64) it runs directly. On Windows it runs through WSL2 with an x86_64 Linux distribution installed. The first time, EchoVault downloads Apple's playback libraries (about 65 MB) and checks them against pinned checksums. Nothing is bundled. It isn't available on macOS.</li><li>Streaming only. Apple Music songs can't be downloaded, saved or exported.</li></ul></section>
+          <section class="rel-sec"><h3>Fixes</h3><ul><li>Shelf hover. The lift and shadow on a card in a shelf, such as on Home, were cut off at the top. They're drawn in full now.</li></ul></section>
+          <details class="rel-sec rel-hood"><summary><h3>Under the hood</h3></summary><ul><li>Website. Added an Apple Music section and updated the privacy and &quot;no account&quot; wording, since Apple Music is now an optional network feature. The same wording is updated in the app's welcome tour.</li><li>CI. The release workflow builds the Apple Music helper on Linux and checks which glibc version it needs.</li><li>Docs. Updated the product spec and design notes for Apple Music.</li></ul></details>
+          <section class="rel-sec"><h3>Known issues</h3><ul><li>Apple Music plays through the standard player, not the native engine, so it isn't bit-perfect and there's no gapless playback between Apple songs. Expect a short pause at the start of each song, and a brief pause after seeking while the stream reopens.</li><li>On Linux, the bundled playback libraries need glibc 2.38 or newer (Ubuntu 24.04, Debian 13, Fedora 40, Arch, or WSL2).</li><li>Favorites can only be added. Apple doesn't let apps remove them, and the app doesn't show which songs you had already favorited before.</li><li>You can't add songs to or remove songs from Apple Music playlists in EchoVault yet, and Radio isn't available.</li><li>Artist and album names on Apple Music songs aren't clickable yet.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.10.2-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-10-1" data-version="v2-10-1">
           <header class="rel-head">
             <h2 class="display"><a href="#v2-10-1">2.10.1</a><span class="chan">Beta</span></h2>
-            <p class="rel-meta"><time datetime="2026-12-20">December 20, 2026</time><span class="pill">Latest</span></p>
+            <p class="rel-meta"><time datetime="2026-12-20">December 20, 2026</time></p>
             
             <p class="rel-sum">This release adds a first-run welcome tour and a way to install the EchoVault command line from inside the app. It also fixes the output device list in the native engine settings.</p>
           </header>

@@ -2,9 +2,16 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <id>https://echovaulthq.github.io/EchoVault/changelog/</id>
   <title>EchoVault releases</title>
-  <updated>2026-12-20T07:20:57Z</updated>
+  <updated>2026-12-20T19:15:17Z</updated>
   <link rel="self" href="https://echovaulthq.github.io/EchoVault/changelog/feed.xml" />
   <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/" />
+  <entry>
+    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.2-beta</id>
+    <title>EchoVault 2.10.2 Beta</title>
+    <updated>2026-12-20T19:15:17Z</updated>
+    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-10-2" />
+    <content type="html">&lt;p&gt;This release adds Apple Music streaming for Windows and Linux. You can sign in with your Apple Account, browse and search Apple Music, and play it next to your own files. It's optional and off until you connect it.&lt;/p&gt;&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Apple Music (Windows and Linux). Settings &amp;gt; Connectors has a new Apple Music card. Sign in with your Apple Account and a new Apple Music page appears in the sidebar. It needs an Apple Music subscription and an internet connection.&lt;/li&gt;&lt;li&gt;Setup. On Linux (x86_64) it runs directly. On Windows it runs through WSL2 with an x86_64 Linux distribution installed. The first time, EchoVault downloads Apple's playback libraries (about 65 MB) and checks them against pinned checksums. Nothing is bundled. It isn't available on macOS.&lt;/li&gt;&lt;li&gt;Streaming only. Apple Music songs can't be downloaded, saved or exported.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Shelf hover. The lift and shadow on a card in a shelf, such as on Home, were cut off at the top. They're drawn in full now.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Under the hood&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Website. Added an Apple Music section and updated the privacy and &amp;quot;no account&amp;quot; wording, since Apple Music is now an optional network feature. The same wording is updated in the app's welcome tour.&lt;/li&gt;&lt;li&gt;CI. The release workflow builds the Apple Music helper on Linux and checks which glibc version it needs.&lt;/li&gt;&lt;li&gt;Docs. Updated the product spec and design notes for Apple Music.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Known issues&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Apple Music plays through the standard player, not the native engine, so it isn't bit-perfect and there's no gapless playback between Apple songs. Expect a short pause at the start of each song, and a brief pause after seeking while the stream reopens.&lt;/li&gt;&lt;li&gt;On Linux, the bundled playback libraries need glibc 2.38 or newer (Ubuntu 24.04, Debian 13, Fedora 40, Arch, or WSL2).&lt;/li&gt;&lt;li&gt;Favorites can only be added. Apple doesn't let apps remove them, and the app doesn't show which songs you had already favorited before.&lt;/li&gt;&lt;li&gt;You can't add songs to or remove songs from Apple Music playlists in EchoVault yet, and Radio isn't available.&lt;/li&gt;&lt;li&gt;Artist and album names on Apple Music songs aren't clickable yet.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.1-beta</id>
     <title>EchoVault 2.10.1 Beta</title>
@@ -137,12 +144,5 @@
     <updated>2026-07-10T19:18:24Z</updated>
     <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-3-1" />
     <content type="html">&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Fixed an issue where the &lt;strong&gt;Download&lt;/strong&gt; button in &lt;strong&gt;Settings&lt;/strong&gt; had no effect.&lt;/li&gt;&lt;li&gt;Fixed external hyperlinks opening inside the application instead of launching in the system's default web browser.&lt;/li&gt;&lt;li&gt;Fixed &lt;strong&gt;Add to Playlist&lt;/strong&gt; incorrectly displaying &lt;strong&gt;&amp;quot;No playlists found&amp;quot;&lt;/strong&gt; from the &lt;strong&gt;All Songs&lt;/strong&gt; view.&lt;/li&gt;&lt;li&gt;Fixed newly created playlists not updating their cover artwork until the application was restarted.&lt;/li&gt;&lt;li&gt;Fixed the &lt;strong&gt;Liked&lt;/strong&gt; indicator not appearing immediately after liking a track; rows now update instantly without requiring a refresh.&lt;/li&gt;&lt;li&gt;Improved Home page statistics animations to eliminate stuttering and provide smoother transitions.&lt;/li&gt;&lt;li&gt;Fixed a layout issue causing the &lt;strong&gt;Library&lt;/strong&gt; page to jitter during the initial loading animation.&lt;/li&gt;&lt;li&gt;Fixed playlist view scrollbar alignment so it now correctly appears at the right edge of the content area.&lt;/li&gt;&lt;li&gt;Improved &lt;strong&gt;Show Queue&lt;/strong&gt; reliability and fixed cases where the queue panel would fail to open or update consistently.&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.3.0-beta</id>
-    <title>EchoVault 2.3.0 Beta</title>
-    <updated>2026-07-10T15:27:47Z</updated>
-    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-3-0" />
-    <content type="html">&lt;h3&gt;UI Overhaul&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Redesigned All Songs view with improved spacing, typography, and responsive layout&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
