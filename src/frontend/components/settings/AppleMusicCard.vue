@@ -44,6 +44,12 @@
               : t("settings.connectors.apple.installing")
           }}
         </p>
+        <progress
+          v-if="appleStore.setupProgress?.total"
+          class="install-bar"
+          :value="appleStore.setupProgress.done"
+          :max="appleStore.setupProgress.total"
+        />
         <div class="actions">
           <BaseButton size="sm" variant="ghost" @click="appleStore.cancelInstall()">
             {{ t("settings.connectors.apple.cancel") }}
@@ -209,6 +215,14 @@ function copyWslCmd() {
 </script>
 
 <style scoped>
+.install-bar {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent);
+}
+.install-bar::-webkit-progress-value {
+  transition: width var(--dur-2, 200ms) var(--ease-out, ease-out);
+}
 .stack {
   display: flex;
   flex-direction: column;
