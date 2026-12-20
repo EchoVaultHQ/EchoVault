@@ -93,4 +93,17 @@ describe("createAppleClient", () => {
     expect(lyrics.source).toBe("apple")
     expect(lyrics.timestamps[0].text).toBe("Hi")
   })
+
+  it("treats an empty 2xx body on favorite as success", async () => {
+    const webJwt = makeJwt({ iss: "AMPWebPlay", exp: Math.floor(Date.now() / 1000) + 7200 })
+    const mockFetch = vi.fn(async () => ({ ok: true, status: 200, text: async () => "" }))
+    const client = createAppleClient({
+      fetchImpl: mockFetch,
+      devToken: webJwt,
+      storefront: "us",
+      mediaUserToken: "mut-ok",
+    })
+    await expect(client.setFavorite("123456", true)).resolves.toEqual({ ok: true })
+    expect(mockFetch.mock.calls[0][1].method).toBe("POST")
+  })
 })

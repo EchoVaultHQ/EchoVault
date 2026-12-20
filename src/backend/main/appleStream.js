@@ -94,10 +94,14 @@ export async function buildAppleAudioResponse(
 ) {
   let trackId = ""
   let quality = null
+  let startMs = 0
   try {
     const parsed = new URL(rawUrl)
     trackId = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""))
     quality = parsed.searchParams.get("q") || getQualityPref?.() || "hires"
+    // Seeking: the helper can open a stream at an offset (live streams have no byte ranges).
+    const start = Number(parsed.searchParams.get("start"))
+    if (Number.isFinite(start) && start > 0) startMs = Math.floor(start)
   } catch {
     return new Response("Invalid Apple audio URL", { status: 400 })
   }
@@ -157,6 +161,7 @@ export async function buildAppleAudioResponse(
       track_id: trackId,
       stream_url: song.enhancedHls || null,
       quality,
+      ...(startMs > 0 ? { start_ms: startMs } : {}),
     })
 
     if (!opened?.stream_port || !opened?.token) {

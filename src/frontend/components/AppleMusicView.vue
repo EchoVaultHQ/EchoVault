@@ -1,265 +1,229 @@
 <template>
   <div class="apple-page">
-    <PageHeader :title="t('apple.title')" :meta="metaLine" />
+    <PageHeader v-if="!detail" :title="t('apple.title')" :meta="metaLine">
+      <template v-if="appleStore.signedIn" #actions>
+        <span class="stream-chip" :class="`q-${appleStore.quality}`" :title="t('apple.streamingQuality')">
+          <span class="stream-dot" aria-hidden="true"></span>
+          {{ t(`apple.quality.${appleStore.quality}`) }}
+        </span>
+      </template>
+    </PageHeader>
 
     <EmptyState
       v-if="!appleStore.signedIn"
       :title="t('apple.notConnectedTitle')"
       :description="t('apple.notConnectedDescription')"
     >
-      <BaseButton variant="primary" @click="goToSettings">
-        {{ t("apple.openSettings") }}
-      </BaseButton>
+      <template #icon><Cable :size="28" aria-hidden="true" /></template>
+      <template #actions>
+        <BaseButton variant="primary" @click="goToSettings">
+          {{ t("apple.openSettings") }}
+        </BaseButton>
+      </template>
     </EmptyState>
 
-    <!-- Detail View (Album / Playlist / Artist) -->
-    <template v-else-if="detail">
-      <div class="detail-header">
-        <BaseButton size="sm" variant="ghost" @click="detail = null">
-          ← {{ t("apple.back") }}
-        </BaseButton>
+    <template v-else>
+      <div v-if="errorMessage" class="error-bar" role="alert">
+        <CircleAlert :size="16" aria-hidden="true" />
+        <span class="error-text">{{ errorMessage }}</span>
+        <BaseButton size="sm" variant="ghost" @click="retry">{{ t("apple.retry") }}</BaseButton>
       </div>
-      <div class="detail-hero">
-        <img
-          v-if="detail.cover"
-          :src="coverSrc(detail.cover, 256)"
-          class="detail-cover"
-          alt=""
+      <p v-if="busy" class="sr-only" role="status">{{ t("apple.loading") }}</p>
+
+      <Transition name="swap" mode="out-in">
+      <div :key="detail ? 'detail' : 'browse'" class="stage">
+      <!-- Detail: album / playlist / artist -->
+      <template v-if="detail">
+        <AppleHero
+          :detail="detail"
+          :tracks="detailTracks"
+          :kind="detail.kind"
+          @back="closeDetail"
+          @play="playCollection(detailTracks, 0)"
+          @shuffle="shuffleCollection(detailTracks)"
         />
-        <div class="detail-info">
-          <span class="detail-kind">{{ detail.typeLabel }}</span>
-          <h2 class="detail-title">{{ detail.name }}</h2>
-          <p v-if="detail.subtitle" class="muted">{{ detail.subtitle }}</p>
-          <BaseButton
-            v-if="detailTracks.length"
-            variant="primary"
-            @click="playCollection(detailTracks, 0)"
-          >
-            {{ t("apple.playAll") }}
-          </BaseButton>
-        </div>
-      </div>
 
-      <p v-if="detailLoading" class="muted">{{ t("apple.loading") }}</p>
-      <div v-else-if="detailTracks.length" class="song-list">
-        <button
-          v-for="(song, idx) in detailTracks"
-          :key="song.apple_id || idx"
-          type="button"
-          class="song-row"
-          @click="playCollection(detailTracks, idx)"
-        >
-          <span class="song-index">{{ idx + 1 }}</span>
-          <img
-            v-if="song.cover"
-            :src="coverSrc(song.cover, 64)"
-            class="song-thumb"
-            alt=""
+        <AppleSkeletons v-if="detail.pending" kind="tracks" :count="7" />
+
+        <section v-if="detailTracks.length" class="block">
+          <h2 v-if="detail.kind === 'artist'" class="section-title">{{ t("apple.topSongs") }}</h2>
+          <AppleTrackList
+            :tracks="detailTracks"
+            :numbered="detail.kind !== 'artist'"
+            :show-album="detail.kind !== 'album'"
+            @play="(idx) => playCollection(detailTracks, idx)"
           />
-          <div class="song-meta">
-            <span class="song-title">{{ song.title }}</span>
-            <span class="song-sub">{{ song.artist }}</span>
-          </div>
-          <span v-if="song.audioTraits?.includes('hi-res-lossless')" class="badge">Hi-Res</span>
-          <span v-else-if="song.audioTraits?.includes('lossless')" class="badge">Lossless</span>
-        </button>
-      </div>
+        </section>
 
-      <div v-if="detail.albums?.length" class="section-block">
-        <h3>{{ t("apple.albums") }}</h3>
-        <div class="card-grid">
+        <Shelf v-if="detail.albums?.length" :title="t('apple.albums')">
           <EntityCard
-            v-for="alb in detail.albums"
+            v-for="(alb, i) in detail.albums"
             :key="alb.id"
+            :index="i"
             :title="alb.name"
             :subtitle="alb.subtitle"
             :cover="alb.cover ? coverSrc(alb.cover) : ''"
             @open="openCard(alb)"
             @play="playCard(alb)"
           />
-        </div>
-      </div>
-    </template>
-
-    <template v-else>
-      <nav class="tabs" role="tablist">
-        <button
-          v-for="tab in tabs"
-          :key="tab.id"
-          class="tab-btn"
-          :class="{ active: activeTab === tab.id }"
-          role="tab"
-          :aria-selected="activeTab === tab.id ? 'true' : 'false'"
-          @click="selectTab(tab.id)"
-        >
-          {{ t(tab.labelKey) }}
-        </button>
-      </nav>
-
-      <div v-if="activeTab === 'search'" class="search-bar">
-        <input
-          v-model="query"
-          type="search"
-          class="search-input"
-          :placeholder="t('apple.searchPlaceholder')"
-          @keyup.enter="doSearch"
-        />
-        <BaseButton variant="primary" @click="doSearch">{{ t("apple.searchButton") }}</BaseButton>
-      </div>
-
-      <div v-if="activeTab === 'library'" class="subtabs" role="tablist">
-        <button
-          v-for="sec in librarySections"
-          :key="sec.id"
-          class="subtab-btn"
-          :class="{ active: librarySection === sec.id }"
-          role="tab"
-          :aria-selected="librarySection === sec.id ? 'true' : 'false'"
-          @click="selectLibrarySection(sec.id)"
-        >
-          {{ t(sec.labelKey) }}
-        </button>
-      </div>
-
-      <p v-if="appleStore.error || localError" class="error-text" role="alert">
-        {{ localError || appleStore.error }}
-      </p>
-      <p v-if="appleStore.loading || detailLoading" class="muted">{{ t("apple.loading") }}</p>
-
-      <!-- Home -->
-      <div v-else-if="activeTab === 'home'" class="shelves">
-        <Shelf v-for="shelf in appleStore.homeShelves" :key="shelf.id" :title="shelf.title">
-          <EntityCard
-            v-for="item in shelf.items"
-            :key="item.id"
-            :title="item.name"
-            :subtitle="item.subtitle"
-            :cover="item.cover ? coverSrc(item.cover) : ''"
-            @open="openCard(item)"
-            @play="playCard(item)"
-          />
         </Shelf>
-      </div>
+      </template>
 
-      <!-- Search -->
-      <div v-else-if="activeTab === 'search'" class="results">
-        <div v-if="appleStore.searchResults.songs.length" class="song-list">
-          <h3>{{ t("apple.songs") }}</h3>
-          <button
-            v-for="(song, idx) in appleStore.searchResults.songs"
-            :key="song.apple_id"
-            type="button"
-            class="song-row"
-            @click="playCollection(appleStore.searchResults.songs, idx)"
-          >
-            <img v-if="song.cover" :src="coverSrc(song.cover, 64)" class="song-thumb" alt="" />
-            <div class="song-meta">
-              <span class="song-title">{{ song.title }}</span>
-              <span class="song-sub">{{ song.artist }} · {{ song.album }}</span>
-            </div>
-            <span v-if="song.audioTraits?.includes('hi-res-lossless')" class="badge">Hi-Res</span>
-            <span v-else-if="song.audioTraits?.includes('lossless')" class="badge">Lossless</span>
-          </button>
-        </div>
-
-        <div v-if="appleStore.searchResults.albums.length" class="section-block">
-          <h3>{{ t("apple.albums") }}</h3>
-          <div class="card-grid">
-            <EntityCard
-              v-for="alb in appleStore.searchResults.albums"
-              :key="alb.id"
-              :title="alb.name"
-              :subtitle="alb.subtitle"
-              :cover="alb.cover ? coverSrc(alb.cover) : ''"
-              @open="openCard(alb)"
-              @play="playCard(alb)"
-            />
-          </div>
-        </div>
-
-        <div v-if="appleStore.searchResults.playlists.length" class="section-block">
-          <h3>{{ t("apple.playlists") }}</h3>
-          <div class="card-grid">
-            <EntityCard
-              v-for="pl in appleStore.searchResults.playlists"
-              :key="pl.id"
-              :title="pl.name"
-              :subtitle="pl.subtitle"
-              :cover="pl.cover ? coverSrc(pl.cover) : ''"
-              @open="openCard(pl)"
-              @play="playCard(pl)"
-            />
-          </div>
-        </div>
-
-        <div v-if="appleStore.searchResults.artists.length" class="section-block">
-          <h3>{{ t("apple.artists") }}</h3>
-          <div class="card-grid">
-            <EntityCard
-              v-for="ar in appleStore.searchResults.artists"
-              :key="ar.id"
-              :title="ar.name"
-              :subtitle="ar.subtitle"
-              :cover="ar.cover ? coverSrc(ar.cover) : ''"
-              :round="true"
-              :playable="false"
-              @open="openCard(ar)"
-            />
-          </div>
-        </div>
-      </div>
-
-      <!-- Library -->
-      <div v-else-if="activeTab === 'library'">
-        <div v-if="librarySection === 'songs'" class="song-list">
-          <button
-            v-for="(item, idx) in appleStore.libraryItems"
-            :key="item.apple_id || item.id"
-            type="button"
-            class="song-row"
-            @click="playCollection(appleStore.libraryItems, idx)"
-          >
-            <img v-if="item.cover" :src="coverSrc(item.cover, 64)" class="song-thumb" alt="" />
-            <div class="song-meta">
-              <span class="song-title">{{ item.title || item.name }}</span>
-              <span class="song-sub">{{ item.artist || item.subtitle }}</span>
-            </div>
-            <span v-if="item.audioTraits?.includes('hi-res-lossless')" class="badge">Hi-Res</span>
-            <span v-else-if="item.audioTraits?.includes('lossless')" class="badge">Lossless</span>
-          </button>
-        </div>
-        <div v-else class="card-grid">
-          <EntityCard
-            v-for="item in appleStore.libraryItems"
-            :key="item.id"
-            :title="item.name"
-            :subtitle="item.subtitle"
-            :cover="item.cover ? coverSrc(item.cover) : ''"
-            :round="librarySection === 'artists'"
-            :playable="librarySection !== 'artists'"
-            @open="openCard(item)"
-            @play="playCard(item)"
+      <template v-else>
+        <div class="toolbar">
+          <Tabs :model-value="activeTab" :items="tabItems" @update:model-value="selectTab" />
+          <AppleSearchBox
+            v-if="activeTab === 'search'"
+            ref="searchBox"
+            @submit="doSearch"
+            @clear="clearSearch"
+          />
+          <Tabs
+            v-else-if="activeTab === 'library'"
+            :model-value="librarySection"
+            :items="sectionItems"
+            @update:model-value="selectLibrarySection"
           />
         </div>
-      </div>
 
-      <!-- Radio -->
-      <div v-else-if="activeTab === 'radio'" class="card-grid">
-        <EntityCard
-          v-for="station in appleStore.radioStations"
-          :key="station.id"
-          :title="station.name"
-          :subtitle="station.subtitle"
-          :cover="station.cover ? coverSrc(station.cover) : ''"
-          :playable="false"
-        />
+        <div class="progress" :class="{ on: busy }" aria-hidden="true"><span></span></div>
+
+        <Transition name="swap" mode="out-in">
+        <div :key="contentKey" class="content" :aria-busy="busy ? 'true' : 'false'">
+          <!-- Home -->
+          <div v-if="activeTab === 'home'" class="shelves">
+            <AppleSkeletons v-if="busy && !appleStore.homeShelves.length" kind="shelf" :count="3" />
+            <EmptyState
+              v-else-if="!appleStore.homeShelves.length && !errorMessage"
+              :title="t('apple.emptyHome')"
+            />
+            <Shelf v-for="shelf in appleStore.homeShelves" :key="shelf.id" :title="shelf.title">
+              <EntityCard
+                v-for="(item, i) in shelf.items"
+                :key="item.id"
+                :index="i"
+                :title="item.name"
+                :subtitle="item.subtitle"
+                :cover="item.cover ? coverSrc(item.cover) : ''"
+                @open="openCard(item)"
+                @play="playCard(item)"
+              />
+            </Shelf>
+          </div>
+
+          <!-- Search -->
+          <div v-else-if="activeTab === 'search'" class="results">
+            <EmptyState
+              v-if="!searched"
+              :title="t('apple.searchPromptTitle')"
+              :description="t('apple.searchPromptDescription')"
+            >
+              <template #icon><Search :size="28" aria-hidden="true" /></template>
+            </EmptyState>
+            <AppleSkeletons v-else-if="busy && !hasResults" kind="tracks" :count="5" />
+            <EmptyState
+              v-else-if="!busy && !hasResults && !errorMessage"
+              :title="t('apple.noResultsTitle', { query: searchedQuery })"
+              :description="t('apple.noResultsDescription')"
+            />
+
+            <section v-if="results.songs.length" class="block">
+              <h2 class="section-title">{{ t("apple.songs") }}</h2>
+              <AppleTrackList
+                :tracks="results.songs"
+                @play="(idx) => playCollection(results.songs, idx)"
+              />
+            </section>
+
+            <Shelf v-if="results.albums.length" :title="t('apple.albums')">
+              <EntityCard
+                v-for="(alb, i) in results.albums"
+                :key="alb.id"
+                :index="i"
+                :title="alb.name"
+                :subtitle="alb.subtitle"
+                :cover="alb.cover ? coverSrc(alb.cover) : ''"
+                @open="openCard(alb)"
+                @play="playCard(alb)"
+              />
+            </Shelf>
+
+            <Shelf v-if="results.playlists.length" :title="t('apple.playlists')">
+              <EntityCard
+                v-for="(pl, i) in results.playlists"
+                :key="pl.id"
+                :index="i"
+                :title="pl.name"
+                :subtitle="pl.subtitle"
+                :cover="pl.cover ? coverSrc(pl.cover) : ''"
+                @open="openCard(pl)"
+                @play="playCard(pl)"
+              />
+            </Shelf>
+
+            <Shelf v-if="results.artists.length" :title="t('apple.artists')">
+              <EntityCard
+                v-for="(ar, i) in results.artists"
+                :key="ar.id"
+                :index="i"
+                :title="ar.name"
+                :subtitle="ar.subtitle"
+                :cover="ar.cover ? coverSrc(ar.cover) : ''"
+                :round="true"
+                :playable="false"
+                @open="openCard(ar)"
+              />
+            </Shelf>
+          </div>
+
+          <!-- Library -->
+          <div v-else-if="activeTab === 'library'" class="results">
+            <EmptyState
+              v-if="!busy && !appleStore.libraryItems.length && !errorMessage"
+              :title="t('apple.emptyLibrary')"
+            />
+            <AppleSkeletons
+              v-else-if="busy && !appleStore.libraryItems.length"
+              :kind="librarySection === 'songs' ? 'tracks' : 'grid'"
+              :count="librarySection === 'songs' ? 8 : 10"
+            />
+            <AppleTrackList
+              v-else-if="librarySection === 'songs'"
+              :tracks="libraryRows"
+              @play="(idx) => playCollection(libraryRows, idx)"
+            />
+            <div v-else class="card-grid">
+              <EntityCard
+                v-for="(item, i) in appleStore.libraryItems"
+                :key="item.id"
+                :index="i"
+                :title="item.name"
+                :subtitle="item.subtitle"
+                :cover="item.cover ? coverSrc(item.cover) : ''"
+                :round="librarySection === 'artists'"
+                :playable="librarySection !== 'artists'"
+                @open="openCard(item)"
+                @play="playCard(item)"
+              />
+            </div>
+            <div v-if="appleStore.libraryHasMore" class="load-more">
+              <BaseButton :loading="appleStore.loadingMore" @click="appleStore.loadMoreLibrary(librarySection)">
+                {{ t("apple.loadMore") }}
+              </BaseButton>
+            </div>
+          </div>
+        </div>
+        </Transition>
+      </template>
       </div>
+      </Transition>
     </template>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from "vue"
+import { computed, nextTick, onMounted, ref } from "vue"
+import { Cable, CircleAlert, Search } from "@lucide/vue"
 import { useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { useAppleStore } from "../store/apple.js"
@@ -269,6 +233,11 @@ import Shelf from "./ui/Shelf.vue"
 import EntityCard from "./ui/EntityCard.vue"
 import EmptyState from "./ui/EmptyState.vue"
 import BaseButton from "./ui/BaseButton.vue"
+import Tabs from "./ui/Tabs.vue"
+import AppleHero from "./AppleHero.vue"
+import AppleSearchBox from "./AppleSearchBox.vue"
+import AppleSkeletons from "./AppleSkeletons.vue"
+import AppleTrackList from "./AppleTrackList.vue"
 
 const { t } = useI18n()
 const router = useRouter()
@@ -277,37 +246,66 @@ const playerStore = usePlayerStore()
 
 const activeTab = ref("home")
 const librarySection = ref("songs")
-const query = ref("")
+const searched = ref(false)
+const searchedQuery = ref("")
+const searchBox = ref(null)
 const detail = ref(null)
 const detailLoading = ref(false)
-const localError = ref(null)
+const localErrorKey = ref(null)
+let retryAction = null
 
-const tabs = [
-  { id: "home", labelKey: "apple.tabs.home" },
-  { id: "search", labelKey: "apple.tabs.search" },
-  { id: "library", labelKey: "apple.tabs.library" },
-  { id: "radio", labelKey: "apple.tabs.radio" },
-]
+// Radio is hidden until station playback exists; the store still has loadRadio().
+const TAB_IDS = ["home", "search", "library"]
+const SECTION_IDS = ["songs", "playlists", "albums", "artists"]
 
-const librarySections = [
-  { id: "songs", labelKey: "apple.songs" },
-  { id: "playlists", labelKey: "apple.playlists" },
-  { id: "albums", labelKey: "apple.albums" },
-  { id: "artists", labelKey: "apple.artists" },
-]
+const tabItems = computed(() => TAB_IDS.map((id) => ({ id, label: t(`apple.tabs.${id}`) })))
+const sectionItems = computed(() => SECTION_IDS.map((id) => ({ id, label: t(`apple.${id}`) })))
+
+const results = computed(() => appleStore.searchResults)
+const hasResults = computed(() =>
+  Object.values(results.value).some((list) => Array.isArray(list) && list.length)
+)
+const libraryRows = computed(() =>
+  appleStore.libraryItems.map((item) => ({
+    ...item,
+    title: item.title || item.name,
+    artist: item.artist || item.subtitle,
+  }))
+)
 
 const detailTracks = computed(() => detail.value?.tracks || detail.value?.topSongs || [])
+const busy = computed(() => appleStore.loading || detailLoading.value)
+// Keys the content wrapper so switching tab or library section crossfades.
+const contentKey = computed(() =>
+  activeTab.value === "library" ? `library-${librarySection.value}` : activeTab.value
+)
+
+// Friendly copy only; the raw message goes to the log, not the user.
+const errorMessage = computed(() => {
+  if (localErrorKey.value) return t(`apple.errors.${localErrorKey.value}`)
+  return appleStore.error ? t("apple.errors.load") : ""
+})
 
 const metaLine = computed(() => {
-  if (!appleStore.signedIn) return "apple music / disconnected"
-  const sf = (appleStore.storefront || "us").toLowerCase()
-  return `apple music / ${sf} / ${appleStore.quality}`
+  if (!appleStore.signedIn) return t("apple.disconnected")
+  return (appleStore.storefront || "us").toUpperCase()
 })
 
 function coverSrc(filePath, width = null) {
   if (!filePath) return ""
   const base = `echovault://${filePath}`
   return width ? `${base}?w=${width}` : base
+}
+
+function fail(key, err, retry) {
+  localErrorKey.value = key
+  retryAction = retry || null
+  window.api?.warn?.(`apple :: ${key} failed: ${err?.message || err}`)
+}
+
+function clearError() {
+  localErrorKey.value = null
+  retryAction = null
 }
 
 onMounted(async () => {
@@ -317,24 +315,54 @@ onMounted(async () => {
   }
 })
 
+function reloadActiveTab() {
+  if (activeTab.value === "home") return appleStore.loadHome()
+  if (activeTab.value === "library") return appleStore.loadLibrary(librarySection.value)
+  if (activeTab.value === "search" && searchedQuery.value) return appleStore.runSearch(searchedQuery.value)
+  return null
+}
+
+function retry() {
+  const action = retryAction
+  clearError()
+  if (action) action()
+  else reloadActiveTab()
+}
+
 function selectTab(id) {
-  detail.value = null
-  localError.value = null
+  closeDetail()
+  clearError()
   activeTab.value = id
   if (id === "home" && !appleStore.homeShelves.length) appleStore.loadHome()
   if (id === "library") appleStore.loadLibrary(librarySection.value)
-  if (id === "radio" && !appleStore.radioStations.length) appleStore.loadRadio()
+  if (id === "search") nextTick(() => searchBox.value?.focus())
 }
 
 function selectLibrarySection(sec) {
   librarySection.value = sec
-  localError.value = null
+  clearError()
   appleStore.loadLibrary(sec)
 }
 
-function doSearch() {
-  localError.value = null
-  if (query.value.trim()) appleStore.runSearch(query.value.trim())
+async function doSearch(q) {
+  clearError()
+  if (!q) return
+  searchedQuery.value = q
+  searched.value = true
+  await appleStore.runSearch(q)
+}
+
+async function shuffleCollection(tracks) {
+  if (!tracks?.length) return
+  const start = Math.floor(Math.random() * tracks.length)
+  await playerStore.playQueue(tracks, start)
+  if (!playerStore.shuffleEnabled) playerStore.toggleShuffle()
+}
+
+function clearSearch() {
+  searched.value = false
+  searchedQuery.value = ""
+  clearError()
 }
 
 function playCollection(tracks, startIndex = 0) {
@@ -342,53 +370,74 @@ function playCollection(tracks, startIndex = 0) {
   playerStore.playQueue(tracks, startIndex)
 }
 
-async function fetchCardDetail(item) {
+function kindOf(item) {
   const type = String(item?.type || "")
   const id = String(item?.id || "")
-  if (!id || !window.api?.apple) return null
-  if (type.includes("album") || id.startsWith("l.")) {
-    const data = await window.api.apple.getAlbum(id)
-    return { ...data, typeLabel: t("apple.albums") }
-  }
-  if (type.includes("playlist") || id.startsWith("p.")) {
-    const data = await window.api.apple.getPlaylist(id)
-    return { ...data, typeLabel: t("apple.playlists") }
-  }
-  if (type.includes("artist") || id.startsWith("r.")) {
-    const data = await window.api.apple.getArtist(id)
-    return { ...data, typeLabel: t("apple.artists") }
-  }
+  if (type.includes("album") || id.startsWith("l.")) return "album"
+  if (type.includes("playlist") || id.startsWith("p.")) return "playlist"
+  if (type.includes("artist") || id.startsWith("r.")) return "artist"
   return null
 }
 
+async function fetchCardDetail(item) {
+  const id = String(item?.id || "")
+  const kind = kindOf(item)
+  if (!id || !kind || !window.api?.apple) return null
+  const load = { album: "getAlbum", playlist: "getPlaylist", artist: "getArtist" }[kind]
+  const data = await window.api.apple[load](id)
+  return { ...data, kind }
+}
+
+let openToken = 0
+
+// Show the page the moment a card is clicked, using what the card already has
+// (name, cover, subtitle), and fill in tracks when the API answers.
 async function openCard(item) {
-  localError.value = null
+  clearError()
+  const kind = kindOf(item)
+  if (!kind) return
+  const mine = ++openToken
+  detail.value = {
+    id: item.id,
+    name: item.name,
+    subtitle: item.subtitle,
+    cover: item.cover,
+    kind,
+    pending: true,
+  }
   detailLoading.value = true
   try {
     const loaded = await fetchCardDetail(item)
-    if (loaded) detail.value = loaded
+    if (mine !== openToken) return // user went back or opened something else
+    detail.value = loaded || null
   } catch (err) {
-    localError.value = err.message || "Could not load item"
-    window.api.warn?.(`apple :: openCard failed: ${err.message}`)
+    if (mine !== openToken) return
+    detail.value = null
+    fail("open", err, () => openCard(item))
   } finally {
-    detailLoading.value = false
+    if (mine === openToken) detailLoading.value = false
   }
 }
 
 async function playCard(item) {
-  localError.value = null
+  clearError()
   try {
     const loaded = await fetchCardDetail(item)
     const tracks = loaded?.tracks || loaded?.topSongs || []
     if (tracks.length) {
       playerStore.playQueue(tracks, 0)
     } else {
-      localError.value = "No playable tracks found"
+      fail("noTracks", "no playable tracks")
     }
   } catch (err) {
-    localError.value = err.message || "Could not play item"
-    window.api.warn?.(`apple :: playCard failed: ${err.message}`)
+    fail("play", err, () => playCard(item))
   }
+}
+
+function closeDetail() {
+  openToken++
+  detailLoading.value = false
+  detail.value = null
 }
 
 function goToSettings() {
@@ -400,160 +449,174 @@ function goToSettings() {
 .apple-page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
-.tabs,
-.subtabs {
-  display: flex;
-  flex-wrap: wrap;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Streaming-quality readout: same mono + meter language as the signal chip. */
+.stream-chip {
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-2);
-}
-
-.tab-btn,
-.subtab-btn {
-  padding: var(--space-2) var(--space-4);
+  padding: 4px 12px;
   border-radius: var(--radius-full);
-  background: var(--surface-2);
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-
-.subtab-btn {
-  padding: var(--space-1) var(--space-3);
-  font-size: var(--font-size-xs);
-}
-
-.tab-btn.active,
-.subtab-btn.active {
-  background: var(--accent);
-  color: var(--accent-contrast);
-}
-
-.search-bar {
-  display: flex;
-  gap: var(--space-2);
-  max-width: 520px;
-}
-
-.search-input {
-  flex: 1;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
   border: 1px solid var(--border-strong);
   background: var(--surface-2);
-  color: var(--text-primary);
-}
-
-.shelves,
-.results,
-.section-block {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.detail-header {
-  display: flex;
-  align-items: center;
-}
-
-.detail-hero {
-  display: flex;
-  gap: var(--space-5);
-  align-items: flex-end;
-  flex-wrap: wrap;
-}
-
-.detail-cover {
-  width: 180px;
-  height: 180px;
-  border-radius: var(--radius-lg);
-  object-fit: cover;
-  box-shadow: var(--shadow-float);
-}
-
-.detail-info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.detail-kind {
   font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  color: var(--text-tertiary);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 
-.detail-title {
-  margin: 0;
-  font-size: var(--font-size-2xl, 28px);
+.stream-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
 }
 
-.song-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+.stream-chip.q-hires {
+  color: var(--text-primary);
+  border-color: color-mix(in srgb, var(--meter-low) 45%, transparent);
 }
 
-.song-row {
+.stream-chip.q-hires .stream-dot {
+  background: var(--meter-low);
+}
+
+.error-bar {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
-  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface-1));
   color: var(--text-primary);
-  text-align: left;
-  cursor: pointer;
+  font-size: var(--font-size-sm);
 }
 
-.song-row:hover {
-  background: var(--surface-2);
+.error-bar svg {
+  flex: none;
+  color: var(--danger);
 }
 
-.song-index {
-  width: 24px;
-  text-align: right;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  color: var(--text-tertiary);
-}
-
-.song-thumb {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  object-fit: cover;
-}
-
-.song-meta {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+.error-text {
   flex: 1;
 }
 
-.song-title {
-  font-size: var(--font-size-sm);
-  font-weight: 500;
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
 }
 
-.song-sub {
-  font-size: var(--font-size-xs);
-  color: var(--text-secondary);
+.toolbar > :deep(.apple-search) {
+  flex: 1;
+  min-width: 240px;
 }
 
-.badge {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-3);
-  color: var(--text-secondary);
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* Content swaps (tab, library section, browse <-> detail): fade out fast,
+   rise in slowly. Only opacity and transform animate. */
+.swap-enter-active {
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+}
+
+.swap-leave-active {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.swap-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.swap-leave-to {
+  opacity: 0;
+}
+
+/* Thin indeterminate bar: proof of life while the API answers. */
+.progress {
+  position: relative;
+  height: 2px;
+  margin-top: calc(var(--space-2) * -1);
+  overflow: hidden;
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.progress.on {
+  opacity: 1;
+  transition-delay: 120ms; /* skip it for instant loads */
+}
+
+.progress span {
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: apple-progress 1.2s var(--ease-in-out) infinite;
+}
+
+@keyframes apple-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+:root[data-motion="reduced"] .progress span {
+  animation: none;
+  width: 100%;
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress span {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+}
+
+.shelves,
+.results,
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.block {
+  gap: var(--space-3);
+}
+
+.section-title {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--font-size-lg);
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
 }
 
 .card-grid {
@@ -562,11 +625,9 @@ function goToSettings() {
   gap: var(--space-4);
 }
 
-.muted {
-  color: var(--text-secondary);
-}
-
-.error-text {
-  color: var(--danger);
+.load-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4) 0;
 }
 </style>

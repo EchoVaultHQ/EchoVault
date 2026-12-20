@@ -1,5 +1,6 @@
 import { defineStore } from "pinia"
 import { isOnlineLyricsEnabled } from "../utils/lyricsOnline.js"
+import { useAppleStore } from "./apple.js"
 import { toRaw, watch } from "vue"
 import { EQ_BANDS, EQ_PRESETS } from "../utils/eqPresets.js"
 import { WebAudioBackend } from "../audio/WebAudioBackend.js"
@@ -178,6 +179,8 @@ export const usePlayerStore = defineStore("player", {
   actions: {
     async setTrack(track, addToQueue = true) {
       const clonedTrack = { ...track } // Make a copy
+      // Apple tracks carry no like flag; reflect what was favorited this session.
+      if (clonedTrack.source === "apple") clonedTrack.isLiked = useAppleStore().isLoved(clonedTrack)
       this.currentTrack = clonedTrack
       this.lyrics = null // Reset lyrics
       this.scrobbleSent = false
@@ -286,7 +289,11 @@ export const usePlayerStore = defineStore("player", {
             ? await this.replayGainFor(filePath)
             : undefined
         if (requestId !== playRequestId) return false
-        backend.load(filePath, { normalize: this.normalizationEnabled, replayGain })
+        backend.load(filePath, {
+          normalize: this.normalizationEnabled,
+          replayGain,
+          knownDuration: isAppleStream ? this.currentTrack?.duration : undefined,
+        })
 
         if (backend.outputState === "suspended") await backend.resumeOutput()
         if (requestId !== playRequestId) return false
@@ -742,6 +749,34 @@ export const usePlayerStore = defineStore("player", {
       } else if (queueIndex < this.currentIndex) {
         this.currentIndex--
       }
+    },
+
+    // Put `track` in the queue: right after the current one (`next`) or at
+    // the end. With nothing queued it just starts playing it.
+    async enqueueTrack(track, { next = false } = {}) {
+      if (!track?.file_path) return
+      if (!this.queue.length || !this.currentTrack?.file_path) {
+        await this.playQueue([track], 0)
+        return
+      }
+      if (track.file_path === this.currentTrack.file_path) return
+      this.removeFromQueue(track)
+
+      const entry = { ...track }
+      if (this.shuffleEnabled && this.shuffleOrder?.length) {
+        this.queue.push(entry)
+        const q = this.queue.length - 1
+        const at = next ? this.currentIndex + 1 : this.shuffleOrder.length
+        this.shuffleOrder.splice(at, 0, q)
+      } else {
+        const currentQueueIndex = this.queue.findIndex(
+          (t) => t.file_path === this.currentTrack.file_path
+        )
+        const at = next && currentQueueIndex !== -1 ? currentQueueIndex + 1 : this.queue.length
+        this.queue.splice(at, 0, entry)
+        if (currentQueueIndex !== -1) this.currentIndex = currentQueueIndex
+      }
+      this.syncNextTrack()
     },
 
     async togglePlay() {

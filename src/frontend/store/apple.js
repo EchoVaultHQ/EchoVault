@@ -23,6 +23,10 @@ export const useAppleStore = defineStore("apple", () => {
   const searchResults = ref({ songs: [], albums: [], artists: [], playlists: [] })
   const libraryItems = ref([])
   const radioStations = ref([])
+  const lovedIds = ref([]) // catalog ids favorited this session (the API can't un-favorite)
+  const libraryHasMore = ref(false)
+  const loadingMore = ref(false)
+  let libraryNext = 0
   const loading = ref(false)
 
   let unsubs = []
@@ -166,6 +170,7 @@ export const useAppleStore = defineStore("apple", () => {
   async function runSearch(query) {
     loading.value = true
     error.value = null
+    searchResults.value = { songs: [], albums: [], artists: [], playlists: [] }
     try {
       searchResults.value = await window.api.apple.search(query)
     } catch (err) {
@@ -178,13 +183,52 @@ export const useAppleStore = defineStore("apple", () => {
   async function loadLibrary(section = "songs") {
     loading.value = true
     error.value = null
+    libraryItems.value = [] // never show the previous section's items in the new layout
+    libraryHasMore.value = false
     try {
       const res = await window.api.apple.getLibrary({ section })
       libraryItems.value = res?.items || []
+      libraryNext = libraryItems.value.length
+      libraryHasMore.value = Boolean(res?.next)
     } catch (err) {
       error.value = err.message
     } finally {
       loading.value = false
+    }
+  }
+
+  function catalogIdOf(song) {
+    const id = String(song?.catalog_id || song?.apple_id || "")
+    return /^\d+$/.test(id) ? id : null
+  }
+
+  function isLoved(song) {
+    const id = catalogIdOf(song)
+    return Boolean(id) && lovedIds.value.includes(id)
+  }
+
+  async function loveSong(song) {
+    const id = catalogIdOf(song)
+    if (!id || lovedIds.value.includes(id)) return false
+    const res = await window.api.apple.setFavorite(id, true)
+    if (res?.ok) lovedIds.value = [...lovedIds.value, id]
+    return Boolean(res?.ok)
+  }
+
+  async function loadMoreLibrary(section = "songs") {
+    if (loadingMore.value || !libraryHasMore.value) return
+    loadingMore.value = true
+    error.value = null
+    try {
+      const res = await window.api.apple.getLibrary({ section, offset: libraryNext })
+      const items = res?.items || []
+      libraryItems.value = [...libraryItems.value, ...items]
+      libraryNext += items.length
+      libraryHasMore.value = Boolean(res?.next) && items.length > 0
+    } catch (err) {
+      error.value = err.message
+    } finally {
+      loadingMore.value = false
     }
   }
 
@@ -220,6 +264,12 @@ export const useAppleStore = defineStore("apple", () => {
     searchResults,
     libraryItems,
     radioStations,
+    lovedIds,
+    catalogIdOf,
+    isLoved,
+    loveSong,
+    libraryHasMore,
+    loadingMore,
     loading,
     fetchStatus,
     recheckEnv,
@@ -234,6 +284,7 @@ export const useAppleStore = defineStore("apple", () => {
     loadHome,
     runSearch,
     loadLibrary,
+    loadMoreLibrary,
     loadRadio,
   }
 })

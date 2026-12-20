@@ -373,6 +373,11 @@ export function createAppleClient({
       throw err
     }
     if (res.status === 204) return null
+    // Writes (e.g. favorites) can answer 2xx with an empty body.
+    if (method !== "GET") {
+      const text = await res.text()
+      return text.trim() ? JSON.parse(text) : null
+    }
     return res.json()
   }
 
@@ -464,8 +469,17 @@ export function createAppleClient({
     const term = String(query || "").trim()
     if (!term) return []
     const sf = await ensureStorefront()
-    const params = new URLSearchParams({ term, kinds: "terms,topResults" })
-    const json = await apiRequest(`/v1/catalog/${sf}/search/suggestions?${params}`)
+    // Only plain terms are used. "topResults" needs a companion `types` param
+    // and Apple answers HTTP 400 without it.
+    const params = new URLSearchParams({ term, kinds: "terms", limit: "8" })
+    let json
+    try {
+      json = await apiRequest(`/v1/catalog/${sf}/search/suggestions?${params}`)
+    } catch (err) {
+      // Suggestions are a nicety: never surface a failure for them.
+      log.warn(`apple :: suggestions failed: ${err.message}`)
+      return []
+    }
     const list = json?.results?.suggestions || []
     return list
       .filter((s) => s?.kind === "terms" && (s.searchTerm || s.displayTerm))
