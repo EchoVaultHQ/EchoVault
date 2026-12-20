@@ -596,16 +596,32 @@ export function createAppleClient({
   }
 
   async function getLyrics(appleId) {
-    if (!isValidCatalogId(appleId)) return null
+    log.info(
+      `apple :: lyrics request id=${appleId} validCatalogId=${isValidCatalogId(appleId)} hasUserToken=${Boolean(state.mediaUserToken)} storefront=${state.storefront || "(unset)"}`
+    )
+    if (!isValidCatalogId(appleId)) {
+      log.info(`apple :: lyrics skipped: "${appleId}" is not a numeric catalog id`)
+      return null
+    }
     const sf = await ensureStorefront()
+    const started = Date.now()
     try {
       const json = await apiRequest(`/v1/catalog/${sf}/songs/${appleId}/lyrics`)
-      const ttml = json?.data?.[0]?.attributes?.ttml
+      const attrs = json?.data?.[0]?.attributes
+      const ttml = attrs?.ttml
+      log.info(
+        `apple :: lyrics response sf=${sf} id=${appleId} in ${Date.now() - started}ms dataCount=${json?.data?.length ?? 0} attrKeys=[${Object.keys(attrs || {}).join(",")}] ttmlLength=${ttml ? ttml.length : 0}`
+      )
       if (!ttml) return null
-      return parseTtml(ttml)
+      const parsed = parseTtml(ttml)
+      log.info(
+        `apple :: lyrics parsed lines=${parsed?.timestamps?.length ?? (parsed ? parsed.text.split("\n").length : 0)} synchronized=${parsed?.synchronized ?? false}`
+      )
+      return parsed
     } catch (err) {
-      if (err.code === "NOT_FOUND") return null
-      log.warn("apple :: lyrics fetch failed:", err.message)
+      log.warn(
+        `apple :: lyrics fetch failed sf=${sf} id=${appleId} code=${err.code || "-"} status=${err.status || "-"} msg=${err.message}`
+      )
       return null
     }
   }

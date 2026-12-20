@@ -1070,6 +1070,10 @@ export const usePlayerStore = defineStore("player", {
 
     toggleLyricsPanel() {
       this.showLyricsPanel = !this.showLyricsPanel
+      const t = this.currentTrack
+      window.api.info?.(
+        `player :: lyrics panel ${this.showLyricsPanel ? "opened" : "closed"} source=${t?.source ?? "-"} apple_id=${t?.apple_id ?? "-"} catalog_id=${t?.catalog_id ?? "-"} file_path=${t?.file_path ?? "-"} hasLyrics=${Boolean(this.lyrics?.text)}`
+      )
     },
 
     async getLyrics() {
@@ -1083,8 +1087,13 @@ export const usePlayerStore = defineStore("player", {
       try {
         let lyrics = null
         if (this.currentTrack.source === "apple") {
-          if (this.currentTrack.apple_id && window.api.apple?.getLyrics) {
-            lyrics = await window.api.apple.getLyrics(this.currentTrack.apple_id)
+          window.api.info?.(
+            `player :: getLyrics apple apple_id=${this.currentTrack.apple_id} catalog_id=${this.currentTrack.catalog_id} bridge=${Boolean(window.api.apple?.getLyrics)}`
+          )
+          // Library songs carry an "i.xxx" apple_id; the lyrics endpoint needs the numeric catalog id.
+          const lyricsId = this.currentTrack.catalog_id || this.currentTrack.apple_id
+          if (lyricsId && window.api.apple?.getLyrics) {
+            lyrics = await window.api.apple.getLyrics(lyricsId)
           }
         } else {
           lyrics = await window.api.getLyrics(filePath, { fetchOnline })
