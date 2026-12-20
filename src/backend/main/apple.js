@@ -216,12 +216,17 @@ async function linkDrmAccount() {
   return { storefront }
 }
 
+function toCoverDataUrl(localPath) {
+  if (!localPath) return null
+  return localPath.startsWith("/") ? `echovault://${localPath}` : `echovault:///${localPath}`
+}
+
 async function attachLocalCovers(data) {
   const client = getAppleClient()
   const applyItem = async (item) => {
     if (!item?.coverUrl) return item
     const local = await client.cacheCoverArt(item.coverUrl)
-    return local ? { ...item, cover: local } : item
+    return local ? { ...item, cover: local, coverDataUrl: toCoverDataUrl(local) } : item
   }
   if (Array.isArray(data)) {
     return Promise.all(data.map(applyItem))
@@ -440,7 +445,11 @@ export function registerAppleHandlers(mainWindow, db) {
     const cover = await attachLocalCovers(album)
     return {
       ...cover,
-      tracks: album.tracks.map((t) => ({ ...t, cover: cover.cover })),
+      tracks: album.tracks.map((t) => ({
+        ...t,
+        cover: cover.cover,
+        coverDataUrl: cover.coverDataUrl || null,
+      })),
     }
   })
 
