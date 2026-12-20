@@ -454,7 +454,92 @@ fn open_stream(
     }))
 }
 
+fn run_connect_stream(port_str: &str) -> i32 {
+    let port: u16 = match port_str.parse() {
+        Ok(p) if p > 0 => p,
+        _ => {
+            eprintln!("connect-stream: invalid port");
+            return 2;
+        }
+    };
+    let mut token = String::new();
+    if io::stdin().lock().read_line(&mut token).is_err() {
+        eprintln!("connect-stream: failed to read token");
+        return 2;
+    }
+    let token = token.trim();
+    if token.is_empty() || !token.bytes().all(|b| b.is_ascii_hexdigit()) {
+        eprintln!("connect-stream: invalid token");
+        return 2;
+    }
+    let mut conn = match TcpStream::connect(("127.0.0.1", port)) {
+        Ok(c) => c,
+        Err(err) => {
+            eprintln!("connect-stream: connect 127.0.0.1:{port} failed: {err}");
+            return 1;
+        }
+    };
+    let req = format!(
+        "GET /{token} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"
+    );
+    if conn.write_all(req.as_bytes()).is_err() {
+        eprintln!("connect-stream: request write failed");
+        return 1;
+    }
+    let _ = conn.flush();
+
+    // Parse HTTP response header up to \r\n\r\n, then forward raw body to stdout.
+    let mut header = Vec::with_capacity(1024);
+    let mut tmp = [0u8; 4096];
+    let body_start;
+    loop {
+        match conn.read(&mut tmp) {
+            Ok(0) => {
+                eprintln!("connect-stream: EOF before HTTP response header");
+                return 1;
+            }
+            Ok(n) => {
+                header.extend_from_slice(&tmp[..n]);
+                if let Some(pos) = header.windows(4).position(|w| w == b"\r\n\r\n") {
+                    body_start = pos + 4;
+                    break;
+                }
+                if header.len() > 16384 {
+                    eprintln!("connect-stream: response header too large");
+                    return 1;
+                }
+            }
+            Err(err) => {
+                eprintln!("connect-stream: read error: {err}");
+                return 1;
+            }
+        }
+    }
+    let status_line = String::from_utf8_lossy(&header[..body_start])
+        .lines()
+        .next()
+        .unwrap_or("")
+        .to_owned();
+    if !status_line.contains(" 200 ") {
+        eprintln!("connect-stream: upstream error: {status_line}");
+        return 1;
+    }
+
+    let mut out = io::stdout().lock();
+    if body_start < header.len() && out.write_all(&header[body_start..]).is_err() {
+        return 0;
+    }
+    let _ = io::copy(&mut conn, &mut out);
+    let _ = out.flush();
+    0
+}
+
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() >= 3 && args[1] == "--connect-stream" {
+        std::process::exit(run_connect_stream(&args[2]));
+    }
+
     env_logger::Builder::from_default_env()
         .target(env_logger::Target::Stderr)
         .init();

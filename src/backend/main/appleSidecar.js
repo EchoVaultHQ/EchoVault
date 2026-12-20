@@ -312,6 +312,7 @@ export function createAppleSidecar({
 
   return {
     getState: () => state,
+    getSpawnInfo: () => ({ mode, binaryPath, distro }),
     on: (event, fn) => emitter.on(event, fn),
     off: (event, fn) => emitter.off(event, fn),
     start,

@@ -442,7 +442,8 @@ export const usePlayerStore = defineStore("player", {
       // The element reports a missing file the same way as an undecodable
       // one, so ask the main process whether the file is still readable.
       let missing = false
-      if (filePath) {
+      const isStream = typeof filePath === "string" && filePath.startsWith("apple://")
+      if (filePath && !isStream) {
         try {
           await window.api.getFileSize(filePath)
         } catch {

@@ -1,6 +1,83 @@
+import { spawn as nodeSpawn } from "node:child_process"
 import { Readable } from "node:stream"
 import log from "../../logger.js"
 import { isLibrarySongId, isValidCatalogId } from "./appleClient.js"
+import { toWslPath } from "./appleSidecar.js"
+
+/**
+ * Bridge a loopback HTTP WAV stream inside WSL2 straight to a Web ReadableStream
+ * over `wsl.exe` stdin/stdout so playback does not depend on WSL2 localhost port
+ * forwarding, Windows Firewall rules, or VPN routing.
+ */
+function openWslStreamBridge(spawnInfo, port, token) {
+  return new Promise((resolve, reject) => {
+    const child = nodeSpawn(
+      "wsl.exe",
+      ["-d", spawnInfo.distro, "--", toWslPath(spawnInfo.binaryPath), "--connect-stream", String(port)],
+      { stdio: ["pipe", "pipe", "pipe"], windowsHide: true }
+    )
+    let settled = false
+    let stderrBuf = ""
+    let closed = false
+
+    const cleanup = () => {
+      if (closed) return
+      closed = true
+      try { child.kill() } catch { /* ignore */ }
+    }
+
+    child.stderr.on("data", (chunk) => {
+      stderrBuf += chunk.toString("utf8")
+      if (stderrBuf.length > 2048) stderrBuf = stderrBuf.slice(-2048)
+    })
+
+    child.on("error", (err) => {
+      if (!settled) {
+        settled = true
+        reject(err)
+      }
+    })
+
+    child.on("exit", (code) => {
+      if (!settled) {
+        settled = true
+        const msg = stderrBuf.trim() || `WSL2 stream bridge exited with code ${code}`
+        reject(new Error(msg))
+      }
+    })
+
+    // Wait for first audio bytes before resolving 200 OK so upstream decoder
+    // errors surface as HTTP 502 instead of an empty audio stream.
+    const onFirstData = (firstChunk) => {
+      if (settled) return
+      settled = true
+      child.stdout.pause()
+      const webStream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(firstChunk)
+          child.stdout.on("data", (chunk) => {
+            try { controller.enqueue(chunk) } catch { cleanup() }
+          })
+          child.stdout.on("end", () => {
+            try { controller.close() } catch { /* already closed */ }
+          })
+          child.stdout.on("error", (err) => {
+            try { controller.error(err) } catch { /* already closed */ }
+          })
+          child.stdout.resume()
+        },
+        cancel() {
+          cleanup()
+        },
+      })
+      resolve(webStream)
+    }
+
+    child.stdout.once("data", onFirstData)
+    child.stdin.write(`${token}\n`)
+    child.stdin.end()
+  })
+}
 
 /**
  * Handles `echovault-audio://apple/<trackId>?q=<quality>` requests as the
@@ -86,14 +163,25 @@ export async function buildAppleAudioResponse(
       return new Response("Helper returned no stream endpoint", { status: 502 })
     }
 
-    const streamUrl = `http://127.0.0.1:${opened.stream_port}/${encodeURIComponent(opened.token)}`
-    const upstream = await fetch(streamUrl)
+    const spawnInfo = sidecar.getSpawnInfo?.()
     const resHeaders = {
       "Access-Control-Allow-Origin": "*",
       "Accept-Ranges": "none",
       "Cache-Control": "no-store",
-      "Content-Type": upstream.headers.get("content-type") || "audio/wav",
+      "Content-Type": "audio/wav",
     }
+
+    if (spawnInfo?.mode === "win-wsl2" && spawnInfo.binaryPath && spawnInfo.distro) {
+      const body = await openWslStreamBridge(spawnInfo, opened.stream_port, opened.token)
+      log.info(
+        `appleStream :: streaming ${trackId} via WSL2 bridge port=${opened.stream_port} codec=${opened.codec} sr=${opened.sample_rate} bits=${opened.bit_depth}`
+      )
+      return new Response(body, { status: 200, headers: resHeaders })
+    }
+
+    const streamUrl = `http://127.0.0.1:${opened.stream_port}/${encodeURIComponent(opened.token)}`
+    const upstream = await fetch(streamUrl)
+    resHeaders["Content-Type"] = upstream.headers.get("content-type") || "audio/wav"
     log.info(
       `appleStream :: streaming ${trackId} port=${opened.stream_port} codec=${opened.codec} sr=${opened.sample_rate} bits=${opened.bit_depth} status=${upstream.status}`
     )
