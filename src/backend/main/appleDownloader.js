@@ -99,8 +99,10 @@ function toWslPathLocal(winPath) {
   return `/mnt/${m[1].toLowerCase()}/${m[2].replace(/\\/g, "/")}`
 }
 
-export function getAppleFairPlayDirs({ userData = app.getPath("userData") } = {}) {
-  const root = path.join(userData, "apple", "fairplay")
+// Must match the Rust helper's lookup ($XDG_CONFIG_HOME/echovault/apple/fairplay, lowercase),
+// not Electron's userData (~/.config/EchoVault) — Linux paths are case-sensitive.
+export function getAppleFairPlayDirs({ configHome = app.getPath("appData") } = {}) {
+  const root = path.join(configHome, "echovault", "apple", "fairplay")
   return {
     root,
     lib64Dir: path.join(root, "rootfs", "system", "lib64"),
@@ -355,22 +357,27 @@ export async function installFairPlayRuntime({
   let completed = 0
   let bytesDone = 0
   let nextIdx = 0
+  const inflight = [] // oldest first: a stable label instead of whichever worker spoke last
+  const report = () =>
+    onProgress({ done: completed, total: todo.length, currentFile: inflight[0] || "", bytesDone })
 
   async function worker() {
     while (nextIdx < todo.length) {
       if (signal?.aborted) throw new Error("cancelled")
       const item = todo[nextIdx++]
-      onProgress({ done: completed, total: todo.length, currentFile: item.name, bytesDone })
-      await downloadVerifiedFile(item.url, item.dest, item.sha256, {
-        fetchImpl,
-        signal,
-        onBytes: (delta) => {
-          bytesDone += delta
-          onProgress({ done: completed, total: todo.length, currentFile: item.name, bytesDone })
-        },
-      })
+      inflight.push(item.name)
+      report()
+      try {
+        await downloadVerifiedFile(item.url, item.dest, item.sha256, {
+          fetchImpl,
+          signal,
+          onBytes: (delta) => { bytesDone += delta }, // no per-chunk IPC; UI doesn't show bytes
+        })
+      } finally {
+        inflight.splice(inflight.indexOf(item.name), 1)
+      }
       completed += 1
-      onProgress({ done: completed, total: todo.length, currentFile: item.name, bytesDone })
+      report()
     }
   }
 
