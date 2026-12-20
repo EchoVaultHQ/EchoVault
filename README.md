@@ -34,7 +34,7 @@ EchoVault is designed to provide a clean, responsive interface and rich playback
 
 EchoVault is a desktop music player for lossless audio (FLAC/WAV) and everyday formats (MP3/M4A-AAC/OGG/Opus), built on Electron + Vite + Vue 3. Apple Lossless (ALAC) files import but cannot be played yet (see [Format support](#format-support)).
 
-Everything runs on your machine. The library is a local SQLite database built by scanning your folders, audio is streamed straight from disk to the browser engine's own decoder, and the only network calls are the ones you opt into (synced-lyrics lookup, Last.fm, update check, and the one-time download of the AI enhancer).
+Everything runs on your machine. The library is a local SQLite database built by scanning your folders, audio is streamed straight from disk to the browser engine's own decoder, and the only network calls are the ones you opt into (synced-lyrics lookup, Last.fm, update check, the one-time downloads of the AI enhancer and the native audio engine, and, on Linux and Windows with WSL2, Apple Music streaming if you sign in).
 
 ---
 
@@ -97,6 +97,14 @@ Everything runs on your machine. The library is a local SQLite database built by
 - Create, delete, and manage playlists
 - Add or remove tracks from any song list
 
+### Apple Music (Linux x86_64 and Windows x86_64 via WSL2)
+
+- Optional: sign in with your Apple ID in Settings > Connectors > Apple Music (2FA supported) and browse and play your subscription's catalog next to your local files
+- Lossless and Hi-Res streams, with a quality preference (Hi-Res, Lossless or AAC) in settings
+- Home, search with suggestions, albums, playlists, artists, your library, radio, synced lyrics and favourites
+- Runs through a separate helper process; Apple's FairPlay libraries (about 65 MB) are never bundled and are downloaded and checksum-verified from Settings on first use
+- Not available on macOS yet, and it needs an active Apple Music subscription; see [Apple Music](#apple-music-linux--wsl2)
+
 ### Last.fm
 
 - Connect your account and scrobble what you listen to; failed scrobbles are queued and retried
@@ -107,6 +115,9 @@ Everything runs on your machine. The library is a local SQLite database built by
 - English and Japanese interface
 - Customizable keyboard shortcuts
 - Local user profile with avatar
+- First-run welcome tour
+- Install the [EchoVault CLI](#related-projects) from Settings
+- Only one running instance of the app at a time
 
 ### Platform Support
 
@@ -219,6 +230,8 @@ flowchart LR
   end
 
   Enhancer["AI enhancer binary<br/>(downloaded on first use)"]
+  Engine["Native audio engine<br/>(optional, downloaded)"]
+  Apple["Apple Music helper<br/>(Linux / WSL2 sidecar)"]
   Disk[("Your music files")]
 
   Stores <-->|invoke / send / events| Preload <--> IPC
@@ -226,6 +239,8 @@ flowchart LR
   Scan --> Disk
   IPC --> Net
   IPC -->|spawn, stdout/stderr contract| Enhancer
+  IPC -->|JSON commands| Engine
+  IPC -->|JSON lines on stdin/stdout| Apple
 ```
 
 ### Process model
@@ -360,6 +375,28 @@ Enhances an MP3 into FLAC with an ONNX model run by an **external frozen inferen
 - `main/enhanceQueue.js` is the main-process batch queue (up to 4 concurrent jobs, cancel/retry, reserved output paths, temp-file output moved into place on success). `main/enhanceIntake.js` validates dropped files and folders, `main/enhanceOutput.js` resolves and creates the output folder, and `src/shared/enhanceEligibility.js` is the single rule the UI and backend share for which tracks can be enhanced. `platformKey()` returns no binary on unsupported platforms such as macOS.
 - The model and binary are built in `onnx/` and released by the `Build Audio Enhancer` workflow.
 
+### Apple Music (Linux & WSL2)
+
+Apple Music is an optional source of tracks, played through the same player bar, queue and EQ as local files. It is only available on **Linux x86_64** and **Windows x86_64 with WSL2**; the helper needs glibc 2.38 or newer (Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch, WSL2). Anywhere else the settings card says why it is unavailable.
+
+**Why a helper.** Apple's lossless and Hi-Res streams are FairPlay-protected. The design (derived from [Lyra](https://github.com/vekhyat/lyra); full write-up in [`docs/superpowers/specs/2026-12-20-apple-music-design.md`](docs/superpowers/specs/2026-12-20-apple-music-design.md)) runs Apple's Android FairPlay libraries through `libhybris-core.so` in a separate Rust process, `echovault-apple-helper` (`apple-helper/`, a Cargo workspace: `ev-apple-core`, `ev-apple-fairplay`, `ev-apple-stream`, `helper`). The helper speaks JSON lines on stdin/stdout (`protocol_version: 1`); its logs go to stderr with secrets redacted.
+
+**Main-process modules** (`src/backend/main/`):
+
+| Module | Does |
+| --- | --- |
+| `apple.js` | IPC for the `apple:*` channels: runtime check and install, sign-in, 2FA code, sign-out, quality preference, catalog (home, search, album, playlist, artist, library, radio, lyrics, favourites) |
+| `appleSidecar.js` | Spawns and supervises the helper |
+| `appleClient.js` | Catalog and account calls |
+| `appleStream.js` | Serves decrypted audio to the player as `echovault-audio://apple/<id>` |
+| `appleDownloader.js` | Support detection (Linux, or Windows with a WSL2 distro), runtime check, and the verified library download |
+
+**FairPlay libraries.** `apple-fairplay-manifest.json` pins 22 library files by SHA-256 (from a commit-pinned upstream) plus three small stub libraries that ship with the app. The download runs four files at a time, verifies each hash, and reports progress to Settings. On Linux the libraries go to `$XDG_CONFIG_HOME/echovault/apple/fairplay/rootfs/system/lib64` (usually `~/.config/echovault/...`, lowercase, because the helper looks there). On Windows the same files are fetched inside the WSL2 distro under `$HOME/.config/echovault/apple/fairplay/`. Deleting that folder returns the app to the "download" state.
+
+**Sign-in and session.** Credentials go to the helper only for sign-in; the app keeps the media-user token and storefront, encrypted with Electron `safeStorage` when the OS offers it. The helper keeps its device identity and session in `.../apple/fairplay/files`. Signing out clears the account session; "forget this device" also clears the device identity.
+
+**Playback.** Apple streams cannot be repositioned in place, so a seek reopens the stream at the new offset (rapid seeks are coalesced) and the player shows its loading state until audio resumes. Apple tracks always play through the web player: with the native engine selected, the player routes an Apple track through the web backend for that track only, without changing your saved engine choice.
+
 ### Last.fm, updates, tray and profile
 
 - **Last.fm** (`main/lastfm.js`, `utils/lastfmClient.js`): the session is stored encrypted with Electron `safeStorage` in `userData/lastfm-auth.json`. Now-playing is sent when a track starts, and a scrobble is sent after half the track or 4 minutes (tracks over 30 s only). Scrobbles that fail are queued in `lastfm-queue.json` and flushed later.
@@ -404,6 +441,9 @@ Everything is under Electron's `userData` directory (for example `%APPDATA%\Echo
 | `covers/` | Extracted cover art |
 | `avatar/` | Profile avatar |
 | `enhancer/` | Downloaded enhancement model, config and binary |
+| `engine/<version>/` | Downloaded native audio engine binary |
+| `apple/` | Apple Music account state (`apple-auth.json`, `devtoken.json`) and cached covers |
+| `~/.config/echovault/apple/fairplay/` | Not under `userData`: the Apple helper's FairPlay libraries (`rootfs/`) and session (`files/`), shared with the helper process |
 | `lastfm-auth.json`, `lastfm-queue.json` | Encrypted Last.fm session and the retry queue |
 
 Preferences such as volume, theme, output device, EQ and normalization are kept in the renderer's `localStorage`. Your music files are only ever read, with two exceptions: online lyrics are saved as a `.lrc` beside the track, and AI enhancement writes its FLAC output.
@@ -425,13 +465,15 @@ Preferences such as volume, theme, output device, EQ and normalization are kept 
 | Workflow | Trigger | Does |
 | --- | --- | --- |
 | `test.yml` | Push/PR to `main` (skipped for changes under `docs/` only) | Installs, rebuilds `better-sqlite3` for Node, runs tests with coverage |
-| `release.yml` | `v*.*.*` tags | Builds and publishes for Windows, macOS and Linux |
+| `release.yml` | `v*.*.*` tags | Builds the Apple helper (checked against a glibc ceiling), then builds and creates a draft release for Windows, macOS and Linux |
+| `changelog.yml` | A release is published or edited | Regenerates the site changelog |
 | `linux-build.yml` | `release/**` branches | Linux build check |
 | `build-enhancer.yml` | `enhancer-v*` tags | Freezes the enhancer with PyInstaller, self-tests it, publishes it with the model |
 
 ### Conventions
 
 - ESM throughout `src/`, except `forge.config.js` (CommonJS).
+- Releases are tag-driven (`v<version>`); the steps, and the proposed improvements, are in [`docs/superpowers/specs/2026-12-21-hotfix-release-process-design.md`](docs/superpowers/specs/2026-12-21-hotfix-release-process-design.md).
 - Logging with `electron-log`, tagged `"<module> :: <message>"`, no `console.log` in new code. The preload log bridge forwards a single argument, so build the message as one string.
 - New behaviour comes with tests; bug fixes start with a failing test.
 - `openspec/` holds spec-driven change proposals and `SPEC.md` is the project spec.
@@ -452,7 +494,7 @@ EchoVault aims to be a serious audiophile player. Playback runs through Chromium
 | Tagging | Read-only | Tag editor, album artist, track/disc, year, genre |
 | Library | Folder scan, depth 3 | Unlimited depth, background scan, smart playlists, duplicate cleanup |
 | Analysis | None | Spectrum/waveform, DR meter, ABX test, audio integrity check |
-| Integration | Last.fm | Remote control API, Discord presence, CD ripping/conversion |
+| Integration | Last.fm; Apple Music on Linux and Windows (WSL2) | Apple Music on macOS, remote control API, Discord presence, CD ripping/conversion |
 
 Decoding and output are the parts that need a native audio engine; everything else on this list can be built in the current stack.
 
@@ -566,11 +608,13 @@ EchoVault/
 │       └── utils/               # Audio streaming, FLAC header rebuild, format list,
 │                                #   Range parsing, LRC/LRCLIB, Last.fm client
 │
+├── apple-helper/                # Rust workspace for the Apple Music helper process (FairPlay, HLS streaming)
+├── resources/                   # Packaged extras (Apple helper stubs and linker shims)
 ├── onnx/                        # Enhancement model export, inference script, PyInstaller spec
 ├── e2e/                         # Playwright tests (none yet)
-├── docs/                        # Landing page (served via GitHub Pages)
+├── docs/                        # Landing page and changelog (GitHub Pages); design specs in docs/superpowers/
 ├── openspec/                    # Spec-driven change proposals
-├── .github/workflows/           # test, release, linux-build, build-enhancer
+├── .github/workflows/           # test, release, changelog, linux-build, build-enhancer
 │
 ├── forge.config.js              # Electron Forge configuration
 ├── vite.main.config.mjs         # Vite configuration for main process
@@ -579,6 +623,7 @@ EchoVault/
 ├── vitest.config.mjs            # Test projects (backend, frontend)
 ├── playwright.config.js         # End-to-end test configuration
 ├── enhancer-manifest.json       # Pinned AI enhancement model/binary manifest
+├── apple-fairplay-manifest.json # Pinned Apple FairPlay library hashes (downloaded on first use)
 ├── package.json
 ├── CHANGELOG.md
 └── README.md
