@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "baseUrl": "https://raw.githubusercontent.com/WorldObservationLog/wrapper/2fd7e0eaef081f93cf687428b965674937832ba4/rootfs/system/lib64",
+  "notes": "Apple's Android FairPlay libraries are fetched on first use (never bundled in releases) and verified against their pinned SHA-256 hashes from WorldObservationLog/wrapper.",
+  "stubs": [
+    "libandroid.so",
+    "libOpenSLES.so",
+    "libdl.so"
+  ],
+  "files": [
+    {
+      "name": "libandroidappmusic.so",
+      "sha256": "0a575431868e40ddb29e9e0bac7a4993d6e05971b45403cabe358c081b54a36e"
+    },
+    {
+      "name": "libBlocksRuntime.so",
+      "sha256": "9814b756ae173a546eb12bf1019746f14b17a6546806445ff67f75b0aba8856a"
+    },
+    {
+      "name": "libc++_shared.so",
+      "sha256": "82ffc20ba230bbdd031b27853d6cfaaa27079aabe6dd478cafd9b6fa866a35c2"
+    },
+    {
+      "name": "libc.so",
+      "sha256": "421be2eaae5cd2c730048b4b8ea176d4287e21b126ead4075a52a9b9cc41e51e"
+    },
+    {
+      "name": "libCoreADI.so",
+      "sha256": "b5b971cea0bbe828bdcfaf219fd91fc1e37cf8daee84001ef917d0b1c2b985ed"
+    },
+    {
+      "name": "libCoreFoundation.so",
+      "sha256": "c5727cecfa18833a6828caf2072aa6a4edf39b73752597e4de35854ea9a71ce0"
+    },
+    {
+      "name": "libCoreFP.so",
+      "sha256": "cc75fb416f3f03b283d16a22d2ffb130a03c830a6a66f291389472bae524b175"
+    },
+    {
+      "name": "libCoreLSKD.so",
+      "sha256": "1c8e1b64f7e966c2f78ba2582a1ec30a0aff8ad7ef8221117853f34d9b7faa3b"
+    },
+    {
+      "name": "libcurl.so",
+      "sha256": "922d6c70ab8a86a761046c70902d3d6c56b136fb2a3b21dbc5a4e3fe5f6130ae"
+    },
+    {
+      "name": "libdaapkit.so",
+      "sha256": "74b0ffb8964c33017daf4b9a8f22fbcc398a4a49f1e81ee9541d4e909cf7278a"
+    },
+    {
+      "name": "libdispatch.so",
+      "sha256": "7d360c1e81c6982b70b32bdc4e343fd586d727722fd6562df211aaf1955b0e2c"
+    },
+    {
+      "name": "libicudata_sv_apple.so",
+      "sha256": "afe9021fd9fee67f1f2909f3bb603f0362e93be5ef761d4dee9812249b2aa0f0"
+    },
+    {
+      "name": "libicui18n_sv_apple.so",
+      "sha256": "7ae2e3c0e78e54e94a2ce2d7f3efbb4375e2505769f4ebeb43f05ac7d344ff76"
+    },
+    {
+      "name": "libicuuc_sv_apple.so",
+      "sha256": "cac055936358d0ea35021240a7a36a2110994f3c8883a47bb28fd2c634e6f069"
+    },
+    {
+      "name": "liblog.so",
+      "sha256": "f312d563748c1e15cdc3ec3469b16331f7fdaa6ad9b922c7ccbbf1ad38840d02"
+    },
+    {
+      "name": "libm.so",
+      "sha256": "0aa4a18dcc9ae8091de4e6636e143ff62e04c800bffafe2f1315427a33a62e84"
+    },
+    {
+      "name": "libmedialibrarycore.so",
+      "sha256": "04888c3ee00b90b8af88c836c9b5e531bb1b52f56696ae7a0d6b6285f958f204"
+    },
+    {
+      "name": "libmediaplatform.so",
+      "sha256": "96ec8f0a9bdd597534fb876d1945f153077d688826dcc7673807e113280d5203"
+    },
+    {
+      "name": "libstdc++.so",
+      "sha256": "4d65dd2fe51ac841cb734ce198c6709d5dd2e76393964ac7a6ebc99306ff38d3"
+    },
+    {
+      "name": "libstoreservicescore.so",
+      "sha256": "6238261363d7943f1a0a27116b52544831f3e295e8533a634641fe5b09d92c7e"
+    },
+    {
+      "name": "libxml2.so",
+      "sha256": "41422a7384114f4a98fa7a09e019c9f2aec07c429d6d2ae4b63022b111325109"
+    },
+    {
+      "name": "libz.so",
+      "sha256": "e953e12985e0d756445e49ace84bd7c0e25c48616d3a572b0037a4c920b38e22"
+    }
+  ]
+}

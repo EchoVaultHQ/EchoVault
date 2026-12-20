@@ -15,7 +15,9 @@ module.exports = {
     // onnx/ is dev-only tooling + the committed model + local build binaries — the
     // AI enhancer downloads its own binary/model into userData/enhancer at runtime
     // (see downloader.js), so none of onnx/ should ship inside the packaged app.
-    ignore: [/node_modules\/(?!(better-sqlite3|bindings|file-uri-to-path)\/)/, /(^|[\\/])onnx[\\/]/],
+    // onnx/ and apple-helper/ are build/dev-only directories — runtime binaries
+    // ship in resources/ (or download to userData on first use).
+    ignore: [/node_modules\/(?!(better-sqlite3|bindings|file-uri-to-path)\/)/, /(^|[\\/])onnx[\\/]/, /(^|[\\/])apple-helper[\\/]/],
   },
   rebuildConfig: {
     force: true,

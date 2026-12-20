@@ -218,6 +218,7 @@
     "artists": "アーティスト",
     "library": "アルバム",
     "enhance": "エンハンススタジオ",
+    "apple": "Apple Music",
     "media": "ライブラリのフォルダ",
     "playlists": "プレイリスト",
     "section": {
@@ -328,6 +329,36 @@
         "confirmDisconnect": "Last.fmとの接続を解除しますか？",
         "disconnectYes": "切断",
         "disconnectNo": "接続したまま"
+      },
+      "apple": {
+        "title": "Apple Music",
+        "description": "Apple AccountでサインインしてLossless / Hi-Res ALACを再生します（Linux x86_64およびWindows WSL2）。",
+        "wslMissing": "WindowsでApple Musicを再生するには、WSL2とx86_64 Linuxディストリビューションが必要です。",
+        "unsupported": "Apple Music FairPlay再生はLinux x86_64とWindows x86_64（WSL2）のみ対応しています。",
+        "copyCommand": "コマンドをコピー",
+        "recheck": "再確認",
+        "runtimeHint": "AppleのAndroid FairPlayライブラリ（約65 MB）は初回使用時にダウンロードし、SHA-256で検証します。",
+        "modeWsl2": "検出したWSL2ディストリビューション: {distro}",
+        "downloadRuntime": "再生ライブラリをダウンロード",
+        "installing": "再生ライブラリをダウンロード中…",
+        "installingProgress": "ダウンロード中 ({done}/{total}): {file}",
+        "cancel": "キャンセル",
+        "helperMissing": "echovault-apple-helperバイナリが見つかりません。ECHOVAULT_APPLE_HELPER_PATHを設定するか、resources/apple/を含めてビルドしてください。",
+        "appleIdPlaceholder": "Apple Accountメール",
+        "passwordPlaceholder": "パスワード",
+        "signIn": "サインイン",
+        "twoFactorPrompt": "Appleデバイスに表示された6桁の確認コードを入力してください。",
+        "codePlaceholder": "123456",
+        "verify": "確認",
+        "resendCode": "新しいコードを送信",
+        "connected": "接続済み ({storefront} · {mode})",
+        "insecureStorageWarning": "OSの安全なキーリングが利用できないため、トークンは所有者専用ファイルに保存されます。",
+        "qualityLabel": "ストリーミング音質",
+        "qualityHires": "Hi-Res Lossless（最大 24-bit / 192 kHz）",
+        "qualityLossless": "Lossless（最大 24-bit / 48 kHz）",
+        "qualityAac": "高音質 AAC（256 kbps）",
+        "signOut": "サインアウト",
+        "forgetDevice": "このデバイスを削除"
       }
     },
     "appearance": {
@@ -1079,5 +1110,26 @@
   "albumPage": {
     "label": "アルバム",
     "notFound": "アルバムが見つかりません"
+  },
+  "apple": {
+    "title": "Apple Music",
+    "notConnectedTitle": "Apple Musicに接続",
+    "notConnectedDescription": "設定 → 連携サービスからサインインして、Lossless / Hi-Res ALACを再生します。",
+    "openSettings": "設定を開く",
+    "tabs": {
+      "home": "ホーム",
+      "search": "検索",
+      "library": "ライブラリ",
+      "radio": "ラジオ"
+    },
+    "searchPlaceholder": "曲、アルバム、アーティストを検索…",
+    "searchButton": "検索",
+    "songs": "曲",
+    "playlists": "プレイリスト",
+    "albums": "アルバム",
+    "artists": "アーティスト",
+    "back": "戻る",
+    "playAll": "すべて再生",
+    "loading": "読み込み中…"
   }
 }

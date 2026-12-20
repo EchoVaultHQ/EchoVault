@@ -1,0 +1,10 @@
+# Rust build artifacts
+/target/
+**/target/
+
+# Local staging / downloaded FairPlay libraries (never commit proprietary .so files)
+/dist/
+/android/rootfs/
+/android/files/
+/files/
+*.tmp

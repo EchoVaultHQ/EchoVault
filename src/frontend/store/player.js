@@ -70,6 +70,10 @@ const webBackend = new WebAudioBackend({
   outputDeviceId: initialOutputDeviceId,
 })
 let backend = webBackend
+// When playing an `apple://` stream while the native engine is selected (and
+// lacks LoadStream), we temporarily route through webBackend without touching
+// the user's persisted `playbackEngine` preference.
+let savedNativeBackend = null
 // True while setPlaybackEngine() is running.
 let engineSwitching = false
 // Unsubscribes the store from the engine's process-state events.
@@ -242,12 +246,28 @@ export const usePlayerStore = defineStore("player", {
       try {
         window.api.info(`player :: playing ${filePath}`)
 
+        const isAppleStream = typeof filePath === "string" && filePath.startsWith("apple://")
+        if (isAppleStream && backend !== webBackend) {
+          backend.onError(null)
+          backend.pause()
+          savedNativeBackend = backend
+          backend = webBackend
+        } else if (!isAppleStream && savedNativeBackend && backend === webBackend) {
+          backend.onError(null)
+          backend.pause()
+          backend = savedNativeBackend
+          savedNativeBackend = null
+        }
+
         // Drop the previous track's handler so its late events can't act on
         // this one; the catch below covers failures while this track loads.
         backend.onError(null)
         this.bindAudioOutputEvents()
         // Only the native engine looks anything up; the web path stays synchronous.
-        const replayGain = this.playbackEngine === "native" ? await this.replayGainFor(filePath) : undefined
+        const replayGain =
+          !isAppleStream && this.playbackEngine === "native"
+            ? await this.replayGainFor(filePath)
+            : undefined
         if (requestId !== playRequestId) return false
         backend.load(filePath, { normalize: this.normalizationEnabled, replayGain })
 
@@ -258,7 +278,9 @@ export const usePlayerStore = defineStore("player", {
 
         this.currentTime = 0
         this.progress = 0
-        this.duration = isFinite(backend.duration) ? backend.duration : 0
+        this.duration = isFinite(backend.duration) && backend.duration > 0
+          ? backend.duration
+          : Number(this.currentTrack?.duration) || 0
         this.startProgressUpdater()
         this.isPlaying = true
         this.syncNextTrack()
@@ -515,7 +537,8 @@ export const usePlayerStore = defineStore("player", {
     // does nothing and each track is loaded when the last one ends.
     async syncNextTrack() {
       if (!backend.supportsGapless) return
-      const wanted = this.peekNext()?.track.file_path ?? null
+      const rawNext = this.peekNext()?.track.file_path ?? null
+      const wanted = rawNext && rawNext.startsWith("apple://") ? null : rawNext
       if (wanted === lastQueuedPath) return
       lastQueuedPath = wanted
       const target = backend
@@ -1028,7 +1051,14 @@ export const usePlayerStore = defineStore("player", {
       const fetchOnline = isOnlineLyricsEnabled()
 
       try {
-        const lyrics = await window.api.getLyrics(filePath, { fetchOnline })
+        let lyrics = null
+        if (this.currentTrack.source === "apple") {
+          if (this.currentTrack.apple_id && window.api.apple?.getLyrics) {
+            lyrics = await window.api.apple.getLyrics(this.currentTrack.apple_id)
+          }
+        } else {
+          lyrics = await window.api.getLyrics(filePath, { fetchOnline })
+        }
         if (lyrics?.text) {
           console.log(
             `[lyrics] found via "${lyrics.source}" (synced: ${lyrics.synchronized}) for ${filePath}`

@@ -8,6 +8,10 @@ function volumeToGain(volume) {
 }
 
 function toStreamUrl(filePath) {
+  if (typeof filePath === "string" && filePath.startsWith("apple://")) {
+    const id = filePath.slice("apple://".length)
+    return `echovault-audio://apple/${encodeURIComponent(id)}`
+  }
   // Fixed "local" host + encoded path in the URL's path component. This
   // scheme is registered "standard", so a bare "echovault-audio://<encoded>"
   // would put the encoded path where the HOST goes and get mangled by host

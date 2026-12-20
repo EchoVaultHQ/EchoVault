@@ -218,6 +218,7 @@
     "artists": "Artists",
     "library": "Albums",
     "enhance": "Enhance Studio",
+    "apple": "Apple Music",
     "media": "Library folders",
     "playlists": "Playlists",
     "section": {
@@ -328,6 +329,36 @@
         "confirmDisconnect": "Disconnect from Last.fm?",
         "disconnectYes": "Disconnect",
         "disconnectNo": "Stay connected"
+      },
+      "apple": {
+        "title": "Apple Music",
+        "description": "Sign in with your Apple Account for Lossless and Hi-Res ALAC streaming (Linux x86_64 and Windows WSL2).",
+        "wslMissing": "Apple Music playback on Windows requires WSL2 with an x86_64 Linux distro installed.",
+        "unsupported": "Apple Music FairPlay streaming is supported on Linux x86_64 and Windows x86_64 (via WSL2) only.",
+        "copyCommand": "Copy command",
+        "recheck": "Re-check",
+        "runtimeHint": "Apple's Android FairPlay libraries (~65 MB) are downloaded on first use and SHA-256 verified. They are never bundled with EchoVault.",
+        "modeWsl2": "Detected WSL2 distro: {distro}",
+        "downloadRuntime": "Download playback libraries",
+        "installing": "Downloading playback libraries…",
+        "installingProgress": "Downloading ({done}/{total}): {file}",
+        "cancel": "Cancel",
+        "helperMissing": "The bundled echovault-apple-helper binary was not found. Set ECHOVAULT_APPLE_HELPER_PATH or rebuild the app with resources/apple/.",
+        "appleIdPlaceholder": "Apple Account email",
+        "passwordPlaceholder": "Password",
+        "signIn": "Sign in",
+        "twoFactorPrompt": "Enter the 6-digit verification code from your Apple device.",
+        "codePlaceholder": "123456",
+        "verify": "Verify",
+        "resendCode": "Send a new code",
+        "connected": "Connected ({storefront} · {mode})",
+        "insecureStorageWarning": "OS secure keyring is unavailable; tokens are saved in an owner-only file.",
+        "qualityLabel": "Streaming quality",
+        "qualityHires": "Hi-Res Lossless (up to 24-bit / 192 kHz)",
+        "qualityLossless": "Lossless (up to 24-bit / 48 kHz)",
+        "qualityAac": "High Quality AAC (256 kbps)",
+        "signOut": "Sign out",
+        "forgetDevice": "Forget this device"
       }
     },
     "appearance": {
@@ -1079,5 +1110,26 @@
   "albumPage": {
     "label": "Album",
     "notFound": "Album not found"
+  },
+  "apple": {
+    "title": "Apple Music",
+    "notConnectedTitle": "Connect Apple Music",
+    "notConnectedDescription": "Sign in from Settings → Connectors to browse and stream Lossless and Hi-Res ALAC.",
+    "openSettings": "Open Settings",
+    "tabs": {
+      "home": "Home",
+      "search": "Search",
+      "library": "Library",
+      "radio": "Radio"
+    },
+    "searchPlaceholder": "Search songs, albums, artists…",
+    "searchButton": "Search",
+    "songs": "Songs",
+    "playlists": "Playlists",
+    "albums": "Albums",
+    "artists": "Artists",
+    "back": "Back",
+    "playAll": "Play all",
+    "loading": "Loading…"
   }
 }

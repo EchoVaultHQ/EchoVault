@@ -37,9 +37,9 @@ describe("SideNav.vue (spine)", () => {
   it("is an icon rail with an accessible name on every link", async () => {
     const { wrapper } = await mountNav()
     const items = wrapper.findAll(".nav-item")
-    expect(items.length).toBe(6)
+    expect(items.length).toBe(7)
     for (const item of items) expect(item.attributes("aria-label")).toBeTruthy()
-    expect(items.map((i) => i.attributes("aria-label")).slice(0, 4)).toEqual(["Home", "All Songs", "Albums", "Artists"])
+    expect(items.map((i) => i.attributes("aria-label")).slice(0, 5)).toEqual(["Home", "All Songs", "Albums", "Artists", "Apple Music"])
   })
 
   it("marks the current page with aria-current", async () => {
