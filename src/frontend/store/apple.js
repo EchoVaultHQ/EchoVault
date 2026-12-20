@@ -146,6 +146,11 @@ export const useAppleStore = defineStore("apple", () => {
     await window.api.apple.signOut(scope)
     authStep.value = "idle"
     error.value = null
+    homeShelves.value = []
+    searchResults.value = { songs: [], albums: [], artists: [], playlists: [] }
+    libraryItems.value = []
+    libraryHasMore.value = false
+    lovedIds.value = []
     await fetchStatus()
   }
 

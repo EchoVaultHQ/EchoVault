@@ -13,7 +13,7 @@ Local-library audiophiles: people who own a large lossless (FLAC/WAV) collection
 EchoVault is a cross-platform desktop music player (Electron + Vue 3) for local lossless and common formats (FLAC, WAV, MP3, M4A/AAC, OGG, Opus). It scans user-chosen folders into a local SQLite library and offers browsing, queue, playlists, lyrics, play stats, theming, a 10-band EQ, adaptive loudness normalization, output-device selection and an opt-in on-device AI enhancer (MP3 to FLAC). Success: a user's local collection feels as good to browse and hear as a premium streaming app, without giving up audiophile control.
 
 ## Positioning
-Audiophile-grade control (EQ, device selection, loudness, signal path) delivered in a polished, modern interface. Fully local: no account, and network only for opt-in features (synced lyrics, Last.fm, update check, enhancer download).
+Audiophile-grade control (EQ, device selection, loudness, signal path) delivered in a polished, modern interface. Local by default: no account needed for your own files, and network only for opt-in features (synced lyrics, Last.fm, update check, Apple Music streaming with an Apple Account, enhancer download).
 
 ## Operating Context
 Desktop app on a frameless window, with a mini-player mode. Used for long listening sessions, often with the window docked beside other work. Library is a local folder tree scanned (3 levels deep) with live file watching. Audio plays through WebAudio in the renderer; a native Rust engine (EchoVaultHQ/echovault-engine) is in development.

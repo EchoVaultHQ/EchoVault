@@ -149,6 +149,7 @@ export class WebAudioBackend extends PlaybackBackend {
   load(filePath, { normalize = this.normalizationEnabled, knownDuration = null } = {}) {
     this.normalizationEnabled = normalize
     clearTimeout(this.seekTimer)
+    this.#settleSeek()
     // Live Apple streams: where the stream starts (seconds into the track) and
     // the length the catalog gave us, since the element reports Infinity.
     this.streamOffset = 0
@@ -187,6 +188,7 @@ export class WebAudioBackend extends PlaybackBackend {
   #seekLiveStream(seconds) {
     const target = Math.max(0, Math.min(seconds, this.streamDuration - 0.5))
     this.seekTarget = target
+    if (!this.seekPromise) this.seekPromise = new Promise((resolve) => (this.seekResolve = resolve))
     clearTimeout(this.seekTimer)
     this.seekTimer = setTimeout(() => {
       const wasPlaying = !this.el.paused || this.el.readyState < 3
@@ -194,8 +196,21 @@ export class WebAudioBackend extends PlaybackBackend {
       this.seekTarget = null
       this.el.src = toStreamUrl(`apple://${this.streamId}`, target)
       this.el.load() // load() leaves the element paused
-      if (wasPlaying) this.el.play().catch(() => {})
+      if (wasPlaying) this.el.play().catch(() => {}).finally(() => this.#settleSeek())
+      else this.#settleSeek()
     }, 200)
+  }
+
+  // A promise for "the reopened stream is playing again", or null when no seek
+  // is pending. The store shows its loading state while it is outstanding.
+  seekSettled() {
+    return this.seekPromise || null
+  }
+
+  #settleSeek() {
+    this.seekResolve?.()
+    this.seekPromise = null
+    this.seekResolve = null
   }
 
   get hasSource() {

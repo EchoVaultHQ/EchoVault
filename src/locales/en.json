@@ -646,7 +646,7 @@
     "progress": "Step {n} of {total}",
     "welcome": {
       "title": "Welcome to EchoVault",
-      "body": "Your own music files, played with the care they were mastered with. No account, and nothing leaves your computer unless you turn it on. The tour takes about a minute."
+      "body": "Your own music files, played with the care they were mastered with. No account needed for your own files, and nothing leaves your computer unless you turn it on. The tour takes about a minute."
     },
     "folders": {
       "title": "Start with your folders",
@@ -1136,6 +1136,14 @@
     "retry": "Try again",
     "disconnected": "Disconnected",
     "kind": { "album": "Album", "playlist": "Playlist", "artist": "Artist" },
+    "setup": {
+      "unsupportedTitle": "Apple Music isn't available here",
+      "wslTitle": "Set up WSL2 to use Apple Music",
+      "helperTitle": "Apple Music isn't included in this build",
+      "helperBody": "This build of EchoVault doesn't include the Apple Music playback helper.",
+      "runtimeTitle": "Finish setting up Apple Music",
+      "runtimeBody": "EchoVault downloads Apple's playback libraries (about 65 MB) once and checks them. You can do that from Settings."
+    },
     "cantUnfavorite": "Apple Music doesn't allow removing Favorites from here. Remove it in the Apple Music app.",
     "cantFavorite": "This song isn't in the Apple Music catalog, so it can't be favorited.",
     "topSongs": "Top songs",
@@ -1158,6 +1166,7 @@
       "open": "Couldn't open that item.",
       "play": "Couldn't play that item.",
       "noTracks": "Nothing playable in this item.",
+      "signedOut": "Your Apple Music session has ended. Sign in again in Settings.",
       "love": "Couldn't add that song to Favorites."
     },
     "emptyHome": "Nothing to show yet",

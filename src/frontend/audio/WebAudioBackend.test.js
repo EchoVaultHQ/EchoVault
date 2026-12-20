@@ -83,6 +83,25 @@ describe("WebAudioBackend", () => {
       }
     })
 
+    it("exposes a promise that settles once the reopened stream is playing", async () => {
+      vi.useFakeTimers()
+      try {
+        const backend = create()
+        backend.load("apple://1234567", { knownDuration: 215 })
+        backend.el.paused = false
+        backend.el.play = vi.fn(() => Promise.resolve())
+        expect(backend.seekSettled()).toBeNull()
+        backend.seek(60)
+        const pending = backend.seekSettled()
+        expect(pending).toBeInstanceOf(Promise)
+        vi.advanceTimersByTime(250)
+        await pending
+        expect(backend.seekSettled()).toBeNull()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it("coalesces rapid seeks into one reopen", () => {
       vi.useFakeTimers()
       try {

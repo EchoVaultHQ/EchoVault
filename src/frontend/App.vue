@@ -8,7 +8,9 @@
       <main class="content-area">
         <router-view v-slot="{ Component }">
           <Transition name="route" mode="out-in">
-            <component :is="Component" />
+            <KeepAlive include="AppleMusicView">
+              <component :is="Component" />
+            </KeepAlive>
           </Transition>
         </router-view>
       </main>

@@ -646,7 +646,7 @@
     "progress": "{total} 中 {n} ステップ目",
     "welcome": {
       "title": "EchoVault へようこそ",
-      "body": "手元の音楽ファイルを、マスタリングされたままの音で。アカウントは不要で、有効にしない限りデータが PC の外へ出ることはありません。ツアーは約 1 分です。"
+      "body": "手元の音楽ファイルを、マスタリングされたままの音で。ローカルのファイルならアカウントは不要で、有効にしない限りデータが PC の外へ出ることはありません。ツアーは約 1 分です。"
     },
     "folders": {
       "title": "まずはフォルダから",
@@ -1136,6 +1136,14 @@
     "retry": "再試行",
     "disconnected": "未接続",
     "kind": { "album": "アルバム", "playlist": "プレイリスト", "artist": "アーティスト" },
+    "setup": {
+      "unsupportedTitle": "この環境ではApple Musicを利用できません",
+      "wslTitle": "Apple MusicにはWSL2の設定が必要です",
+      "helperTitle": "このビルドにはApple Musicが含まれていません",
+      "helperBody": "このEchoVaultのビルドには、Apple Musicの再生ヘルパーが含まれていません。",
+      "runtimeTitle": "Apple Musicのセットアップを完了してください",
+      "runtimeBody": "EchoVaultはAppleの再生ライブラリ（約65 MB）を一度ダウンロードして検証します。設定から実行できます。"
+    },
     "cantUnfavorite": "ここからはApple Musicのお気に入りを解除できません。Apple Musicアプリで解除してください。",
     "cantFavorite": "この曲はApple Musicカタログにないため、お気に入りに追加できません。",
     "topSongs": "人気の曲",
@@ -1158,6 +1166,7 @@
       "open": "このアイテムを開けませんでした。",
       "play": "このアイテムを再生できませんでした。",
       "noTracks": "再生できる曲がありません。",
+      "signedOut": "Apple Musicのセッションが終了しました。設定からもう一度サインインしてください。",
       "love": "お気に入りに追加できませんでした。"
     },
     "emptyHome": "まだ表示するものがありません",

@@ -1293,6 +1293,16 @@ export const usePlayerStore = defineStore("player", {
       backend.seek(t)
       this.currentTime = t
       this.progress = duration > 0 ? t / duration : 0
+
+      // Reopening a live Apple stream takes a moment: show the loading state.
+      const settled = backend.seekSettled?.()
+      if (settled) {
+        const request = playRequestId
+        this.isLoading = true
+        settled.finally(() => {
+          if (request === playRequestId) this.isLoading = false
+        })
+      }
     },
   },
 })

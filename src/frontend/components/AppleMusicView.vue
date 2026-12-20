@@ -9,13 +9,15 @@
       </template>
     </PageHeader>
 
+    <AppleSkeletons v-if="!statusLoaded" kind="grid" :count="6" />
+
     <EmptyState
-      v-if="!appleStore.signedIn"
-      :title="t('apple.notConnectedTitle')"
-      :description="t('apple.notConnectedDescription')"
+      v-else-if="!appleStore.signedIn"
+      :title="notReady ? notReady.title : t('apple.notConnectedTitle')"
+      :description="notReady ? notReady.description : t('apple.notConnectedDescription')"
     >
       <template #icon><Cable :size="28" aria-hidden="true" /></template>
-      <template #actions>
+      <template v-if="!notReady || notReady.settings" #actions>
         <BaseButton variant="primary" @click="goToSettings">
           {{ t("apple.openSettings") }}
         </BaseButton>
@@ -26,7 +28,8 @@
       <div v-if="errorMessage" class="error-bar" role="alert">
         <CircleAlert :size="16" aria-hidden="true" />
         <span class="error-text">{{ errorMessage }}</span>
-        <BaseButton size="sm" variant="ghost" @click="retry">{{ t("apple.retry") }}</BaseButton>
+        <BaseButton v-if="authError" size="sm" variant="ghost" @click="goToSettings">{{ t("apple.openSettings") }}</BaseButton>
+        <BaseButton v-else size="sm" variant="ghost" @click="retry">{{ t("apple.retry") }}</BaseButton>
       </div>
       <p v-if="busy" class="sr-only" role="status">{{ t("apple.loading") }}</p>
 
@@ -222,9 +225,9 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref } from "vue"
+import { computed, nextTick, onActivated, onMounted, ref, watch } from "vue"
 import { Cable, CircleAlert, Search } from "@lucide/vue"
-import { useRouter } from "vue-router"
+import { onBeforeRouteLeave, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { useAppleStore } from "../store/apple.js"
 import { usePlayerStore } from "../store/player.js"
@@ -252,6 +255,32 @@ const searchBox = ref(null)
 const detail = ref(null)
 const detailLoading = ref(false)
 const localErrorKey = ref(null)
+const localErrorRaw = ref("")
+const statusLoaded = ref(false)
+
+// Why Apple Music can't be used on this machine yet, or null when it can.
+// (The settings card owns the actions; the page just explains and points there.)
+const notReady = computed(() => {
+  if (!appleStore.supported) {
+    const wsl = appleStore.reason === "wsl2-missing" || appleStore.reason === "no-distro"
+    return {
+      title: t(wsl ? "apple.setup.wslTitle" : "apple.setup.unsupportedTitle"),
+      description: t(wsl ? "settings.connectors.apple.wslMissing" : "settings.connectors.apple.unsupported"),
+      settings: wsl,
+    }
+  }
+  if (!appleStore.helperPresent) {
+    return { title: t("apple.setup.helperTitle"), description: t("apple.setup.helperBody"), settings: false }
+  }
+  if (!appleStore.runtimeReady) {
+    return { title: t("apple.setup.runtimeTitle"), description: t("apple.setup.runtimeBody"), settings: true }
+  }
+  return null
+})
+
+// Errors cross the IPC boundary as plain messages, so auth failures are spotted by text.
+const AUTH_ERROR = /unauthori[sz]ed|not signed in|media-user-token|HTTP 40[13]\b/i
+const authError = computed(() => AUTH_ERROR.test(String(localErrorRaw.value || appleStore.error || "")))
 let retryAction = null
 
 // Radio is hidden until station playback exists; the store still has loadRadio().
@@ -282,6 +311,7 @@ const contentKey = computed(() =>
 
 // Friendly copy only; the raw message goes to the log, not the user.
 const errorMessage = computed(() => {
+  if (authError.value) return t("apple.errors.signedOut")
   if (localErrorKey.value) return t(`apple.errors.${localErrorKey.value}`)
   return appleStore.error ? t("apple.errors.load") : ""
 })
@@ -299,21 +329,60 @@ function coverSrc(filePath, width = null) {
 
 function fail(key, err, retry) {
   localErrorKey.value = key
+  localErrorRaw.value = String(err?.message || err || "")
   retryAction = retry || null
   window.api?.warn?.(`apple :: ${key} failed: ${err?.message || err}`)
 }
 
 function clearError() {
   localErrorKey.value = null
+  localErrorRaw.value = ""
   retryAction = null
 }
 
-onMounted(async () => {
+async function refreshStatus() {
   await appleStore.fetchStatus()
-  if (appleStore.signedIn) {
+  statusLoaded.value = true
+  if (appleStore.signedIn && activeTab.value === "home" && !appleStore.homeShelves.length) {
     appleStore.loadHome()
   }
+}
+
+onMounted(refreshStatus)
+
+// The page is kept alive (see App.vue), so tab, search, detail and scroll survive
+// a trip to Settings. Coming back re-reads the status: the user may have just
+// signed in, finished setup, or signed out.
+const scroller = () => document.querySelector(".content-area")
+let savedScroll = 0
+let firstActivation = true
+
+onBeforeRouteLeave(() => {
+  savedScroll = scroller()?.scrollTop || 0
 })
+
+onActivated(() => {
+  if (firstActivation) {
+    firstActivation = false
+    return
+  }
+  refreshStatus()
+  nextTick(() => requestAnimationFrame(() => {
+    const el = scroller()
+    if (el) el.scrollTop = savedScroll
+  }))
+})
+
+// Signing out elsewhere must not leave the old account's pages on screen.
+watch(
+  () => appleStore.signedIn,
+  (signedIn) => {
+    if (signedIn) return
+    closeDetail()
+    clearSearch()
+    activeTab.value = "home"
+  }
+)
 
 function reloadActiveTab() {
   if (activeTab.value === "home") return appleStore.loadHome()
