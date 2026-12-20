@@ -247,6 +247,7 @@ function renderPage(releases) {
         <a href="../#control">Features</a>
         <a href="../#themes">Themes</a>
         <a href="../#about">About</a>
+        <a href="../roadmap/">Roadmap</a>
         <a href="./" aria-current="page">Changelog</a>
       </nav>
       <div class="nav-actions">

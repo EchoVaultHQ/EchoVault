@@ -1,0 +1,6 @@
+/* Roadmap page. Reuses the changelog frame (.cl-hero, .rel, .rel-sec, .chan, footer). */
+.rm-wrap { max-width: 1168px; margin: 0 auto; padding: 0 24px 7rem; }
+.roadmap .rel .rel-sum { margin-top: .1rem; }
+.roadmap .rel-sec { grid-template-columns: 8.5rem minmax(0, 1fr); }
+.roadmap .rel-sec li strong { margin-right: .25em; }
+@media (max-width: 640px) { .roadmap .rel-sec { grid-template-columns: minmax(0, 1fr); } }
