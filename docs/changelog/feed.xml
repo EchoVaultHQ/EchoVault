@@ -2,9 +2,16 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <id>https://echovaulthq.github.io/EchoVault/changelog/</id>
   <title>EchoVault releases</title>
-  <updated>2026-12-20T19:15:17Z</updated>
+  <updated>2026-12-20T19:45:57Z</updated>
   <link rel="self" href="https://echovaulthq.github.io/EchoVault/changelog/feed.xml" />
   <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/" />
+  <entry>
+    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.3-beta</id>
+    <title>EchoVault 2.10.3 Beta</title>
+    <updated>2026-12-20T19:45:57Z</updated>
+    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-10-3" />
+    <content type="html">&lt;p&gt;Hotfix for Apple Music setup on Linux.&lt;/p&gt;&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Apple Music on Linux: The FairPlay library path didn't match where the downloader put the files. Playback failed after a successful dependency download. The paths now match. (#114)&lt;/li&gt;&lt;li&gt;Download progress label: The Apple Music card showed a wrong or stuck counter during dependency download, for example Downloading (21/22): libmedialibrarycore. It now shows the correct progress and file label.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Upgrade notes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;You don't need to do anything. Settings and library are untouched.&lt;/li&gt;&lt;li&gt;If Apple Music setup failed on 2.10.2, open Settings → Apple Music and re-run the dependency download.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.2-beta</id>
     <title>EchoVault 2.10.2 Beta</title>
@@ -137,12 +144,5 @@
     <updated>2026-07-11T17:05:33Z</updated>
     <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-4-0" />
     <content type="html">&lt;h3&gt;UI Overhaul&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Updated Homepage&lt;/li&gt;&lt;li&gt;Updated All songs view&lt;/li&gt;&lt;li&gt;New Album view&lt;/li&gt;&lt;li&gt;Updated Library view&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.3.1-beta</id>
-    <title>EchoVault 2.3.1 Beta</title>
-    <updated>2026-07-10T19:18:24Z</updated>
-    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-3-1" />
-    <content type="html">&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Fixed an issue where the &lt;strong&gt;Download&lt;/strong&gt; button in &lt;strong&gt;Settings&lt;/strong&gt; had no effect.&lt;/li&gt;&lt;li&gt;Fixed external hyperlinks opening inside the application instead of launching in the system's default web browser.&lt;/li&gt;&lt;li&gt;Fixed &lt;strong&gt;Add to Playlist&lt;/strong&gt; incorrectly displaying &lt;strong&gt;&amp;quot;No playlists found&amp;quot;&lt;/strong&gt; from the &lt;strong&gt;All Songs&lt;/strong&gt; view.&lt;/li&gt;&lt;li&gt;Fixed newly created playlists not updating their cover artwork until the application was restarted.&lt;/li&gt;&lt;li&gt;Fixed the &lt;strong&gt;Liked&lt;/strong&gt; indicator not appearing immediately after liking a track; rows now update instantly without requiring a refresh.&lt;/li&gt;&lt;li&gt;Improved Home page statistics animations to eliminate stuttering and provide smoother transitions.&lt;/li&gt;&lt;li&gt;Fixed a layout issue causing the &lt;strong&gt;Library&lt;/strong&gt; page to jitter during the initial loading animation.&lt;/li&gt;&lt;li&gt;Fixed playlist view scrollbar alignment so it now correctly appears at the right edge of the content area.&lt;/li&gt;&lt;li&gt;Improved &lt;strong&gt;Show Queue&lt;/strong&gt; reliability and fixed cases where the queue panel would fail to open or update consistently.&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
