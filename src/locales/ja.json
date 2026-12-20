@@ -279,6 +279,8 @@
       "cli": {
         "title": "コマンドライン",
         "description": "ターミナルからライブラリを操作します。PyPIからEchoVault CLIをインストールします。それ以外は外部に送信されません。",
+        "requiresTag": "Python 3が必要",
+        "requires": "コマンドラインはPythonパッケージです。このコンピューターにPython 3がインストールされている必要があります。",
         "checking": "Pythonを確認中…",
         "installed": "インストール済み(バージョン {version})",
         "copy": "コマンドをコピー",

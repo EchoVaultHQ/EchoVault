@@ -18,6 +18,13 @@ const btn = (w, label) => w.findAll("button").find((b) => b.text().includes(labe
 describe("CliCard.vue", () => {
   beforeEach(() => vi.clearAllMocks())
 
+  it("always says Python 3 is required", async () => {
+    for (const s of [{}, { installed: true, version: "1.0.0" }, { installer: null }]) {
+      const w = await mountWith(s)
+      expect(w.text()).toContain("Requires Python 3")
+    }
+  })
+
   it("offers the install and says which installer it will use", async () => {
     const w = await mountWith()
     expect(btn(w, "Install command line")).toBeTruthy()

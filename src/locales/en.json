@@ -279,6 +279,8 @@
       "cli": {
         "title": "Command line",
         "description": "Control your library from a terminal. Installs the EchoVault CLI from PyPI; nothing else leaves your machine.",
+        "requiresTag": "Requires Python 3",
+        "requires": "The command line is a Python package, so Python 3 must be installed on this computer.",
         "checking": "Looking for Python…",
         "installed": "Installed, version {version}",
         "copy": "Copy command",

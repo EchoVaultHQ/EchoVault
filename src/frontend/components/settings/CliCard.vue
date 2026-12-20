@@ -6,6 +6,11 @@
   >
     <template #icon><Terminal :size="22" /></template>
 
+    <p class="requires">
+      <span class="tag">{{ t("settings.connectors.cli.requiresTag") }}</span>
+      {{ t("settings.connectors.cli.requires") }}
+    </p>
+
     <p v-if="phase === 'checking'" class="hint" role="status">{{ t("settings.connectors.cli.checking") }}</p>
 
     <div v-else class="stack">
@@ -128,6 +133,25 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.requires {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.tag {
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
 .stack {
   display: flex;
   flex-direction: column;
