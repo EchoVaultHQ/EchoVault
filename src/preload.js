@@ -249,4 +249,47 @@ contextBridge.exposeInMainWorld("api", {
     pickAvatar: () => ipcRenderer.invoke("profile:pickAvatar"),
     clearAvatar: () => ipcRenderer.invoke("profile:clearAvatar"),
   },
+
+  // Apple Music
+  apple: {
+    support: () => ipcRenderer.invoke("apple:support"),
+    recheckEnv: () => ipcRenderer.invoke("apple:recheck-env"),
+    checkRuntime: () => ipcRenderer.invoke("apple:check-runtime"),
+    installRuntime: () => ipcRenderer.invoke("apple:install-runtime"),
+    cancelInstall: () => ipcRenderer.invoke("apple:cancel-install"),
+    onSetupProgress: (cb) => {
+      const handler = (_e, data) => cb(data)
+      ipcRenderer.on("apple:setup-progress", handler)
+      return () => ipcRenderer.removeListener("apple:setup-progress", handler)
+    },
+    getStatus: () => ipcRenderer.invoke("apple:get-status"),
+    signIn: (appleId, password) => ipcRenderer.invoke("apple:sign-in", { appleId, password }),
+    submitCode: (code) => ipcRenderer.invoke("apple:submit-code", code),
+    resendCode: () => ipcRenderer.invoke("apple:resend-code"),
+    cancelSignIn: () => ipcRenderer.invoke("apple:cancel-sign-in"),
+    signOut: (scope = "account") => ipcRenderer.invoke("apple:sign-out", scope),
+    onAuthState: (cb) => {
+      const handler = (_e, data) => cb(data)
+      ipcRenderer.on("apple:auth-state", handler)
+      return () => ipcRenderer.removeListener("apple:auth-state", handler)
+    },
+    onStreamInfo: (cb) => {
+      const handler = (_e, data) => cb(data)
+      ipcRenderer.on("apple:stream-info", handler)
+      return () => ipcRenderer.removeListener("apple:stream-info", handler)
+    },
+    getQuality: () => ipcRenderer.invoke("apple:get-quality"),
+    setQuality: (pref) => ipcRenderer.invoke("apple:set-quality", pref),
+    getHome: () => ipcRenderer.invoke("apple:home"),
+    search: (query) => ipcRenderer.invoke("apple:search", query),
+    getSuggestions: (query) => ipcRenderer.invoke("apple:suggestions", query),
+    getAlbum: (id) => ipcRenderer.invoke("apple:album", id),
+    getPlaylist: (id) => ipcRenderer.invoke("apple:playlist", id),
+    getArtist: (id) => ipcRenderer.invoke("apple:artist", id),
+    getLibrary: (opts) => ipcRenderer.invoke("apple:library", opts),
+    getRadio: () => ipcRenderer.invoke("apple:radio"),
+    getLyrics: (appleId) => ipcRenderer.invoke("apple:lyrics", appleId),
+    setFavorite: (appleId, favorite = true) =>
+      ipcRenderer.invoke("apple:set-favorite", { appleId, favorite }),
+  },
 })

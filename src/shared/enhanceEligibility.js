@@ -14,11 +14,12 @@ function extensionOf(filePath) {
 
 /**
  * Decide whether a track can be enhanced.
- * Precedence: platform, busy, already-enhanced, lossless, unsupported-format.
+ * Precedence: platform, streaming, busy, already-enhanced, lossless, unsupported-format.
  */
 export function getEnhanceEligibility(track, opts = {}) {
   const { platformSupported = true, busy = false } = opts
   if (!platformSupported) return { ok: false, reason: "platform" }
+  if (track?.source === "apple") return { ok: false, reason: "streaming" }
   if (busy) return { ok: false, reason: "busy" }
   if (track?.isEnhanced) return { ok: false, reason: "already-enhanced" }
   const ext = extensionOf(track?.file_path)

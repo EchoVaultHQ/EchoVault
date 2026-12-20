@@ -17,6 +17,9 @@
         @update:model-value="(v) => player.setPlaybackEngine(v)"
       />
 
+      <p v-if="isAppleTrack" class="note" role="status">
+        {{ t("settings.audio.engine.appleWebOnly") }}
+      </p>
       <p v-if="engineMessage" class="note" :class="{ error: player.engineSwitch.phase === 'failed' }" role="status">
         {{ engineMessage }}
       </p>
@@ -210,6 +213,12 @@ watch(() => player.playbackEngine, () => player.refreshOutputDevices())
 // ---- engine -----------------------------------------------------------------
 
 const switching = computed(() => ["installing", "starting"].includes(player.engineSwitch.phase))
+const isAppleTrack = computed(
+  () =>
+    player.currentTrack?.source === "apple" ||
+    (typeof player.currentTrack?.file_path === "string" &&
+      player.currentTrack.file_path.startsWith("apple://"))
+)
 
 const engineOptions = computed(() => [
   { value: "web", label: t("settings.audio.engine.web"), hint: t("settings.audio.engine.webHint") },
@@ -218,6 +227,7 @@ const engineOptions = computed(() => [
     label: t("settings.audio.engine.native"),
     badge: t("settings.audio.engine.experimental"),
     hint: t("settings.audio.engine.nativeHint"),
+    disabled: isAppleTrack.value,
   },
 ])
 

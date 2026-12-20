@@ -45,13 +45,20 @@ const outputName = computed(() => {
   return player.outputDeviceId && device?.label ? device.label : t("signal.defaultDevice")
 })
 
+const isAppleTrack = computed(
+  () =>
+    player.currentTrack?.source === "apple" ||
+    (typeof player.currentTrack?.file_path === "string" &&
+      player.currentTrack.file_path.startsWith("apple://"))
+)
+
 const stages = computed(() =>
   buildSignalPath(player.currentTrack, {
     eqEnabled: player.eqEnabled,
     eqPreset: player.eqPreset === "Custom" ? t("signal.customEq") : player.eqPreset,
     outputName: outputName.value,
     outputRate: player.outputSampleRate,
-    engine: player.playbackEngine,
+    engine: isAppleTrack.value ? "apple-web" : player.playbackEngine,
     engineVersion: player.engineInfo?.version,
     gain: { volumePct: volumePct.value, normalized: player.normalizationEnabled },
   }),
@@ -70,7 +77,8 @@ const alterations = computed(() => {
 const integrity = computed(() => {
   const lines = []
   const base = "settings.audio.signalPath"
-  if (player.playbackEngine === "web") {
+  const effectiveWeb = isAppleTrack.value || player.playbackEngine === "web"
+  if (effectiveWeb) {
     const rate = player.outputSampleRate > 0 ? +(player.outputSampleRate / 1000).toFixed(1) : 0
     lines.push({
       id: "mixer",
@@ -81,7 +89,7 @@ const integrity = computed(() => {
   if (alterations.value.length) {
     const joined = alterations.value.join(t(`${base}.join`))
     lines.push({ id: "altered", tone: "warn", text: t(`${base}.altered`, { reasons: joined }) })
-  } else if (player.playbackEngine === "native") {
+  } else if (!effectiveWeb && player.playbackEngine === "native") {
     lines.push({ id: "unaltered", tone: "ok", text: t(`${base}.unaltered`) })
   }
   return lines

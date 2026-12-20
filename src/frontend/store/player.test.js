@@ -1156,6 +1156,20 @@ describe("usePlayerStore", () => {
       expect(store.lyrics).toBeNull()
     })
 
+    it("uses the catalog id for Apple library songs", async () => {
+      const store = usePlayerStore()
+      store.currentTrack = track({
+        source: "apple",
+        apple_id: "i.abc123",
+        catalog_id: "1443896502",
+        file_path: "apple://1443896502",
+      })
+      const getAppleLyrics = vi.fn().mockResolvedValue({ text: "hi", source: "apple", synchronized: false })
+      window.api.apple = { ...window.api.apple, getLyrics: getAppleLyrics }
+      await store.getLyrics()
+      expect(getAppleLyrics).toHaveBeenCalledWith("1443896502")
+    })
+
     it("does nothing without a current track", async () => {
       const store = usePlayerStore()
       store.currentTrack = {}

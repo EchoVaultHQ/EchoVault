@@ -7,7 +7,21 @@ function volumeToGain(volume) {
   return volume === 0 ? 0 : Math.pow(volume, 3)
 }
 
-function toStreamUrl(filePath) {
+// Catalog ids are numeric. Those streams are produced live by the Apple helper
+// (no Content-Length, no byte ranges), so they cannot be seeked in the element;
+// "i.…" library uploads are proxied with real Range support and can.
+function appleCatalogId(filePath) {
+  if (typeof filePath !== "string" || !filePath.startsWith("apple://")) return null
+  const id = filePath.slice("apple://".length)
+  return /^\d+$/.test(id) ? id : null
+}
+
+function toStreamUrl(filePath, startSeconds = 0) {
+  if (typeof filePath === "string" && filePath.startsWith("apple://")) {
+    const id = filePath.slice("apple://".length)
+    const base = `echovault-audio://apple/${encodeURIComponent(id)}`
+    return startSeconds > 0 ? `${base}?start=${Math.round(startSeconds * 1000)}` : base
+  }
   // Fixed "local" host + encoded path in the URL's path component. This
   // scheme is registered "standard", so a bare "echovault-audio://<encoded>"
   // would put the encoded path where the HOST goes and get mangled by host
@@ -132,8 +146,15 @@ export class WebAudioBackend extends PlaybackBackend {
 
   // --- transport -----------------------------------------------------------
 
-  load(filePath, { normalize = this.normalizationEnabled } = {}) {
+  load(filePath, { normalize = this.normalizationEnabled, knownDuration = null } = {}) {
     this.normalizationEnabled = normalize
+    clearTimeout(this.seekTimer)
+    this.#settleSeek()
+    // Live Apple streams: where the stream starts (seconds into the track) and
+    // the length the catalog gave us, since the element reports Infinity.
+    this.streamOffset = 0
+    this.streamId = appleCatalogId(filePath)
+    this.streamDuration = this.streamId && knownDuration > 0 ? knownDuration : null
     this.el.pause()
     this.el.src = toStreamUrl(filePath)
     this.el.load()
@@ -153,9 +174,43 @@ export class WebAudioBackend extends PlaybackBackend {
   }
 
   seek(seconds) {
+    if (this.streamId && this.streamDuration) {
+      this.#seekLiveStream(seconds)
+      return
+    }
     // Setting currentTime on a native media element preserves play/pause
     // state on its own — no manual "was it playing" bookkeeping needed.
     this.el.currentTime = seconds
+  }
+
+  // A live stream can't be repositioned, so reopen it at the new offset. Rapid
+  // seeks (keyboard repeat) are coalesced so only the last one opens a stream.
+  #seekLiveStream(seconds) {
+    const target = Math.max(0, Math.min(seconds, this.streamDuration - 0.5))
+    this.seekTarget = target
+    if (!this.seekPromise) this.seekPromise = new Promise((resolve) => (this.seekResolve = resolve))
+    clearTimeout(this.seekTimer)
+    this.seekTimer = setTimeout(() => {
+      const wasPlaying = !this.el.paused || this.el.readyState < 3
+      this.streamOffset = target
+      this.seekTarget = null
+      this.el.src = toStreamUrl(`apple://${this.streamId}`, target)
+      this.el.load() // load() leaves the element paused
+      if (wasPlaying) this.el.play().catch(() => {}).finally(() => this.#settleSeek())
+      else this.#settleSeek()
+    }, 200)
+  }
+
+  // A promise for "the reopened stream is playing again", or null when no seek
+  // is pending. The store shows its loading state while it is outstanding.
+  seekSettled() {
+    return this.seekPromise || null
+  }
+
+  #settleSeek() {
+    this.seekResolve?.()
+    this.seekPromise = null
+    this.seekResolve = null
   }
 
   get hasSource() {
@@ -179,17 +234,18 @@ export class WebAudioBackend extends PlaybackBackend {
   // --- position ------------------------------------------------------------
 
   get currentTime() {
-    return this.el.currentTime
+    if (this.seekTarget != null) return this.seekTarget
+    return this.el.currentTime + (this.streamOffset || 0)
   }
 
   get duration() {
-    return this.el.duration
+    return this.streamDuration ?? this.el.duration
   }
 
   poll({ normalize = this.normalizationEnabled } = {}) {
     this.normalizationEnabled = normalize
     this.#tickNormalizationMeasurement()
-    return { currentTime: this.el.currentTime, duration: this.el.duration }
+    return { currentTime: this.currentTime, duration: this.duration }
   }
 
   // --- events ----------------------------------------------------------------

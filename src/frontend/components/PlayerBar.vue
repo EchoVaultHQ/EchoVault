@@ -146,9 +146,9 @@
             class="icon-btn like-btn"
             :class="{ 'is-liked': player.currentTrack?.isLiked, active: player.currentTrack?.isLiked }"
             :disabled="!hasTrack"
-            :aria-label="player.currentTrack?.isLiked ? t('playerBar.unlike') : t('playerBar.like')"
+            :aria-label="likeLabel"
             :aria-pressed="player.currentTrack?.isLiked ? 'true' : 'false'"
-            :title="player.currentTrack?.isLiked ? t('playerBar.unlike') : t('playerBar.like')"
+            :title="likeLabel"
             @click="toggleLikedSong()"
           >
             <Heart :size="17" :fill="player.currentTrack?.isLiked ? 'currentColor' : 'none'" aria-hidden="true" />
@@ -391,7 +391,12 @@ const {
 } = useProgressBar(player)
 const { togglePlay, playPreviousTrack, playNextTrack } =
   usePlaybackControls(player)
-const { toggleLikedSong } = useTrackLike(player)
+const { toggleLikedSong } = useTrackLike(player, t)
+const likeLabel = computed(() => {
+  const track = player.currentTrack
+  if (track?.source === "apple" && track.isLiked) return t("apple.loved")
+  return track?.isLiked ? t("playerBar.unlike") : t("playerBar.like")
+})
 
 const currentVolumeIcon = computed(() =>
   getVolumeIcon(Math.round(volume.value), { Volume: Volume2, VolumeMute: VolumeX })
@@ -433,7 +438,10 @@ const repeatLabel = computed(() =>
 const problem = computed(() => {
   const err = player.playbackError
   if (err) return t(`playerBar.error.${err.kind}`, { title: err.title })
-  if (describeFormat(player.currentTrack).codec === "ALAC") return t("playerBar.alacUnsupported")
+  const isApple =
+    player.currentTrack?.source === "apple" ||
+    (typeof player.currentTrack?.file_path === "string" && player.currentTrack.file_path.startsWith("apple://"))
+  if (!isApple && describeFormat(player.currentTrack).codec === "ALAC") return t("playerBar.alacUnsupported")
   return ""
 })
 

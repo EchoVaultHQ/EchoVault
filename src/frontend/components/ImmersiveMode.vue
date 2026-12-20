@@ -250,7 +250,7 @@ const {
 } = useProgressBar(player)
 const { togglePlay, playPreviousTrack, playNextTrack } =
   usePlaybackControls(player)
-const { toggleLikedSong } = useTrackLike(player)
+const { toggleLikedSong } = useTrackLike(player, t)
 
 const currentVolumeIcon = computed(() =>
   getVolumeIcon(volume.value, { Volume: Volume2, VolumeMute: VolumeX })

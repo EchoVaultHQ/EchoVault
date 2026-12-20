@@ -15,6 +15,7 @@ import { registerCoverHandlers } from "./covers";
 import { registerEngineHandlers } from "./engineHandlers";
 import { registerLoudnessHandlers } from "./loudnessHandlers";
 import { registerCliHandlers } from "./cliHandlers";
+import { registerAppleHandlers } from "./apple";
 
 export function registerAllHandlers(mainWindow, db) {
   registerArtistHandlers(db);
@@ -34,4 +35,5 @@ export function registerAllHandlers(mainWindow, db) {
   registerEngineHandlers(mainWindow);
   registerLoudnessHandlers(mainWindow, db);
   registerCliHandlers(mainWindow);
+  registerAppleHandlers(mainWindow, db);
 }

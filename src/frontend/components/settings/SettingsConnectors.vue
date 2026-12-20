@@ -100,6 +100,7 @@
         {{ t("settings.connectors.lastfm.error", { error: lastfmStore.error }) }}
       </p>
     </SettingCard>
+  <AppleMusicCard />
   <CliCard />
   </SettingsSection>
 </template>
@@ -116,6 +117,7 @@ import SettingCard from "../ui/SettingCard.vue"
 import ToggleSwitch from "../ui/ToggleSwitch.vue"
 import BaseButton from "../ui/BaseButton.vue"
 import CliCard from "./CliCard.vue"
+import AppleMusicCard from "./AppleMusicCard.vue"
 
 const { t } = useI18n()
 const lastfmStore = useLastfmStore()

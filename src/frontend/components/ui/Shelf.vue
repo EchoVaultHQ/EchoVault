@@ -172,7 +172,12 @@ onBeforeUnmount(() => observer?.disconnect())
   overflow-x: auto;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
-  padding-bottom: var(--space-1);
+  /* overflow-x makes the row clip on y too, which cut off the card's hover lift,
+     border and shadow. Pad the row out and pull it back with negative margins so
+     the layout stays put and the hover state has room to draw. */
+  padding: var(--space-2) var(--space-2) var(--space-5);
+  margin: calc(var(--space-2) * -1) calc(var(--space-2) * -1) calc((var(--space-5) - var(--space-1)) * -1);
+  scroll-padding-inline: var(--space-2);
 }
 
 /* soft edge hint that more cards are off to the right */

@@ -218,6 +218,7 @@
     "artists": "アーティスト",
     "library": "アルバム",
     "enhance": "エンハンススタジオ",
+    "apple": "Apple Music",
     "media": "ライブラリのフォルダ",
     "playlists": "プレイリスト",
     "section": {
@@ -328,6 +329,37 @@
         "confirmDisconnect": "Last.fmとの接続を解除しますか？",
         "disconnectYes": "切断",
         "disconnectNo": "接続したまま"
+      },
+      "apple": {
+        "title": "Apple Music",
+        "description": "Apple AccountでサインインしてLossless / Hi-Res ALACを再生します（Linux x86_64およびWindows WSL2）。",
+        "wslMissing": "WindowsでApple Musicを再生するには、WSL2とx86_64 Linuxディストリビューションが必要です。",
+        "unsupported": "Apple Music FairPlay再生はLinux x86_64とWindows x86_64（WSL2）のみ対応しています。",
+        "copyCommand": "コマンドをコピー",
+        "recheck": "再確認",
+        "runtimeHint": "AppleのAndroid FairPlayライブラリ（約65 MB）は初回使用時にダウンロードし、SHA-256で検証します。",
+        "modeWsl2": "検出したWSL2ディストリビューション: {distro}",
+        "downloadRuntime": "再生ライブラリをダウンロード",
+        "installing": "再生ライブラリをダウンロード中…",
+        "installingProgress": "ダウンロード中 ({done}/{total}): {file}",
+        "cancel": "キャンセル",
+        "helperMissing": "echovault-apple-helperバイナリが見つかりません。ECHOVAULT_APPLE_HELPER_PATHを設定するか、resources/apple/を含めてビルドしてください。",
+        "appleIdPlaceholder": "Apple Accountメール",
+        "passwordPlaceholder": "パスワード",
+        "signIn": "サインイン",
+        "twoFactorPrompt": "Appleデバイスに表示された6桁の確認コードを入力してください。",
+        "codePlaceholder": "123456",
+        "verify": "確認",
+        "resendCode": "新しいコードを送信",
+        "connected": "接続済み ({storefront} · {mode})",
+        "insecureStorageWarning": "OSの安全なキーリングが利用できないため、トークンは所有者専用ファイルに保存されます。",
+        "engineNote": "Apple Music の再生は現在 Chromium オーディオのみ対応しています（ネイティブエンジンは未対応です）。",
+        "qualityLabel": "ストリーミング音質",
+        "qualityHires": "Hi-Res Lossless（最大 24-bit / 192 kHz）",
+        "qualityLossless": "Lossless（最大 24-bit / 48 kHz）",
+        "qualityAac": "高音質 AAC（256 kbps）",
+        "signOut": "サインアウト",
+        "forgetDevice": "このデバイスを削除"
       }
     },
     "appearance": {
@@ -406,6 +438,7 @@
         "native": "ネイティブエンジン",
         "nativeHint": "別のプログラムがデコードと出力を行うため、ブラウザーによるリサンプリングがありません。初回のみダウンロードします。FLAC、WAV、AIFF、MP3、AAC、Vorbis、Opus、WavPackを再生できます。",
         "switchNote": "切り替えるとエンジンが再起動し、再生は一瞬止まって同じ位置から再開します。",
+        "appleWebOnly": "Apple Music は現在 Chromium オーディオのみ対応しています。Apple Music の再生中はネイティブエンジンへの切り替えは無効です。",
         "installing": "エンジンをダウンロード中… {pct}%",
         "installingUnknown": "エンジンをダウンロード中…",
         "starting": "エンジンを起動中…",
@@ -613,7 +646,7 @@
     "progress": "{total} 中 {n} ステップ目",
     "welcome": {
       "title": "EchoVault へようこそ",
-      "body": "手元の音楽ファイルを、マスタリングされたままの音で。アカウントは不要で、有効にしない限りデータが PC の外へ出ることはありません。ツアーは約 1 分です。"
+      "body": "手元の音楽ファイルを、マスタリングされたままの音で。ローカルのファイルならアカウントは不要で、有効にしない限りデータが PC の外へ出ることはありません。ツアーは約 1 分です。"
     },
     "folders": {
       "title": "まずはフォルダから",
@@ -1079,5 +1112,68 @@
   "albumPage": {
     "label": "アルバム",
     "notFound": "アルバムが見つかりません"
+  },
+  "apple": {
+    "title": "Apple Music",
+    "notConnectedTitle": "Apple Musicに接続",
+    "notConnectedDescription": "設定 → 連携サービスからサインインして、Lossless / Hi-Res ALACを再生します。",
+    "openSettings": "設定を開く",
+    "tabs": {
+      "home": "ホーム",
+      "search": "検索",
+      "library": "ライブラリ",
+      "radio": "ラジオ"
+    },
+    "searchPlaceholder": "曲、アルバム、アーティストを検索…",
+    "searchButton": "検索",
+    "songs": "曲",
+    "playlists": "プレイリスト",
+    "albums": "アルバム",
+    "artists": "アーティスト",
+    "back": "戻る",
+    "playAll": "すべて再生",
+    "loading": "読み込み中…",
+    "retry": "再試行",
+    "disconnected": "未接続",
+    "kind": { "album": "アルバム", "playlist": "プレイリスト", "artist": "アーティスト" },
+    "setup": {
+      "unsupportedTitle": "この環境ではApple Musicを利用できません",
+      "wslTitle": "Apple MusicにはWSL2の設定が必要です",
+      "helperTitle": "このビルドにはApple Musicが含まれていません",
+      "helperBody": "このEchoVaultのビルドには、Apple Musicの再生ヘルパーが含まれていません。",
+      "runtimeTitle": "Apple Musicのセットアップを完了してください",
+      "runtimeBody": "EchoVaultはAppleの再生ライブラリ（約65 MB）を一度ダウンロードして検証します。設定から実行できます。"
+    },
+    "cantUnfavorite": "ここからはApple Musicのお気に入りを解除できません。Apple Musicアプリで解除してください。",
+    "cantFavorite": "この曲はApple Musicカタログにないため、お気に入りに追加できません。",
+    "topSongs": "人気の曲",
+    "streamingQuality": "ストリーミング品質",
+    "suggestions": "検索候補",
+    "queuedNext": "次に再生: {title}",
+    "queuedEnd": "キューに追加しました: {title}",
+    "lovedToast": "Apple Musicのお気に入りに追加しました: {title}",
+    "playNext": "次に再生",
+    "addToQueue": "キューに追加",
+    "love": "Apple Musicのお気に入りに追加",
+    "loved": "Apple Musicのお気に入りに追加済み",
+    "shuffle": "シャッフル",
+    "loadMore": "さらに読み込む",
+    "playTrack": "{title}を再生",
+    "quality": { "hires": "Hi-Res Lossless", "lossless": "Lossless", "aac": "AAC" },
+    "badge": { "hires": "Hi-Res", "lossless": "Lossless" },
+    "errors": {
+      "load": "Apple Musicに接続できませんでした。接続を確認して、もう一度お試しください。",
+      "open": "このアイテムを開けませんでした。",
+      "play": "このアイテムを再生できませんでした。",
+      "noTracks": "再生できる曲がありません。",
+      "signedOut": "Apple Musicのセッションが終了しました。設定からもう一度サインインしてください。",
+      "love": "お気に入りに追加できませんでした。"
+    },
+    "emptyHome": "まだ表示するものがありません",
+    "emptyLibrary": "まだ何もありません",
+    "searchPromptTitle": "Apple Musicを検索",
+    "searchPromptDescription": "曲、アルバム、プレイリスト、アーティストを探せます。",
+    "noResultsTitle": "「{query}」の結果はありません",
+    "noResultsDescription": "綴りを確認するか、別の検索語をお試しください。"
   }
 }

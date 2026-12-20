@@ -1,0 +1,20 @@
+[package]
+name = "ev-apple-fairplay"
+description = "FairPlay sample decryption through Apple's Android libraries, loaded with libhybris"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+ev-apple-stream.workspace = true
+ev-apple-core.workspace = true
+libloading = "0.8"
+thiserror.workspace = true
+log.workspace = true
+libc = "0.2"
+serde_json.workspace = true
+
+[build-dependencies]
+cc = "1"

@@ -1,5 +1,6 @@
 import { defineStore } from "pinia"
 import { isOnlineLyricsEnabled } from "../utils/lyricsOnline.js"
+import { useAppleStore } from "./apple.js"
 import { toRaw, watch } from "vue"
 import { EQ_BANDS, EQ_PRESETS } from "../utils/eqPresets.js"
 import { WebAudioBackend } from "../audio/WebAudioBackend.js"
@@ -11,6 +12,7 @@ import { filterEngineDevices } from "../utils/engineDevices.js"
 // in-flight play() promise, so a rapid skip makes the previous call fail; each
 // call compares its token against this to know it has been superseded.
 let playRequestId = 0
+let unsubAppleStreamInfo = null
 
 function pushTrayUpdate(track, isPlaying, shuffleEnabled) {
   window.api.updateTrayNowPlaying({
@@ -70,6 +72,10 @@ const webBackend = new WebAudioBackend({
   outputDeviceId: initialOutputDeviceId,
 })
 let backend = webBackend
+// When playing an `apple://` stream while the native engine is selected (and
+// lacks LoadStream), we temporarily route through webBackend without touching
+// the user's persisted `playbackEngine` preference.
+let savedNativeBackend = null
 // True while setPlaybackEngine() is running.
 let engineSwitching = false
 // Unsubscribes the store from the engine's process-state events.
@@ -173,6 +179,8 @@ export const usePlayerStore = defineStore("player", {
   actions: {
     async setTrack(track, addToQueue = true) {
       const clonedTrack = { ...track } // Make a copy
+      // Apple tracks carry no like flag; reflect what was favorited this session.
+      if (clonedTrack.source === "apple") clonedTrack.isLiked = useAppleStore().isLoved(clonedTrack)
       this.currentTrack = clonedTrack
       this.lyrics = null // Reset lyrics
       this.scrobbleSent = false
@@ -242,14 +250,50 @@ export const usePlayerStore = defineStore("player", {
       try {
         window.api.info(`player :: playing ${filePath}`)
 
+        const isAppleStream = typeof filePath === "string" && filePath.startsWith("apple://")
+        if (isAppleStream && !unsubAppleStreamInfo && typeof window.api?.apple?.onStreamInfo === "function") {
+          unsubAppleStreamInfo = window.api.apple.onStreamInfo((info) => {
+            if (!info?.trackId) return
+            if (this.currentTrack?.file_path !== `apple://${info.trackId}`) return
+            this.currentTrack = {
+              ...this.currentTrack,
+              streamCodec: info.codec || this.currentTrack.streamCodec,
+              sampleRate: info.sampleRate || this.currentTrack.sampleRate,
+              bitDepth: info.bitDepth || this.currentTrack.bitDepth,
+              channels: info.channels || this.currentTrack.channels,
+            }
+            if (!this.duration && info.durationMs > 0) {
+              this.duration = info.durationMs / 1000
+            }
+          })
+        }
+        if (isAppleStream && backend !== webBackend) {
+          backend.onError(null)
+          backend.pause()
+          savedNativeBackend = backend
+          backend = webBackend
+        } else if (!isAppleStream && savedNativeBackend && backend === webBackend) {
+          backend.onError(null)
+          backend.pause()
+          backend = savedNativeBackend
+          savedNativeBackend = null
+        }
+
         // Drop the previous track's handler so its late events can't act on
         // this one; the catch below covers failures while this track loads.
         backend.onError(null)
         this.bindAudioOutputEvents()
         // Only the native engine looks anything up; the web path stays synchronous.
-        const replayGain = this.playbackEngine === "native" ? await this.replayGainFor(filePath) : undefined
+        const replayGain =
+          !isAppleStream && this.playbackEngine === "native"
+            ? await this.replayGainFor(filePath)
+            : undefined
         if (requestId !== playRequestId) return false
-        backend.load(filePath, { normalize: this.normalizationEnabled, replayGain })
+        backend.load(filePath, {
+          normalize: this.normalizationEnabled,
+          replayGain,
+          knownDuration: isAppleStream ? this.currentTrack?.duration : undefined,
+        })
 
         if (backend.outputState === "suspended") await backend.resumeOutput()
         if (requestId !== playRequestId) return false
@@ -258,7 +302,9 @@ export const usePlayerStore = defineStore("player", {
 
         this.currentTime = 0
         this.progress = 0
-        this.duration = isFinite(backend.duration) ? backend.duration : 0
+        this.duration = isFinite(backend.duration) && backend.duration > 0
+          ? backend.duration
+          : Number(this.currentTrack?.duration) || 0
         this.startProgressUpdater()
         this.isPlaying = true
         this.syncNextTrack()
@@ -420,7 +466,8 @@ export const usePlayerStore = defineStore("player", {
       // The element reports a missing file the same way as an undecodable
       // one, so ask the main process whether the file is still readable.
       let missing = false
-      if (filePath) {
+      const isStream = typeof filePath === "string" && filePath.startsWith("apple://")
+      if (filePath && !isStream) {
         try {
           await window.api.getFileSize(filePath)
         } catch {
@@ -515,7 +562,8 @@ export const usePlayerStore = defineStore("player", {
     // does nothing and each track is loaded when the last one ends.
     async syncNextTrack() {
       if (!backend.supportsGapless) return
-      const wanted = this.peekNext()?.track.file_path ?? null
+      const rawNext = this.peekNext()?.track.file_path ?? null
+      const wanted = rawNext && rawNext.startsWith("apple://") ? null : rawNext
       if (wanted === lastQueuedPath) return
       lastQueuedPath = wanted
       const target = backend
@@ -703,6 +751,34 @@ export const usePlayerStore = defineStore("player", {
       }
     },
 
+    // Put `track` in the queue: right after the current one (`next`) or at
+    // the end. With nothing queued it just starts playing it.
+    async enqueueTrack(track, { next = false } = {}) {
+      if (!track?.file_path) return
+      if (!this.queue.length || !this.currentTrack?.file_path) {
+        await this.playQueue([track], 0)
+        return
+      }
+      if (track.file_path === this.currentTrack.file_path) return
+      this.removeFromQueue(track)
+
+      const entry = { ...track }
+      if (this.shuffleEnabled && this.shuffleOrder?.length) {
+        this.queue.push(entry)
+        const q = this.queue.length - 1
+        const at = next ? this.currentIndex + 1 : this.shuffleOrder.length
+        this.shuffleOrder.splice(at, 0, q)
+      } else {
+        const currentQueueIndex = this.queue.findIndex(
+          (t) => t.file_path === this.currentTrack.file_path
+        )
+        const at = next && currentQueueIndex !== -1 ? currentQueueIndex + 1 : this.queue.length
+        this.queue.splice(at, 0, entry)
+        if (currentQueueIndex !== -1) this.currentIndex = currentQueueIndex
+      }
+      this.syncNextTrack()
+    },
+
     async togglePlay() {
       if (!this.currentTrack?.file_path) return
 
@@ -851,6 +927,18 @@ export const usePlayerStore = defineStore("player", {
     // if it was playing. Resolves true when `mode` is active afterwards.
     async setPlaybackEngine(mode, { startup = false } = {}) {
       if (mode !== "web" && mode !== "native") return false
+      const isAppleActive =
+        !startup &&
+        (this.currentTrack?.source === "apple" ||
+          (typeof this.currentTrack?.file_path === "string" &&
+            this.currentTrack.file_path.startsWith("apple://")))
+      if (mode === "native" && isAppleActive) {
+        window.api.showToast?.(
+          "Apple Music currently uses Chromium audio only. Play a local track to switch to the native engine.",
+          "info"
+        )
+        return false
+      }
       if (mode === this.playbackEngine) {
         localStorage.setItem("playbackEngine", mode)
         return true
@@ -1017,6 +1105,10 @@ export const usePlayerStore = defineStore("player", {
 
     toggleLyricsPanel() {
       this.showLyricsPanel = !this.showLyricsPanel
+      const t = this.currentTrack
+      window.api.info?.(
+        `player :: lyrics panel ${this.showLyricsPanel ? "opened" : "closed"} source=${t?.source ?? "-"} apple_id=${t?.apple_id ?? "-"} catalog_id=${t?.catalog_id ?? "-"} file_path=${t?.file_path ?? "-"} hasLyrics=${Boolean(this.lyrics?.text)}`
+      )
     },
 
     async getLyrics() {
@@ -1028,7 +1120,19 @@ export const usePlayerStore = defineStore("player", {
       const fetchOnline = isOnlineLyricsEnabled()
 
       try {
-        const lyrics = await window.api.getLyrics(filePath, { fetchOnline })
+        let lyrics = null
+        if (this.currentTrack.source === "apple") {
+          window.api.info?.(
+            `player :: getLyrics apple apple_id=${this.currentTrack.apple_id} catalog_id=${this.currentTrack.catalog_id} bridge=${Boolean(window.api.apple?.getLyrics)}`
+          )
+          // Library songs carry an "i.xxx" apple_id; the lyrics endpoint needs the numeric catalog id.
+          const lyricsId = this.currentTrack.catalog_id || this.currentTrack.apple_id
+          if (lyricsId && window.api.apple?.getLyrics) {
+            lyrics = await window.api.apple.getLyrics(lyricsId)
+          }
+        } else {
+          lyrics = await window.api.getLyrics(filePath, { fetchOnline })
+        }
         if (lyrics?.text) {
           console.log(
             `[lyrics] found via "${lyrics.source}" (synced: ${lyrics.synchronized}) for ${filePath}`
@@ -1189,6 +1293,16 @@ export const usePlayerStore = defineStore("player", {
       backend.seek(t)
       this.currentTime = t
       this.progress = duration > 0 ? t / duration : 0
+
+      // Reopening a live Apple stream takes a moment: show the loading state.
+      const settled = backend.seekSettled?.()
+      if (settled) {
+        const request = playRequestId
+        this.isLoading = true
+        settled.finally(() => {
+          if (request === playRequestId) this.isLoading = false
+        })
+      }
     },
   },
 })

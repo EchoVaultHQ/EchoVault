@@ -64,4 +64,22 @@ describe("SignalChip", () => {
     expect(w.emitted("update:open")?.[0]).toEqual([true])
     expect(w.text()).not.toContain("Source")
   })
+
+  it("shows Apple Music ALAC details and FairPlay -> Chromium engine", async () => {
+    const player = usePlayerStore()
+    player.playbackEngine = "native"
+    player.currentTrack = {
+      source: "apple",
+      file_path: "apple://1170699706",
+      streamCodec: "alac",
+      bitDepth: 24,
+      sampleRate: 96000,
+    }
+    const w = mountWithPlugins(SignalChip, opts)
+    const btn = w.find(".signal-chip")
+    expect(btn.text()).toContain("ALAC 24/96")
+    await btn.trigger("click")
+    expect(w.text()).toContain("ALAC 24-bit / 96 kHz")
+    expect(w.text()).toContain("Apple FairPlay → Chromium audio")
+  })
 })

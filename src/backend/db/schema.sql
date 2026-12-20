@@ -73,3 +73,12 @@ CREATE TABLE IF NOT EXISTS profile (
   username TEXT DEFAULT '',
   avatar_path TEXT
 );
+
+-- ============================
+-- APPLE MUSIC TABLES
+-- ============================
+
+CREATE TABLE IF NOT EXISTS apple_prefs (
+  key TEXT PRIMARY KEY,
+  value TEXT
+);

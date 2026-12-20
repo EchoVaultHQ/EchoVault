@@ -75,6 +75,11 @@ export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db"
         FOREIGN KEY (track_id) REFERENCES tracks(id) ON DELETE CASCADE,
         FOREIGN KEY (folder_id) REFERENCES folders(id) ON DELETE CASCADE
       );
+
+      CREATE TABLE IF NOT EXISTS apple_prefs (
+        key TEXT PRIMARY KEY,
+        value TEXT
+      );
     `
   }
 
