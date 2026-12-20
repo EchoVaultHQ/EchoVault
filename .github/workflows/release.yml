@@ -10,8 +10,9 @@ permissions:
     contents: write
 
 jobs:
-    # Build the Linux x86_64 Apple Music sidecar on ubuntu-22.04 (glibc 2.35) so it
-    # runs on both Linux releases and Windows WSL2 without requiring a newer glibc.
+    # Build the Linux x86_64 Apple Music sidecar on ubuntu-22.04 (glibc 2.35).
+    # Note: the vendored prebuilt libhybris-core.so and hybris-linker/q.so currently
+    # require glibc 2.38+ (Ubuntu 24.04+, Debian 13+, Arch, Fedora 40+, WSL2).
     build-apple-helper:
         runs-on: ubuntu-22.04
         steps:
