@@ -433,7 +433,10 @@ const repeatLabel = computed(() =>
 const problem = computed(() => {
   const err = player.playbackError
   if (err) return t(`playerBar.error.${err.kind}`, { title: err.title })
-  if (describeFormat(player.currentTrack).codec === "ALAC") return t("playerBar.alacUnsupported")
+  const isApple =
+    player.currentTrack?.source === "apple" ||
+    (typeof player.currentTrack?.file_path === "string" && player.currentTrack.file_path.startsWith("apple://"))
+  if (!isApple && describeFormat(player.currentTrack).codec === "ALAC") return t("playerBar.alacUnsupported")
   return ""
 })
 

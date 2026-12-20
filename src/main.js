@@ -9,6 +9,7 @@ import { registerAllHandlers } from "./backend/main/ipcHandlers.js"
 import { cancelEnhanceQueue } from "./backend/main/enhanceQueueHandlers.js"
 import { stopEngine } from "./backend/main/engine.js"
 import {
+  emitAppleStreamInfo,
   ensureAppleSidecarReady,
   getAppleClient,
   getAppleQualityPref,
@@ -224,6 +225,7 @@ app.whenReady().then(() => {
         getSidecar: getAppleSidecar,
         ensureSidecar: ensureAppleSidecarReady,
         getQualityPref: getAppleQualityPref,
+        onStreamInfo: emitAppleStreamInfo,
       })
     }
 

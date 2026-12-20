@@ -15,7 +15,13 @@ export function buildSignalPath(track, { eqEnabled, eqPreset, outputName, output
     },
   ]
   if (engine) {
-    stages.push({ id: "engine", labelKey: "signal.engine", value: engine === "native" ? `echovault-engine${engineVersion ? ` ${engineVersion}` : ""}` : "Chromium audio" })
+    const engineLabel =
+      engine === "native"
+        ? `echovault-engine${engineVersion ? ` ${engineVersion}` : ""}`
+        : engine === "apple-web"
+          ? "Apple FairPlay → Chromium audio"
+          : "Chromium audio"
+    stages.push({ id: "engine", labelKey: "signal.engine", value: engineLabel })
   }
   if (gain && (gain.normalized || gain.volumePct < 100)) {
     stages.push({

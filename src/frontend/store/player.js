@@ -11,6 +11,7 @@ import { filterEngineDevices } from "../utils/engineDevices.js"
 // in-flight play() promise, so a rapid skip makes the previous call fail; each
 // call compares its token against this to know it has been superseded.
 let playRequestId = 0
+let unsubAppleStreamInfo = null
 
 function pushTrayUpdate(track, isPlaying, shuffleEnabled) {
   window.api.updateTrayNowPlaying({
@@ -247,6 +248,22 @@ export const usePlayerStore = defineStore("player", {
         window.api.info(`player :: playing ${filePath}`)
 
         const isAppleStream = typeof filePath === "string" && filePath.startsWith("apple://")
+        if (isAppleStream && !unsubAppleStreamInfo && typeof window.api?.apple?.onStreamInfo === "function") {
+          unsubAppleStreamInfo = window.api.apple.onStreamInfo((info) => {
+            if (!info?.trackId) return
+            if (this.currentTrack?.file_path !== `apple://${info.trackId}`) return
+            this.currentTrack = {
+              ...this.currentTrack,
+              streamCodec: info.codec || this.currentTrack.streamCodec,
+              sampleRate: info.sampleRate || this.currentTrack.sampleRate,
+              bitDepth: info.bitDepth || this.currentTrack.bitDepth,
+              channels: info.channels || this.currentTrack.channels,
+            }
+            if (!this.duration && info.durationMs > 0) {
+              this.duration = info.durationMs / 1000
+            }
+          })
+        }
         if (isAppleStream && backend !== webBackend) {
           backend.onError(null)
           backend.pause()

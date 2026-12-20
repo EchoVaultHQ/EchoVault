@@ -90,7 +90,7 @@ function openWslStreamBridge(spawnInfo, port, token) {
 export async function buildAppleAudioResponse(
   rawUrl,
   rangeHeader,
-  { getClient, getSidecar, ensureSidecar, getQualityPref }
+  { getClient, getSidecar, ensureSidecar, getQualityPref, onStreamInfo }
 ) {
   let trackId = ""
   let quality = null
@@ -162,6 +162,15 @@ export async function buildAppleAudioResponse(
     if (!opened?.stream_port || !opened?.token) {
       return new Response("Helper returned no stream endpoint", { status: 502 })
     }
+
+    onStreamInfo?.({
+      trackId,
+      codec: opened.codec || "alac",
+      sampleRate: opened.sample_rate || null,
+      bitDepth: opened.bit_depth || null,
+      channels: opened.channels || null,
+      durationMs: opened.duration_ms || null,
+    })
 
     const spawnInfo = sidecar.getSpawnInfo?.()
     const resHeaders = {

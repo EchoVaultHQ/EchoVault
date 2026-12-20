@@ -273,6 +273,11 @@ contextBridge.exposeInMainWorld("api", {
       ipcRenderer.on("apple:auth-state", handler)
       return () => ipcRenderer.removeListener("apple:auth-state", handler)
     },
+    onStreamInfo: (cb) => {
+      const handler = (_e, data) => cb(data)
+      ipcRenderer.on("apple:stream-info", handler)
+      return () => ipcRenderer.removeListener("apple:stream-info", handler)
+    },
     getQuality: () => ipcRenderer.invoke("apple:get-quality"),
     setQuality: (pref) => ipcRenderer.invoke("apple:set-quality", pref),
     getHome: () => ipcRenderer.invoke("apple:home"),

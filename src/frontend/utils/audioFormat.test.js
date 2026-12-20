@@ -39,4 +39,32 @@ describe("describeFormat", () => {
     expect(describeFormat(undefined).tier).toBe("unknown")
     expect(describeFormat({ file_path: "/a.mp3", file_size: 100, duration: 0 }).detail).toBe("")
   })
+
+  it("classifies Apple Music streams from live stream metadata and audioTraits", () => {
+    expect(
+      describeFormat({
+        source: "apple",
+        file_path: "apple://12345",
+        streamCodec: "alac",
+        bitDepth: 24,
+        sampleRate: 96000,
+      })
+    ).toEqual({ label: "Hi-Res", tier: "hires", detail: "24-bit / 96 kHz", codec: "ALAC" })
+
+    expect(
+      describeFormat({
+        source: "apple",
+        file_path: "apple://12345",
+        audioTraits: ["lossless"],
+      })
+    ).toEqual({ label: "Lossless", tier: "lossless", detail: "", codec: "ALAC" })
+
+    expect(
+      describeFormat({
+        source: "apple",
+        file_path: "apple://12345",
+        streamCodec: "aac",
+      })
+    ).toMatchObject({ label: "Lossy", tier: "lossy", codec: "AAC" })
+  })
 })

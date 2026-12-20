@@ -29,17 +29,21 @@ export function useSignalStages() {
     return player.outputDeviceId && device?.label ? device.label : t("signal.defaultDevice")
   })
 
-  const stages = computed(() =>
-    buildSignalPath(player.currentTrack, {
+  const stages = computed(() => {
+    const trk = player.currentTrack
+    const isApple =
+      trk?.source === "apple" ||
+      (typeof trk?.file_path === "string" && trk.file_path.startsWith("apple://"))
+    return buildSignalPath(trk, {
       eqEnabled: player.eqEnabled,
       eqPreset: player.eqPreset === "Custom" ? t("signal.customEq") : player.eqPreset,
       outputName: outputName.value,
       outputRate: player.outputSampleRate,
-      engine: player.playbackEngine,
+      engine: isApple ? "apple-web" : player.playbackEngine,
       engineVersion: player.engineInfo?.version || "",
       gain: { volumePct: Math.round((player.volume ?? 1) * 100), normalized: !!player.normalizationEnabled },
     })
-  )
+  })
 
   return { format, chipLabel, stages }
 }

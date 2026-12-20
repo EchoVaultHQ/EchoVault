@@ -118,6 +118,12 @@ function emitAuthState(payload) {
   }
 }
 
+export function emitAppleStreamInfo(info) {
+  if (activeWindow && !activeWindow.isDestroyed()) {
+    activeWindow.webContents.send("apple:stream-info", info)
+  }
+}
+
 export function getAppleClient() {
   if (!activeClient) {
     const stored = readStoredAuth()
