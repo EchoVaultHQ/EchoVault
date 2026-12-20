@@ -2,9 +2,16 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <id>https://echovaulthq.github.io/EchoVault/changelog/</id>
   <title>EchoVault releases</title>
-  <updated>2026-12-14T13:57:47Z</updated>
+  <updated>2026-12-20T07:20:57Z</updated>
   <link rel="self" href="https://echovaulthq.github.io/EchoVault/changelog/feed.xml" />
   <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/" />
+  <entry>
+    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.1-beta</id>
+    <title>EchoVault 2.10.1 Beta</title>
+    <updated>2026-12-20T07:20:57Z</updated>
+    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-10-1" />
+    <content type="html">&lt;p&gt;This release adds a first-run welcome tour and a way to install the EchoVault command line from inside the app. It also fixes the output device list in the native engine settings.&lt;/p&gt;&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Welcome tour. On first launch, a short walkthrough shows where things live. You can replay it from Settings.&lt;/li&gt;&lt;li&gt;Command line install. Settings &amp;gt; Connectors has a new &amp;quot;Command line&amp;quot; card. It installs or updates the EchoVault CLI from PyPI using pipx, or pip if pipx isn't available. It shows the installed version and live installer output, and gives you a one-click copy of the &lt;code&gt;echovault&lt;/code&gt; command. Python 3 is required. If it isn't found, the card shows the manual &lt;code&gt;pip install EchoVault-CLI&lt;/code&gt; command instead. English and Japanese are both covered.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Native engine output devices. The device list in Settings &amp;gt; Audio is now collapsed, so a long list of outputs no longer pushes the rest of the page down.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Under the hood&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Website. Added a changelog page and an About/team section, reworked the product page around control, and rebuilt the footer.&lt;/li&gt;&lt;li&gt;CI. The changelog page is now regenerated automatically when a release is published.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Known issues&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Installing the CLI needs Python 3 on your machine. A bundled Python or standalone binary may come later.&lt;/li&gt;&lt;li&gt;With plain pip, &lt;code&gt;echovault&lt;/code&gt; may not be on PATH until you open a new terminal. pipx avoids this.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.0-beta</id>
     <title>EchoVault 2.10.0 Beta</title>
@@ -137,12 +144,5 @@
     <updated>2026-07-10T15:27:47Z</updated>
     <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-3-0" />
     <content type="html">&lt;h3&gt;UI Overhaul&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Redesigned All Songs view with improved spacing, typography, and responsive layout&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.2.4-beta</id>
-    <title>EchoVault 2.2.4 Beta</title>
-    <updated>2026-07-10T11:12:48Z</updated>
-    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-2-4" />
-    <content type="html">&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Check for app updates in about page&lt;/li&gt;&lt;li&gt;Show echovault activity in os system tray&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
