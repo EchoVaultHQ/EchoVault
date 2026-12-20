@@ -48,6 +48,16 @@ describe("SettingsAudio.vue playback engine", () => {
     expect(wrapper.find(".note[role='status']").text()).toBe("Starting the engine…")
   })
 
+  it("disables switching to native engine and explains Chromium-only mode during Apple Music playback", async () => {
+    player.currentTrack = { source: "apple", file_path: "apple://12345", streamCodec: "alac", bitDepth: 24, sampleRate: 96000 }
+    const wrapper = mountWithPlugins(SettingsAudio)
+    const [web, native] = options(wrapper)
+    expect(web.attributes("disabled")).toBeUndefined()
+    expect(native.attributes("disabled")).toBeDefined()
+    expect(wrapper.text()).toContain("Apple Music currently uses Chromium audio only")
+    expect(wrapper.text()).toContain("Apple FairPlay → Chromium audio")
+  })
+
   it("shows why the engine could not start", async () => {
     const wrapper = mountWithPlugins(SettingsAudio)
     player.engineSwitch = { phase: "failed", pct: null, error: "binary missing" }

@@ -892,6 +892,18 @@ export const usePlayerStore = defineStore("player", {
     // if it was playing. Resolves true when `mode` is active afterwards.
     async setPlaybackEngine(mode, { startup = false } = {}) {
       if (mode !== "web" && mode !== "native") return false
+      const isAppleActive =
+        !startup &&
+        (this.currentTrack?.source === "apple" ||
+          (typeof this.currentTrack?.file_path === "string" &&
+            this.currentTrack.file_path.startsWith("apple://")))
+      if (mode === "native" && isAppleActive) {
+        window.api.showToast?.(
+          "Apple Music currently uses Chromium audio only. Play a local track to switch to the native engine.",
+          "info"
+        )
+        return false
+      }
       if (mode === this.playbackEngine) {
         localStorage.setItem("playbackEngine", mode)
         return true

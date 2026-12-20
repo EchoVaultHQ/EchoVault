@@ -73,6 +73,9 @@
       <p v-if="!appleStore.secureStorageAvailable" class="hint">
         {{ t("settings.connectors.apple.insecureStorageWarning") }}
       </p>
+      <p class="hint">
+        {{ t("settings.connectors.apple.engineNote") }}
+      </p>
       <div class="row">
         <span id="apple-quality-label">{{ t("settings.connectors.apple.qualityLabel") }}</span>
         <select
