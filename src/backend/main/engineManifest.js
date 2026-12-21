@@ -7,24 +7,24 @@
 // the native engine, verified against the sha256 below, and kept in
 // <userData>/engine/<version>/.
 export const ENGINE_MANIFEST = {
-  version: "0.1.0-alpha.2",
+  version: "0.1.0-alpha.3",
   protocolVersion: 1,
-  baseUrl: "https://github.com/EchoVaultHQ/Echovault-Engine/releases/download/v0.1.0-alpha.2",
+  baseUrl: "https://github.com/EchoVaultHQ/Echovault-Engine/releases/download/v0.1.0-alpha.3",
   binaries: {
     "darwin-arm64": {
       file: "echovault-engine-darwin-arm64",
-      sha256: "fa43d16659b29071285d69c19c065e028f5f550917569bdc1615a7fa1eb6fcce",
-      bytes: 2514016,
+      sha256: "d2a11549d0d9b58c062abf36cbef106dd610636e2c7447237c5b510c0bc777c0",
+      bytes: 2565344,
     },
     "linux-x64": {
       file: "echovault-engine-linux-x64",
-      sha256: "271cc334b0014a9aba20078baae23be8078458a73ea74ca754685f023396f59c",
-      bytes: 3483672,
+      sha256: "558c0de968672851f44af1189ebcd390e494a41a84cb5adfea5aa7b507d57fef",
+      bytes: 3563224,
     },
     "win32-x64": {
       file: "echovault-engine-win32-x64.exe",
-      sha256: "d7d8d16b9eb8dfdf1274cc5f4b6c0fc4f926138a05374855ea93522015f3cb0f",
-      bytes: 3127296,
+      sha256: "a9474d6a3761bcf00c1f3cef12746cf51e3ea2ca3811520d8c8b133ccbfcbcde",
+      bytes: 3227136,
     },
   },
 }

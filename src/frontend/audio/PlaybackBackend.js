@@ -125,6 +125,25 @@ export class PlaybackBackend {
     throw new Error("PlaybackBackend.setOutputDevice not implemented")
   }
 
+  /**
+   * Choose how the device is opened: mode "shared" or "exclusive", and whether
+   * to skip volume, EQ and ReplayGain when the stream reaches the device as
+   * decoded (bit-perfect). Backends without the choice ignore it.
+   */
+  async setOutputMode(_mode, _bitPerfect) {}
+
+  /**
+   * What the device was actually opened as, or null if unknown:
+   * { deviceName, mode, sampleRate, bitDepth, float, channels, converting,
+   *   bitPerfect, fallbackReason }.
+   */
+  get outputInfo() {
+    return null
+  }
+
+  /** The device was (re)opened; the handler gets the new outputInfo. */
+  onOutputInfo(_handler) {}
+
   /** Sample rate the output device runs at. */
   get outputSampleRate() {
     throw new Error("PlaybackBackend.outputSampleRate not implemented")

@@ -295,6 +295,15 @@ export class WebAudioBackend extends PlaybackBackend {
     await this.ctx.setSinkId(deviceId)
   }
 
+  // The browser's mixer owns the device: no exclusive or bit-perfect choice.
+  async setOutputMode() {}
+
+  get outputInfo() {
+    return null
+  }
+
+  onOutputInfo() {}
+
   get outputSampleRate() {
     return this.ctx.sampleRate
   }

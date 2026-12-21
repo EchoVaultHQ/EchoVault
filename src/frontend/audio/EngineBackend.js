@@ -18,6 +18,21 @@ export function toMediaError(code, message) {
   }
 }
 
+/** The engine's `output_info` event in the shape the app uses. */
+export function toOutputInfo(ev) {
+  return {
+    deviceName: ev.device_name || "",
+    mode: ev.mode === "exclusive" ? "exclusive" : "shared",
+    sampleRate: ev.sample_rate || 0,
+    bitDepth: ev.bit_depth || 0,
+    float: !!ev.float,
+    channels: ev.channels || 0,
+    converting: !!ev.converting,
+    bitPerfect: !!ev.bit_perfect,
+    fallbackReason: ev.fallback_reason || "",
+  }
+}
+
 /**
  * Electron's IPC copies arguments with the structured clone algorithm, which
  * refuses a Vue reactive Proxy ("An object could not be cloned"). Store state
@@ -63,8 +78,13 @@ export class EngineBackend extends PlaybackBackend {
   #onOutputStateChange = null
   #onOutputError = null
   #onUnavailable = null
+  #onOutputInfo = null
 
-  constructor(api, { volume, eqGainsDb, normalizationEnabled, outputDeviceId }) {
+  /** The device id last accepted ("" = system default) and what the engine opened. */
+  #device = ""
+  #outputInfo = null
+
+  constructor(api, { volume, eqGainsDb, normalizationEnabled, outputDeviceId, outputMode = "shared", bitPerfect = false }) {
     super()
     this.#api = api
     this.#unsubscribe.push(api.onEvent((ev) => this.#handleEvent(ev)))
@@ -75,7 +95,13 @@ export class EngineBackend extends PlaybackBackend {
     this.setVolume(volume)
     this.setEq(eqGainsDb)
     this.setNormalization(normalizationEnabled)
-    if (outputDeviceId) this.setOutputDevice(outputDeviceId).catch(() => {})
+    if (outputMode !== "shared" || bitPerfect) {
+      // One request carries the device too, so the device opens once.
+      this.#device = outputDeviceId || ""
+      this.setOutputMode(outputMode, bitPerfect).catch(() => {})
+    } else if (outputDeviceId) {
+      this.setOutputDevice(outputDeviceId).catch(() => {})
+    }
   }
 
   // --- requests --------------------------------------------------------------
@@ -229,6 +255,10 @@ export class EngineBackend extends PlaybackBackend {
         this.#position = ev.position_ms / 1000
         if (ev.duration_ms > 0) this.#duration = ev.duration_ms / 1000
         return
+      case "output_info":
+        this.#outputInfo = toOutputInfo(ev)
+        this.#onOutputInfo?.(this.#outputInfo)
+        return
       case "ended":
         if (this.#pendingChanges > 0) return
         this.#onEnded?.()
@@ -287,11 +317,29 @@ export class EngineBackend extends PlaybackBackend {
   async setOutputDevice(deviceId) {
     const r = await this.#request("set_device", { device: deviceId || null })
     if (!r.ok) throw new Error(r.message || r.code)
+    this.#device = deviceId || ""
+  }
+
+  async setOutputMode(mode, bitPerfect = false) {
+    const r = await this.#request("set_output", {
+      device: this.#device || null,
+      mode,
+      bit_perfect: !!bitPerfect,
+    })
+    if (!r.ok) throw new Error(r.message || r.code)
+  }
+
+  get outputInfo() {
+    return this.#outputInfo
+  }
+
+  onOutputInfo(handler) {
+    this.#onOutputInfo = handler
   }
 
   get outputSampleRate() {
-    // Not reported until the engine has an `output_info` event.
-    return 0
+    // What the device runs at, from the engine's last `output_info`.
+    return this.#outputInfo?.sampleRate ?? 0
   }
 
   get outputState() {
@@ -317,7 +365,7 @@ export class EngineBackend extends PlaybackBackend {
   dispose() {
     this.#unsubscribe.splice(0).forEach((off) => off())
     this.#onEnded = this.#onError = this.#onOutputStateChange = this.#onTrackChanged = null
-    this.#onOutputError = this.#onUnavailable = null
+    this.#onOutputError = this.#onUnavailable = this.#onOutputInfo = null
     // No stop command: whoever disposes the backend stops the engine process,
     // which silences it. A command sent now would only fail ("not running").
   }
@@ -330,6 +378,8 @@ export class EngineBackend extends PlaybackBackend {
       // The same fields the web backend reports, which the audio memory log reads.
       outputState: this.outputState,
       outputSampleRate: this.outputSampleRate,
+      outputMode: this.#outputInfo?.mode ?? "",
+      bitPerfect: this.#outputInfo?.bitPerfect ?? false,
       outputTime: 0,
       readyState: 0,
       engineState: this.#state,

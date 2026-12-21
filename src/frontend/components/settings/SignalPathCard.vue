@@ -52,12 +52,23 @@ const isAppleTrack = computed(
       player.currentTrack.file_path.startsWith("apple://"))
 )
 
+// "96 kHz · 24-bit · Exclusive" for what the native engine opened, else "".
+const outputNote = computed(() => {
+  const info = player.playbackEngine === "native" ? player.outputInfo : null
+  if (!info || !info.sampleRate) return ""
+  const rate = `${+(info.sampleRate / 1000).toFixed(1)} kHz`
+  const depth = info.float ? "32-bit float" : `${info.bitDepth}-bit`
+  const mode = t(info.mode === "exclusive" ? "signal.exclusive" : "signal.shared")
+  return [rate, depth, mode].join(" · ")
+})
+
 const stages = computed(() =>
   buildSignalPath(player.currentTrack, {
     eqEnabled: player.eqEnabled,
     eqPreset: player.eqPreset === "Custom" ? t("signal.customEq") : player.eqPreset,
     outputName: outputName.value,
     outputRate: player.outputSampleRate,
+    outputNote: outputNote.value,
     engine: isAppleTrack.value ? "apple-web" : player.playbackEngine,
     engineVersion: player.engineInfo?.version,
     gain: { volumePct: volumePct.value, normalized: player.normalizationEnabled },
@@ -68,11 +79,15 @@ const stages = computed(() =>
 // bit-perfect: the browser mixer owns the sample rate.
 const alterations = computed(() => {
   const out = []
+  // Bit-perfect skips all three, so nothing here is applied while it holds.
+  if (nativeInfo.value?.bitPerfect) return out
   if (eqActive.value) out.push(t("settings.audio.signalPath.reasons.eq"))
   if (player.normalizationEnabled) out.push(t("settings.audio.signalPath.reasons.normalization"))
   if (volumePct.value < 100) out.push(t("settings.audio.signalPath.reasons.volume", { pct: volumePct.value }))
   return out
 })
+
+const nativeInfo = computed(() => (player.playbackEngine === "native" ? player.outputInfo : null))
 
 const integrity = computed(() => {
   const lines = []
@@ -91,6 +106,20 @@ const integrity = computed(() => {
     lines.push({ id: "altered", tone: "warn", text: t(`${base}.altered`, { reasons: joined }) })
   } else if (!effectiveWeb && player.playbackEngine === "native") {
     lines.push({ id: "unaltered", tone: "ok", text: t(`${base}.unaltered`) })
+  }
+  const info = effectiveWeb ? null : nativeInfo.value
+  if (info?.bitPerfect) {
+    lines.push({ id: "bitPerfect", tone: "ok", text: t(`${base}.bitPerfect`) })
+  } else if (info && player.bitPerfect) {
+    // Asked for bit-perfect, but the stream cannot be: say why.
+    const why = info.fallbackReason
+      ? t(`${base}.fallback`, { reason: info.fallbackReason })
+      : info.converting
+        ? t(`${base}.converting`)
+        : t(`${base}.notBitPerfect`)
+    lines.push({ id: "notBitPerfect", tone: "warn", text: why })
+  } else if (info?.fallbackReason) {
+    lines.push({ id: "fallback", tone: "warn", text: t(`${base}.fallback`, { reason: info.fallbackReason }) })
   }
   return lines
 })

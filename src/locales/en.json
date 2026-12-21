@@ -426,7 +426,25 @@
           "volume": "volume at {pct}%"
         },
         "join": ", ",
-        "and": " and "
+        "and": " and ",
+        "bitPerfect": "Bit-perfect: the samples reach the device exactly as decoded.",
+        "notBitPerfect": "Bit-perfect was requested, but this stream isn't bit-perfect (it needs exclusive mode, and a device that takes the file's own format).",
+        "converting": "Bit-perfect was requested, but the device can't take this file as it is, so it's converted.",
+        "fallback": "Exclusive access wasn't possible, so this plays in shared mode: {reason}"
+      },
+      "outputMode": {
+        "groupLabel": "Output mode",
+        "shared": "Shared",
+        "sharedHint": "Other apps can play at the same time. The system mixer may change the sample rate.",
+        "exclusive": "Exclusive",
+        "exclusiveHint": "EchoVault takes the device and sends it the file's own sample rate. Other apps can't play through it meanwhile. Falls back to shared if the device refuses.",
+        "bitPerfect": "Bit-perfect",
+        "bitPerfectNote": "Skips volume, equalizer and loudness normalization when the samples reach the device exactly as decoded. Use your DAC or amp for volume.",
+        "deviceNoExclusive": "This device doesn't offer exclusive access, so it will play in shared mode.",
+        "line": "Output: {line}",
+        "lineBitPerfect": "Output: {line}, bit-perfect",
+        "fallback": "Playing in shared mode: {reason}",
+        "converting": "The device can't take this file as it is, so the engine converts it."
       },
       "engine": {
         "title": "Playback engine",
@@ -1079,7 +1097,9 @@
     "eq": "Equalizer",
     "output": "Output",
     "defaultDevice": "System default",
-    "customEq": "Custom"
+    "customEq": "Custom",
+    "exclusive": "Exclusive",
+    "shared": "Shared"
   },
   "command": {
     "title": "Commands",
