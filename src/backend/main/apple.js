@@ -493,6 +493,31 @@ export function registerAppleHandlers(mainWindow, db) {
     return getAppleClient().getLyrics(appleId)
   })
 
+  ipcMain.handle("apple:editable-playlists", async () =>
+    attachLocalCovers(await getAppleClient().getEditablePlaylists())
+  )
+
+  ipcMain.handle("apple:playlist-add", (_e, { playlistId, songIds } = {}) =>
+    getAppleClient().addToPlaylist(playlistId, songIds)
+  )
+
+  ipcMain.handle("apple:playlist-create", async (_e, { name, songIds } = {}) => {
+    const res = await getAppleClient().createPlaylist(name, songIds)
+    return { ...res, playlist: res.playlist ? await attachLocalCovers(res.playlist) : null }
+  })
+
+  ipcMain.handle("apple:library-add", (_e, { catalogId } = {}) =>
+    getAppleClient().addToLibrary(catalogId)
+  )
+
+  ipcMain.handle("apple:song-links", async (_e, { catalogId } = {}) => {
+    const links = await getAppleClient().getSongLinks(catalogId)
+    return {
+      album: links.album ? await attachLocalCovers(links.album) : null,
+      artist: links.artist ? await attachLocalCovers(links.artist) : null,
+    }
+  })
+
   ipcMain.handle("apple:set-favorite", (_e, { appleId, favorite = true } = {}) =>
     getAppleClient().setFavorite(appleId, favorite)
   )

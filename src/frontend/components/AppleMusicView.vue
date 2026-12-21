@@ -39,22 +39,42 @@
       <template v-if="detail">
         <AppleHero
           :detail="detail"
-          :tracks="detailTracks"
+          :tracks="sortedTracks"
           :kind="detail.kind"
           @back="closeDetail"
-          @play="playCollection(detailTracks, 0)"
-          @shuffle="shuffleCollection(detailTracks)"
+          @play="playCollection(sortedTracks, 0)"
+          @shuffle="shuffleCollection(sortedTracks)"
         />
 
         <AppleSkeletons v-if="detail.pending" kind="tracks" :count="7" />
 
         <section v-if="detailTracks.length" class="block">
-          <h2 v-if="detail.kind === 'artist'" class="section-title">{{ t("apple.topSongs") }}</h2>
+          <div class="block-head">
+            <h2 v-if="detail.kind === 'artist'" class="section-title">{{ t("apple.topSongs") }}</h2>
+            <div v-if="detailTracks.length > 1" class="sort-controls">
+              <Select
+                v-model="sortKey"
+                pill
+                :options="sortOptions"
+                :aria-label="t('apple.sortBy')"
+              />
+              <IconButton
+                v-if="sortKey !== 'default'"
+                :label="sortDir === 'asc' ? t('sort.ascending') : t('sort.descending')"
+                @click="sortDir = sortDir === 'asc' ? 'desc' : 'asc'"
+              >
+                <ArrowUpNarrowWide v-if="sortDir === 'asc'" :size="16" />
+                <ArrowDownWideNarrow v-else :size="16" />
+              </IconButton>
+            </div>
+          </div>
           <AppleTrackList
-            :tracks="detailTracks"
+            @open-card="openCard"
+            :tracks="sortedTracks"
             :numbered="detail.kind !== 'artist'"
             :show-album="detail.kind !== 'album'"
-            @play="(idx) => playCollection(detailTracks, idx)"
+            :show-art="detail.kind !== 'album'"
+            @play="(idx) => playCollection(sortedTracks, idx)"
           />
         </section>
 
@@ -133,6 +153,7 @@
             <section v-if="results.songs.length" class="block">
               <h2 class="section-title">{{ t("apple.songs") }}</h2>
               <AppleTrackList
+            @open-card="openCard"
                 :tracks="results.songs"
                 @play="(idx) => playCollection(results.songs, idx)"
               />
@@ -191,6 +212,7 @@
               :count="librarySection === 'songs' ? 8 : 10"
             />
             <AppleTrackList
+            @open-card="openCard"
               v-else-if="librarySection === 'songs'"
               :tracks="libraryRows"
               @play="(idx) => playCollection(libraryRows, idx)"
@@ -226,7 +248,7 @@
 
 <script setup>
 import { computed, nextTick, onActivated, onMounted, ref, watch } from "vue"
-import { Cable, CircleAlert, Search } from "@lucide/vue"
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Cable, CircleAlert, Search } from "@lucide/vue"
 import { onBeforeRouteLeave, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { useAppleStore } from "../store/apple.js"
@@ -237,6 +259,8 @@ import EntityCard from "./ui/EntityCard.vue"
 import EmptyState from "./ui/EmptyState.vue"
 import BaseButton from "./ui/BaseButton.vue"
 import Tabs from "./ui/Tabs.vue"
+import Select from "./ui/Select.vue"
+import IconButton from "./ui/IconButton.vue"
 import AppleHero from "./AppleHero.vue"
 import AppleSearchBox from "./AppleSearchBox.vue"
 import AppleSkeletons from "./AppleSkeletons.vue"
@@ -303,6 +327,33 @@ const libraryRows = computed(() =>
 )
 
 const detailTracks = computed(() => detail.value?.tracks || detail.value?.topSongs || [])
+
+// Sorting is client-side: a playlist/album is already fully loaded. "default"
+// keeps Apple's own order, which is the only order that means anything for an
+// album, so Play All and the row numbers follow whatever is on screen.
+const sortKey = ref("default")
+const sortDir = ref("asc")
+const sortOptions = computed(() => [
+  { value: "default", label: t("apple.sortDefault") },
+  { value: "title", label: t("sort.name") },
+  { value: "artist", label: t("sort.artist") },
+  { value: "album", label: t("sort.album") },
+  { value: "duration", label: t("sort.duration") },
+])
+const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true })
+const sortedTracks = computed(() => {
+  const list = detailTracks.value
+  if (sortKey.value === "default") return list
+  const key = sortKey.value
+  const sign = sortDir.value === "asc" ? 1 : -1
+  const val = (x) => (key === "duration" ? Number(x.duration) || 0 : String(x[key] || ""))
+  return [...list].sort((a, b) => {
+    const A = val(a)
+    const B = val(b)
+    const r = key === "duration" ? A - B : collator.compare(A, B)
+    return sign * (r || collator.compare(String(a.title || ""), String(b.title || "")))
+  })
+})
 const busy = computed(() => appleStore.loading || detailLoading.value)
 // Keys the content wrapper so switching tab or library section crossfades.
 const contentKey = computed(() =>
@@ -504,6 +555,8 @@ async function playCard(item) {
 }
 
 function closeDetail() {
+  sortKey.value = "default"
+  sortDir.value = "asc"
   openToken++
   detailLoading.value = false
   detail.value = null
@@ -678,6 +731,23 @@ function goToSettings() {
 
 .block {
   gap: var(--space-3);
+}
+
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.block-head .section-title {
+  margin-right: auto;
+}
+
+.sort-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .section-title {

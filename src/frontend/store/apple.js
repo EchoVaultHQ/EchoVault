@@ -209,7 +209,7 @@ export const useAppleStore = defineStore("apple", () => {
 
   function isLoved(song) {
     const id = catalogIdOf(song)
-    return Boolean(id) && lovedIds.value.includes(id)
+    return song?.isLiked === true || (Boolean(id) && lovedIds.value.includes(id))
   }
 
   async function loveSong(song) {
@@ -217,6 +217,14 @@ export const useAppleStore = defineStore("apple", () => {
     if (!id || lovedIds.value.includes(id)) return false
     const res = await window.api.apple.setFavorite(id, true)
     if (res?.ok) lovedIds.value = [...lovedIds.value, id]
+    return Boolean(res?.ok)
+  }
+
+  async function unloveSong(song) {
+    const id = catalogIdOf(song)
+    if (!id) return false
+    const res = await window.api.apple.setFavorite(id, false)
+    if (res?.ok) lovedIds.value = lovedIds.value.filter((x) => x !== id)
     return Boolean(res?.ok)
   }
 
@@ -273,6 +281,7 @@ export const useAppleStore = defineStore("apple", () => {
     catalogIdOf,
     isLoved,
     loveSong,
+    unloveSong,
     libraryHasMore,
     loadingMore,
     loading,

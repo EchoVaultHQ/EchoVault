@@ -13,11 +13,11 @@
       :thumb-width="384"
     />
     <div class="hero-info">
-      <p class="hero-kicker">{{ kindLabel }}</p>
       <h1 class="hero-title">{{ detail.name }}</h1>
       <p v-if="detail.subtitle" class="hero-sub">{{ detail.subtitle }}</p>
-      <p v-if="tracks.length" class="hero-meta">
-        <span>{{ t("tracks.count", tracks.length) }}</span>
+      <p class="hero-meta">
+        <span>{{ kindLabel }}</span>
+        <span v-if="tracks.length">· {{ t("tracks.count", tracks.length) }}</span>
         <span v-if="totalLength">· {{ totalLength }}</span>
         <span v-if="tier" class="quality" :class="`tier-${tier}`">{{ t(`apple.badge.${tier}`) }}</span>
       </p>
@@ -140,15 +140,6 @@ watch(
   min-width: 0;
 }
 
-.hero-kicker {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-
 .hero-title {
   margin: 0;
   font-family: var(--font-display);
@@ -184,8 +175,6 @@ watch(
   border: 1px solid var(--border-strong);
   font-size: var(--font-size-xs);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .quality.tier-hires {

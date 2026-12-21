@@ -291,5 +291,12 @@ contextBridge.exposeInMainWorld("api", {
     getLyrics: (appleId) => ipcRenderer.invoke("apple:lyrics", appleId),
     setFavorite: (appleId, favorite = true) =>
       ipcRenderer.invoke("apple:set-favorite", { appleId, favorite }),
+    getEditablePlaylists: () => ipcRenderer.invoke("apple:editable-playlists"),
+    addToPlaylist: (playlistId, songIds) =>
+      ipcRenderer.invoke("apple:playlist-add", { playlistId, songIds }),
+    createPlaylist: (name, songIds = []) =>
+      ipcRenderer.invoke("apple:playlist-create", { name, songIds }),
+    addToLibrary: (catalogId) => ipcRenderer.invoke("apple:library-add", { catalogId }),
+    getSongLinks: (catalogId) => ipcRenderer.invoke("apple:song-links", { catalogId }),
   },
 })

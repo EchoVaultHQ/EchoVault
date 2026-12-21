@@ -310,26 +310,25 @@ export function useTrackLike(player, t = null) {
     window.api.showToast?.(t ? t(key, params) : fallback, type)
 
   // Apple Music tracks aren't in the local database (no `id`), so a like goes
-  // to the user's Apple Music Favorites. The API can add but never remove.
+  // to the user's Apple Music Favorites. Removing goes through deleting the love rating.
   const toggleAppleLike = async (track) => {
     const apple = useAppleStore()
     if (!apple.catalogIdOf(track)) {
       say("apple.cantFavorite", "This song isn't in the Apple Music catalog, so it can't be favorited.", "info")
       return
     }
-    if (track.isLiked || apple.isLoved(track)) {
-      say("apple.cantUnfavorite", "Apple Music doesn't allow removing Favorites from here. Remove it in the Apple Music app.", "info")
-      return
-    }
+    const removing = Boolean(track.isLiked || apple.isLoved(track))
     try {
-      const ok = await apple.loveSong(track)
+      const ok = removing ? await apple.unloveSong(track) : await apple.loveSong(track)
       if (!ok) throw new Error("favorite rejected")
-      track.isLiked = true
-      if (player.currentTrack?.file_path === track.file_path) player.currentTrack.isLiked = true
-      say("apple.lovedToast", `Added to Apple Music Favorites: ${track.title}`, "success", { title: track.title })
+      track.isLiked = !removing
+      if (player.currentTrack?.file_path === track.file_path) player.currentTrack.isLiked = !removing
+      if (removing) say("apple.unlovedToast", `Removed from Apple Music Favorites: ${track.title}`, "success", { title: track.title })
+      else say("apple.lovedToast", `Added to Apple Music Favorites: ${track.title}`, "success", { title: track.title })
     } catch (err) {
-      window.api.warn?.(`apple :: like failed: ${err?.message || err}`)
-      say("apple.errors.love", "Couldn't add that song to Favorites.", "error")
+      window.api.warn?.(`apple :: like toggle failed: ${err?.message || err}`)
+      if (removing) say("apple.errors.unlove", "Couldn't remove that song from Favorites.", "error")
+      else say("apple.errors.love", "Couldn't add that song to Favorites.", "error")
     }
   }
 

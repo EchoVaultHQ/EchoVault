@@ -84,16 +84,12 @@
       </p>
       <div class="row">
         <span id="apple-quality-label">{{ t("settings.connectors.apple.qualityLabel") }}</span>
-        <select
-          class="quality-select"
-          :value="appleStore.quality"
+        <Select
+          :model-value="appleStore.quality"
+          :options="qualityOptions"
           aria-labelledby="apple-quality-label"
-          @change="appleStore.setQuality($event.target.value)"
-        >
-          <option value="hires">{{ t("settings.connectors.apple.qualityHires") }}</option>
-          <option value="lossless">{{ t("settings.connectors.apple.qualityLossless") }}</option>
-          <option value="aac">{{ t("settings.connectors.apple.qualityAac") }}</option>
-        </select>
+          @update:model-value="appleStore.setQuality"
+        />
       </div>
       <div class="actions">
         <BaseButton size="sm" variant="ghost" @click="appleStore.signOut('account')">
@@ -177,8 +173,15 @@ import { Music2 } from "@lucide/vue"
 import { useAppleStore } from "../../store/apple.js"
 import SettingCard from "../ui/SettingCard.vue"
 import BaseButton from "../ui/BaseButton.vue"
+import Select from "../ui/Select.vue"
 
 const { t } = useI18n()
+
+const qualityOptions = computed(() => [
+  { value: "hires", label: t("settings.connectors.apple.qualityHires") },
+  { value: "lossless", label: t("settings.connectors.apple.qualityLossless") },
+  { value: "aac", label: t("settings.connectors.apple.qualityAac") },
+])
 const appleStore = useAppleStore()
 
 const appleId = ref("")
@@ -266,15 +269,6 @@ function copyWslCmd() {
   width: 100%;
   max-width: 320px;
   padding: var(--space-3) var(--space-4);
-  font-size: var(--font-size-sm);
-}
-
-.quality-select {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-strong);
-  background: var(--surface-2);
-  color: var(--text-primary);
   font-size: var(--font-size-sm);
 }
 
