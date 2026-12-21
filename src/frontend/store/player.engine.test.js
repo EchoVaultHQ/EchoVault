@@ -231,6 +231,37 @@ describe("choosing the playback engine", () => {
     expect(localStorage.getItem("playbackEngine")).toBe("web")
   })
 
+  it("sends device and mode choices to the native engine while an Apple stream plays on the web backend", async () => {
+    const api = mockEngineApi()
+    await store.setPlaybackEngine("native")
+    api.requests.length = 0
+    playerContext.setSinkId.mockClear()
+
+    await store.playTrack("apple://123")
+    expect(store.streamOnWebBackend).toBe(true)
+
+    expect(await store.setOutputDevice("d2")).toBe(true)
+    expect(await store.setOutputMode("exclusive")).toBe(true)
+    expect(playerContext.setSinkId).not.toHaveBeenCalledWith("d2") // the browser doesn't know engine ids
+    expect(api.requests).toContainEqual(["set_device", { device: "d2" }])
+    expect(store.outputDeviceId).toBe("d2")
+    expect(localStorage.getItem("engineOutputDeviceId")).toBe("d2")
+    expect(store.outputMode).toBe("exclusive")
+
+    await store.playTrack("/music/song.flac") // back on the native engine
+    expect(store.streamOnWebBackend).toBe(false)
+  })
+
+  it("lets go of the parked native engine when switching to web during an Apple stream", async () => {
+    const api = mockEngineApi()
+    await store.setPlaybackEngine("native")
+    await store.playTrack("apple://123")
+    api.stop.mockClear()
+    await store.setPlaybackEngine("web")
+    expect(api.stop).toHaveBeenCalled()
+    expect(store.streamOnWebBackend).toBe(false)
+  })
+
   it("moves on at the end of a track after switching engines while paused (web to native)", async () => {
     const api = mockEngineApi()
     store.queue = [track({ file_path: "/a.flac" }), track({ file_path: "/b.flac" })]

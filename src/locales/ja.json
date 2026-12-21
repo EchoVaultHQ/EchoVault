@@ -441,6 +441,7 @@
         "bitPerfect": "ビットパーフェクト",
         "bitPerfectNote": "サンプルがデコードされたままデバイスに届く場合、音量・イコライザー・ラウドネス正規化をスキップします。音量はDACやアンプで調整してください。",
         "deviceNoExclusive": "このデバイスは排他アクセスに対応していないため、共有モードで再生されます。",
+        "appleOnMixer": "Apple Music は現在システムミキサー経由で再生されます。この設定はライブラリの曲に適用されます。",
         "line": "出力: {line}",
         "lineBitPerfect": "出力: {line}、ビットパーフェクト",
         "fallback": "共有モードで再生中: {reason}",

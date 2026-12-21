@@ -76,6 +76,13 @@ let backend = webBackend
 // lacks LoadStream), we temporarily route through webBackend without touching
 // the user's persisted `playbackEngine` preference.
 let savedNativeBackend = null
+// The backend that device and output-mode choices belong to: the native engine
+// even while an Apple stream is temporarily on the web backend, because the
+// list the user picks from is the native engine's (its ids mean nothing to
+// `AudioContext.setSinkId`).
+function settingsBackend() {
+  return savedNativeBackend ?? backend
+}
 // True while setPlaybackEngine() is running.
 let engineSwitching = false
 // Unsubscribes the store from the engine's process-state events.
@@ -174,6 +181,9 @@ export const usePlayerStore = defineStore("player", {
     outputDevicesStatus: "idle", // idle | loading | ready | error
     deviceLabelsDenied: false, // the labels permission prompt was refused
     outputDeviceError: "", // why the last device switch failed ("" = none)
+    // True while an Apple stream plays on the web backend although the native
+    // engine is selected; device and mode choices then wait for the engine.
+    streamOnWebBackend: false,
     outputSampleRate: backend.outputSampleRate, // what the device actually runs at
     // Native engine only: how the device is opened ("shared" | "exclusive"),
     // whether bit-perfect was asked for, and what the engine actually got
@@ -290,11 +300,13 @@ export const usePlayerStore = defineStore("player", {
           backend.pause()
           savedNativeBackend = backend
           backend = webBackend
+          this.streamOnWebBackend = true
         } else if (!isAppleStream && savedNativeBackend && backend === webBackend) {
           backend.onError(null)
           backend.pause()
           backend = savedNativeBackend
           savedNativeBackend = null
+          this.streamOnWebBackend = false
         }
 
         // Drop the previous track's handler so its late events can't act on
@@ -920,7 +932,7 @@ export const usePlayerStore = defineStore("player", {
       }
       if (deviceId === "") commit()
       try {
-        await backend.setOutputDevice(deviceId)
+        await settingsBackend().setOutputDevice(deviceId)
         if (deviceId !== "") commit()
         return true
       } catch (err) {
@@ -945,7 +957,7 @@ export const usePlayerStore = defineStore("player", {
     async applyOutputMode(mode, bitPerfect) {
       this.outputDeviceError = ""
       try {
-        await backend.setOutputMode(mode, bitPerfect)
+        await settingsBackend().setOutputMode(mode, bitPerfect)
         this.outputMode = mode
         this.bitPerfect = bitPerfect
         localStorage.setItem(OUTPUT_MODE_KEY, mode)
@@ -1100,8 +1112,13 @@ export const usePlayerStore = defineStore("player", {
       // cannot start itself afterwards.
       playRequestId++
       backend = next
+      // A native backend parked behind an Apple stream goes with the engine.
+      const parked = savedNativeBackend
+      savedNativeBackend = null
+      this.streamOnWebBackend = false
+      if (parked && parked !== next) parked.dispose()
       previous.dispose()
-      if (previous !== webBackend && window.api.engine) {
+      if ((previous !== webBackend || parked) && window.api.engine) {
         window.api.engine.stop().catch(() => {})
       }
 
