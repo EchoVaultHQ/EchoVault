@@ -16,7 +16,7 @@
     <template v-else-if="kind === 'tracks'">
       <div v-for="n in count" :key="n" class="track" :style="{ '--i': n - 1 }">
         <Skeleton width="16px" height="0.8em" class="idx" />
-        <Skeleton width="40px" height="40px" radius="var(--radius-sm)" />
+        <Skeleton width="44px" height="44px" radius="var(--radius-sm)" />
         <div class="lines">
           <Skeleton :width="`${48 + ((n * 17) % 30)}%`" height="0.9em" />
           <Skeleton :width="`${26 + ((n * 11) % 20)}%`" height="0.7em" />
@@ -55,8 +55,6 @@ defineProps({
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
-  animation-delay: calc(var(--i, 0) * 70ms);
 }
 
 .row {
@@ -71,8 +69,6 @@ defineProps({
   gap: var(--space-2);
   flex: none;
   width: 170px;
-  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
-  animation-delay: calc(var(--i, 0) * 45ms);
 }
 
 .grid {
@@ -97,10 +93,8 @@ defineProps({
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 52px;
+  min-height: 60px;
   padding: 0 var(--space-4);
-  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
-  animation-delay: calc(var(--i, 0) * 40ms);
 }
 
 .idx {

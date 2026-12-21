@@ -39,27 +39,48 @@
       <template v-if="detail">
         <AppleHero
           :detail="detail"
-          :tracks="detailTracks"
+          :tracks="sortedTracks"
           :kind="detail.kind"
           @back="closeDetail"
-          @play="playCollection(detailTracks, 0)"
-          @shuffle="shuffleCollection(detailTracks)"
+          @play="playCollection(sortedTracks, 0)"
+          @shuffle="shuffleCollection(sortedTracks)"
         />
 
         <AppleSkeletons v-if="detail.pending" kind="tracks" :count="7" />
 
         <section v-if="detailTracks.length" class="block">
-          <h2 v-if="detail.kind === 'artist'" class="section-title">{{ t("apple.topSongs") }}</h2>
+          <div class="block-head">
+            <h2 v-if="detail.kind === 'artist'" class="section-title">{{ t("apple.topSongs") }}</h2>
+            <div v-if="detailTracks.length > 1" class="sort-controls">
+              <Select
+                v-model="sortKey"
+                pill
+                :options="sortOptions"
+                :aria-label="t('apple.sortBy')"
+              />
+              <IconButton
+                v-if="sortKey !== 'default'"
+                :label="sortDir === 'asc' ? t('sort.ascending') : t('sort.descending')"
+                @click="sortDir = sortDir === 'asc' ? 'desc' : 'asc'"
+              >
+                <ArrowUpNarrowWide v-if="sortDir === 'asc'" :size="16" />
+                <ArrowDownWideNarrow v-else :size="16" />
+              </IconButton>
+            </div>
+          </div>
           <AppleTrackList
-            :tracks="detailTracks"
+            @open-card="openCard"
+            :tracks="sortedTracks"
             :numbered="detail.kind !== 'artist'"
             :show-album="detail.kind !== 'album'"
-            @play="(idx) => playCollection(detailTracks, idx)"
+            :show-art="detail.kind !== 'album'"
+            @play="(idx) => playCollection(sortedTracks, idx)"
           />
         </section>
 
         <Shelf v-if="detail.albums?.length" :title="t('apple.albums')">
           <EntityCard
+                :animate="false"
             v-for="(alb, i) in detail.albums"
             :key="alb.id"
             :index="i"
@@ -102,6 +123,7 @@
             />
             <Shelf v-for="shelf in appleStore.homeShelves" :key="shelf.id" :title="shelf.title">
               <EntityCard
+                :animate="false"
                 v-for="(item, i) in shelf.items"
                 :key="item.id"
                 :index="i"
@@ -133,6 +155,7 @@
             <section v-if="results.songs.length" class="block">
               <h2 class="section-title">{{ t("apple.songs") }}</h2>
               <AppleTrackList
+            @open-card="openCard"
                 :tracks="results.songs"
                 @play="(idx) => playCollection(results.songs, idx)"
               />
@@ -140,6 +163,7 @@
 
             <Shelf v-if="results.albums.length" :title="t('apple.albums')">
               <EntityCard
+                :animate="false"
                 v-for="(alb, i) in results.albums"
                 :key="alb.id"
                 :index="i"
@@ -153,6 +177,7 @@
 
             <Shelf v-if="results.playlists.length" :title="t('apple.playlists')">
               <EntityCard
+                :animate="false"
                 v-for="(pl, i) in results.playlists"
                 :key="pl.id"
                 :index="i"
@@ -166,6 +191,7 @@
 
             <Shelf v-if="results.artists.length" :title="t('apple.artists')">
               <EntityCard
+                :animate="false"
                 v-for="(ar, i) in results.artists"
                 :key="ar.id"
                 :index="i"
@@ -191,12 +217,14 @@
               :count="librarySection === 'songs' ? 8 : 10"
             />
             <AppleTrackList
+            @open-card="openCard"
               v-else-if="librarySection === 'songs'"
               :tracks="libraryRows"
               @play="(idx) => playCollection(libraryRows, idx)"
             />
             <div v-else class="card-grid">
               <EntityCard
+                :animate="false"
                 v-for="(item, i) in appleStore.libraryItems"
                 :key="item.id"
                 :index="i"
@@ -209,11 +237,17 @@
                 @play="playCard(item)"
               />
             </div>
-            <div v-if="appleStore.libraryHasMore" class="load-more">
-              <BaseButton :loading="appleStore.loadingMore" @click="appleStore.loadMoreLibrary(librarySection)">
-                {{ t("apple.loadMore") }}
-              </BaseButton>
-            </div>
+            <nav v-if="appleStore.libraryPageCount > 1 && appleStore.libraryItems.length" class="pager" :aria-label="t('apple.pagination')">
+              <IconButton :label="t('apple.prevPage')" :disabled="appleStore.libraryPage === 0 || busy" @click="goToPage(appleStore.libraryPage - 1)">
+                <ChevronLeft :size="18" />
+              </IconButton>
+              <span class="pager-status" aria-live="polite">
+                {{ t("apple.pageOf", { page: appleStore.libraryPage + 1, total: appleStore.libraryPageCount }) }}
+              </span>
+              <IconButton :label="t('apple.nextPage')" :disabled="!pagerHasNext || busy" @click="goToPage(appleStore.libraryPage + 1)">
+                <ChevronRight :size="18" />
+              </IconButton>
+            </nav>
           </div>
         </div>
         </Transition>
@@ -226,7 +260,7 @@
 
 <script setup>
 import { computed, nextTick, onActivated, onMounted, ref, watch } from "vue"
-import { Cable, CircleAlert, Search } from "@lucide/vue"
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Cable, CircleAlert, ChevronLeft, ChevronRight, Search } from "@lucide/vue"
 import { onBeforeRouteLeave, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { useAppleStore } from "../store/apple.js"
@@ -237,6 +271,8 @@ import EntityCard from "./ui/EntityCard.vue"
 import EmptyState from "./ui/EmptyState.vue"
 import BaseButton from "./ui/BaseButton.vue"
 import Tabs from "./ui/Tabs.vue"
+import Select from "./ui/Select.vue"
+import IconButton from "./ui/IconButton.vue"
 import AppleHero from "./AppleHero.vue"
 import AppleSearchBox from "./AppleSearchBox.vue"
 import AppleSkeletons from "./AppleSkeletons.vue"
@@ -303,6 +339,33 @@ const libraryRows = computed(() =>
 )
 
 const detailTracks = computed(() => detail.value?.tracks || detail.value?.topSongs || [])
+
+// Sorting is client-side: a playlist/album is already fully loaded. "default"
+// keeps Apple's own order, which is the only order that means anything for an
+// album, so Play All and the row numbers follow whatever is on screen.
+const sortKey = ref("default")
+const sortDir = ref("asc")
+const sortOptions = computed(() => [
+  { value: "default", label: t("apple.sortDefault") },
+  { value: "title", label: t("sort.name") },
+  { value: "artist", label: t("sort.artist") },
+  { value: "album", label: t("sort.album") },
+  { value: "duration", label: t("sort.duration") },
+])
+const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true })
+const sortedTracks = computed(() => {
+  const list = detailTracks.value
+  if (sortKey.value === "default") return list
+  const key = sortKey.value
+  const sign = sortDir.value === "asc" ? 1 : -1
+  const val = (x) => (key === "duration" ? Number(x.duration) || 0 : String(x[key] || ""))
+  return [...list].sort((a, b) => {
+    const A = val(a)
+    const B = val(b)
+    const r = key === "duration" ? A - B : collator.compare(A, B)
+    return sign * (r || collator.compare(String(a.title || ""), String(b.title || "")))
+  })
+})
 const busy = computed(() => appleStore.loading || detailLoading.value)
 // Keys the content wrapper so switching tab or library section crossfades.
 const contentKey = computed(() =>
@@ -386,7 +449,7 @@ watch(
 
 function reloadActiveTab() {
   if (activeTab.value === "home") return appleStore.loadHome()
-  if (activeTab.value === "library") return appleStore.loadLibrary(librarySection.value)
+  if (activeTab.value === "library") return appleStore.loadLibrary(librarySection.value, appleStore.libraryPage)
   if (activeTab.value === "search" && searchedQuery.value) return appleStore.runSearch(searchedQuery.value)
   return null
 }
@@ -405,6 +468,16 @@ function selectTab(id) {
   if (id === "home" && !appleStore.homeShelves.length) appleStore.loadHome()
   if (id === "library") appleStore.loadLibrary(librarySection.value)
   if (id === "search") nextTick(() => searchBox.value?.focus())
+}
+
+const pagerHasNext = computed(() => appleStore.libraryPage + 1 < appleStore.libraryPageCount)
+
+// Page changes land at the top of the list, not wherever the pager was.
+async function goToPage(page) {
+  if (page < 0 || busy.value) return
+  clearError()
+  await appleStore.loadLibrary(librarySection.value, page)
+  scroller()?.scrollTo({ top: 0 })
 }
 
 function selectLibrarySection(sec) {
@@ -504,6 +577,8 @@ async function playCard(item) {
 }
 
 function closeDetail() {
+  sortKey.value = "default"
+  sortDir.value = "asc"
   openToken++
   detailLoading.value = false
   detail.value = null
@@ -601,10 +676,9 @@ function goToSettings() {
   gap: var(--space-5);
 }
 
-/* Content swaps (tab, library section, browse <-> detail): fade out fast,
-   rise in slowly. Only opacity and transform animate. */
+/* Content swaps (tab, library section, browse <-> detail): a plain crossfade. */
 .swap-enter-active {
-  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+  transition: opacity var(--dur-base) var(--ease-out);
 }
 
 .swap-leave-active {
@@ -613,7 +687,6 @@ function goToSettings() {
 
 .swap-enter-from {
   opacity: 0;
-  transform: translateY(10px);
 }
 
 .swap-leave-to {
@@ -680,6 +753,23 @@ function goToSettings() {
   gap: var(--space-3);
 }
 
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.block-head .section-title {
+  margin-right: auto;
+}
+
+.sort-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .section-title {
   margin: 0;
   font-weight: 600;
@@ -694,9 +784,19 @@ function goToSettings() {
   gap: var(--space-4);
 }
 
-.load-more {
+.pager {
   display: flex;
+  align-items: center;
   justify-content: center;
-  padding: var(--space-4) 0;
+  gap: var(--space-3);
+  padding: var(--space-4) 0 var(--space-2);
+}
+
+.pager-status {
+  min-width: 9ch;
+  text-align: center;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
 }
 </style>

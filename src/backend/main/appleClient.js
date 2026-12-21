@@ -42,6 +42,10 @@ export function isValidAppleId(id) {
   return isValidCatalogId(id) || isLibrarySongId(id)
 }
 
+export function isLibraryPlaylistId(id) {
+  return typeof id === "string" && /^p\.[A-Za-z0-9]{3,40}$/.test(id)
+}
+
 export function isValidStorefront(sf) {
   return typeof sf === "string" && STOREFRONT_RE.test(sf.toLowerCase())
 }
@@ -148,6 +152,9 @@ function normalizeTrack(resource, fallbackCover = null) {
     isLibraryUpload: isLibrarySongId(id) && !isValidCatalogId(catalogId),
     contentRating: attrs.contentRating || null,
     releaseDate: attrs.releaseDate || null,
+    // Only library resources fetched with extend=inFavorites carry this; for the
+    // rest it stays undefined until markLiked() asks the ratings endpoint.
+    isLiked: typeof attrs.inFavorites === "boolean" ? attrs.inFavorites : undefined,
   }
 }
 
@@ -159,7 +166,12 @@ function normalizeCard(resource) {
     type,
     name: attrs.name || "",
     subtitle: attrs.artistName || attrs.curatorName || attrs.description?.short || "",
-    coverUrl: formatArtworkUrl(attrs?.artwork?.url, 400),
+    // Library artists carry no artwork of their own; with include=catalog the
+    // catalog artist's image rides along on the relationship.
+    coverUrl: formatArtworkUrl(
+      (attrs?.artwork || resource?.relationships?.catalog?.data?.[0]?.attributes?.artwork)?.url,
+      400
+    ),
     cover: null,
   }
 }
@@ -458,7 +470,7 @@ export function createAppleClient({
     const json = await apiRequest(`/v1/catalog/${sf}/search?${params}`)
     const results = json?.results || {}
     return {
-      songs: (results.songs?.data || []).map((item) => normalizeTrack(item)),
+      songs: await decorate((results.songs?.data || []).map((item) => normalizeTrack(item))),
       albums: (results.albums?.data || []).map(normalizeCard),
       artists: (results.artists?.data || []).map(normalizeCard),
       playlists: (results.playlists?.data || []).map(normalizeCard),
@@ -531,7 +543,7 @@ export function createAppleClient({
     const item = json?.data?.[0]
     if (!item) throw new Error("Album not found")
     const card = normalizeCard(item)
-    const tracks = (item?.relationships?.tracks?.data || []).map((t) => normalizeTrack(t, card.coverUrl))
+    const tracks = await decorate((item?.relationships?.tracks?.data || []).map((t) => normalizeTrack(t, card.coverUrl)))
     return { ...card, tracks }
   }
 
@@ -545,7 +557,7 @@ export function createAppleClient({
     const item = json?.data?.[0]
     if (!item) throw new Error("Playlist not found")
     const card = normalizeCard(item)
-    const tracks = (item?.relationships?.tracks?.data || []).map((t) => normalizeTrack(t, card.coverUrl))
+    const tracks = await decorate((item?.relationships?.tracks?.data || []).map((t) => normalizeTrack(t, card.coverUrl)))
     return { ...card, tracks }
   }
 
@@ -582,7 +594,7 @@ export function createAppleClient({
     const card = normalizeCard(item)
     return {
       ...card,
-      topSongs: (item?.views?.["top-songs"]?.data || []).map((t) => normalizeTrack(t, card.coverUrl)),
+      topSongs: await decorate((item?.views?.["top-songs"]?.data || []).map((t) => normalizeTrack(t, card.coverUrl))),
       albums: (item?.relationships?.albums?.data || []).map(normalizeCard),
     }
   }
@@ -595,11 +607,17 @@ export function createAppleClient({
       playlists: "/v1/me/library/playlists",
     }
     const base = map[section] || map.songs
-    const json = await apiRequest(`${base}?limit=${limit}&offset=${offset}`, { requireUser: true })
+    const extra = section === "songs" ? "&extend=inFavorites" : section === "artists" ? "&include=catalog" : ""
+    const json = await apiRequest(`${base}?limit=${limit}&offset=${offset}${extra}`, { requireUser: true })
     const items = json?.data || []
+    if (section === "artists") {
+      const withArt = items.filter((x) => normalizeCard(x).coverUrl).length
+      log.info(`apple :: library artists with artwork ${withArt}/${items.length}`)
+    }
     return {
-      items: section === "songs" ? items.map((t) => normalizeTrack(t)) : items.map(normalizeCard),
+      items: section === "songs" ? await decorate(items.map((t) => normalizeTrack(t))) : items.map(normalizeCard),
       next: json?.next || null,
+      total: Number.isFinite(json?.meta?.total) ? json.meta.total : null,
     }
   }
 
@@ -640,10 +658,149 @@ export function createAppleClient({
     }
   }
 
+  // Library songs come back without audioTraits (so no Lossless / Hi-Res
+  // format) and sometimes without artwork. Their catalog twin has both, so
+  // fetch those in batches and fill the gaps. Best effort: a failure leaves
+  // the row as it was.
+  async function enrichFromCatalog(tracks) {
+    const catalogOf = (t) => (isValidCatalogId(t.catalog_id) ? t.catalog_id : null)
+    const need = tracks.filter((t) => catalogOf(t) && (!t.audioTraits.length || !t.coverUrl))
+    const ids = [...new Set(need.map(catalogOf))]
+    if (!ids.length) return tracks
+    const sf = await ensureStorefront()
+    const byId = new Map()
+    for (let i = 0; i < ids.length; i += 100) {
+      try {
+        const json = await apiRequest(`/v1/catalog/${sf}/songs?ids=${ids.slice(i, i + 100).join(",")}`)
+        for (const r of json?.data || []) byId.set(String(r.id), r.attributes || {})
+      } catch (err) {
+        log.warn(`apple :: catalog enrich failed: ${err.message}`)
+      }
+    }
+    for (const t of need) {
+      const attrs = byId.get(catalogOf(t))
+      if (!attrs) continue
+      if (!t.audioTraits.length && Array.isArray(attrs.audioTraits)) t.audioTraits = attrs.audioTraits
+      if (!t.coverUrl) t.coverUrl = formatArtworkUrl(attrs.artwork?.url, 600)
+    }
+    return tracks
+  }
+
+  async function decorate(tracks) {
+    await enrichFromCatalog(tracks)
+    return markLiked(tracks)
+  }
+
+  // Fill in `isLiked` for tracks the API didn't flag. Catalog songs have no
+  // favorite attribute, but a favorite shows up as a rating of 1 ("love"), so
+  // one batched ratings call per 100 ids covers a whole list. Failures only
+  // mean hearts stay empty; they never block the page.
+  async function markLiked(tracks) {
+    const unknown = tracks.filter((t) => t.isLiked === undefined)
+    // Library songs carry catalog_id; catalog songs only have it as their own id.
+    const catalogOf = (t) => (isValidCatalogId(t.catalog_id) ? t.catalog_id : isValidCatalogId(t.apple_id) ? t.apple_id : null)
+    const ids = [...new Set(unknown.map(catalogOf).filter(Boolean))]
+    const loved = new Set()
+    if (state.mediaUserToken) {
+      for (let i = 0; i < ids.length; i += 100) {
+        const chunk = ids.slice(i, i + 100)
+        try {
+          const json = await apiRequest(`/v1/me/ratings/songs?ids=${chunk.join(",")}`, { requireUser: true })
+          for (const r of json?.data || []) if (r?.attributes?.value === 1) loved.add(String(r.id))
+        } catch (err) {
+          log.warn(`apple :: ratings lookup failed: ${err.message}`)
+        }
+      }
+    }
+    for (const t of tracks) {
+      t.isLiked = t.isLiked === true || (t.isLiked === undefined && loved.has(catalogOf(t)))
+    }
+    return tracks
+  }
+
+  // Song reference as the playlist/library endpoints want it.
+  function songRef(id) {
+    if (isValidCatalogId(id)) return { id, type: "songs" }
+    if (isLibrarySongId(id)) return { id, type: "library-songs" }
+    throw new Error("apple :: invalid song id")
+  }
+
+  // Playlists the user can add to (Apple-made and followed ones are read-only).
+  async function getEditablePlaylists() {
+    const out = []
+    let next = "/v1/me/library/playlists?limit=100"
+    for (let page = 0; next && page < 5; page++) {
+      const json = await apiRequest(next, { requireUser: true })
+      for (const item of json?.data || []) {
+        if (item?.attributes?.canEdit === false) continue
+        out.push(normalizeCard(item))
+      }
+      next = json?.next || null
+    }
+    return out
+  }
+
+  async function addToPlaylist(playlistId, songIds) {
+    if (!isLibraryPlaylistId(playlistId)) throw new Error("apple :: invalid playlist id")
+    const data = (songIds || []).map(songRef)
+    if (!data.length) throw new Error("apple :: nothing to add")
+    await apiRequest(`/v1/me/library/playlists/${encodeURIComponent(playlistId)}/tracks`, {
+      method: "POST",
+      body: { data },
+      requireUser: true,
+    })
+    return { ok: true }
+  }
+
+  async function createPlaylist(name, songIds = []) {
+    const clean = String(name || "").trim().slice(0, 120)
+    if (!clean) throw new Error("apple :: playlist name required")
+    const body = { attributes: { name: clean } }
+    const data = (songIds || []).map(songRef)
+    if (data.length) body.relationships = { tracks: { data } }
+    const json = await apiRequest("/v1/me/library/playlists", {
+      method: "POST",
+      body,
+      requireUser: true,
+    })
+    const created = json?.data?.[0]
+    return { ok: true, playlist: created ? normalizeCard(created) : null }
+  }
+
+  async function addToLibrary(catalogId) {
+    if (!isValidCatalogId(catalogId)) throw new Error("apple :: invalid catalog song id")
+    await apiRequest(`/v1/me/library?ids[songs]=${encodeURIComponent(catalogId)}`, {
+      method: "POST",
+      requireUser: true,
+    })
+    return { ok: true }
+  }
+
+  // Album and artist cards for a song, so "Go to album / artist" can open them.
+  async function getSongLinks(catalogId) {
+    if (!isValidCatalogId(catalogId)) return { album: null, artist: null }
+    const sf = await ensureStorefront()
+    const json = await apiRequest(`/v1/catalog/${sf}/songs/${catalogId}?include=albums,artists`)
+    const rel = json?.data?.[0]?.relationships || {}
+    const album = rel.albums?.data?.[0]
+    const artist = rel.artists?.data?.[0]
+    return {
+      album: album ? normalizeCard(album) : null,
+      artist: artist ? normalizeCard(artist) : null,
+    }
+  }
+
   async function setFavorite(catalogId, favorite = true) {
     if (!isValidCatalogId(catalogId)) throw new Error("apple :: invalid catalog song id")
     if (!favorite) {
-      throw new Error("Unfavoriting is not supported by the Apple Music API")
+      // No documented "remove favorite" call; deleting the love rating is the
+      // closest one. Log it so it is clear in the field whether it syncs.
+      await apiRequest(`/v1/me/ratings/songs/${encodeURIComponent(catalogId)}`, {
+        method: "DELETE",
+        requireUser: true,
+      })
+      log.info(`apple :: removed love rating for ${catalogId}`)
+      return { ok: true }
     }
     await apiRequest(`/v1/me/favorites?ids[songs]=${encodeURIComponent(catalogId)}`, {
       method: "POST",
@@ -701,6 +858,11 @@ export function createAppleClient({
     getRadio,
     getLyrics,
     setFavorite,
+    getEditablePlaylists,
+    addToPlaylist,
+    createPlaylist,
+    addToLibrary,
+    getSongLinks,
     cacheCoverArt,
   }
 }

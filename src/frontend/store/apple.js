@@ -1,5 +1,5 @@
 import { defineStore } from "pinia"
-import { ref } from "vue"
+import { computed, ref } from "vue"
 
 export const useAppleStore = defineStore("apple", () => {
   const supported = ref(false)
@@ -24,9 +24,17 @@ export const useAppleStore = defineStore("apple", () => {
   const libraryItems = ref([])
   const radioStations = ref([])
   const lovedIds = ref([]) // catalog ids favorited this session (the API can't un-favorite)
-  const libraryHasMore = ref(false)
-  const loadingMore = ref(false)
-  let libraryNext = 0
+  // Library lists are paged: one page of LIBRARY_PAGE_SIZE items at a time keeps
+  // the DOM small (hundreds of covers made scrolling janky).
+  const LIBRARY_PAGE_SIZE = 50
+  const libraryPage = ref(0)
+  const libraryTotal = ref(null) // null when the API gave no total
+  const libraryHasNext = ref(false)
+  const libraryPageCount = computed(() =>
+    libraryTotal.value != null
+      ? Math.max(1, Math.ceil(libraryTotal.value / LIBRARY_PAGE_SIZE))
+      : libraryPage.value + 1 + (libraryHasNext.value ? 1 : 0)
+  )
   const loading = ref(false)
 
   let unsubs = []
@@ -149,7 +157,9 @@ export const useAppleStore = defineStore("apple", () => {
     homeShelves.value = []
     searchResults.value = { songs: [], albums: [], artists: [], playlists: [] }
     libraryItems.value = []
-    libraryHasMore.value = false
+    libraryHasNext.value = false
+    libraryPage.value = 0
+    libraryTotal.value = null
     lovedIds.value = []
     await fetchStatus()
   }
@@ -185,16 +195,21 @@ export const useAppleStore = defineStore("apple", () => {
     }
   }
 
-  async function loadLibrary(section = "songs") {
+  async function loadLibrary(section = "songs", page = 0) {
     loading.value = true
     error.value = null
     libraryItems.value = [] // never show the previous section's items in the new layout
-    libraryHasMore.value = false
+    libraryHasNext.value = false
     try {
-      const res = await window.api.apple.getLibrary({ section })
+      const res = await window.api.apple.getLibrary({
+        section,
+        limit: LIBRARY_PAGE_SIZE,
+        offset: page * LIBRARY_PAGE_SIZE,
+      })
       libraryItems.value = res?.items || []
-      libraryNext = libraryItems.value.length
-      libraryHasMore.value = Boolean(res?.next)
+      libraryPage.value = page
+      libraryTotal.value = Number.isFinite(res?.total) ? res.total : null
+      libraryHasNext.value = Boolean(res?.next)
     } catch (err) {
       error.value = err.message
     } finally {
@@ -209,7 +224,7 @@ export const useAppleStore = defineStore("apple", () => {
 
   function isLoved(song) {
     const id = catalogIdOf(song)
-    return Boolean(id) && lovedIds.value.includes(id)
+    return song?.isLiked === true || (Boolean(id) && lovedIds.value.includes(id))
   }
 
   async function loveSong(song) {
@@ -220,21 +235,12 @@ export const useAppleStore = defineStore("apple", () => {
     return Boolean(res?.ok)
   }
 
-  async function loadMoreLibrary(section = "songs") {
-    if (loadingMore.value || !libraryHasMore.value) return
-    loadingMore.value = true
-    error.value = null
-    try {
-      const res = await window.api.apple.getLibrary({ section, offset: libraryNext })
-      const items = res?.items || []
-      libraryItems.value = [...libraryItems.value, ...items]
-      libraryNext += items.length
-      libraryHasMore.value = Boolean(res?.next) && items.length > 0
-    } catch (err) {
-      error.value = err.message
-    } finally {
-      loadingMore.value = false
-    }
+  async function unloveSong(song) {
+    const id = catalogIdOf(song)
+    if (!id) return false
+    const res = await window.api.apple.setFavorite(id, false)
+    if (res?.ok) lovedIds.value = lovedIds.value.filter((x) => x !== id)
+    return Boolean(res?.ok)
   }
 
   async function loadRadio() {
@@ -273,8 +279,11 @@ export const useAppleStore = defineStore("apple", () => {
     catalogIdOf,
     isLoved,
     loveSong,
-    libraryHasMore,
-    loadingMore,
+    unloveSong,
+    libraryPage,
+    libraryPageCount,
+    libraryTotal,
+    libraryHasNext,
     loading,
     fetchStatus,
     recheckEnv,
@@ -289,7 +298,6 @@ export const useAppleStore = defineStore("apple", () => {
     loadHome,
     runSearch,
     loadLibrary,
-    loadMoreLibrary,
     loadRadio,
   }
 })

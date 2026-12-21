@@ -179,7 +179,7 @@ export const usePlayerStore = defineStore("player", {
   actions: {
     async setTrack(track, addToQueue = true) {
       const clonedTrack = { ...track } // Make a copy
-      // Apple tracks carry no like flag; reflect what was favorited this session.
+      // Apple tracks carry the account's favorite flag from the API, plus this session's favorites.
       if (clonedTrack.source === "apple") clonedTrack.isLiked = useAppleStore().isLoved(clonedTrack)
       this.currentTrack = clonedTrack
       this.lyrics = null // Reset lyrics
