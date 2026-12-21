@@ -13,7 +13,6 @@
       :key="song.apple_id || song.file_path || idx"
       class="grid row"
       :class="{ playing: isPlaying(song), paused: isPlaying(song) && !player.isPlaying }"
-      :style="{ '--i': Math.min(idx, 12) }"
       @contextmenu.prevent="openMenuAt(song, $event.clientX, $event.clientY)"
     >
       <button
@@ -213,8 +212,6 @@ function onKeydown(e) {
   min-height: 60px;
   border-radius: var(--radius-lg);
   transition: background var(--dur-fast) var(--ease-out);
-  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
-  animation-delay: calc(var(--i, 0) * 24ms);
 }
 
 .no-art .row {

@@ -80,6 +80,7 @@
 
         <Shelf v-if="detail.albums?.length" :title="t('apple.albums')">
           <EntityCard
+                :animate="false"
             v-for="(alb, i) in detail.albums"
             :key="alb.id"
             :index="i"
@@ -122,6 +123,7 @@
             />
             <Shelf v-for="shelf in appleStore.homeShelves" :key="shelf.id" :title="shelf.title">
               <EntityCard
+                :animate="false"
                 v-for="(item, i) in shelf.items"
                 :key="item.id"
                 :index="i"
@@ -161,6 +163,7 @@
 
             <Shelf v-if="results.albums.length" :title="t('apple.albums')">
               <EntityCard
+                :animate="false"
                 v-for="(alb, i) in results.albums"
                 :key="alb.id"
                 :index="i"
@@ -174,6 +177,7 @@
 
             <Shelf v-if="results.playlists.length" :title="t('apple.playlists')">
               <EntityCard
+                :animate="false"
                 v-for="(pl, i) in results.playlists"
                 :key="pl.id"
                 :index="i"
@@ -187,6 +191,7 @@
 
             <Shelf v-if="results.artists.length" :title="t('apple.artists')">
               <EntityCard
+                :animate="false"
                 v-for="(ar, i) in results.artists"
                 :key="ar.id"
                 :index="i"
@@ -219,6 +224,7 @@
             />
             <div v-else class="card-grid">
               <EntityCard
+                :animate="false"
                 v-for="(item, i) in appleStore.libraryItems"
                 :key="item.id"
                 :index="i"
@@ -670,10 +676,9 @@ function goToSettings() {
   gap: var(--space-5);
 }
 
-/* Content swaps (tab, library section, browse <-> detail): fade out fast,
-   rise in slowly. Only opacity and transform animate. */
+/* Content swaps (tab, library section, browse <-> detail): a plain crossfade. */
 .swap-enter-active {
-  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+  transition: opacity var(--dur-base) var(--ease-out);
 }
 
 .swap-leave-active {
@@ -682,7 +687,6 @@ function goToSettings() {
 
 .swap-enter-from {
   opacity: 0;
-  transform: translateY(10px);
 }
 
 .swap-leave-to {

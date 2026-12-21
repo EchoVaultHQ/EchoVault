@@ -55,8 +55,6 @@ defineProps({
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
-  animation-delay: calc(var(--i, 0) * 70ms);
 }
 
 .row {
@@ -71,8 +69,6 @@ defineProps({
   gap: var(--space-2);
   flex: none;
   width: 170px;
-  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
-  animation-delay: calc(var(--i, 0) * 45ms);
 }
 
 .grid {
@@ -99,8 +95,6 @@ defineProps({
   gap: var(--space-3);
   min-height: 60px;
   padding: 0 var(--space-4);
-  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
-  animation-delay: calc(var(--i, 0) * 40ms);
 }
 
 .idx {
