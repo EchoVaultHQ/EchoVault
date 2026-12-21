@@ -8,6 +8,15 @@ import { initDB } from "./backend/db/index.js"
 import { registerAllHandlers } from "./backend/main/ipcHandlers.js"
 import { cancelEnhanceQueue } from "./backend/main/enhanceQueueHandlers.js"
 import { stopEngine } from "./backend/main/engine.js"
+import {
+  emitAppleStreamInfo,
+  ensureAppleSidecarReady,
+  getAppleClient,
+  getAppleQualityPref,
+  getAppleSidecar,
+  stopAppleSidecar,
+} from "./backend/main/apple.js"
+import { buildAppleAudioResponse } from "./backend/main/appleStream.js"
 import { watchFolders } from "./backend/main/watcher.js"
 import { mergeMetadataDuplicates } from "./backend/main/trackDedupe.js"
 import { destroyTray } from "./backend/main/tray.js"
@@ -210,6 +219,16 @@ app.whenReady().then(() => {
   // cover URLs above do use an empty host and work, but a real host
   // segment avoids relying on that.)
   protocol.handle("echovault-audio", async (request) => {
+    if (request.url.startsWith("echovault-audio://apple/")) {
+      return buildAppleAudioResponse(request.url, request.headers.get("range"), {
+        getClient: getAppleClient,
+        getSidecar: getAppleSidecar,
+        ensureSidecar: ensureAppleSidecarReady,
+        getQualityPref: getAppleQualityPref,
+        onStreamInfo: emitAppleStreamInfo,
+      })
+    }
+
     const prefix = "echovault-audio://local/"
     const encoded = request.url.startsWith(prefix)
       ? request.url.slice(prefix.length)
@@ -260,5 +279,6 @@ app.on("before-quit", () => {
   cancelEnhanceQueue()
   // No-op unless the native engine was started; closes its stdin so it exits.
   stopEngine().catch((err) => log.warn("main :: engine stop failed ::", err.message))
+  stopAppleSidecar().catch((err) => log.warn("main :: apple sidecar stop failed ::", err.message))
   destroyTray()
 })

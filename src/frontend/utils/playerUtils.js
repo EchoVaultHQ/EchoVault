@@ -1,4 +1,5 @@
 import { ref, computed, watch, onMounted, onUnmounted } from "vue"
+import { useAppleStore } from "../store/apple.js"
 
 export function formatTime(seconds) {
   if (!seconds || isNaN(seconds)) return "0:00"
@@ -304,11 +305,38 @@ export function useLyricsSync(player, windowRadius = 3) {
 }
 
 // Like song
-export function useTrackLike(player) {
+export function useTrackLike(player, t = null) {
+  const say = (key, fallback, type, params) =>
+    window.api.showToast?.(t ? t(key, params) : fallback, type)
+
+  // Apple Music tracks aren't in the local database (no `id`), so a like goes
+  // to the user's Apple Music Favorites. Removing goes through deleting the love rating.
+  const toggleAppleLike = async (track) => {
+    const apple = useAppleStore()
+    if (!apple.catalogIdOf(track)) {
+      say("apple.cantFavorite", "This song isn't in the Apple Music catalog, so it can't be favorited.", "info")
+      return
+    }
+    const removing = Boolean(track.isLiked || apple.isLoved(track))
+    try {
+      const ok = removing ? await apple.unloveSong(track) : await apple.loveSong(track)
+      if (!ok) throw new Error("favorite rejected")
+      track.isLiked = !removing
+      if (player.currentTrack?.file_path === track.file_path) player.currentTrack.isLiked = !removing
+      if (removing) say("apple.unlovedToast", `Removed from Apple Music Favorites: ${track.title}`, "success", { title: track.title })
+      else say("apple.lovedToast", `Added to Apple Music Favorites: ${track.title}`, "success", { title: track.title })
+    } catch (err) {
+      window.api.warn?.(`apple :: like toggle failed: ${err?.message || err}`)
+      if (removing) say("apple.errors.unlove", "Couldn't remove that song from Favorites.", "error")
+      else say("apple.errors.love", "Couldn't add that song to Favorites.", "error")
+    }
+  }
+
   // Defaults to the currently-playing track, but accepts any track object
   // (e.g. a row in a track list) so liking doesn't require playback first.
   const toggleLikedSong = async (targetTrack) => {
     const track = targetTrack ?? player.currentTrack
+    if (track?.source === "apple") return toggleAppleLike(track)
     if (!track?.id) return
 
     const newStatus = !track.isLiked

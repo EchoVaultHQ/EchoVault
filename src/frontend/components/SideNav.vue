@@ -195,7 +195,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
-import { Home, Music, User, Library, ListMusic, FolderCog, Heart, Sparkles, Plus, RotateCcw } from "@lucide/vue"
+import { Home, Music, Music2, User, Library, ListMusic, FolderCog, Heart, Sparkles, Plus, RotateCcw } from "@lucide/vue"
 import { usePlaylistsStore } from "../store/playlists.js"
 import { usePlayerStore } from "../store/player.js"
 import { useShortcutsStore } from "../store/shortcuts.js"
@@ -222,6 +222,7 @@ const browseItems = [
   { to: "/songs", labelKey: "nav.allSongs", icon: Music, action: "goToSongs" },
   { to: "/library", labelKey: "nav.library", icon: Library, action: "goToLibrary" },
   { to: "/artists", labelKey: "nav.artists", icon: User, action: "goToArtists" },
+  { to: "/apple", labelKey: "nav.apple", icon: Music2, action: "goToApple" },
 ]
 const toolItems = [
   { to: "/enhance", tour: "enhance", labelKey: "nav.enhance", icon: Sparkles, statusKey: "nav.enhanceBusy", busy: () => !!enhanceQueue.running },

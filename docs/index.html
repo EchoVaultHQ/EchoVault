@@ -65,7 +65,7 @@
           <h1 class="display">Your lossless library, under full control.</h1>
           <p class="lead">
             EchoVault plays your own FLAC, WAV and MP3 files straight from your folders, with a 10&#8209;band equalizer,
-            loudness normalization, your choice of output device and a live signal path. No account, no streaming.
+            loudness normalization, your choice of output device and a live signal path. No account needed for your own files.
           </p>
           <div class="cta-row">
             <a class="btn btn-solid" href="#install" data-os-cta>Download EchoVault</a>
@@ -87,7 +87,7 @@
         <dl class="spec-row" data-reveal>
           <div><dt class="label">Formats</dt><dd>FLAC, WAV, MP3, M4A/AAC, OGG, Opus</dd></div>
           <div><dt class="label">Platforms</dt><dd>Windows, macOS, Linux</dd></div>
-          <div><dt class="label">Data</dt><dd>Local-first, no account</dd></div>
+          <div><dt class="label">Data</dt><dd>Local-first, no account needed</dd></div>
         </dl>
       </section>
 
@@ -147,6 +147,53 @@
             <img src="./assets/screenshots/now-playing.webp" alt="Now Playing screen in EchoVault" width="2560" height="1440" loading="lazy" />
           </figure>
         </article>
+      </section>
+
+      <!-- APPLE MUSIC -->
+      <section class="apple-section" id="apple" aria-labelledby="apple-title">
+        <div class="section-head">
+          <h2 class="display" id="apple-title" data-split>Apple Music, if you have it.</h2>
+          <p class="lead" data-reveal style="--i: 3">
+            Sign in with your Apple Account to browse and stream Apple Music next to your own files. It&rsquo;s optional
+            and stays off until you connect it. Available on Windows and Linux.
+          </p>
+        </div>
+
+        <ul class="engine-list">
+          <li data-reveal>
+            <svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="2" /></svg>
+            <h3>Lossless and Hi-Res</h3>
+            <p>Stream Lossless and Hi-Res Lossless, up to 24-bit / 192 kHz depending on the track. Pick the quality in Settings, down to AAC.</p>
+          </li>
+          <li data-reveal style="--i: 1">
+            <svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" /></svg>
+            <h3>Browse it your way</h3>
+            <p>Home, search with suggestions, your Apple Music library, albums, playlists and artist pages, in EchoVault&rsquo;s own look.</p>
+          </li>
+          <li data-reveal style="--i: 2">
+            <svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15V6" /> <path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" /> <path d="M12 12H3" /> <path d="M16 6H3" /> <path d="M12 18H3" /></svg>
+            <h3>Part of the player</h3>
+            <p>Queue songs, play next, shuffle, read synced lyrics and shape the sound with the equalizer. Add songs to your Apple Music Favorites from the player bar.</p>
+          </li>
+          <li data-reveal style="--i: 3">
+            <svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></svg>
+            <h3>Windows and Linux</h3>
+            <p>On Linux (x86_64) it runs directly. On Windows it runs through WSL2, with an x86_64 Linux distribution installed. It isn&rsquo;t available on macOS.</p>
+          </li>
+          <li data-reveal style="--i: 4">
+            <svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" /> <path d="M15.54 8.46a5 5 0 0 1 0 7.07" /></svg>
+            <h3>Standard player for now</h3>
+            <p>Apple Music plays through the standard player. The native engine doesn&rsquo;t support it yet, so this path isn&rsquo;t bit-perfect.</p>
+          </li>
+          <li data-reveal style="--i: 5">
+            <svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></svg>
+            <h3>Nothing bundled</h3>
+            <p>The first time, EchoVault downloads Apple&rsquo;s playback libraries (about 65 MB) and checks them against pinned checksums. Until you connect it, nothing happens.</p>
+          </li>
+        </ul>
+
+        <p class="engine-foot" data-reveal><span>Connect it in Settings, Connectors. It needs an Apple Music subscription and an
+          internet connection, and your own files keep working without either. EchoVault isn&rsquo;t affiliated with or endorsed by Apple.</span></p>
       </section>
 
       <!-- ENHANCE: sticky spectrogram -->
@@ -272,7 +319,7 @@
         </div>
         <ul class="engine-list details-list">
           <li data-reveal><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /> <path d="M12 7v5l4 2" /></svg><h3>Last.fm scrobbling</h3><p>Scrobble every track using your own API credentials. No cloud service in between.</p></li>
-          <li id="privacy" data-reveal style="--i: 1"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg><h3>Private by default</h3><p>No analytics, and your library stays on your computer. The network is used only for features you turn on, such as synced lyrics, Last.fm and update checks.</p></li>
+          <li id="privacy" data-reveal style="--i: 1"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg><h3>Private by default</h3><p>No analytics, and your library stays on your computer. The network is used only for features you turn on, such as synced lyrics, Last.fm, Apple Music and update checks.</p></li>
         </ul>
       </section>
 
@@ -337,6 +384,7 @@
                 <a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-os="linux"><svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5" /> <line x1="12" x2="20" y1="19" y2="19" /></svg><span>Linux</span><small>.AppImage</small></a>
               </li>
             </ul>
+            <p class="install-more">Apple Music playback works on Windows (with WSL2) and Linux. <a href="#apple">Details</a></p>
             <p class="install-warn">On a Mac? The app isn't signed by Apple yet, so the first launch needs one Terminal command. It's explained just below.</p>
             <p class="install-more">Debian or Ubuntu? <a data-deb href="https://github.com/EchoVaultHQ/EchoVault/releases">Get the .deb</a> &middot; <a href="https://github.com/EchoVaultHQ/EchoVault/releases">All downloads</a></p>
             <details class="install-note">
@@ -385,6 +433,7 @@
             <ul>
               <li><a href="#control">Features</a></li>
               <li><a href="#enhance">Enhance Studio</a></li>
+              <li><a href="#apple">Apple Music</a></li>
               <li><a href="#engine">Native engine</a></li>
               <li><a href="#themes">Themes</a></li>
               <li><a href="./roadmap/">Roadmap</a></li>

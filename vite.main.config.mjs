@@ -77,6 +77,23 @@ export default defineConfig({
         } else {
           console.warn("enhancer-manifest.json not found at:", manifestSrc)
         }
+
+        // copy the Apple FairPlay manifest so appleDownloader.js can resolve it
+        // via __dirname (same strategy as enhancer-manifest.json)
+        const appleManifestSrc = resolve(import.meta.dirname, "apple-fairplay-manifest.json")
+        const appleManifestDest = resolve(
+          import.meta.dirname,
+          ".vite/build/apple-fairplay-manifest.json"
+        )
+        if (fs.existsSync(appleManifestSrc)) {
+          fs.copyFileSync(appleManifestSrc, appleManifestDest)
+          console.log(
+            "Copied apple-fairplay-manifest.json to build folder at :",
+            appleManifestSrc
+          )
+        } else {
+          console.warn("apple-fairplay-manifest.json not found at:", appleManifestSrc)
+        }
       },
     },
   ],

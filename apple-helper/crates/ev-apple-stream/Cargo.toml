@@ -1,0 +1,24 @@
+[package]
+name = "ev-apple-stream"
+description = "Apple Music lossless streaming: catalog lookup, HLS selection, fMP4 parsing and FairPlay CBCS sample decryption"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+ev-apple-core.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+log.workspace = true
+ureq.workspace = true
+url.workspace = true
+dirs.workspace = true
+serde.workspace = true
+sha2 = "0.11"
+tempfile = "3"
+
+[dev-dependencies]
+aes = "0.8"
+cbc = "0.1"

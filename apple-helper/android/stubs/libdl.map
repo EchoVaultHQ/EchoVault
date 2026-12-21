@@ -1,0 +1,2 @@
+/* Apple's libraries bind libdl's symbols under Android's LIBC version node. */
+LIBC { };

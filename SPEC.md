@@ -46,7 +46,7 @@ flowchart LR
 
 - **Main → Renderer trust boundary**: `contextIsolation: true`, `nodeIntegration: false` — the renderer has zero direct Node/FS access; everything crosses through the `window.api` surface defined in `src/preload.js`.
 - **Custom protocol**: `echovault://` is registered privileged (standard, secure, CORS-enabled) in `src/main.js:21-32` and handled in `app.whenReady()` to stream cover-art files as buffers directly to `<img>` tags, avoiding base64 round-trips through IPC.
-- **No network/server layer** — fully offline, local-file and local-DB only.
+- **No server layer of our own** — the library is local-file and local-DB only. The network is used only by opt-in features (synced lyrics, Last.fm, update check, enhancer download, Apple Music streaming).
 
 ## Directory Structure
 
