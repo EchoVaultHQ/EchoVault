@@ -498,6 +498,10 @@ export function registerAppleHandlers(mainWindow, db) {
     attachLocalCovers(await getAppleClient().getEditablePlaylists())
   )
 
+  ipcMain.handle("apple:playlist-has", (_e, { playlistId, songIds } = {}) =>
+    getAppleClient().findInPlaylist(playlistId, songIds)
+  )
+
   ipcMain.handle("apple:playlist-add", (_e, { playlistId, songIds } = {}) =>
     getAppleClient().addToPlaylist(playlistId, songIds)
   )

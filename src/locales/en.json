@@ -1166,6 +1166,11 @@
     "newPlaylist": "New playlist",
     "noPlaylists": "No playlists you can add to yet. Name one above to create it.",
     "addedToPlaylist": "Added {title} to {playlist}",
+    "duplicate": {
+      "title": "Already in playlist",
+      "message": "{title} is already in {playlist}. Add it again?",
+      "addAnyway": "Add anyway"
+    },
     "playlistCreated": "Created {playlist}",
     "addToLibrary": "Add to Library",
     "addedToLibrary": "Added {title} to your Library",
