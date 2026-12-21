@@ -276,7 +276,7 @@ onBeforeUnmount(() => {
 .apple-menu {
   position: fixed;
   z-index: 9999;
-  width: 248px;
+  width: 288px;
   max-height: min(420px, calc(100vh - 16px));
   display: flex;
   flex-direction: column;

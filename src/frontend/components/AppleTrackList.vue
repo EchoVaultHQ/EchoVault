@@ -111,7 +111,7 @@ function openMenuAt(song, x, y) {
 }
 function openMenuFrom(song, event) {
   const rect = event.currentTarget.getBoundingClientRect()
-  openMenuAt(song, rect.right - 248, rect.bottom + 6)
+  openMenuAt(song, rect.right - 288, rect.bottom + 6)
 }
 
 const { t } = useI18n()
