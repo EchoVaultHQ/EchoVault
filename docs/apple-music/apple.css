@@ -1,0 +1,43 @@
+/* Apple Music page. Tokens, base, nav, buttons, windows and the feature list come from ../index.css and ../site.css;
+   the footer comes from ../changelog/changelog.css. Only what is specific to this page lives here. */
+body.apple-page { background: var(--surface-0); }
+
+/* The hero reuses the landing hero; its centred copy sits over the product window like on the home page. */
+.ap-hero { padding-bottom: 2rem; }
+
+/* ---------- How it works: a sequence, so the numbers carry information ---------- */
+.ap-how { padding: 7rem 0 2rem; }
+.ap-steps { list-style: none; max-width: 1120px; margin: 0 auto; padding: 0 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 2rem; counter-reset: step; }
+.ap-steps li { display: flex; flex-direction: column; gap: .6rem; padding-top: 1.25rem; border-top: 1px solid var(--border-strong); }
+.ap-n { font-family: var(--font-display); font-size: clamp(2.6rem, 4vw, 3.6rem); line-height: 1; letter-spacing: -.03em; color: var(--text-tertiary); }
+.ap-steps h3 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-h3); letter-spacing: -.01em; }
+.ap-steps p { color: var(--text-secondary); line-height: 1.6; font-size: var(--fs-body); }
+.ap-settings { max-width: 880px; width: calc(100% - 48px); margin: 4rem auto 0; }
+
+/* ---------- Browse and songs reuse the tour rows ---------- */
+.ap-tour { padding-top: 8rem; }
+
+/* ---------- Song menu: two captures side by side ---------- */
+.ap-menu { padding: 2rem 0 6rem; }
+.ap-pair { max-width: 1280px; margin: 0 auto; padding: 0 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+.ap-pair figure { margin: 0; display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.ap-pair figcaption { color: var(--text-secondary); line-height: 1.6; font-size: var(--fs-body); max-width: 52ch; }
+.ap-pair figcaption strong { color: var(--text-primary); font-weight: 600; }
+
+.ap-player, .ap-know { padding: 2rem 0; }
+.ap-know { padding-bottom: 4rem; }
+
+/* ---------- Closing ---------- */
+.ap-close { padding: 7rem 24px 8rem; display: flex; flex-direction: column; align-items: center; gap: 1.25rem; text-align: center; }
+.ap-close .display { font-size: clamp(2.6rem, 6vw, 5rem); }
+.ap-close .lead { text-align: center; }
+
+@media (max-width: 900px) {
+  .ap-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem 1.5rem; }
+  .ap-pair { grid-template-columns: minmax(0, 1fr); }
+  .ap-how { padding-top: 5rem; }
+  .ap-tour { padding-top: 5rem; }
+}
+@media (max-width: 560px) {
+  .ap-steps { grid-template-columns: minmax(0, 1fr); }
+}
