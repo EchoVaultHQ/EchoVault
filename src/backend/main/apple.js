@@ -483,6 +483,7 @@ export function registerAppleHandlers(mainWindow, db) {
     return {
       items: await attachLocalCovers(res.items),
       next: res.next,
+      total: res.total,
     }
   })
 

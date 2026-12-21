@@ -166,7 +166,12 @@ function normalizeCard(resource) {
     type,
     name: attrs.name || "",
     subtitle: attrs.artistName || attrs.curatorName || attrs.description?.short || "",
-    coverUrl: formatArtworkUrl(attrs?.artwork?.url, 400),
+    // Library artists carry no artwork of their own; with include=catalog the
+    // catalog artist's image rides along on the relationship.
+    coverUrl: formatArtworkUrl(
+      (attrs?.artwork || resource?.relationships?.catalog?.data?.[0]?.attributes?.artwork)?.url,
+      400
+    ),
     cover: null,
   }
 }
@@ -602,12 +607,17 @@ export function createAppleClient({
       playlists: "/v1/me/library/playlists",
     }
     const base = map[section] || map.songs
-    const extend = section === "songs" ? "&extend=inFavorites" : ""
-    const json = await apiRequest(`${base}?limit=${limit}&offset=${offset}${extend}`, { requireUser: true })
+    const extra = section === "songs" ? "&extend=inFavorites" : section === "artists" ? "&include=catalog" : ""
+    const json = await apiRequest(`${base}?limit=${limit}&offset=${offset}${extra}`, { requireUser: true })
     const items = json?.data || []
+    if (section === "artists") {
+      const withArt = items.filter((x) => normalizeCard(x).coverUrl).length
+      log.info(`apple :: library artists with artwork ${withArt}/${items.length}`)
+    }
     return {
       items: section === "songs" ? await decorate(items.map((t) => normalizeTrack(t))) : items.map(normalizeCard),
       next: json?.next || null,
+      total: Number.isFinite(json?.meta?.total) ? json.meta.total : null,
     }
   }
 

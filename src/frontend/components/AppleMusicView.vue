@@ -231,11 +231,17 @@
                 @play="playCard(item)"
               />
             </div>
-            <div v-if="appleStore.libraryHasMore" class="load-more">
-              <BaseButton :loading="appleStore.loadingMore" @click="appleStore.loadMoreLibrary(librarySection)">
-                {{ t("apple.loadMore") }}
-              </BaseButton>
-            </div>
+            <nav v-if="appleStore.libraryPageCount > 1 && appleStore.libraryItems.length" class="pager" :aria-label="t('apple.pagination')">
+              <IconButton :label="t('apple.prevPage')" :disabled="appleStore.libraryPage === 0 || busy" @click="goToPage(appleStore.libraryPage - 1)">
+                <ChevronLeft :size="18" />
+              </IconButton>
+              <span class="pager-status" aria-live="polite">
+                {{ t("apple.pageOf", { page: appleStore.libraryPage + 1, total: appleStore.libraryPageCount }) }}
+              </span>
+              <IconButton :label="t('apple.nextPage')" :disabled="!pagerHasNext || busy" @click="goToPage(appleStore.libraryPage + 1)">
+                <ChevronRight :size="18" />
+              </IconButton>
+            </nav>
           </div>
         </div>
         </Transition>
@@ -248,7 +254,7 @@
 
 <script setup>
 import { computed, nextTick, onActivated, onMounted, ref, watch } from "vue"
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Cable, CircleAlert, Search } from "@lucide/vue"
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Cable, CircleAlert, ChevronLeft, ChevronRight, Search } from "@lucide/vue"
 import { onBeforeRouteLeave, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { useAppleStore } from "../store/apple.js"
@@ -437,7 +443,7 @@ watch(
 
 function reloadActiveTab() {
   if (activeTab.value === "home") return appleStore.loadHome()
-  if (activeTab.value === "library") return appleStore.loadLibrary(librarySection.value)
+  if (activeTab.value === "library") return appleStore.loadLibrary(librarySection.value, appleStore.libraryPage)
   if (activeTab.value === "search" && searchedQuery.value) return appleStore.runSearch(searchedQuery.value)
   return null
 }
@@ -456,6 +462,16 @@ function selectTab(id) {
   if (id === "home" && !appleStore.homeShelves.length) appleStore.loadHome()
   if (id === "library") appleStore.loadLibrary(librarySection.value)
   if (id === "search") nextTick(() => searchBox.value?.focus())
+}
+
+const pagerHasNext = computed(() => appleStore.libraryPage + 1 < appleStore.libraryPageCount)
+
+// Page changes land at the top of the list, not wherever the pager was.
+async function goToPage(page) {
+  if (page < 0 || busy.value) return
+  clearError()
+  await appleStore.loadLibrary(librarySection.value, page)
+  scroller()?.scrollTo({ top: 0 })
 }
 
 function selectLibrarySection(sec) {
@@ -764,9 +780,19 @@ function goToSettings() {
   gap: var(--space-4);
 }
 
-.load-more {
+.pager {
   display: flex;
+  align-items: center;
   justify-content: center;
-  padding: var(--space-4) 0;
+  gap: var(--space-3);
+  padding: var(--space-4) 0 var(--space-2);
+}
+
+.pager-status {
+  min-width: 9ch;
+  text-align: center;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
 }
 </style>
