@@ -359,6 +359,89 @@ describe("choosing the playback engine", () => {
       expect(store.outputDeviceId).toBe("web-dev")
     })
   })
+
+  describe("exclusive and bit-perfect output", () => {
+    it("starts shared, with no set_output sent", async () => {
+      const api = mockEngineApi()
+      await store.setPlaybackEngine("native")
+      expect(store.outputMode).toBe("shared")
+      expect(store.bitPerfect).toBe(false)
+      expect(api.names()).not.toContain("set_output")
+    })
+
+    it("sends set_output with the chosen device and remembers the choice once accepted", async () => {
+      const api = mockEngineApi()
+      await store.setPlaybackEngine("native")
+      await store.setOutputDevice("d2")
+      expect(await store.setOutputMode("exclusive")).toBe(true)
+      expect(api.requests.at(-1)).toEqual(["set_output", { device: "d2", mode: "exclusive", bit_perfect: false }])
+      expect(await store.setBitPerfect(true)).toBe(true)
+      expect(api.requests.at(-1)).toEqual(["set_output", { device: "d2", mode: "exclusive", bit_perfect: true }])
+      expect(localStorage.getItem("engineOutputMode")).toBe("exclusive")
+      expect(localStorage.getItem("engineBitPerfect")).toBe("true")
+    })
+
+    it("switches bit-perfect off when leaving exclusive, and ignores it while shared", async () => {
+      const api = mockEngineApi()
+      await store.setPlaybackEngine("native")
+      await store.setOutputMode("exclusive")
+      await store.setBitPerfect(true)
+      await store.setOutputMode("shared")
+      expect(api.requests.at(-1)).toEqual(["set_output", { device: null, mode: "shared", bit_perfect: false }])
+      expect(store.bitPerfect).toBe(false)
+      await store.setBitPerfect(true)
+      expect(store.bitPerfect).toBe(false)
+    })
+
+    it("keeps the old choice and says why when the engine refuses", async () => {
+      const api = mockEngineApi()
+      await store.setPlaybackEngine("native")
+      const ok = api.request.getMockImplementation()
+      api.request.mockImplementation(async (cmd, f) =>
+        cmd === "set_output" ? { ok: false, code: "device_failed", message: "no such device" } : ok(cmd, f),
+      )
+      expect(await store.setOutputMode("exclusive")).toBe(false)
+      expect(store.outputMode).toBe("shared")
+      expect(store.outputDeviceError).toBe("no such device")
+      expect(localStorage.getItem("engineOutputMode")).toBeNull()
+    })
+
+    it("applies the saved mode when the engine starts", async () => {
+      localStorage.setItem("engineOutputMode", "exclusive")
+      localStorage.setItem("engineBitPerfect", "true")
+      localStorage.setItem("engineOutputDeviceId", "d2")
+      const api = mockEngineApi()
+      setActivePinia(createPinia())
+      store = usePlayerStore()
+      await store.setPlaybackEngine("native")
+      await settle()
+      expect(api.requests).toContainEqual(["set_output", { device: "d2", mode: "exclusive", bit_perfect: true }])
+      expect(api.names()).not.toContain("set_device")
+    })
+
+    it("shows what the engine opened, and the device rate, from output_info", async () => {
+      const api = mockEngineApi()
+      await store.setPlaybackEngine("native")
+      api.emit({ event: "output_info", device_name: "DAC", mode: "exclusive", sample_rate: 96000, bit_depth: 24, float: false, channels: 2, converting: false, bit_perfect: true })
+      expect(store.outputInfo).toMatchObject({ mode: "exclusive", sampleRate: 96000, bitDepth: 24, bitPerfect: true })
+      expect(store.outputSampleRate).toBe(96000)
+      await store.setPlaybackEngine("web")
+      expect(store.outputInfo).toBeNull()
+    })
+
+    it("lists whether each device offers exclusive access", async () => {
+      const api = mockEngineApi()
+      const base = api.request.getMockImplementation()
+      api.request.mockImplementation(async (cmd, f) =>
+        cmd === "list_devices"
+          ? { ok: true, reply: { event: "devices", devices: [{ id: "d1", name: "Speakers", is_default: true }, { id: "d2", name: "DAC", is_default: false, capabilities: { exclusive: true } }] } }
+          : base(cmd, f),
+      )
+      await store.setPlaybackEngine("native")
+      await store.refreshOutputDevices()
+      expect(store.outputDevices.map((d) => d.exclusive)).toEqual([null, true])
+    })
+  })
 })
 
 describe("gapless playback through the native engine", () => {

@@ -89,6 +89,18 @@ let stopGaplessWatch = null
 // browser id, the native engine by its own.
 const OUTPUT_DEVICE_KEYS = { web: "outputDeviceId", native: "engineOutputDeviceId" }
 
+// How the native engine opens the device. Exclusive takes the device from the
+// system mixer so the file's own rate reaches it; bit-perfect then also skips
+// volume, EQ and ReplayGain when the samples go out as decoded.
+const OUTPUT_MODE_KEY = "engineOutputMode"
+const BIT_PERFECT_KEY = "engineBitPerfect"
+function readOutputMode() {
+  return localStorage.getItem(OUTPUT_MODE_KEY) === "exclusive" ? "exclusive" : "shared"
+}
+function readBitPerfect() {
+  return readOutputMode() === "exclusive" && localStorage.getItem(BIT_PERFECT_KEY) === "true"
+}
+
 // How long to wait for the output to resume() after the output was interrupted
 // (e.g. a Bluetooth device dropped) before giving up on it.
 const OUTPUT_RESUME_TIMEOUT_MS = 1500
@@ -163,6 +175,12 @@ export const usePlayerStore = defineStore("player", {
     deviceLabelsDenied: false, // the labels permission prompt was refused
     outputDeviceError: "", // why the last device switch failed ("" = none)
     outputSampleRate: backend.outputSampleRate, // what the device actually runs at
+    // Native engine only: how the device is opened ("shared" | "exclusive"),
+    // whether bit-perfect was asked for, and what the engine actually got
+    // (null until its first output_info, and always null on the web engine).
+    outputMode: readOutputMode(),
+    bitPerfect: readBitPerfect(),
+    outputInfo: null,
     // Which backend is making the sound right now ("web" | "native"). The
     // user's choice is kept in localStorage ("playbackEngine").
     playbackEngine: "web",
@@ -861,6 +879,8 @@ export const usePlayerStore = defineStore("player", {
             label: d.name,
             kind: "audiooutput",
             isDefault: d.is_default,
+            // null when the engine cannot say what the device accepts.
+            exclusive: d.capabilities ? !!d.capabilities.exclusive : null,
           }))
           this.outputDevicesStatus = "ready"
           return
@@ -908,6 +928,40 @@ export const usePlayerStore = defineStore("player", {
         window.api.error?.(`player :: failed to set output device: ${err?.message}`)
         return false
       }
+    },
+
+    // Native engine: open the device in shared or exclusive mode. The choice is
+    // kept only once the engine accepted it. Leaving exclusive switches
+    // bit-perfect off, which needs exclusive access.
+    async setOutputMode(mode) {
+      const next = mode === "exclusive" ? "exclusive" : "shared"
+      return this.applyOutputMode(next, next === "exclusive" && this.bitPerfect)
+    },
+
+    async setBitPerfect(enabled) {
+      return this.applyOutputMode(this.outputMode, this.outputMode === "exclusive" && !!enabled)
+    },
+
+    async applyOutputMode(mode, bitPerfect) {
+      this.outputDeviceError = ""
+      try {
+        await backend.setOutputMode(mode, bitPerfect)
+        this.outputMode = mode
+        this.bitPerfect = bitPerfect
+        localStorage.setItem(OUTPUT_MODE_KEY, mode)
+        localStorage.setItem(BIT_PERFECT_KEY, String(bitPerfect))
+        return true
+      } catch (err) {
+        this.outputDeviceError = err?.message || "unknown"
+        window.api.error?.(`player :: failed to set output mode: ${err?.message}`)
+        return false
+      }
+    },
+
+    // The engine reported how it opened the device.
+    handleOutputInfo(info) {
+      this.outputInfo = info
+      this.outputSampleRate = info?.sampleRate ?? 0
     },
 
     // --- choosing the playback engine ---------------------------------------
@@ -1013,6 +1067,8 @@ export const usePlayerStore = defineStore("player", {
         eqGainsDb: this.eqBands.map((gain) => (this.eqEnabled ? gain : 0)),
         normalizationEnabled: this.normalizationEnabled,
         outputDeviceId: localStorage.getItem(key) || "",
+        outputMode: readOutputMode(),
+        bitPerfect: readBitPerfect(),
       })
     },
 
@@ -1030,6 +1086,7 @@ export const usePlayerStore = defineStore("player", {
       previous.onOutputStateChange(null)
       previous.onOutputError(null)
       previous.onTrackChanged(null)
+      previous.onOutputInfo(null)
       // The native engine is stopped below (the process ends, which silences
       // it); a pause command sent now would only fail.
       if (previous === webBackend) previous.pause()
@@ -1051,6 +1108,7 @@ export const usePlayerStore = defineStore("player", {
       this.playbackEngine = mode
       if (mode === "web") this.engineInfo = { version: "", protocolVersion: null, state: "" }
       this.outputSampleRate = backend.outputSampleRate
+      this.outputInfo = null
       this.outputDevices = []
       this.outputDeviceId = localStorage.getItem(OUTPUT_DEVICE_KEYS[mode]) || ""
 
@@ -1063,6 +1121,7 @@ export const usePlayerStore = defineStore("player", {
         if (this.outputDeviceId) backend.setOutputDevice(this.outputDeviceId).catch(() => {})
       } else {
         backend.onUnavailable((reason) => this.handleEngineUnavailable(reason))
+        backend.onOutputInfo((info) => this.handleOutputInfo(info))
         backend.onTrackChanged((path) => this.handleGaplessJoin(path))
         this.startGapless()
         // Keep the player bar's engine state (ready, restarting, ...) current.

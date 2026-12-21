@@ -3,7 +3,7 @@ import { describeFormat } from "./audioFormat.js"
 // Ordered playback stages for display: source file → optional EQ → output device.
 // engine ("web" | "native") and gain ({ volumePct, normalized }) are optional extras:
 // they say what else sits between the file and the speakers.
-export function buildSignalPath(track, { eqEnabled, eqPreset, outputName, outputRate, engine, engineVersion, gain }) {
+export function buildSignalPath(track, { eqEnabled, eqPreset, outputName, outputRate, outputNote, engine, engineVersion, gain }) {
   const fmt = describeFormat(track)
   if (fmt.tier === "unknown") return []
 
@@ -37,7 +37,8 @@ export function buildSignalPath(track, { eqEnabled, eqPreset, outputName, output
     id: "output",
     labelKey: "signal.output",
     value: outputName || "—",
-    note: outputRate > 0 ? `${+(outputRate / 1000).toFixed(1)} kHz` : "",
+    // outputNote is a ready-made line (rate, depth, mode) from the engine's output_info.
+    note: outputNote || (outputRate > 0 ? `${+(outputRate / 1000).toFixed(1)} kHz` : ""),
   })
   return stages
 }

@@ -68,6 +68,37 @@
         <p v-if="savedDeviceMissing" class="note" role="status">{{ t("settings.audio.devices.unavailableNote") }}</p>
       </template>
 
+      <template v-if="player.playbackEngine === 'native'">
+        <OptionList
+          class="mode-list"
+          :model-value="player.outputMode"
+          :options="modeOptions"
+          :aria-label="t('settings.audio.outputMode.groupLabel')"
+          @update:model-value="(v) => player.setOutputMode(v)"
+        />
+        <div v-if="player.outputMode === 'exclusive'" class="row mode-row">
+          <span id="bit-perfect-label">{{ t("settings.audio.outputMode.bitPerfect") }}</span>
+          <ToggleSwitch
+            labelledby="bit-perfect-label"
+            :modelValue="player.bitPerfect"
+            @update:modelValue="(v) => player.setBitPerfect(v)"
+          />
+        </div>
+        <p v-if="player.outputMode === 'exclusive' && player.bitPerfect" class="note">
+          {{ t("settings.audio.outputMode.bitPerfectNote") }}
+        </p>
+        <p v-if="selectedDeviceNoExclusive" class="note" role="status">
+          {{ t("settings.audio.outputMode.deviceNoExclusive") }}
+        </p>
+        <p v-if="outputLine" class="note output-line" role="status">{{ outputLine }}</p>
+        <p v-if="player.outputInfo?.fallbackReason" class="note warn" role="status">
+          {{ t("settings.audio.outputMode.fallback", { reason: player.outputInfo.fallbackReason }) }}
+        </p>
+        <p v-else-if="player.outputInfo?.converting" class="note" role="status">
+          {{ t("settings.audio.outputMode.converting") }}
+        </p>
+      </template>
+
       <p v-if="player.outputDeviceError" class="note error" role="alert">
         {{ t("settings.audio.devices.switchFailed", { error: player.outputDeviceError }) }}
       </p>
@@ -279,6 +310,41 @@ const activeDeviceName = computed(() => {
   return opt?.label || ""
 })
 
+// ---- exclusive / bit-perfect (native engine) ----------------------------------
+
+const modeOptions = computed(() => [
+  {
+    value: "shared",
+    label: t("settings.audio.outputMode.shared"),
+    hint: t("settings.audio.outputMode.sharedHint"),
+  },
+  {
+    value: "exclusive",
+    label: t("settings.audio.outputMode.exclusive"),
+    hint: t("settings.audio.outputMode.exclusiveHint"),
+  },
+])
+
+// The chosen device says it takes no exclusive access (null = unknown, so no claim).
+const selectedDeviceNoExclusive = computed(() => {
+  if (player.outputMode !== "exclusive") return false
+  const device = player.outputDevices.find((d) =>
+    player.outputDeviceId ? d.deviceId === player.outputDeviceId : d.isDefault,
+  )
+  return device?.exclusive === false
+})
+
+// "Output: 96 kHz / 24-bit / exclusive" for what the engine actually opened.
+const outputLine = computed(() => {
+  const info = player.outputInfo
+  if (!info || !info.sampleRate) return ""
+  const rate = `${+(info.sampleRate / 1000).toFixed(1)} kHz`
+  const depth = info.float ? "32-bit float" : `${info.bitDepth}-bit`
+  const mode = t(info.mode === "exclusive" ? "signal.exclusive" : "signal.shared").toLowerCase()
+  const line = `${rate} / ${depth} / ${mode}`
+  return t(info.bitPerfect ? "settings.audio.outputMode.lineBitPerfect" : "settings.audio.outputMode.line", { line })
+})
+
 // ---- equalizer --------------------------------------------------------------
 
 const clipRisk = computed(() => player.eqEnabled && player.eqBands.some((b) => b > 0))
@@ -337,6 +403,14 @@ function doReset() {
 
 .note.warn {
   color: var(--text-primary);
+}
+
+.mode-list {
+  margin-top: var(--space-4);
+}
+
+.mode-row {
+  margin-top: var(--space-3);
 }
 
 .permission {

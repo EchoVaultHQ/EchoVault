@@ -19,6 +19,7 @@ const COMMANDS = {
   set_replaygain: {},
   set_next: {},
   set_device: {},
+  set_output: {},
   list_devices: { reply: "devices" },
 }
 

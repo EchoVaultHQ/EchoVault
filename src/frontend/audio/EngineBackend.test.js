@@ -70,6 +70,73 @@ describe("starting up", () => {
   })
 })
 
+describe("output mode", () => {
+  it("opens the saved device in the saved mode with one set_output, not set_device", async () => {
+    create({ outputDeviceId: "dev-7", outputMode: "exclusive", bitPerfect: true })
+    await settle()
+    expect(api.calls).toContainEqual(["set_output", { device: "dev-7", mode: "exclusive", bit_perfect: true }])
+    expect(api.names()).not.toContain("set_device")
+  })
+
+  it("sends nothing extra for shared mode with the system default", async () => {
+    create()
+    await settle()
+    expect(api.names()).not.toContain("set_output")
+  })
+
+  it("keeps the device it was given when the mode changes later", async () => {
+    const b = create()
+    await b.setOutputDevice("dev-3")
+    await b.setOutputMode("exclusive", false)
+    expect(api.calls.at(-1)).toEqual(["set_output", { device: "dev-3", mode: "exclusive", bit_perfect: false }])
+  })
+
+  it("rejects when the engine refuses the mode", async () => {
+    const b = create()
+    api.replies.set_output = { ok: false, code: "device_failed", message: "no such device" }
+    await expect(b.setOutputMode("exclusive", true)).rejects.toThrow("no such device")
+  })
+
+  it("reports how the device was opened from output_info", async () => {
+    const b = create()
+    const seen = vi.fn()
+    b.onOutputInfo(seen)
+    expect(b.outputInfo).toBeNull()
+    expect(b.outputSampleRate).toBe(0)
+    api.emit({
+      event: "output_info",
+      device: "d",
+      device_name: "USB DAC",
+      mode: "exclusive",
+      sample_rate: 96000,
+      bit_depth: 24,
+      float: false,
+      channels: 2,
+      converting: false,
+      bit_perfect: true,
+    })
+    expect(b.outputInfo).toEqual({
+      deviceName: "USB DAC",
+      mode: "exclusive",
+      sampleRate: 96000,
+      bitDepth: 24,
+      float: false,
+      channels: 2,
+      converting: false,
+      bitPerfect: true,
+      fallbackReason: "",
+    })
+    expect(b.outputSampleRate).toBe(96000)
+    expect(seen).toHaveBeenCalledWith(b.outputInfo)
+  })
+
+  it("carries the fallback reason and treats an absent bit_perfect as false", () => {
+    const b = create()
+    api.emit({ event: "output_info", mode: "shared", sample_rate: 48000, bit_depth: 32, float: true, channels: 2, converting: true, fallback_reason: "device busy" })
+    expect(b.outputInfo).toMatchObject({ mode: "shared", bitPerfect: false, converting: true, fallbackReason: "device busy" })
+  })
+})
+
 describe("transport", () => {
   it("runs load, play and seek in the order they were asked for", async () => {
     const b = create()
