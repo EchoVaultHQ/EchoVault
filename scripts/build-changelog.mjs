@@ -245,6 +245,7 @@ function renderPage(releases) {
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
         <a href="../#control">Features</a>
+        <a href="../apple-music/">Apple Music</a>
         <a href="../#themes">Themes</a>
         <a href="../#about">About</a>
         <a href="../roadmap/">Roadmap</a>
