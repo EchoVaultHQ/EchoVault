@@ -26,7 +26,7 @@
       </template>
 
       <template v-else>
-        <button type="button" role="menuitem" class="item back" @click="view = 'main'">
+        <button type="button" role="menuitem" class="item back" @click="view = 'main'; dupOf = null">
           <ArrowLeft :size="16" aria-hidden="true" />
           <span class="label">{{ t("apple.addToPlaylist") }}</span>
         </button>
@@ -45,7 +45,19 @@
           />
         </form>
 
-        <div class="list" role="group">
+        <div v-if="dupOf" class="dup" role="alertdialog" :aria-label="t('apple.duplicate.title')">
+          <p class="note dup-text">
+            {{ t("apple.duplicate.message", { title: song.title, playlist: dupOf.name }) }}
+          </p>
+          <button type="button" class="item" :disabled="busy" @click="addTo(dupOf, true)">
+            <span class="label">{{ t("apple.duplicate.addAnyway") }}</span>
+          </button>
+          <button type="button" class="item" :disabled="busy" @click="dupOf = null">
+            <span class="label">{{ t("common.cancel") }}</span>
+          </button>
+        </div>
+
+        <div v-else class="list" role="group">
           <p v-if="loadingLists" class="note" role="status">{{ t("apple.loading") }}</p>
           <p v-else-if="listError" class="note" role="alert">{{ t("apple.errors.playlist") }}</p>
           <p v-else-if="!playlists.length" class="note">{{ t("apple.noPlaylists") }}</p>
@@ -95,6 +107,7 @@ const loadingLists = ref(false)
 const listError = ref(false)
 const busy = ref(false)
 const newName = ref("")
+const dupOf = ref(null) // playlist the song is already in, awaiting "Add anyway"
 
 // Keep the menu inside the window; clamp again once it has real dimensions.
 const pos = ref({ x: props.x, y: props.y })
@@ -169,10 +182,26 @@ async function openPlaylists() {
   }
 }
 
-async function addTo(pl) {
+async function addTo(pl, force = false) {
   if (busy.value) return
   busy.value = true
   try {
+    if (!force) {
+      // Warn before adding a song the playlist already has. A failed lookup
+      // must not block the add, so it falls through.
+      try {
+        const ids = [songId.value, catalogId.value, props.song.apple_id].filter(Boolean)
+        const present = await window.api.apple.findInPlaylist(pl.id, [...new Set(ids)])
+        if (present?.length) {
+          dupOf.value = pl
+          busy.value = false
+          nextTick(clamp)
+          return
+        }
+      } catch (err) {
+        window.api?.warn?.(`apple :: duplicate check failed: ${err?.message || err}`)
+      }
+    }
     await window.api.apple.addToPlaylist(pl.id, [songId.value])
     toast(t("apple.addedToPlaylist", { title: props.song.title, playlist: pl.name }), "success")
     emit("close")
@@ -388,6 +417,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
   overflow-y: auto;
   min-height: 0;
+}
+
+.dup-text {
+  color: var(--text-primary);
 }
 
 .note {

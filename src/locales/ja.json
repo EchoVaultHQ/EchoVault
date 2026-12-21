@@ -1166,6 +1166,11 @@
     "newPlaylist": "新規プレイリスト",
     "noPlaylists": "追加できるプレイリストがありません。上で名前を入力して作成できます。",
     "addedToPlaylist": "{title} を {playlist} に追加しました",
+    "duplicate": {
+      "title": "すでにプレイリストにあります",
+      "message": "{title} はすでに {playlist} に入っています。もう一度追加しますか？",
+      "addAnyway": "それでも追加"
+    },
     "playlistCreated": "{playlist} を作成しました",
     "addToLibrary": "ライブラリに追加",
     "addedToLibrary": "{title} をライブラリに追加しました",

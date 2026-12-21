@@ -740,6 +740,24 @@ export function createAppleClient({
     return out
   }
 
+  // Which of `songIds` (library or catalog ids) are already in the playlist.
+  // A library song matches by its own id or by the catalog id it maps to.
+  async function findInPlaylist(playlistId, songIds) {
+    if (!isLibraryPlaylistId(playlistId)) throw new Error("apple :: invalid playlist id")
+    const wanted = new Set((songIds || []).map(String))
+    const found = new Set()
+    let next = `/v1/me/library/playlists/${encodeURIComponent(playlistId)}/tracks?limit=100`
+    for (let page = 0; next && page < 20; page++) {
+      const json = await apiRequest(next, { requireUser: true })
+      for (const item of json?.data || []) {
+        const ids = [item?.id, item?.attributes?.playParams?.id, item?.attributes?.playParams?.catalogId]
+        for (const id of ids) if (id && wanted.has(String(id))) found.add(String(id))
+      }
+      next = json?.next || null
+    }
+    return [...found]
+  }
+
   async function addToPlaylist(playlistId, songIds) {
     if (!isLibraryPlaylistId(playlistId)) throw new Error("apple :: invalid playlist id")
     const data = (songIds || []).map(songRef)
@@ -859,6 +877,7 @@ export function createAppleClient({
     getLyrics,
     setFavorite,
     getEditablePlaylists,
+    findInPlaylist,
     addToPlaylist,
     createPlaylist,
     addToLibrary,

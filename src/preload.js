@@ -292,6 +292,8 @@ contextBridge.exposeInMainWorld("api", {
     setFavorite: (appleId, favorite = true) =>
       ipcRenderer.invoke("apple:set-favorite", { appleId, favorite }),
     getEditablePlaylists: () => ipcRenderer.invoke("apple:editable-playlists"),
+    findInPlaylist: (playlistId, songIds) =>
+      ipcRenderer.invoke("apple:playlist-has", { playlistId, songIds }),
     addToPlaylist: (playlistId, songIds) =>
       ipcRenderer.invoke("apple:playlist-add", { playlistId, songIds }),
     createPlaylist: (name, songIds = []) =>
