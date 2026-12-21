@@ -2,9 +2,16 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <id>https://echovaulthq.github.io/EchoVault/changelog/</id>
   <title>EchoVault releases</title>
-  <updated>2026-12-21T13:14:55Z</updated>
+  <updated>2026-12-21T15:55:59Z</updated>
   <link rel="self" href="https://echovaulthq.github.io/EchoVault/changelog/feed.xml" />
   <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/" />
+  <entry>
+    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.5-beta</id>
+    <title>EchoVault 2.10.5 Beta</title>
+    <updated>2026-12-21T15:55:59Z</updated>
+    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-10-5" />
+    <content type="html">&lt;p&gt;Exclusive and bit-perfect output arrive for the native engine, and Apple Music asks before adding a duplicate song.&lt;/p&gt;&lt;h3&gt;Audio&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Exclusive output. With the native engine on, Settings → Audio → Output device now has an output mode. Exclusive takes the device from the system mixer and sends it the file's own sample rate, so a 96 kHz / 24-bit file reaches your DAC as 96 kHz / 24-bit. It works with WASAPI on Windows, CoreAudio on macOS and ALSA &lt;code&gt;hw:&lt;/code&gt; devices on Linux. If the device is busy or can't take the file, playback falls back to shared mode and says why.&lt;/li&gt;&lt;li&gt;Bit-perfect. A new switch, available in exclusive mode, skips volume, the equalizer and loudness normalization whenever the samples reach the device exactly as decoded. Use your DAC or amp for volume. If a stream can't be bit-perfect, the app says why and keeps the processing on.&lt;/li&gt;&lt;li&gt;See what the device is really doing. Settings and the signal path show the rate, bit depth and mode the device was opened with, for example &amp;quot;96 kHz / 24-bit / exclusive&amp;quot;, and whether the path is bit-perfect.&lt;/li&gt;&lt;li&gt;No pop on a sample-rate change. When a track needs a different rate (or you change the device or mode), the old stream fades out before the device is closed.&lt;/li&gt;&lt;li&gt;Steadier output. The engine releases an exclusive device after 10 seconds of pause so other apps can use it, and it recovers when a device is unplugged or reset. Volume changes now ramp instead of stepping.&lt;/li&gt;&lt;li&gt;Native engine updated to 0.1.0-alpha.3. It downloads on first use after you update.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Apple Music&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Adding a song to an Apple Music playlist now checks whether it is already there and asks before adding it again. If the check fails, the song is added as before.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Known limits&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Apple Music still plays through the standard player, which isn't bit-perfect.&lt;/li&gt;&lt;li&gt;Exclusive mode and bit-perfect only apply to the native engine, which is off by default.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.4-beta</id>
     <title>EchoVault 2.10.4 Beta</title>
@@ -137,12 +144,5 @@
     <updated>2026-07-12T08:49:32Z</updated>
     <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-2" />
     <content type="html">&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;specific to app image , logger writing to stdout pipe nobody's listening to, packaged/detached run. Electron treats uncaught EPIPE as fatal main-process exception → shows crash dialog, but app state itself fine. Fix stops crash dialog from popping.&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.5.0-beta</id>
-    <title>EchoVault 2.5.0 Beta</title>
-    <updated>2026-07-12T08:09:57Z</updated>
-    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-0" />
-    <content type="html">&lt;h3&gt;Profile &amp;amp; Greeting&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Add time-of-day greeting (&amp;quot;Good morning&amp;quot; etc.) above Now Playing on the homepage.&lt;/li&gt;&lt;li&gt;Add optional username: Profile tab in Settings, shown in TopBar and greeting.&lt;/li&gt;&lt;li&gt;Move profile storage from localStorage to the SQLite DB (username + avatar), loaded at startup.&lt;/li&gt;&lt;li&gt;Add local avatar image picker in Settings → Profile; avatar now renders in TopBar.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Keyboard Shortcuts&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Add configurable keyboard shortcuts system (store/shortcuts.js, utils/keyCombo.js) covering playback and navigation actions.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Media Management&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Full redesign of the Media Management (Library Settings) page: eyebrow/title/subtitle header, folder/track/last-scanned stats row, redesigned grid cards and list table to match new reference design.&lt;/li&gt;&lt;li&gt;Add folder size and last-scanned tracking: new tracks.file_size and folders.last_scanned_at DB columns, populated on scan and file-watch.&lt;/li&gt;&lt;li&gt;Replace blocking alert() on rescan with the app's toast notification.&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
