@@ -2,9 +2,16 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <id>https://echovaulthq.github.io/EchoVault/changelog/</id>
   <title>EchoVault releases</title>
-  <updated>2026-12-20T19:45:57Z</updated>
+  <updated>2026-12-21T13:14:55Z</updated>
   <link rel="self" href="https://echovaulthq.github.io/EchoVault/changelog/feed.xml" />
   <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/" />
+  <entry>
+    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.4-beta</id>
+    <title>EchoVault 2.10.4 Beta</title>
+    <updated>2026-12-21T13:14:55Z</updated>
+    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-10-4" />
+    <content type="html">&lt;p&gt;Apple Music gets a much better song list, and your favorites now show up properly.&lt;/p&gt;&lt;h3&gt;Apple Music&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Redesigned song rows. Rows are taller and easier to read. Album pages no longer repeat the cover on every row, and the song that's playing gets a live equalizer. Lossless and Hi-Res show as quiet labels, with only Hi-Res in green.&lt;/li&gt;&lt;li&gt;Your favorites show up. Hearts now come from your Apple Music account, so a song you already liked on another device appears filled in. Hearts fill in on library lists, search results, playlists, albums and artist pages.&lt;/li&gt;&lt;li&gt;Unfavorite from EchoVault. Click a filled heart to remove it. This deletes the song's love rating, and we haven't confirmed Apple also clears the favorite on other devices.&lt;/li&gt;&lt;li&gt;Per-song menu. Right-click a song, or press the dots on its row, to play next, add to the queue, add to an Apple Music playlist (or create one), add to your Library, favorite it, go to its album or artist, or copy a link.&lt;/li&gt;&lt;li&gt;Sort songs. Album, playlist and artist pages can be sorted by title, artist, album or length. Play All and Shuffle follow the order you choose.&lt;/li&gt;&lt;li&gt;Format labels and covers in your library. Songs in Library → Songs now show Lossless or Hi-Res, and missing artwork is filled in from the Apple Music catalog where one exists.&lt;/li&gt;&lt;li&gt;Artist pictures and paging. Artist images now load in the library. Library lists show 50 items per page with previous and next buttons, so large libraries scroll smoothly.&lt;/li&gt;&lt;li&gt;Lighter animations. Rows, cards and page switches no longer animate in one at a time.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Settings&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;The streaming quality dropdown now uses the same menu as the rest of the app.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Known limits&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Apple Music still plays through the standard player, which isn't bit-perfect.&lt;/li&gt;&lt;li&gt;Apple's API can't remove a song from a playlist, so that isn't offered.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.3-beta</id>
     <title>EchoVault 2.10.3 Beta</title>
@@ -137,12 +144,5 @@
     <updated>2026-07-12T08:09:57Z</updated>
     <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-0" />
     <content type="html">&lt;h3&gt;Profile &amp;amp; Greeting&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Add time-of-day greeting (&amp;quot;Good morning&amp;quot; etc.) above Now Playing on the homepage.&lt;/li&gt;&lt;li&gt;Add optional username: Profile tab in Settings, shown in TopBar and greeting.&lt;/li&gt;&lt;li&gt;Move profile storage from localStorage to the SQLite DB (username + avatar), loaded at startup.&lt;/li&gt;&lt;li&gt;Add local avatar image picker in Settings → Profile; avatar now renders in TopBar.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Keyboard Shortcuts&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Add configurable keyboard shortcuts system (store/shortcuts.js, utils/keyCombo.js) covering playback and navigation actions.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Media Management&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Full redesign of the Media Management (Library Settings) page: eyebrow/title/subtitle header, folder/track/last-scanned stats row, redesigned grid cards and list table to match new reference design.&lt;/li&gt;&lt;li&gt;Add folder size and last-scanned tracking: new tracks.file_size and folders.last_scanned_at DB columns, populated on scan and file-watch.&lt;/li&gt;&lt;li&gt;Replace blocking alert() on rescan with the app's toast notification.&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.4.0-beta</id>
-    <title>EchoVault 2.4.0 Beta</title>
-    <updated>2026-07-11T17:05:33Z</updated>
-    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-4-0" />
-    <content type="html">&lt;h3&gt;UI Overhaul&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Updated Homepage&lt;/li&gt;&lt;li&gt;Updated All songs view&lt;/li&gt;&lt;li&gt;New Album view&lt;/li&gt;&lt;li&gt;Updated Library view&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
