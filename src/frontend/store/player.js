@@ -284,6 +284,7 @@ export const usePlayerStore = defineStore("player", {
       lastQueuedPath = null // loading a track clears whatever was queued behind it
       this.isLoading = true
       this.playbackError = null
+      this.spectrum = [] // not every track sends one (DoP, Apple streams)
       try {
         window.api.info(`player :: playing ${filePath}`)
 
@@ -668,6 +669,7 @@ export const usePlayerStore = defineStore("player", {
       this.isPlaying = true
       pushTrayUpdate(this.currentTrack, true, this.shuffleEnabled)
       this.syncShuffleOrder()
+      this.spectrum = []
       this.syncNextTrack()
       this.loadWaveform(track.file_path)
       await this.reportPlayStarted(track)

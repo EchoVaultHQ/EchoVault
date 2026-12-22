@@ -767,6 +767,16 @@ describe("engine features", () => {
     expect(localStorage.getItem("showSpectrum")).toBe("false")
   })
 
+  it("does not leave the last track's bars up for the next one", async () => {
+    const api = await native()
+    store.setShowSpectrum(true)
+    await store.setTrack(track())
+    api.emit({ event: "spectrum", bands: [-6] })
+    // A DoP track, or an Apple one, sends no spectrum of its own.
+    await store.playTrack("/music/other.dsf")
+    expect(store.spectrum).toEqual([])
+  })
+
   it("keeps DoP with the output mode, and drops it on leaving exclusive", async () => {
     const api = await native()
     await store.setOutputMode("exclusive")
