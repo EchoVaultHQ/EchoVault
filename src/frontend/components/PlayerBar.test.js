@@ -465,8 +465,8 @@ describe("PlayerBar.vue engine extras", () => {
     expect(wrapper.find(".waveform").exists()).toBe(false)
     player.waveform = [0.1, 1, 0.5]
     await wrapper.vm.$nextTick()
-    expect(wrapper.find(".waveform").attributes("viewBox")).toBe("0 0 3 2")
-    expect(wrapper.find(".waveform path").attributes("d")).toContain("M1 0h0.7v2")
+    expect(wrapper.find(".waveform").attributes("viewBox")).toBe("0 0 3 1")
+    expect(wrapper.find(".waveform path").attributes("d")).toMatch(/^M/)
   })
 
   it("says a DSD file needs the native engine", async () => {

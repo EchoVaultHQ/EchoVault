@@ -10,6 +10,54 @@
           <SignalReadout />
         </div>
       </div>
+    <!-- Scrubber: the top edge of the bar, above the controls -->
+    <div class="progress-bar-row">
+      <span class="time-label time-elapsed" aria-hidden="true">{{ formatTime(player.currentTime) }}</span>
+      <div
+        class="progress-bar"
+        :class="{ dragging: isDragging, loading: player.isLoading, inert: !hasDuration, 'has-waveform': waveBars.length }"
+        :style="{ '--p': shownProgress }"
+        role="slider"
+        :tabindex="hasDuration ? 0 : -1"
+        :aria-label="t('playerBar.seek')"
+        aria-valuemin="0"
+        :aria-valuemax="hasDuration ? Math.round(player.duration) : 0"
+        :aria-valuenow="hasDuration ? Math.round(player.currentTime) : 0"
+        :aria-valuetext="seekText"
+        :aria-disabled="hasDuration ? undefined : 'true'"
+        :aria-busy="player.isLoading ? 'true' : undefined"
+        @pointerdown="startDrag($event)"
+        @pointermove="onPointerMove($event)"
+        @pointerup="onDragEnd($event)"
+        @pointercancel="onDragCancel($event)"
+        @mouseleave="hideHoverTime"
+        @keydown="onSeekKey($event)"
+      >
+        <!-- Two copies of one drawing: the second is clipped to the played part -->
+        <template v-if="waveBars.length">
+          <div class="wave-wrap" aria-hidden="true">
+            <svg class="waveform" :viewBox="`0 0 ${waveBars.length} 1`" preserveAspectRatio="none">
+              <path :d="waveformPath" />
+            </svg>
+            <div class="waveform-played">
+              <svg :viewBox="`0 0 ${waveBars.length} 1`" preserveAspectRatio="none">
+                <path :d="waveformPath" />
+              </svg>
+            </div>
+          </div>
+          <div class="playhead" aria-hidden="true"></div>
+          <div v-if="hoverTimeVisible" class="hover-line" :style="{ left: hoverX + 'px' }" aria-hidden="true"></div>
+        </template>
+        <div class="progress-track">
+          <div class="progress-fill"></div>
+          <div class="progress-thumb"></div>
+        </div>
+        <div v-if="hoverTimeVisible" class="hover-time" :style="{ left: hoverX + 'px' }" aria-hidden="true">
+          {{ formatTime(hoverTime) }}
+        </div>
+      </div>
+      <span class="time-label time-remaining" aria-hidden="true">{{ remainingText || "—" }}</span>
+    </div>
       <div class="player-row">
       <!-- LEFT: Song Info -->
       <div class="song-info">
@@ -118,50 +166,6 @@
         </button>
       </div>
 
-      <div class="progress-bar-row">
-        <span class="time-label time-elapsed" aria-hidden="true">{{ formatTime(player.currentTime) }}</span>
-        <div
-          class="progress-bar"
-          :class="{ dragging: isDragging, loading: player.isLoading, inert: !hasDuration, 'has-waveform': waveBars.length }"
-          :style="{ '--p': shownProgress }"
-          role="slider"
-          :tabindex="hasDuration ? 0 : -1"
-          :aria-label="t('playerBar.seek')"
-          aria-valuemin="0"
-          :aria-valuemax="hasDuration ? Math.round(player.duration) : 0"
-          :aria-valuenow="hasDuration ? Math.round(player.currentTime) : 0"
-          :aria-valuetext="seekText"
-          :aria-disabled="hasDuration ? undefined : 'true'"
-          :aria-busy="player.isLoading ? 'true' : undefined"
-          @pointerdown="startDrag($event)"
-          @pointermove="onPointerMove($event)"
-          @pointerup="onDragEnd($event)"
-          @pointercancel="onDragCancel($event)"
-          @mouseleave="hideHoverTime"
-          @keydown="onSeekKey($event)"
-        >
-          <!-- Two copies of one drawing: the second is clipped to the played part -->
-          <template v-if="waveBars.length">
-            <svg class="waveform" :viewBox="`0 0 ${waveBars.length} 2`" preserveAspectRatio="none" aria-hidden="true">
-              <path :d="waveformPath" />
-            </svg>
-            <div class="waveform-played" aria-hidden="true">
-              <svg :viewBox="`0 0 ${waveBars.length} 2`" preserveAspectRatio="none">
-                <path :d="waveformPath" />
-              </svg>
-            </div>
-            <div v-if="hoverTimeVisible" class="hover-line" :style="{ left: hoverX + 'px' }" aria-hidden="true"></div>
-          </template>
-          <div class="progress-track">
-            <div class="progress-fill"></div>
-            <div class="progress-thumb"></div>
-          </div>
-          <div v-if="hoverTimeVisible" class="hover-time" :style="{ left: hoverX + 'px' }" aria-hidden="true">
-            {{ formatTime(hoverTime) }}
-          </div>
-        </div>
-        <span class="time-label time-remaining" aria-hidden="true">{{ remainingText || "—" }}</span>
-      </div>
       </div>
 
       <!-- RIGHT: Utility cluster + Volume -->
@@ -429,32 +433,55 @@ const safeProgress = computed(() => {
 // while dragging the bar follows the pointer; the audio seeks once, on release
 const shownProgress = computed(() => (isDragging.value ? dragRatio.value : safeProgress.value))
 
-// The engine sends more peaks than the scrubber can show as separate bars.
-const MAX_BARS = 140
+// The engine sends more peaks than the scrubber can show as separate points.
+const MAX_BARS = 220
 const waveBars = computed(() => {
   const peaks = player.waveform
-  if (peaks.length <= MAX_BARS) return peaks
-  // the mean of each slice, not its peak: a loud master would otherwise be a solid block
-  const bars = Array.from({ length: MAX_BARS }, (_, i) => {
-    const slice = peaks.slice(
-      Math.floor((i * peaks.length) / MAX_BARS),
-      Math.floor(((i + 1) * peaks.length) / MAX_BARS)
-    )
-    return slice.reduce((sum, p) => sum + p, 0) / slice.length
-  })
-  const top = Math.max(...bars) || 1
-  return bars.map((p) => p / top)
-})
-// One bar per point, mirrored about the middle of the 2-unit box. Squared, so
-// quiet and loud passages are visibly different.
-const waveformPath = computed(() =>
-  waveBars.value
-    .map((peak, i) => {
-      const h = +(Math.max(0.08, Math.min(1, peak) ** 2) * 2).toFixed(3)
-      return `M${i} ${+(1 - h / 2).toFixed(3)}h0.7v${h}h-0.7z`
+  let bars = peaks
+  if (peaks.length > MAX_BARS) {
+    // the mean of each slice, not its peak: a loud master would otherwise be a solid block
+    bars = Array.from({ length: MAX_BARS }, (_, i) => {
+      const slice = peaks.slice(
+        Math.floor((i * peaks.length) / MAX_BARS),
+        Math.floor(((i + 1) * peaks.length) / MAX_BARS)
+      )
+      return slice.reduce((sum, p) => sum + p, 0) / slice.length
     })
-    .join("")
-)
+  }
+  if (bars.length < 8) return bars
+  // Modern masters sit near full scale everywhere, so stretch the range the track
+  // really uses (10th..97th percentile) or the silhouette is a flat wall.
+  const sorted = [...bars].sort((x, y) => x - y)
+  const lo = sorted[Math.floor(sorted.length * 0.1)]
+  const hi = sorted[Math.floor(sorted.length * 0.97)]
+  const span = hi - lo
+  if (span < 0.02) return bars
+  const stretched = bars.map((v) => Math.min(1, Math.max(0, (v - lo) / span)))
+  // light smoothing so neighbouring points read as one contour, detail kept
+  return stretched.map((v, i) => (stretched[i - 1] ?? v) * 0.15 + v * 0.7 + (stretched[i + 1] ?? v) * 0.15)
+})
+
+// Segments that continue a path from pts[0] as one smooth line (quadratic
+// curves through the midpoints).
+function smoothSegments(pts) {
+  let d = ""
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = ((pts[i][0] + pts[i + 1][0]) / 2).toFixed(3)
+    const my = ((pts[i][1] + pts[i + 1][1]) / 2).toFixed(3)
+    d += `Q${pts[i][0]} ${pts[i][1]} ${mx} ${my}`
+  }
+  const last = pts[pts.length - 1]
+  return d + `L${last[0]} ${last[1]}`
+}
+
+// The upper half of the silhouette on a 1-unit box: it rises from a baseline.
+const waveformPath = computed(() => {
+  const bars = waveBars.value
+  if (!bars.length) return ""
+  const rise = (v) => +(0.1 + 0.9 * Math.min(1, Math.max(0, v)) ** 1.15).toFixed(3)
+  const top = bars.map((v, i) => [i + 0.5, +(1 - rise(v)).toFixed(3)])
+  return `M${top[0][0]} 1L${top[0][0]} ${top[0][1]}${smoothSegments(top)}L${top[top.length - 1][0]} 1Z`
+})
 
 const remainingText = computed(() => formatRemaining(player.duration, player.currentTime))
 const seekText = computed(() =>
@@ -576,12 +603,17 @@ const openArtistFromPlayer = () => {
 /* Scrubber: the second line of the centre column */
 .progress-bar-row {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  align-items: flex-end;
+  gap: var(--space-3);
   width: 100%;
+  padding: var(--space-3) var(--space-4) 0;
+  flex-shrink: 0;
 }
 
 .time-label {
+  align-self: flex-end;
+  line-height: 1;
+  padding-bottom: 1px;
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
@@ -597,16 +629,38 @@ const openArtistFromPlayer = () => {
 .progress-bar {
   position: relative;
   flex: 1;
-  height: 24px;
+  height: 26px;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   cursor: pointer;
   touch-action: none;
   border-radius: var(--radius-sm);
+  container-type: inline-size;
 }
 
 .progress-bar.inert {
   cursor: default;
+}
+
+/* The drawing melts into the bar at both ends instead of stopping at an edge. */
+.wave-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+
+/* a baseline the silhouette rises from */
+.has-waveform::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--border-subtle);
+  pointer-events: none;
 }
 
 .waveform,
@@ -616,18 +670,23 @@ const openArtistFromPlayer = () => {
   inset: 0;
   width: 100%;
   height: 100%;
+  overflow: visible;
   pointer-events: none;
 }
 
-.waveform {
-  fill: var(--border-strong);
+/* unplayed is a tint of the text colour, so it sits quietly on every theme */
+.waveform path {
+  fill: color-mix(in srgb, var(--text-primary) 16%, transparent);
+}
+
+.waveform-played path {
+  fill: color-mix(in srgb, var(--accent) 82%, var(--surface-1));
 }
 
 /* the clip and its drawing move in opposite directions, so the bars stay put
    while the lit part grows: compositor-only */
 .waveform-played {
   overflow: hidden;
-  fill: var(--accent);
   transform: translateX(calc((var(--p, 0) - 1) * 100%));
   transition: transform var(--dur-base) linear;
 }
@@ -647,12 +706,34 @@ const openArtistFromPlayer = () => {
   visibility: hidden;
 }
 
+/* a soft playhead rides the boundary between played and unplayed */
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: var(--radius-full);
+  background: var(--text-primary);
+  transform: translateX(calc(var(--p, 0) * 100cqw));
+  transition: transform var(--dur-base) linear, opacity var(--dur-fast) var(--ease-out);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.progress-bar.dragging .playhead {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.progress-bar.inert .playhead {
+  opacity: 0;
+}
+
 .hover-line {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 1px;
-  background: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 45%, transparent);
   pointer-events: none;
 }
 
@@ -668,6 +749,7 @@ const openArtistFromPlayer = () => {
 .progress-track {
   position: relative;
   width: 100%;
+  margin-bottom: 2px;
   height: 4px;
   border-radius: var(--radius-full);
   background: var(--border-strong);
@@ -721,7 +803,7 @@ const openArtistFromPlayer = () => {
 
 .hover-time {
   position: absolute;
-  bottom: 110%;
+  top: 0;
   background: var(--surface-3);
   color: var(--text-primary);
   font-family: var(--font-mono);
@@ -746,7 +828,7 @@ const openArtistFromPlayer = () => {
 }
 
 .player-row {
-  height: 92px;
+  height: 76px;
   flex-shrink: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(300px, 38cqw, 720px) minmax(0, 1fr);
@@ -1119,11 +1201,13 @@ const openArtistFromPlayer = () => {
   .spinner { animation: none; }
   .progress-fill,
   .waveform-played,
-  .waveform-played svg { transition: none; }
+  .waveform-played svg,
+  .playhead { transition: none; }
 }
 :root[data-motion="reduced"] .spinner { animation: none; }
 :root[data-motion="reduced"] .signal-drawer { transition: none; }
 :root[data-motion="reduced"] .progress-fill,
 :root[data-motion="reduced"] .waveform-played,
-:root[data-motion="reduced"] .waveform-played svg { transition: none; }
+:root[data-motion="reduced"] .waveform-played svg,
+:root[data-motion="reduced"] .playhead { transition: none; }
 </style>
