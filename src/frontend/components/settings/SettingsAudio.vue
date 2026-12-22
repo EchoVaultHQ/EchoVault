@@ -90,6 +90,9 @@
         <p v-if="selectedDeviceNoExclusive" class="note" role="status">
           {{ t("settings.audio.outputMode.deviceNoExclusive") }}
         </p>
+        <p v-if="player.streamOnWebBackend" class="note" role="status">
+          {{ t("settings.audio.outputMode.appleOnMixer") }}
+        </p>
         <p v-if="outputLine" class="note output-line" role="status">{{ outputLine }}</p>
         <p v-if="player.outputInfo?.fallbackReason" class="note warn" role="status">
           {{ t("settings.audio.outputMode.fallback", { reason: player.outputInfo.fallbackReason }) }}
