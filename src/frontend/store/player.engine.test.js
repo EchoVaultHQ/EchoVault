@@ -736,3 +736,85 @@ describe("gapless playback through the native engine", () => {
     expect(nextCalls()).toEqual([B])
   })
 })
+
+describe("engine features", () => {
+  let store
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    window.api.loudness.replayGain.mockReset().mockResolvedValue(null)
+    playerContext.state = "running"
+    window.api.showToast = vi.fn()
+    store = usePlayerStore()
+    store.playbackEngine = "web"
+  })
+  afterEach(async () => {
+    if (store.playbackEngine === "native") await store.setPlaybackEngine("web")
+    if (store.progressTimer) clearInterval(store.progressTimer)
+  })
+
+  async function native(features = { phase4: true }) {
+    const api = mockEngineApi()
+    api.start.mockResolvedValue({ ok: true, version: "1.0.0", features })
+    const answer = api.request.getMockImplementation()
+    api.request.mockImplementation(async (cmd, fields) => {
+      const reply = await answer(cmd, fields)
+      return cmd === "analyze" ? { ok: true, reply: { event: "analysis", waveform: [0.2, 0.8] } } : reply
+    })
+    await store.setPlaybackEngine("native")
+    await settle()
+    return api
+  }
+
+  it("shows a waveform for the playing file", async () => {
+    const api = await native()
+    await store.setTrack(track())
+    await settle()
+    expect(api.requests).toContainEqual(["analyze", { path: "/music/song.flac", points: 400 }])
+    expect(store.waveform).toEqual([0.2, 0.8])
+  })
+
+  it("does not ask an older engine for any of it", async () => {
+    const api = await native({ phase4: false })
+    store.setShowSpectrum(true)
+    await store.setTrack(track())
+    await settle()
+    expect(api.names()).not.toContain("analyze")
+    expect(api.names()).not.toContain("set_spectrum")
+    expect(store.waveform).toEqual([])
+  })
+
+  it("streams the spectrum only while it is switched on, and remembers the choice", async () => {
+    const api = await native()
+    store.setShowSpectrum(true)
+    await settle()
+    expect(api.requests).toContainEqual(["set_spectrum", { bands: 24 }])
+    api.emit({ event: "spectrum", bands: [-6] })
+    expect(store.spectrum).toEqual([-6])
+    store.setShowSpectrum(false)
+    await settle()
+    expect(store.spectrum).toEqual([])
+    expect(localStorage.getItem("showSpectrum")).toBe("false")
+  })
+
+  it("does not leave the last track's bars up for the next one", async () => {
+    const api = await native()
+    store.setShowSpectrum(true)
+    await store.setTrack(track())
+    api.emit({ event: "spectrum", bands: [-6] })
+    // A DoP track, or an Apple one, sends no spectrum of its own.
+    await store.playTrack("/music/other.dsf")
+    expect(store.spectrum).toEqual([])
+  })
+
+  it("keeps DoP with the output mode, and drops it on leaving exclusive", async () => {
+    const api = await native()
+    await store.setOutputMode("exclusive")
+    expect(await store.setDop(true)).toBe(true)
+    expect(api.requests.at(-1)).toEqual(["set_output", { device: null, mode: "exclusive", bit_perfect: false, dop: true }])
+    expect(localStorage.getItem("engineDop")).toBe("true")
+    await store.setOutputMode("shared")
+    expect(store.dop).toBe(false)
+  })
+})

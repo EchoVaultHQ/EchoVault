@@ -553,3 +553,57 @@ describe("dispose", () => {
     expect(onEnded).not.toHaveBeenCalled()
   })
 })
+
+describe("DSD, waveform and spectrum", () => {
+  it("asks for DoP only when it is wanted", async () => {
+    const b = create()
+    await b.setOutputMode("exclusive", false, true)
+    expect(api.calls.at(-1)).toEqual(["set_output", { device: null, mode: "exclusive", bit_perfect: false, dop: true }])
+    await b.setOutputMode("exclusive", false, false)
+    expect(api.calls.at(-1)).toEqual(["set_output", { device: null, mode: "exclusive", bit_perfect: false }])
+  })
+
+  it("opens with DoP when it was saved", async () => {
+    create({ outputMode: "exclusive", dop: true })
+    await settle()
+    expect(api.calls).toContainEqual(["set_output", { device: null, mode: "exclusive", bit_perfect: false, dop: true }])
+  })
+
+  it("reports DoP from output_info", () => {
+    const b = create()
+    api.emit({ event: "output_info", mode: "exclusive", sample_rate: 176400, bit_depth: 24, dop: true, bit_perfect: true })
+    expect(b.outputInfo.dop).toBe(true)
+  })
+
+  it("gets a waveform without holding up the other commands", async () => {
+    const b = create()
+    let answer
+    api.replies.analyze = () => new Promise((r) => (answer = r))
+    const wave = b.waveform("/a.flac", 200)
+    b.pause()
+    await settle()
+    expect(api.names()).toContain("pause")
+    expect(api.calls).toContainEqual(["analyze", { path: "/a.flac", points: 200 }])
+    answer({ ok: true, reply: { event: "analysis", waveform: [0.1, 0.9] } })
+    expect(await wave).toEqual([0.1, 0.9])
+  })
+
+  it("has no waveform when the analysis fails", async () => {
+    const b = create()
+    api.replies.analyze = { ok: false, code: "bad_request", message: "unknown command" }
+    expect(await b.waveform("/a.flac", 200)).toEqual([])
+    api.replies.analyze = { ok: true, reply: { event: "analysis", waveform: [], error: "decode failed" } }
+    expect(await b.waveform("/a.flac", 200)).toEqual([])
+  })
+
+  it("turns the spectrum on and passes its bands along", async () => {
+    const b = create()
+    const seen = vi.fn()
+    b.onSpectrum(seen)
+    b.setSpectrum(32)
+    await settle()
+    expect(api.calls).toContainEqual(["set_spectrum", { bands: 32 }])
+    api.emit({ event: "spectrum", bands: [-6, -40] })
+    expect(seen).toHaveBeenCalledWith([-6, -40])
+  })
+})

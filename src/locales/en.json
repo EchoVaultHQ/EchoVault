@@ -440,6 +440,10 @@
         "exclusiveHint": "EchoVault takes the device and sends it the file's own sample rate. Other apps can't play through it meanwhile. Falls back to shared if the device refuses.",
         "bitPerfect": "Bit-perfect",
         "bitPerfectNote": "Skips volume, equalizer and loudness normalization when the samples reach the device exactly as decoded. Use your DAC or amp for volume.",
+        "dop": "DSD over PCM (DoP)",
+        "dopNote": "Sends DSD to the DAC unconverted. Turn it on only if your DAC supports DoP; otherwise you will hear noise. Volume and EQ have no effect on DSD while it is on.",
+        "spectrum": "Spectrum in the player bar",
+        "lineDop": "Output: {line} (DoP)",
         "deviceNoExclusive": "This device doesn't offer exclusive access, so it will play in shared mode.",
         "appleOnMixer": "Apple Music plays through the system mixer for now. This choice applies to your library tracks.",
         "line": "Output: {line}",
@@ -1081,6 +1085,7 @@
     "volumeNote": "Volume is a digital gain applied before the output",
     "artistLink": "Go to {artist}",
     "alacUnsupported": "ALAC isn't playable yet",
+    "dsdNeedsEngine": "DSD plays only with the native engine",
     "error": {
       "missing": "Can't play “{title}”: the file is missing or was moved",
       "damaged": "Can't play “{title}”: the file may be damaged",

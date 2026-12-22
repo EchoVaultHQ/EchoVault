@@ -20,11 +20,22 @@ const AUDIO_FORMATS = {
 
 export const AUDIO_EXTENSIONS = Object.keys(AUDIO_FORMATS)
 
+// DSD plays only through the native engine, never in Chromium, so it is kept
+// out of AUDIO_FORMATS and imported only once an engine that can play it has
+// been seen on this computer.
+const DSD_EXTENSIONS = [".dsf", ".dff"]
+let dsdImport = false
+
+export function setDsdImport(enabled) {
+  dsdImport = !!enabled
+}
+
 export function audioMimeType(filePath) {
   const ext = path.extname(filePath || "").toLowerCase()
   return Object.hasOwn(AUDIO_FORMATS, ext) ? AUDIO_FORMATS[ext] : null
 }
 
 export function isAudioFile(filePath) {
-  return audioMimeType(filePath) !== null
+  if (audioMimeType(filePath) !== null) return true
+  return dsdImport && DSD_EXTENSIONS.includes(path.extname(filePath || "").toLowerCase())
 }

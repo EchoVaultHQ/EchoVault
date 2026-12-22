@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest"
-import { AUDIO_EXTENSIONS, isAudioFile, audioMimeType } from "./audioFormats.js"
+import { describe, it, expect, afterEach } from "vitest"
+import { AUDIO_EXTENSIONS, isAudioFile, audioMimeType, setDsdImport } from "./audioFormats.js"
 
 describe("audioFormats", () => {
   describe("isAudioFile", () => {
@@ -47,5 +47,21 @@ describe("audioFormats", () => {
     expect([...AUDIO_EXTENSIONS].sort()).toEqual(
       [".aac", ".flac", ".m4a", ".mp3", ".ogg", ".opus", ".wav"]
     )
+  })
+})
+
+describe("DSD import", () => {
+  afterEach(() => setDsdImport(false))
+
+  it("leaves DSD files out until the engine can play them", () => {
+    expect(isAudioFile("a.dsf")).toBe(false)
+    setDsdImport(true)
+    expect(isAudioFile("a.dsf")).toBe(true)
+    expect(isAudioFile("a.DFF")).toBe(true)
+  })
+
+  it("never offers DSD to the web player", () => {
+    setDsdImport(true)
+    expect(audioMimeType("a.dsf")).toBeNull()
   })
 })
