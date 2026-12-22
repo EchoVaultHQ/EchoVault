@@ -178,16 +178,39 @@
             :bands="player.eqBands"
             :preset="player.eqPreset"
             :enabled="player.eqEnabled"
+            :user-presets="userPresetNames"
             @update-band="(i, v) => player.setEQBand(i, v)"
             @update-preset="(name) => player.applyEQPreset(name)"
           />
 
           <div class="actions">
+            <BaseButton size="sm" variant="secondary" :disabled="!canSavePreset" @click="presetDialog = 'save'">
+              <BookmarkPlus :size="14" aria-hidden="true" />
+              {{ t("settings.audio.equalizer.savePreset") }}
+            </BaseButton>
+            <BaseButton v-if="isUserPreset" size="sm" variant="ghost" @click="presetDialog = 'delete'">
+              <Trash2 :size="14" aria-hidden="true" />
+              {{ t("settings.audio.equalizer.deletePreset") }}
+            </BaseButton>
+            <span class="actions-spacer"></span>
             <BaseButton size="sm" variant="ghost" :disabled="!canResetEq" @click="player.applyEQPreset('Flat')">
               <RotateCcw :size="14" aria-hidden="true" />
               {{ t("settings.audio.equalizer.reset") }}
             </BaseButton>
           </div>
+
+          <PromptDialog
+            :open="!!presetDialog"
+            :title="presetDialog === 'delete' ? t('settings.audio.equalizer.deleteTitle', { name: player.eqPreset }) : t('settings.audio.equalizer.saveTitle')"
+            :message="presetDialog === 'delete' ? t('settings.audio.equalizer.deleteMessage') : ''"
+            :label="presetDialog === 'delete' ? '' : t('settings.audio.equalizer.saveLabel')"
+            :initial="isUserPreset ? player.eqPreset : ''"
+            :confirm-label="presetDialog === 'delete' ? t('settings.audio.equalizer.deleteConfirm') : t('settings.audio.equalizer.saveConfirm')"
+            :cancel-label="t('settings.audio.equalizer.cancel')"
+            :danger="presetDialog === 'delete'"
+            @confirm="onPresetDialog"
+            @cancel="presetDialog = null"
+          />
         </AudioModule>
 
         <AudioModule
@@ -251,13 +274,14 @@
 <script setup>
 import { useI18n } from "vue-i18n"
 import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue"
-import { RotateCcw } from "@lucide/vue"
+import { RotateCcw, BookmarkPlus, Trash2 } from "@lucide/vue"
 import { usePlayerStore } from "../../store/player.js"
 import { useLoudnessStore } from "../../store/loudness.js"
 import SettingsSection from "../ui/SettingsSection.vue"
 import AudioModule from "./AudioModule.vue"
 import ToggleSwitch from "../ui/ToggleSwitch.vue"
 import BaseButton from "../ui/BaseButton.vue"
+import PromptDialog from "../ui/PromptDialog.vue"
 import OptionList from "../ui/OptionList.vue"
 import EqualizerPanel from "../EqualizerPanel.vue"
 import SignalPathCard from "./SignalPathCard.vue"
@@ -386,6 +410,19 @@ const outputLine = computed(() => {
 // ---- equalizer --------------------------------------------------------------
 
 const clipRisk = computed(() => player.eqEnabled && player.eqBands.some((b) => b > 0))
+const presetDialog = ref(null) // "save" | "delete" | null
+const userPresetNames = computed(() => Object.keys(player.eqUserPresets))
+const isUserPreset = computed(() => player.eqPreset in player.eqUserPresets)
+// Nothing to save while the curve is a stock preset or already saved as it is.
+const canSavePreset = computed(() => player.eqPreset === "Custom" || (isUserPreset.value && player.eqBands.some((b, i) => b !== player.eqUserPresets[player.eqPreset][i])))
+
+function onPresetDialog(name) {
+  const mode = presetDialog.value
+  presetDialog.value = null
+  if (mode === "delete") player.deleteEQPreset(player.eqPreset)
+  else if (mode === "save") player.saveEQPreset(name)
+}
+
 const canResetEq = computed(() => player.eqBands.some((b) => b !== 0) || player.eqPreset !== "Flat")
 
 // ---- loudness ---------------------------------------------------------------
@@ -435,9 +472,10 @@ const outputReadout = computed(() => {
   return `${+(info.sampleRate / 1000).toFixed(1)} kHz · ${info.float ? "32-bit float" : `${info.bitDepth}-bit`}`
 })
 
-const eqReadout = computed(() =>
-  player.eqEnabled ? t(`settings.audio.equalizer.presets.${player.eqPreset}`) : "",
-)
+const eqReadout = computed(() => {
+  if (!player.eqEnabled) return ""
+  return isUserPreset.value ? player.eqPreset : t(`settings.audio.equalizer.presets.${player.eqPreset}`)
+})
 
 const loudnessReadout = computed(() =>
   loudness.library.total > 0 ? `${loudness.library.scanned} / ${loudness.library.total}` : "",
@@ -645,6 +683,9 @@ function doReset() {
   align-items: center;
   gap: var(--space-3);
   margin-top: var(--space-4);
+}
+.actions-spacer {
+  flex: 1;
 }
 .confirm-text {
   font-size: var(--font-size-sm);

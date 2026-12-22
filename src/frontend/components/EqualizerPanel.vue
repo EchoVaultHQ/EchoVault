@@ -71,6 +71,7 @@ const props = defineProps({
   bands: { type: Array, required: true },
   preset: { type: String, required: true },
   enabled: { type: Boolean, required: true },
+  userPresets: { type: Array, default: () => [] }, // names the listener saved
 })
 
 defineEmits(["update-band", "update-preset"])
@@ -82,6 +83,7 @@ const presetOptions = computed(() => [
     ? [{ value: "Custom", label: t("settings.audio.equalizer.presets.Custom"), disabled: true }]
     : []),
   ...PRESET_NAMES.map((name) => ({ value: name, label: t(`settings.audio.equalizer.presets.${name}`) })),
+  ...props.userPresets.map((name) => ({ value: name, label: name })),
 ])
 
 const TICKS = [12, 6, 0, -6, -12]

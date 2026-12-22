@@ -39,6 +39,19 @@ function readPersistedBands() {
   }
 }
 
+function readUserEqPresets() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem("eqUserPresets") || "{}")
+    const out = {}
+    for (const [name, bands] of Object.entries(parsed || {})) {
+      if (Array.isArray(bands) && bands.length === EQ_BANDS.length && bands.every(Number.isFinite)) out[name] = bands
+    }
+    return out
+  } catch {
+    return {}
+  }
+}
+
 const initialEqEnabled = localStorage.getItem("eqEnabled") !== "false" // default true
 const initialEqPreset = localStorage.getItem("eqPreset") || "Flat"
 const initialEqBands = readPersistedBands() || EQ_PRESETS.Flat.slice()
@@ -184,6 +197,7 @@ export const usePlayerStore = defineStore("player", {
     eqEnabled: initialEqEnabled,
     eqPreset: initialEqPreset, // preset name, or "Custom"
     eqBands: initialEqBands, // 10 dB values, -12..12, aligned to EQ_BANDS
+    eqUserPresets: readUserEqPresets(), // { name: [10 dB values] } the listener saved
     normalizationEnabled: initialNormalizationEnabled,
     outputDeviceId: initialOutputDeviceId, // '' = system default
     outputDevices: [], // populated at runtime via refreshOutputDevices()
@@ -875,13 +889,38 @@ export const usePlayerStore = defineStore("player", {
     },
 
     applyEQPreset(name) {
-      const bands = EQ_PRESETS[name]
+      const bands = EQ_PRESETS[name] || this.eqUserPresets[name]
       if (!bands) return
       this.eqBands = bands.slice()
       this.eqPreset = name
       if (this.eqEnabled) backend.setEq(this.eqBands)
       localStorage.setItem("eqBands", JSON.stringify(this.eqBands))
       localStorage.setItem("eqPreset", name)
+    },
+
+    // Save the current curve under a name of the listener's choosing. A name that
+    // belongs to a built-in preset gets a suffix so the built-ins stay intact.
+    // Returns the name it was stored under, or "" when the name is empty.
+    saveEQPreset(rawName) {
+      let name = String(rawName ?? "").trim().slice(0, 40)
+      if (!name) return ""
+      if (name in EQ_PRESETS || name === "Custom") name = `${name} (mine)`
+      this.eqUserPresets = { ...this.eqUserPresets, [name]: this.eqBands.slice() }
+      this.eqPreset = name
+      localStorage.setItem("eqUserPresets", JSON.stringify(this.eqUserPresets))
+      localStorage.setItem("eqPreset", name)
+      return name
+    },
+
+    deleteEQPreset(name) {
+      if (!(name in this.eqUserPresets)) return
+      const { [name]: _gone, ...rest } = this.eqUserPresets
+      this.eqUserPresets = rest
+      localStorage.setItem("eqUserPresets", JSON.stringify(rest))
+      if (this.eqPreset === name) {
+        this.eqPreset = "Custom" // the curve stays; it just has no saved name now
+        localStorage.setItem("eqPreset", "Custom")
+      }
     },
 
     setEQEnabled(enabled) {
