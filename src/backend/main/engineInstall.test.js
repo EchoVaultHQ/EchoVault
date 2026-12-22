@@ -40,7 +40,8 @@ const base = (userData) => ({ manifest, platformKey: "win32-x64", userData })
 describe("enginePlatformKey", () => {
   it("names the platforms an engine ships for, and nothing else", () => {
     expect(enginePlatformKey("win32", "x64")).toBe("win32-x64")
-    expect(enginePlatformKey("darwin", "arm64")).toBe("darwin-arm64")
+    // No Mac binary in the pinned release yet.
+    expect(enginePlatformKey("darwin", "arm64")).toBeNull()
     expect(enginePlatformKey("linux", "x64")).toBe("linux-x64")
     expect(enginePlatformKey("darwin", "x64")).toBeNull()
     expect(enginePlatformKey("win32", "arm64")).toBeNull()
