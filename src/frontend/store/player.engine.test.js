@@ -777,35 +777,10 @@ describe("engine features", () => {
 
   it("does not ask an older engine for any of it", async () => {
     const api = await native({ phase4: false })
-    store.setShowSpectrum(true)
     await store.setTrack(track())
     await settle()
     expect(api.names()).not.toContain("analyze")
-    expect(api.names()).not.toContain("set_spectrum")
     expect(store.waveform).toEqual([])
-  })
-
-  it("streams the spectrum only while it is switched on, and remembers the choice", async () => {
-    const api = await native()
-    store.setShowSpectrum(true)
-    await settle()
-    expect(api.requests).toContainEqual(["set_spectrum", { bands: 24 }])
-    api.emit({ event: "spectrum", bands: [-6] })
-    expect(store.spectrum).toEqual([-6])
-    store.setShowSpectrum(false)
-    await settle()
-    expect(store.spectrum).toEqual([])
-    expect(localStorage.getItem("showSpectrum")).toBe("false")
-  })
-
-  it("does not leave the last track's bars up for the next one", async () => {
-    const api = await native()
-    store.setShowSpectrum(true)
-    await store.setTrack(track())
-    api.emit({ event: "spectrum", bands: [-6] })
-    // A DoP track, or an Apple one, sends no spectrum of its own.
-    await store.playTrack("/music/other.dsf")
-    expect(store.spectrum).toEqual([])
   })
 
   it("keeps DoP with the output mode, and drops it on leaving exclusive", async () => {

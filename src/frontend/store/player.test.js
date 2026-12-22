@@ -200,6 +200,51 @@ describe("usePlayerStore", () => {
       expect(store.eqPreset).not.toBe("Nonexistent")
     })
 
+    it("saves the current curve as a named preset, applies it later, and persists it", () => {
+      const store = usePlayerStore()
+      store.setEQBand(0, 7)
+      expect(store.saveEQPreset("  Late night  ")).toBe("Late night")
+      expect(store.eqPreset).toBe("Late night")
+      expect(JSON.parse(localStorage.getItem("eqUserPresets"))["Late night"][0]).toBe(7)
+
+      store.applyEQPreset("Rock")
+      store.applyEQPreset("Late night")
+      expect(store.eqBands[0]).toBe(7)
+    })
+
+    it("never overwrites a built-in preset and ignores an empty name", () => {
+      const store = usePlayerStore()
+      store.setEQBand(1, 5)
+      expect(store.saveEQPreset("Rock")).toBe("Rock (mine)")
+      expect(store.applyEQPreset("Rock") ?? true).toBe(true)
+      expect(store.eqBands).toEqual([4, 3, 2, 0, -1, 0, 2, 3, 4, 4])
+      expect(store.saveEQPreset("   ")).toBe("")
+    })
+
+    it("keeps at most five saved presets, but still lets you overwrite one", () => {
+      const store = usePlayerStore()
+      for (let i = 1; i <= 5; i++) {
+        store.setEQBand(0, i)
+        expect(store.saveEQPreset(`P${i}`)).toBe(`P${i}`)
+      }
+      store.setEQBand(0, -3)
+      expect(store.saveEQPreset("P6")).toBe("")
+      expect(Object.keys(store.eqUserPresets)).toHaveLength(5)
+      expect(store.saveEQPreset("P2")).toBe("P2")
+      expect(store.eqUserPresets.P2[0]).toBe(-3)
+    })
+
+    it("deleting the active saved preset keeps the curve and falls back to Custom", () => {
+      const store = usePlayerStore()
+      store.setEQBand(2, 4)
+      store.saveEQPreset("Mine")
+      store.deleteEQPreset("Mine")
+      expect(store.eqUserPresets).toEqual({})
+      expect(store.eqPreset).toBe("Custom")
+      expect(store.eqBands[2]).toBe(4)
+      expect(JSON.parse(localStorage.getItem("eqUserPresets"))).toEqual({})
+    })
+
     it("setEQEnabled(false) zeroes every live filter, and re-enabling restores the band values", () => {
       const store = usePlayerStore()
       store.eqEnabled = true

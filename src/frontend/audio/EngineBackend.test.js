@@ -554,7 +554,7 @@ describe("dispose", () => {
   })
 })
 
-describe("DSD, waveform and spectrum", () => {
+describe("DSD and waveform", () => {
   it("asks for DoP only when it is wanted", async () => {
     const b = create()
     await b.setOutputMode("exclusive", false, true)
@@ -596,14 +596,4 @@ describe("DSD, waveform and spectrum", () => {
     expect(await b.waveform("/a.flac", 200)).toEqual([])
   })
 
-  it("turns the spectrum on and passes its bands along", async () => {
-    const b = create()
-    const seen = vi.fn()
-    b.onSpectrum(seen)
-    b.setSpectrum(32)
-    await settle()
-    expect(api.calls).toContainEqual(["set_spectrum", { bands: 32 }])
-    api.emit({ event: "spectrum", bands: [-6, -40] })
-    expect(seen).toHaveBeenCalledWith([-6, -40])
-  })
 })

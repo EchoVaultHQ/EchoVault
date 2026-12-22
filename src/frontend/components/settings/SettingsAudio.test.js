@@ -320,7 +320,7 @@ describe("SettingsAudio.vue equalizer", () => {
   })
 })
 
-describe("SettingsAudio.vue DSD and spectrum", () => {
+describe("SettingsAudio.vue DSD", () => {
   let player
   beforeEach(() => {
     localStorage.clear()
@@ -340,15 +340,11 @@ describe("SettingsAudio.vue DSD and spectrum", () => {
     player.engineFeatures = { phase4: false }
     await wrapper.vm.$nextTick()
     expect(wrapper.find('[aria-labelledby="dop-label"]').exists()).toBe(false)
-    expect(wrapper.find('[aria-labelledby="spectrum-label"]').exists()).toBe(false)
   })
 
-  it("switches the spectrum and says when DoP is in use", async () => {
+  it("says when DoP is in use", async () => {
     player.outputInfo = { sampleRate: 176400, bitDepth: 24, mode: "exclusive", dop: true, bitPerfect: true }
     const wrapper = mountWithPlugins(SettingsAudio)
-    const spy = vi.spyOn(player, "setShowSpectrum").mockImplementation(() => {})
-    await wrapper.find('[aria-labelledby="spectrum-label"]').trigger("click")
-    expect(spy).toHaveBeenCalledWith(true)
     expect(wrapper.find(".output-line").text()).toContain("DoP")
   })
 })

@@ -22,7 +22,6 @@ const COMMANDS = {
   set_device: {},
   set_output: {},
   list_devices: { reply: "devices" },
-  set_spectrum: {},
   // Decodes the whole file, possibly behind a loudness scan.
   analyze: { reply: "analysis", timeoutMs: 120000 },
 }

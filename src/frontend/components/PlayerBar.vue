@@ -1,11 +1,21 @@
 <template>
   <div ref="wrapperEl" class="playerbar-wrapper">
-    <!-- === PROGRESS BAR === -->
+    <!-- Polite announcements: the current track (debounced) and any playback failure -->
+    <p class="sr-only" role="status" aria-live="polite" data-testid="now-playing-status">{{ announcement }}</p>
+
+    <footer class="player-bar floating" data-tour="player" :class="{ 'signal-open': signalVisible }">
+      <!-- Signal path: the bar grows upward to hold it instead of raising a separate card -->
+      <div id="signal-drawer" class="signal-drawer" :inert="!signalVisible" @keydown.esc="signalOpen = false">
+        <div class="signal-drawer-inner">
+          <SignalReadout />
+        </div>
+      </div>
+    <!-- Scrubber: the top edge of the bar, above the controls -->
     <div class="progress-bar-row">
       <span class="time-label time-elapsed" aria-hidden="true">{{ formatTime(player.currentTime) }}</span>
       <div
         class="progress-bar"
-        :class="{ dragging: isDragging, loading: player.isLoading, inert: !hasDuration }"
+        :class="{ dragging: isDragging, loading: player.isLoading, inert: !hasDuration, 'has-waveform': waveBars.length }"
         :style="{ '--p': shownProgress }"
         role="slider"
         :tabindex="hasDuration ? 0 : -1"
@@ -23,15 +33,21 @@
         @mouseleave="hideHoverTime"
         @keydown="onSeekKey($event)"
       >
-        <svg
-          v-if="player.waveform.length"
-          class="waveform"
-          :viewBox="`0 0 ${player.waveform.length} 2`"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path :d="waveformPath" />
-        </svg>
+        <!-- Two copies of one drawing: the second is clipped to the played part -->
+        <template v-if="waveBars.length">
+          <div class="wave-wrap" aria-hidden="true">
+            <svg class="waveform" :viewBox="`0 0 ${waveBars.length} 1`" preserveAspectRatio="none">
+              <path :d="waveformPath" />
+            </svg>
+            <div class="waveform-played">
+              <svg :viewBox="`0 0 ${waveBars.length} 1`" preserveAspectRatio="none">
+                <path :d="waveformPath" />
+              </svg>
+            </div>
+          </div>
+          <div class="playhead" aria-hidden="true"></div>
+          <div v-if="hoverTimeVisible" class="hover-line" :style="{ left: hoverX + 'px' }" aria-hidden="true"></div>
+        </template>
         <div class="progress-track">
           <div class="progress-fill"></div>
           <div class="progress-thumb"></div>
@@ -42,31 +58,19 @@
       </div>
       <span class="time-label time-remaining" aria-hidden="true">{{ remainingText || "—" }}</span>
     </div>
-
-    <!-- Polite announcements: the current track (debounced) and any playback failure -->
-    <p class="sr-only" role="status" aria-live="polite" data-testid="now-playing-status">{{ announcement }}</p>
-
-    <footer class="player-bar floating" data-tour="player" :class="{ 'signal-open': signalVisible }">
-      <!-- Signal path: the bar grows upward to hold it instead of raising a separate card -->
-      <div id="signal-drawer" class="signal-drawer" :inert="!signalVisible" @keydown.esc="signalOpen = false">
-        <div class="signal-drawer-inner">
-          <SignalReadout />
-        </div>
-      </div>
       <div class="player-row">
       <!-- LEFT: Song Info -->
       <div class="song-info">
-        <div v-if="player.isPlaying && player.spectrum.length" class="spectrum" aria-hidden="true">
-          <span v-for="(db, i) in player.spectrum" :key="i" :style="{ transform: `scaleY(${barHeight(db)})` }"></span>
+        <div class="art">
+          <Cover
+            class="song-cover"
+            :src="player.currentTrack?.coverDataUrl || ''"
+            :size="60"
+            radius="md"
+            :thumb-width="128"
+            alt=""
+          />
         </div>
-        <Cover
-          class="song-cover"
-          :src="player.currentTrack?.coverDataUrl || ''"
-          :size="52"
-          radius="md"
-          :thumb-width="128"
-          alt=""
-        />
 
         <div class="song-details">
           <p class="song-title" :title="trackTitle">{{ trackTitle }}</p>
@@ -85,10 +89,22 @@
           </button>
           <span v-else class="artist-name" :title="artistName">{{ artistName }}</span>
         </div>
-        <SignalChip v-model:open="signalOpen" inline />
+        <button
+          type="button"
+          class="icon-btn like-btn"
+          :class="{ 'is-liked': player.currentTrack?.isLiked, active: player.currentTrack?.isLiked }"
+          :disabled="!hasTrack"
+          :aria-label="likeLabel"
+          :aria-pressed="player.currentTrack?.isLiked ? 'true' : 'false'"
+          :title="likeLabel"
+          @click="toggleLikedSong()"
+        >
+          <Heart :size="17" :fill="player.currentTrack?.isLiked ? 'currentColor' : 'none'" aria-hidden="true" />
+        </button>
       </div>
 
-      <!-- CENTER: Playback cluster -->
+      <!-- CENTER: transport over the scrubber -->
+      <div class="transport">
       <div class="controls">
         <button
           type="button"
@@ -123,7 +139,7 @@
           @click="togglePlay"
         >
           <span v-if="player.isLoading" class="spinner" aria-hidden="true"></span>
-          <component :is="isPlaying ? Pause : Play" v-else :size="24" fill="currentColor" aria-hidden="true" />
+          <component :is="isPlaying ? Pause : Play" v-else :size="20" fill="currentColor" aria-hidden="true" />
         </button>
 
         <button
@@ -150,21 +166,12 @@
         </button>
       </div>
 
+      </div>
+
       <!-- RIGHT: Utility cluster + Volume -->
       <div class="right-section">
+        <SignalChip v-model:open="signalOpen" inline />
         <div class="track-utils">
-          <button
-            type="button"
-            class="icon-btn like-btn"
-            :class="{ 'is-liked': player.currentTrack?.isLiked, active: player.currentTrack?.isLiked }"
-            :disabled="!hasTrack"
-            :aria-label="likeLabel"
-            :aria-pressed="player.currentTrack?.isLiked ? 'true' : 'false'"
-            :title="likeLabel"
-            @click="toggleLikedSong()"
-          >
-            <Heart :size="17" :fill="player.currentTrack?.isLiked ? 'currentColor' : 'none'" aria-hidden="true" />
-          </button>
           <button
             type="button"
             class="icon-btn queue-btn"
@@ -370,7 +377,7 @@ const moreOpen = ref(false)
 const moreEl = ref(null)
 
 // narrow bar: the volume slider moves into a vertical popup instead of being cut
-const COMPACT_BELOW = 1100
+const COMPACT_BELOW = 1240
 const wrapperEl = ref(null)
 const compact = ref(false)
 const volumeOpen = ref(false)
@@ -426,17 +433,55 @@ const safeProgress = computed(() => {
 // while dragging the bar follows the pointer; the audio seeks once, on release
 const shownProgress = computed(() => (isDragging.value ? dragRatio.value : safeProgress.value))
 
-// One thin bar per point, mirrored about the middle of the 2-unit box.
-const waveformPath = computed(() =>
-  player.waveform
-    .map((peak, i) => {
-      const h = +(Math.max(0.04, Math.min(1, peak)) * 2).toFixed(3)
-      return `M${i} ${+(1 - h / 2).toFixed(3)}h0.7v${h}h-0.7z`
+// The engine sends more peaks than the scrubber can show as separate points.
+const MAX_BARS = 220
+const waveBars = computed(() => {
+  const peaks = player.waveform
+  let bars = peaks
+  if (peaks.length > MAX_BARS) {
+    // the mean of each slice, not its peak: a loud master would otherwise be a solid block
+    bars = Array.from({ length: MAX_BARS }, (_, i) => {
+      const slice = peaks.slice(
+        Math.floor((i * peaks.length) / MAX_BARS),
+        Math.floor(((i + 1) * peaks.length) / MAX_BARS)
+      )
+      return slice.reduce((sum, p) => sum + p, 0) / slice.length
     })
-    .join("")
-)
-// Levels run from -90 dB (nothing) to 0 dB (full scale).
-const barHeight = (db) => Math.max(0, Math.min(1, 1 + db / 90))
+  }
+  if (bars.length < 8) return bars
+  // Modern masters sit near full scale everywhere, so stretch the range the track
+  // really uses (10th..97th percentile) or the silhouette is a flat wall.
+  const sorted = [...bars].sort((x, y) => x - y)
+  const lo = sorted[Math.floor(sorted.length * 0.1)]
+  const hi = sorted[Math.floor(sorted.length * 0.97)]
+  const span = hi - lo
+  if (span < 0.02) return bars
+  const stretched = bars.map((v) => Math.min(1, Math.max(0, (v - lo) / span)))
+  // light smoothing so neighbouring points read as one contour, detail kept
+  return stretched.map((v, i) => (stretched[i - 1] ?? v) * 0.15 + v * 0.7 + (stretched[i + 1] ?? v) * 0.15)
+})
+
+// Segments that continue a path from pts[0] as one smooth line (quadratic
+// curves through the midpoints).
+function smoothSegments(pts) {
+  let d = ""
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = ((pts[i][0] + pts[i + 1][0]) / 2).toFixed(3)
+    const my = ((pts[i][1] + pts[i + 1][1]) / 2).toFixed(3)
+    d += `Q${pts[i][0]} ${pts[i][1]} ${mx} ${my}`
+  }
+  const last = pts[pts.length - 1]
+  return d + `L${last[0]} ${last[1]}`
+}
+
+// The upper half of the silhouette on a 1-unit box: it rises from a baseline.
+const waveformPath = computed(() => {
+  const bars = waveBars.value
+  if (!bars.length) return ""
+  const rise = (v) => +(0.1 + 0.9 * Math.min(1, Math.max(0, v)) ** 1.15).toFixed(3)
+  const top = bars.map((v, i) => [i + 0.5, +(1 - rise(v)).toFixed(3)])
+  return `M${top[0][0]} 1L${top[0][0]} ${top[0][1]}${smoothSegments(top)}L${top[top.length - 1][0]} 1Z`
+})
 
 const remainingText = computed(() => formatRemaining(player.duration, player.currentTime))
 const seekText = computed(() =>
@@ -538,7 +583,8 @@ const openArtistFromPlayer = () => {
 
 .playerbar-wrapper {
   container-type: inline-size;
-  padding: 10px 20px 16px;
+  /* same edges and radius as the shell cards above */
+  padding: 0 var(--gutter) var(--gutter);
   -webkit-app-region: no-drag;
 }
 
@@ -554,20 +600,25 @@ const openArtistFromPlayer = () => {
   border: 0;
 }
 
-/* Playback progress bar */
+/* Scrubber: the second line of the centre column */
 .progress-bar-row {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 14px 6px;
+  align-items: flex-end;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-4) 0;
+  flex-shrink: 0;
 }
 
 .time-label {
+  align-self: flex-end;
+  line-height: 1;
+  padding-bottom: 1px;
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
-  min-width: 40px;
+  min-width: 5ch;
   flex-shrink: 0;
 }
 
@@ -575,46 +626,115 @@ const openArtistFromPlayer = () => {
   text-align: right;
 }
 
-/* a 24px-tall hit area around the 4px track: the scrub control is easy to land on */
 .progress-bar {
   position: relative;
   flex: 1;
-  height: 24px;
+  height: 26px;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   cursor: pointer;
   touch-action: none;
   border-radius: var(--radius-sm);
+  container-type: inline-size;
 }
 
 .progress-bar.inert {
   cursor: default;
 }
 
-.waveform {
+/* The drawing melts into the bar at both ends instead of stopping at an edge. */
+.wave-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+
+/* a baseline the silhouette rises from */
+.has-waveform::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--border-subtle);
+  pointer-events: none;
+}
+
+.waveform,
+.waveform-played,
+.waveform-played svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  fill: var(--border-strong);
+  overflow: visible;
   pointer-events: none;
 }
 
-.spectrum {
-  display: flex;
-  align-items: flex-end;
-  gap: 1px;
-  width: 48px;
-  height: 32px;
-  flex-shrink: 0;
+/* unplayed is a tint of the text colour, so it sits quietly on every theme */
+.waveform path {
+  fill: color-mix(in srgb, var(--text-primary) 16%, transparent);
 }
 
-.spectrum span {
-  flex: 1;
-  height: 100%;
-  background: var(--accent);
-  transform-origin: bottom;
-  transition: transform var(--dur-fast) linear;
+.waveform-played path {
+  fill: color-mix(in srgb, var(--accent) 82%, var(--surface-1));
+}
+
+/* the clip and its drawing move in opposite directions, so the bars stay put
+   while the lit part grows: compositor-only */
+.waveform-played {
+  overflow: hidden;
+  transform: translateX(calc((var(--p, 0) - 1) * 100%));
+  transition: transform var(--dur-base) linear;
+}
+
+.waveform-played svg {
+  transform: translateX(calc((1 - var(--p, 0)) * 100%));
+  transition: transform var(--dur-base) linear;
+}
+
+.progress-bar.dragging .waveform-played,
+.progress-bar.dragging .waveform-played svg {
+  transition: none;
+}
+
+/* with a waveform, the drawing is the track */
+.has-waveform .progress-track {
+  visibility: hidden;
+}
+
+/* a soft playhead rides the boundary between played and unplayed */
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: var(--radius-full);
+  background: var(--text-primary);
+  transform: translateX(calc(var(--p, 0) * 100cqw));
+  transition: transform var(--dur-base) linear, opacity var(--dur-fast) var(--ease-out);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.progress-bar.dragging .playhead {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.progress-bar.inert .playhead {
+  opacity: 0;
+}
+
+.hover-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: color-mix(in srgb, var(--text-primary) 45%, transparent);
+  pointer-events: none;
 }
 
 .progress-bar.loading .progress-track {
@@ -629,6 +749,7 @@ const openArtistFromPlayer = () => {
 .progress-track {
   position: relative;
   width: 100%;
+  margin-bottom: 2px;
   height: 4px;
   border-radius: var(--radius-full);
   background: var(--border-strong);
@@ -682,7 +803,7 @@ const openArtistFromPlayer = () => {
 
 .hover-time {
   position: absolute;
-  bottom: 110%;
+  top: 0;
   background: var(--surface-3);
   color: var(--text-primary);
   font-family: var(--font-mono);
@@ -695,25 +816,25 @@ const openArtistFromPlayer = () => {
   z-index: var(--z-tooltip, 100);
 }
 
-/* Player bar layout: a hairline pill on the canvas (no tint, no glass) */
+/* The player bar: one card, three columns, the transport on the true centre */
 .player-bar {
   display: flex;
   flex-direction: column;
   background: var(--surface-1);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-float);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.8);
   overflow: hidden;
 }
 
 .player-row {
-  height: 80px;
+  height: 76px;
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 38cqw, 720px) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-4);
-  padding: 0 var(--space-5);
+  padding: 0 var(--space-4);
 }
 
 /* Signal drawer: same surface as the bar, separated by a hairline. Rows animate
@@ -733,7 +854,7 @@ const openArtistFromPlayer = () => {
 .signal-drawer-inner {
   min-height: 0;
   overflow: hidden;
-  margin: 0 var(--space-5);
+  margin: 0 var(--space-4);
 }
 
 .signal-open .signal-drawer-inner {
@@ -749,8 +870,12 @@ const openArtistFromPlayer = () => {
   min-width: 0;
 }
 
-.song-cover {
+.art {
+  position: relative;
   flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  line-height: 0;
 }
 
 .song-details {
@@ -758,7 +883,7 @@ const openArtistFromPlayer = () => {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
 }
 
 .song-title {
@@ -815,10 +940,18 @@ const openArtistFromPlayer = () => {
 }
 
 /* CENTER */
+.transport {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
 .controls {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 /* RIGHT */
@@ -833,17 +966,21 @@ const openArtistFromPlayer = () => {
 .track-utils {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
 }
 
-/* 40px visual target; the padding makes each hit area bigger than the icon */
+.right-section .signal-wrap {
+  margin-right: var(--space-1);
+  white-space: nowrap;
+}
+
+/* 36px round targets */
 .icon-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
-  min-height: 40px;
+  min-width: 36px;
+  min-height: 36px;
   padding: 0;
   border-radius: var(--radius-full);
   color: var(--text-secondary);
@@ -875,7 +1012,7 @@ const openArtistFromPlayer = () => {
 .icon-btn.active::after {
   content: "";
   position: absolute;
-  bottom: 4px;
+  bottom: 2px;
   left: 50%;
   width: 4px;
   height: 4px;
@@ -885,10 +1022,10 @@ const openArtistFromPlayer = () => {
 }
 
 .play-btn {
-  min-width: 44px;
-  min-height: 44px;
-  width: 44px;
-  height: 44px;
+  min-width: 40px;
+  min-height: 40px;
+  width: 40px;
+  height: 40px;
   background: var(--text-primary);
   color: var(--surface-0);
 }
@@ -960,7 +1097,7 @@ const openArtistFromPlayer = () => {
 .volume-slider {
   -webkit-appearance: none;
   appearance: none;
-  width: 110px;
+  width: clamp(64px, 6cqw, 104px);
   height: 24px;
   margin: 0;
   background: transparent;
@@ -1047,6 +1184,7 @@ const openArtistFromPlayer = () => {
 
 @container (max-width: 820px) {
   .player-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 300px) auto;
     gap: var(--space-2);
     padding: 0 var(--space-3);
   }
@@ -1058,13 +1196,18 @@ const openArtistFromPlayer = () => {
   }
 }
 
-
 @media (prefers-reduced-motion: reduce) {
   .signal-drawer { transition: none; }
   .spinner { animation: none; }
-  .progress-fill { transition: none; }
+  .progress-fill,
+  .waveform-played,
+  .waveform-played svg,
+  .playhead { transition: none; }
 }
 :root[data-motion="reduced"] .spinner { animation: none; }
 :root[data-motion="reduced"] .signal-drawer { transition: none; }
-:root[data-motion="reduced"] .progress-fill { transition: none; }
+:root[data-motion="reduced"] .progress-fill,
+:root[data-motion="reduced"] .waveform-played,
+:root[data-motion="reduced"] .waveform-played svg,
+:root[data-motion="reduced"] .playhead { transition: none; }
 </style>

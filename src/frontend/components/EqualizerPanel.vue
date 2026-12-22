@@ -71,6 +71,7 @@ const props = defineProps({
   bands: { type: Array, required: true },
   preset: { type: String, required: true },
   enabled: { type: Boolean, required: true },
+  userPresets: { type: Array, default: () => [] }, // names the listener saved
 })
 
 defineEmits(["update-band", "update-preset"])
@@ -82,6 +83,7 @@ const presetOptions = computed(() => [
     ? [{ value: "Custom", label: t("settings.audio.equalizer.presets.Custom"), disabled: true }]
     : []),
   ...PRESET_NAMES.map((name) => ({ value: name, label: t(`settings.audio.equalizer.presets.${name}`) })),
+  ...props.userPresets.map((name) => ({ value: name, label: name })),
 ])
 
 const TICKS = [12, 6, 0, -6, -12]
@@ -151,7 +153,7 @@ const areaPath = computed(() => {
   gap: var(--space-2);
   padding: var(--space-4) var(--space-4) var(--space-3);
   border-radius: var(--radius-lg);
-  background: var(--surface-0);
+  background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--border-subtle);
 }
 
@@ -282,7 +284,7 @@ const areaPath = computed(() => {
   margin-left: -6px;
   border-radius: 50%;
   background: var(--text-primary);
-  box-shadow: 0 0 0 3px var(--surface-0), 0 0 0 4px var(--border-strong), 0 2px 6px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 3px var(--surface-2), 0 0 0 4px var(--border-strong), 0 2px 6px rgba(0, 0, 0, 0.6);
   transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-fast) var(--ease-out);
 }
 
@@ -292,7 +294,7 @@ const areaPath = computed(() => {
 
 .eq-slider:active:not(:disabled)::-webkit-slider-thumb {
   transform: scale(1.35);
-  box-shadow: 0 0 0 3px var(--surface-0), 0 0 0 4px var(--accent);
+  box-shadow: 0 0 0 3px var(--surface-2), 0 0 0 4px var(--accent);
 }
 
 .eq-slider:focus-visible {
@@ -300,7 +302,7 @@ const areaPath = computed(() => {
 }
 
 .eq-slider:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 3px var(--surface-0), 0 0 0 5px var(--accent);
+  box-shadow: 0 0 0 3px var(--surface-2), 0 0 0 5px var(--accent);
 }
 
 .eq-slider:disabled {
