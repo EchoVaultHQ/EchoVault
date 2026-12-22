@@ -34,4 +34,4 @@ Priorities: **P0** blocks a stable release, **P1** should land before it, **P2**
 
 ## Roadmap items that are not blockers
 
-Crossfade, exclusive and bit-perfect output (WASAPI, CoreAudio, ALSA, ASIO), automatic loudness scanning of new tracks, CUE sheets, APE and DSD, parametric EQ and other DSP, and analysis tools. See the table in the README.
+Crossfade, exclusive and bit-perfect output (WASAPI, CoreAudio, ALSA, ASIO), automatic loudness scanning of new tracks, CUE sheets, APE and DSD, parametric EQ and other DSP, and analysis tools. See the table in docs/ARCHITECTURE.md.
