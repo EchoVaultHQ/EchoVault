@@ -2,7 +2,7 @@ import { defineStore } from "pinia"
 import { isOnlineLyricsEnabled } from "../utils/lyricsOnline.js"
 import { useAppleStore } from "./apple.js"
 import { toRaw, watch } from "vue"
-import { EQ_BANDS, EQ_PRESETS } from "../utils/eqPresets.js"
+import { EQ_BANDS, EQ_PRESETS, MAX_USER_PRESETS } from "../utils/eqPresets.js"
 import { WebAudioBackend } from "../audio/WebAudioBackend.js"
 import { EngineBackend } from "../audio/EngineBackend.js"
 import { describePlaybackFailure, mediaErrorLabel } from "../utils/playbackErrors.js"
@@ -900,11 +900,13 @@ export const usePlayerStore = defineStore("player", {
 
     // Save the current curve under a name of the listener's choosing. A name that
     // belongs to a built-in preset gets a suffix so the built-ins stay intact.
-    // Returns the name it was stored under, or "" when the name is empty.
+    // Returns the name it was stored under, or "" when the name is empty or a new
+    // preset would go past the limit (overwriting a saved one is always fine).
     saveEQPreset(rawName) {
       let name = String(rawName ?? "").trim().slice(0, 40)
       if (!name) return ""
       if (name in EQ_PRESETS || name === "Custom") name = `${name} (mine)`
+      if (!(name in this.eqUserPresets) && Object.keys(this.eqUserPresets).length >= MAX_USER_PRESETS) return ""
       this.eqUserPresets = { ...this.eqUserPresets, [name]: this.eqBands.slice() }
       this.eqPreset = name
       localStorage.setItem("eqUserPresets", JSON.stringify(this.eqUserPresets))

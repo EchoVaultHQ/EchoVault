@@ -488,6 +488,7 @@
       "equalizer": {
         "title": "Equalizer",
         "savePreset": "Save as preset",
+        "presetLimit": "You can keep {max} saved presets. Delete one to save another.",
         "saveTitle": "Save equalizer preset",
         "saveLabel": "Preset name",
         "saveConfirm": "Save",

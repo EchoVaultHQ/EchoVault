@@ -184,7 +184,7 @@
           />
 
           <div class="actions">
-            <BaseButton size="sm" variant="secondary" :disabled="!canSavePreset" @click="presetDialog = 'save'">
+            <BaseButton size="sm" variant="secondary" :disabled="!canSavePreset" @click="presetFull = false; presetDialog = 'save'">
               <BookmarkPlus :size="14" aria-hidden="true" />
               {{ t("settings.audio.equalizer.savePreset") }}
             </BaseButton>
@@ -198,6 +198,10 @@
               {{ t("settings.audio.equalizer.reset") }}
             </BaseButton>
           </div>
+
+          <p v-if="presetLimitNote" class="note" role="status">
+            {{ t("settings.audio.equalizer.presetLimit", { max: MAX_USER_PRESETS }) }}
+          </p>
 
           <PromptDialog
             :open="!!presetDialog"
@@ -275,6 +279,7 @@
 import { useI18n } from "vue-i18n"
 import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue"
 import { RotateCcw, BookmarkPlus, Trash2 } from "@lucide/vue"
+import { MAX_USER_PRESETS } from "../../utils/eqPresets.js"
 import { usePlayerStore } from "../../store/player.js"
 import { useLoudnessStore } from "../../store/loudness.js"
 import SettingsSection from "../ui/SettingsSection.vue"
@@ -414,13 +419,19 @@ const presetDialog = ref(null) // "save" | "delete" | null
 const userPresetNames = computed(() => Object.keys(player.eqUserPresets))
 const isUserPreset = computed(() => player.eqPreset in player.eqUserPresets)
 // Nothing to save while the curve is a stock preset or already saved as it is.
-const canSavePreset = computed(() => player.eqPreset === "Custom" || (isUserPreset.value && player.eqBands.some((b, i) => b !== player.eqUserPresets[player.eqPreset][i])))
+const atPresetLimit = computed(() => userPresetNames.value.length >= MAX_USER_PRESETS)
+const presetFull = ref(false)
+const presetLimitNote = computed(() => presetFull.value || (atPresetLimit.value && !isUserPreset.value && player.eqPreset === "Custom"))
+const canSavePreset = computed(() => {
+  if (isUserPreset.value) return player.eqBands.some((b, i) => b !== player.eqUserPresets[player.eqPreset][i])
+  return player.eqPreset === "Custom" && !atPresetLimit.value
+})
 
 function onPresetDialog(name) {
   const mode = presetDialog.value
   presetDialog.value = null
   if (mode === "delete") player.deleteEQPreset(player.eqPreset)
-  else if (mode === "save") player.saveEQPreset(name)
+  else if (mode === "save") presetFull.value = !player.saveEQPreset(name) && !!name
 }
 
 const canResetEq = computed(() => player.eqBands.some((b) => b !== 0) || player.eqPreset !== "Flat")

@@ -17,4 +17,7 @@ export const EQ_PRESETS = {
   Acoustic: [3, 3, 2, 1, 1, 2, 3, 3, 2, 2],
 }
 
+// How many presets of their own a listener can keep.
+export const MAX_USER_PRESETS = 5
+
 export const PRESET_NAMES = Object.keys(EQ_PRESETS)

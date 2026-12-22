@@ -488,6 +488,7 @@
       "equalizer": {
         "title": "イコライザー",
         "savePreset": "プリセットとして保存",
+        "presetLimit": "保存できるプリセットは{max}件までです。別のプリセットを削除すると保存できます。",
         "saveTitle": "イコライザーのプリセットを保存",
         "saveLabel": "プリセット名",
         "saveConfirm": "保存",

@@ -221,6 +221,19 @@ describe("usePlayerStore", () => {
       expect(store.saveEQPreset("   ")).toBe("")
     })
 
+    it("keeps at most five saved presets, but still lets you overwrite one", () => {
+      const store = usePlayerStore()
+      for (let i = 1; i <= 5; i++) {
+        store.setEQBand(0, i)
+        expect(store.saveEQPreset(`P${i}`)).toBe(`P${i}`)
+      }
+      store.setEQBand(0, -3)
+      expect(store.saveEQPreset("P6")).toBe("")
+      expect(Object.keys(store.eqUserPresets)).toHaveLength(5)
+      expect(store.saveEQPreset("P2")).toBe("P2")
+      expect(store.eqUserPresets.P2[0]).toBe(-3)
+    })
+
     it("deleting the active saved preset keeps the curve and falls back to Custom", () => {
       const store = usePlayerStore()
       store.setEQBand(2, 4)
