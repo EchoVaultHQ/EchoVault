@@ -2,9 +2,16 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <id>https://echovaulthq.github.io/EchoVault/changelog/</id>
   <title>EchoVault releases</title>
-  <updated>2026-12-21T15:55:59Z</updated>
+  <updated>2026-12-22T17:52:58Z</updated>
   <link rel="self" href="https://echovaulthq.github.io/EchoVault/changelog/feed.xml" />
   <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/" />
+  <entry>
+    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.6-beta</id>
+    <title>EchoVault 2.10.6 Beta</title>
+    <updated>2026-12-22T17:52:58Z</updated>
+    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-10-6" />
+    <content type="html">&lt;p&gt;DSD playback, a waveform and a spectrum arrive for the native engine.&lt;/p&gt;&lt;h3&gt;Audio&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;DSD. With the native engine on, &lt;code&gt;.dsf&lt;/code&gt; and uncompressed &lt;code&gt;.dff&lt;/code&gt; files can be added to your library and played. Rescan your folders after the engine has started once. DSD is converted to PCM for playback.&lt;/li&gt;&lt;li&gt;DoP. A new switch in exclusive mode sends DSD to the DAC unconverted. Turn it on only if your DAC supports DoP, otherwise you will hear noise. It has not yet been tested on a DoP DAC.&lt;/li&gt;&lt;li&gt;Waveform. The seek bar shows the outline of the whole track.&lt;/li&gt;&lt;li&gt;Spectrum. An optional live spectrum in the player bar, off by default (Settings → Audio).&lt;/li&gt;&lt;li&gt;Apple Music. Device and output-mode choices keep working while an Apple Music track is playing.&lt;/li&gt;&lt;li&gt;Native engine updated to 0.1.0-alpha.4 on Windows and Linux.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;macOS&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;There is no macOS installer for this release yet because the build machines were unavailable. When it is added, Macs will use the standard player only, as this engine version has no Mac build. To keep the native engine on a Mac, stay on v2.10.5-beta.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.5-beta</id>
     <title>EchoVault 2.10.5 Beta</title>
@@ -137,12 +144,5 @@
     <updated>2026-07-12T13:16:35Z</updated>
     <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-3" />
     <content type="html">&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Lyrics view in side panel.&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.5.2-beta</id>
-    <title>EchoVault 2.5.2 Beta</title>
-    <updated>2026-07-12T08:49:32Z</updated>
-    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-2" />
-    <content type="html">&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;specific to app image , logger writing to stdout pipe nobody's listening to, packaged/detached run. Electron treats uncaught EPIPE as fatal main-process exception → shows crash dialog, but app state itself fine. Fix stops crash dialog from popping.&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>

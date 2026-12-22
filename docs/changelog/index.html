@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Changelog: what's new in EchoVault</title>
-    <meta name="description" content="Every EchoVault release in plain words: what's new, what's fixed and what changed under the hood. Latest: 2.10.5 (Dec 21, 2026)." />
+    <meta name="description" content="Every EchoVault release in plain words: what's new, what's fixed and what changed under the hood. Latest: 2.10.6 (Dec 22, 2026)." />
     <script>document.documentElement.classList.add("js")</script>
     <meta name="theme-color" content="#000000" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Changelog: what's new in EchoVault" />
-    <meta property="og:description" content="Every EchoVault release in plain words: what's new, what's fixed and what changed under the hood. Latest: 2.10.5 (Dec 21, 2026)." />
+    <meta property="og:description" content="Every EchoVault release in plain words: what's new, what's fixed and what changed under the hood. Latest: 2.10.6 (Dec 22, 2026)." />
     <meta property="og:image" content="https://raw.githubusercontent.com/EchoVaultHQ/EchoVault/main/docs/assets/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="alternate" type="application/atom+xml" title="EchoVault releases" href="./feed.xml" />
@@ -54,7 +54,7 @@
           <h1 class="display">What&rsquo;s new in EchoVault</h1>
           <p class="lead">Every release in plain words: what you can do now, what was fixed, and what changed under the hood. EchoVault is in beta and ships often.</p>
           <div class="cta-row">
-            <a class="btn btn-solid" href="../#install">Download 2.10.5</a>
+            <a class="btn btn-solid" href="../#install">Download 2.10.6</a>
           </div>
         </div>
       </section>
@@ -62,8 +62,8 @@
       <div class="cl-wrap">
         <nav class="cl-rail" aria-label="Releases">
           <details class="rail-group" open data-series>
-            <summary><span class="rail-series">2.10</span><span class="rail-count">6</span></summary>
-            <ol><li><a href="#v2-10-5" data-rail="v2-10-5"><span class="rv">2.10.5</span><span class="rd">Dec 21, 2026</span></a></li><li><a href="#v2-10-4" data-rail="v2-10-4"><span class="rv">2.10.4</span><span class="rd">Dec 21, 2026</span></a></li><li><a href="#v2-10-3" data-rail="v2-10-3"><span class="rv">2.10.3</span><span class="rd">Dec 20, 2026</span></a></li><li><a href="#v2-10-2" data-rail="v2-10-2"><span class="rv">2.10.2</span><span class="rd">Dec 20, 2026</span></a></li><li><a href="#v2-10-1" data-rail="v2-10-1"><span class="rv">2.10.1</span><span class="rd">Dec 20, 2026</span></a></li><li><a href="#v2-10-0" data-rail="v2-10-0"><span class="rv">2.10.0</span><span class="rd">Dec 14, 2026</span></a></li></ol>
+            <summary><span class="rail-series">2.10</span><span class="rail-count">7</span></summary>
+            <ol><li><a href="#v2-10-6" data-rail="v2-10-6"><span class="rv">2.10.6</span><span class="rd">Dec 22, 2026</span></a></li><li><a href="#v2-10-5" data-rail="v2-10-5"><span class="rv">2.10.5</span><span class="rd">Dec 21, 2026</span></a></li><li><a href="#v2-10-4" data-rail="v2-10-4"><span class="rv">2.10.4</span><span class="rd">Dec 21, 2026</span></a></li><li><a href="#v2-10-3" data-rail="v2-10-3"><span class="rv">2.10.3</span><span class="rd">Dec 20, 2026</span></a></li><li><a href="#v2-10-2" data-rail="v2-10-2"><span class="rv">2.10.2</span><span class="rd">Dec 20, 2026</span></a></li><li><a href="#v2-10-1" data-rail="v2-10-1"><span class="rv">2.10.1</span><span class="rd">Dec 20, 2026</span></a></li><li><a href="#v2-10-0" data-rail="v2-10-0"><span class="rv">2.10.0</span><span class="rd">Dec 14, 2026</span></a></li></ol>
           </details>
           <details class="rail-group" data-series>
             <summary><span class="rail-series">2.9</span><span class="rail-count">1</span></summary>
@@ -119,10 +119,22 @@
           </details>
         </nav>
         <div class="cl-col">
-        <article class="rel is-latest" id="v2-10-5" data-version="v2-10-5">
+        <article class="rel is-latest" id="v2-10-6" data-version="v2-10-6">
+          <header class="rel-head">
+            <h2 class="display"><a href="#v2-10-6">2.10.6</a><span class="chan">Beta</span></h2>
+            <p class="rel-meta"><time datetime="2026-12-22">December 22, 2026</time><span class="pill">Latest</span></p>
+            
+            <p class="rel-sum">DSD playback, a waveform and a spectrum arrive for the native engine.</p>
+          </header>
+          <section class="rel-sec"><h3>Audio</h3><ul><li>DSD. With the native engine on, <code>.dsf</code> and uncompressed <code>.dff</code> files can be added to your library and played. Rescan your folders after the engine has started once. DSD is converted to PCM for playback.</li><li>DoP. A new switch in exclusive mode sends DSD to the DAC unconverted. Turn it on only if your DAC supports DoP, otherwise you will hear noise. It has not yet been tested on a DoP DAC.</li><li>Waveform. The seek bar shows the outline of the whole track.</li><li>Spectrum. An optional live spectrum in the player bar, off by default (Settings → Audio).</li><li>Apple Music. Device and output-mode choices keep working while an Apple Music track is playing.</li><li>Native engine updated to 0.1.0-alpha.4 on Windows and Linux.</li></ul></section>
+          <section class="rel-sec"><h3>macOS</h3><ul><li>There is no macOS installer for this release yet because the build machines were unavailable. When it is added, Macs will use the standard player only, as this engine version has no Mac build. To keep the native engine on a Mac, stay on v2.10.5-beta.</li></ul></section>
+          <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.10.6-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
+        </article>
+
+        <article class="rel" id="v2-10-5" data-version="v2-10-5">
           <header class="rel-head">
             <h2 class="display"><a href="#v2-10-5">2.10.5</a><span class="chan">Beta</span></h2>
-            <p class="rel-meta"><time datetime="2026-12-21">December 21, 2026</time><span class="pill">Latest</span></p>
+            <p class="rel-meta"><time datetime="2026-12-21">December 21, 2026</time></p>
             
             <p class="rel-sum">Exclusive and bit-perfect output arrive for the native engine, and Apple Music asks before adding a duplicate song.</p>
           </header>
