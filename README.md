@@ -154,6 +154,7 @@ No. The only things it writes are lyrics files (`.lrc`) saved next to a song, an
 - **Linux:** 64-bit Intel/AMD, with Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch or similar.
 - **Windows:** 64-bit Intel/AMD, with [WSL2](https://learn.microsoft.com/windows/wsl/install) and a recent Linux distribution installed.
 - **macOS:** not available.
+- Unofficial integration, not supported by Apple. It may stop working at any time.
 
 Sign in under **Settings → Connectors → Apple Music**. The first time, EchoVault downloads about 65 MB of Apple's playback libraries. EchoVault isn't affiliated with or endorsed by Apple.
 
