@@ -561,6 +561,18 @@ describe("stop", () => {
   })
 })
 
+describe("analyze", () => {
+  it("is answered by the analysis event with its id", async () => {
+    const engine = setup()
+    const child = await startReady(engine)
+    const p = engine.request("analyze", { path: "/a.flac" }, { reply: "analysis" })
+    await tick()
+    const { id } = child.written.find((m) => m.cmd === "analyze")
+    child.say({ event: "analysis", id, path: "/a.flac", waveform: [0.5] })
+    await expect(p).resolves.toMatchObject({ waveform: [0.5] })
+  })
+})
+
 describe("scan", () => {
   const scanned = (id, path, over = {}) => ({
     event: "scanned",

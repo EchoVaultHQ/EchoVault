@@ -319,3 +319,36 @@ describe("SettingsAudio.vue equalizer", () => {
     }
   })
 })
+
+describe("SettingsAudio.vue DSD and spectrum", () => {
+  let player
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    player = usePlayerStore()
+    player.playbackEngine = "native"
+    player.engineSwitch = { phase: "idle", pct: null, error: "" }
+    player.engineFeatures = { phase4: true }
+    player.outputMode = "exclusive"
+  })
+
+  it("offers DoP in exclusive mode on an engine that has it", async () => {
+    const wrapper = mountWithPlugins(SettingsAudio)
+    const spy = vi.spyOn(player, "setDop").mockResolvedValue(true)
+    await wrapper.find('[aria-labelledby="dop-label"]').trigger("click")
+    expect(spy).toHaveBeenCalledWith(true)
+    player.engineFeatures = { phase4: false }
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[aria-labelledby="dop-label"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-labelledby="spectrum-label"]').exists()).toBe(false)
+  })
+
+  it("switches the spectrum and says when DoP is in use", async () => {
+    player.outputInfo = { sampleRate: 176400, bitDepth: 24, mode: "exclusive", dop: true, bitPerfect: true }
+    const wrapper = mountWithPlugins(SettingsAudio)
+    const spy = vi.spyOn(player, "setShowSpectrum").mockImplementation(() => {})
+    await wrapper.find('[aria-labelledby="spectrum-label"]').trigger("click")
+    expect(spy).toHaveBeenCalledWith(true)
+    expect(wrapper.find(".output-line").text()).toContain("DoP")
+  })
+})

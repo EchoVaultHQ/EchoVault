@@ -23,6 +23,15 @@
         @mouseleave="hideHoverTime"
         @keydown="onSeekKey($event)"
       >
+        <svg
+          v-if="player.waveform.length"
+          class="waveform"
+          :viewBox="`0 0 ${player.waveform.length} 2`"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path :d="waveformPath" />
+        </svg>
         <div class="progress-track">
           <div class="progress-fill"></div>
           <div class="progress-thumb"></div>
@@ -47,6 +56,9 @@
       <div class="player-row">
       <!-- LEFT: Song Info -->
       <div class="song-info">
+        <div v-if="player.isPlaying && player.spectrum.length" class="spectrum" aria-hidden="true">
+          <span v-for="(db, i) in player.spectrum" :key="i" :style="{ transform: `scaleY(${barHeight(db)})` }"></span>
+        </div>
         <Cover
           class="song-cover"
           :src="player.currentTrack?.coverDataUrl || ''"
@@ -414,6 +426,18 @@ const safeProgress = computed(() => {
 // while dragging the bar follows the pointer; the audio seeks once, on release
 const shownProgress = computed(() => (isDragging.value ? dragRatio.value : safeProgress.value))
 
+// One thin bar per point, mirrored about the middle of the 2-unit box.
+const waveformPath = computed(() =>
+  player.waveform
+    .map((peak, i) => {
+      const h = +(Math.max(0.04, Math.min(1, peak)) * 2).toFixed(3)
+      return `M${i} ${+(1 - h / 2).toFixed(3)}h0.7v${h}h-0.7z`
+    })
+    .join("")
+)
+// Levels run from -90 dB (nothing) to 0 dB (full scale).
+const barHeight = (db) => Math.max(0, Math.min(1, 1 + db / 90))
+
 const remainingText = computed(() => formatRemaining(player.duration, player.currentTime))
 const seekText = computed(() =>
   hasDuration.value
@@ -436,6 +460,9 @@ const repeatLabel = computed(() =>
 
 // One honest line when something is wrong with the loaded track
 const problem = computed(() => {
+  if (player.playbackEngine !== "native" && /\.(dsf|dff)$/i.test(player.currentTrack?.file_path || "")) {
+    return t("playerBar.dsdNeedsEngine")
+  }
   const err = player.playbackError
   if (err) return t(`playerBar.error.${err.kind}`, { title: err.title })
   const isApple =
@@ -562,6 +589,32 @@ const openArtistFromPlayer = () => {
 
 .progress-bar.inert {
   cursor: default;
+}
+
+.waveform {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--border-strong);
+  pointer-events: none;
+}
+
+.spectrum {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  width: 48px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.spectrum span {
+  flex: 1;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: bottom;
+  transition: transform var(--dur-fast) linear;
 }
 
 .progress-bar.loading .progress-track {

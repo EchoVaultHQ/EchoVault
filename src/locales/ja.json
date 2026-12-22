@@ -440,6 +440,10 @@
         "exclusiveHint": "EchoVaultがデバイスを占有し、ファイル本来のサンプルレートで出力します。その間、他のアプリはこのデバイスで再生できません。デバイスが拒否した場合は共有モードになります。",
         "bitPerfect": "ビットパーフェクト",
         "bitPerfectNote": "サンプルがデコードされたままデバイスに届く場合、音量・イコライザー・ラウドネス正規化をスキップします。音量はDACやアンプで調整してください。",
+        "dop": "DSD over PCM (DoP)",
+        "dopNote": "DSD を変換せずに DAC へ送ります。DAC が DoP に対応している場合のみオンにしてください（非対応の場合はノイズが出ます）。オンの間、DSD には音量と EQ が効きません。",
+        "spectrum": "プレーヤーバーにスペクトラムを表示",
+        "lineDop": "出力: {line}（DoP）",
         "deviceNoExclusive": "このデバイスは排他アクセスに対応していないため、共有モードで再生されます。",
         "line": "出力: {line}",
         "lineBitPerfect": "出力: {line}、ビットパーフェクト",
@@ -1080,6 +1084,7 @@
     "volumeNote": "音量は出力の前に適用されるデジタルゲインです",
     "artistLink": "{artist} のページへ",
     "alacUnsupported": "ALAC はまだ再生できません",
+    "dsdNeedsEngine": "DSD はネイティブエンジンでのみ再生できます",
     "error": {
       "missing": "「{title}」を再生できません: ファイルが見つからないか移動されました",
       "damaged": "「{title}」を再生できません: ファイルが破損している可能性があります",

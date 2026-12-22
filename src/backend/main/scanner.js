@@ -112,20 +112,22 @@ async function readTracksFromFoldersAndSetInDB(db, folderPath, onFile) {
   db.prepare(INSERT_FOLDER_IF_NOT_EXISTS).run(folderPath)
   const folderId = db.prepare(GET_FOLDER_ID_BY_PATH).get(folderPath).id
 
-  // Collect audio files
-  const filesOnDisk = fs
-    .readdirSync(folderPath)
-    .filter((f) => isAudioFile(f))
-    .map((f) => path.join(folderPath, f))
-
-  log.info("readTracksFromFoldersAndSetInDB :: fetched all music files")
-
-  // Remove missing tracks
   const existingTracks = db
     .prepare(GET_TRACK_PATHS_BY_FOLDER)
     .all(folderId)
     .map((t) => t.file_path)
 
+  // Collect audio files. A file already in the library stays while it is on
+  // disk, even if its format is not being imported any more (DSD).
+  const known = new Set(existingTracks)
+  const filesOnDisk = fs
+    .readdirSync(folderPath)
+    .map((f) => path.join(folderPath, f))
+    .filter((f) => isAudioFile(f) || known.has(f))
+
+  log.info("readTracksFromFoldersAndSetInDB :: fetched all music files")
+
+  // Remove missing tracks
   const missing = existingTracks.filter((f) => !filesOnDisk.includes(f))
   for (const file of missing) promoteLocationOrDeleteTrack(db, file)
   log.info(

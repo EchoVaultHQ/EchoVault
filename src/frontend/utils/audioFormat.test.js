@@ -68,3 +68,12 @@ describe("describeFormat", () => {
     ).toMatchObject({ label: "Lossy", tier: "lossy", codec: "AAC" })
   })
 })
+
+describe("DSD", () => {
+  it.each([
+    ["a.dsf", 2822400, "DSD64 / 2.8 MHz", "DSF"],
+    ["a.dff", 11289600, "DSD256 / 11.3 MHz", "DFF"],
+  ])("labels %s", (file_path, sampleRate, detail, codec) => {
+    expect(describeFormat({ file_path, sampleRate, bitDepth: 1 })).toEqual({ label: "DSD", tier: "hires", detail, codec })
+  })
+})

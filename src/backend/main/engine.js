@@ -237,6 +237,10 @@ export function createEngine({ binaryPath, args = [], spawn = nodeSpawn, timing 
       settlePending(ev.id, (p, e) => p.resolve(e), ev)
       return
     }
+    if (ev.event === "analysis" && ev.id != null && pending.get(ev.id)?.reply === "analysis") {
+      settlePending(ev.id, (p, e) => p.resolve(e), ev)
+      return
+    }
     if (ev.event === "devices" || ev.event === "pong") {
       const oldest = [...pending.entries()].find(([, p]) => p.reply === ev.event)
       if (oldest) {

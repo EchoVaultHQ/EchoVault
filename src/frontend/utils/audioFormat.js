@@ -55,6 +55,14 @@ export function describeFormat(track) {
   if (track && isAppleTrack(track)) return describeAppleFormat(track)
 
   const ext = extOf(track?.file_path)
+  if (ext === "dsf" || ext === "dff") {
+    // One bit per sample: the rate says what kind of DSD it is.
+    const rate = track.sampleRate
+    const detail = rate
+      ? `DSD${Math.round(rate / (rate % 48000 === 0 ? 48000 : 44100))} / ${+(rate / 1e6).toFixed(1)} MHz`
+      : ""
+    return { label: "DSD", tier: "hires", detail, codec: ext.toUpperCase() }
+  }
   const lossless = LOSSLESS[ext]
   const lossy = LOSSY[ext]
   if (!track || (!lossless && !lossy)) {

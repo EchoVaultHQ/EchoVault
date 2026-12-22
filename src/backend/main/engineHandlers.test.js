@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock("electron", () => ({
+  app: { getPath: () => `${process.env.TMPDIR || process.env.TEMP || "/tmp"}/echovault-handlers-test` },
   ipcMain: { handle: vi.fn((ch, fn) => (h.handlers[ch] = fn)) },
 }))
 vi.mock("./engine.js", () => ({
@@ -52,6 +53,22 @@ beforeEach(() => {
   h.sent.length = 0
   h.getEngine.mockReturnValue(null)
   registerEngineHandlers(win)
+})
+
+describe("engine features", () => {
+  it("reports no Phase 4 features for an engine that does not know the commands", async () => {
+    const engine = fakeEngine()
+    engine.request.mockRejectedValue(new EngineError("bad_request", "unknown command"))
+    h.startEngine.mockResolvedValue(engine)
+    expect((await call("engine:start")).features).toEqual({ phase4: false })
+  })
+
+  it("gives an analysis longer than an ordinary request", async () => {
+    const engine = fakeEngine()
+    h.getEngine.mockReturnValue(engine)
+    await call("engine:request", "analyze", { path: "x" })
+    expect(engine.request).toHaveBeenCalledWith("analyze", { path: "x" }, { reply: "analysis", timeoutMs: 120000 })
+  })
 })
 
 describe("engine:request", () => {
@@ -100,7 +117,7 @@ describe("engine:start", () => {
   it("starts from the installed copy and forwards events and state to the window", async () => {
     const engine = fakeEngine()
     h.startEngine.mockResolvedValue(engine)
-    expect(await call("engine:start")).toEqual({ ok: true, version: "1.2.3", protocolVersion: 1 })
+    expect(await call("engine:start")).toEqual({ ok: true, version: "1.2.3", protocolVersion: 1, features: { phase4: true } })
     expect(h.startEngine).toHaveBeenCalledWith({ installedPath: "/data/engine/1/engine" })
     engine.emit("event", { event: "position", position_ms: 100 })
     engine.emit("state", { state: "restarting" })

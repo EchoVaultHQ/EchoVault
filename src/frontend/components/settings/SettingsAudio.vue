@@ -87,6 +87,21 @@
         <p v-if="player.outputMode === 'exclusive' && player.bitPerfect" class="note">
           {{ t("settings.audio.outputMode.bitPerfectNote") }}
         </p>
+        <template v-if="player.engineFeatures.phase4 && player.outputMode === 'exclusive'">
+          <div class="row mode-row">
+            <span id="dop-label">{{ t("settings.audio.outputMode.dop") }}</span>
+            <ToggleSwitch labelledby="dop-label" :modelValue="player.dop" @update:modelValue="(v) => player.setDop(v)" />
+          </div>
+          <p class="note">{{ t("settings.audio.outputMode.dopNote") }}</p>
+        </template>
+        <div v-if="player.engineFeatures.phase4" class="row mode-row">
+          <span id="spectrum-label">{{ t("settings.audio.outputMode.spectrum") }}</span>
+          <ToggleSwitch
+            labelledby="spectrum-label"
+            :modelValue="player.showSpectrum"
+            @update:modelValue="(v) => player.setShowSpectrum(v)"
+          />
+        </div>
         <p v-if="selectedDeviceNoExclusive" class="note" role="status">
           {{ t("settings.audio.outputMode.deviceNoExclusive") }}
         </p>
@@ -342,6 +357,7 @@ const outputLine = computed(() => {
   const depth = info.float ? "32-bit float" : `${info.bitDepth}-bit`
   const mode = t(info.mode === "exclusive" ? "signal.exclusive" : "signal.shared").toLowerCase()
   const line = `${rate} / ${depth} / ${mode}`
+  if (info.dop) return t("settings.audio.outputMode.lineDop", { line })
   return t(info.bitPerfect ? "settings.audio.outputMode.lineBitPerfect" : "settings.audio.outputMode.line", { line })
 })
 

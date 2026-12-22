@@ -30,6 +30,7 @@ export function toOutputInfo(ev) {
     converting: !!ev.converting,
     bitPerfect: !!ev.bit_perfect,
     fallbackReason: ev.fallback_reason || "",
+    ...(ev.dop ? { dop: true } : {}),
   }
 }
 
@@ -79,12 +80,13 @@ export class EngineBackend extends PlaybackBackend {
   #onOutputError = null
   #onUnavailable = null
   #onOutputInfo = null
+  #onSpectrum = null
 
   /** The device id last accepted ("" = system default) and what the engine opened. */
   #device = ""
   #outputInfo = null
 
-  constructor(api, { volume, eqGainsDb, normalizationEnabled, outputDeviceId, outputMode = "shared", bitPerfect = false }) {
+  constructor(api, { volume, eqGainsDb, normalizationEnabled, outputDeviceId, outputMode = "shared", bitPerfect = false, dop = false }) {
     super()
     this.#api = api
     this.#unsubscribe.push(api.onEvent((ev) => this.#handleEvent(ev)))
@@ -98,7 +100,7 @@ export class EngineBackend extends PlaybackBackend {
     if (outputMode !== "shared" || bitPerfect) {
       // One request carries the device too, so the device opens once.
       this.#device = outputDeviceId || ""
-      this.setOutputMode(outputMode, bitPerfect).catch(() => {})
+      this.setOutputMode(outputMode, bitPerfect, dop).catch(() => {})
     } else if (outputDeviceId) {
       this.setOutputDevice(outputDeviceId).catch(() => {})
     }
@@ -259,6 +261,9 @@ export class EngineBackend extends PlaybackBackend {
         this.#outputInfo = toOutputInfo(ev)
         this.#onOutputInfo?.(this.#outputInfo)
         return
+      case "spectrum":
+        this.#onSpectrum?.(ev.bands)
+        return
       case "ended":
         if (this.#pendingChanges > 0) return
         this.#onEnded?.()
@@ -320,11 +325,13 @@ export class EngineBackend extends PlaybackBackend {
     this.#device = deviceId || ""
   }
 
-  async setOutputMode(mode, bitPerfect = false) {
+  async setOutputMode(mode, bitPerfect = false, dop = false) {
     const r = await this.#request("set_output", {
       device: this.#device || null,
       mode,
       bit_perfect: !!bitPerfect,
+      // Left out when off, so an engine without DoP sees the request it knows.
+      ...(dop ? { dop: true } : {}),
     })
     if (!r.ok) throw new Error(r.message || r.code)
   }
@@ -360,12 +367,36 @@ export class EngineBackend extends PlaybackBackend {
     this.#onUnavailable = handler
   }
 
+  // --- analysis --------------------------------------------------------------
+
+  /**
+   * Peak levels (0 to 1) along a file, or [] when the engine cannot say. It
+   * decodes the whole file, so it stays out of the request queue: a `pause`
+   * must not wait for it.
+   */
+  async waveform(filePath, points) {
+    try {
+      const r = await this.#api.request("analyze", { path: filePath, points })
+      return r.ok ? (r.reply?.waveform ?? []) : []
+    } catch {
+      return []
+    }
+  }
+
+  setSpectrum(bands) {
+    this.#fire("set_spectrum", { bands })
+  }
+
+  onSpectrum(handler) {
+    this.#onSpectrum = handler
+  }
+
   // --- lifecycle -------------------------------------------------------------
 
   dispose() {
     this.#unsubscribe.splice(0).forEach((off) => off())
     this.#onEnded = this.#onError = this.#onOutputStateChange = this.#onTrackChanged = null
-    this.#onOutputError = this.#onUnavailable = this.#onOutputInfo = null
+    this.#onOutputError = this.#onUnavailable = this.#onOutputInfo = this.#onSpectrum = null
     // No stop command: whoever disposes the backend stops the engine process,
     // which silences it. A command sent now would only fail ("not running").
   }

@@ -1,8 +1,9 @@
-import { ipcMain } from "electron"
+import { app, ipcMain } from "electron"
 import log from "../../logger.js"
 import { getEngine, EngineError, PROTOCOL_VERSION } from "./engine.js"
 import { leaseEngine, releaseEngine } from "./engineLease.js"
 import { engineStatus, installEngine, installedEnginePath } from "./engineInstall.js"
+import { loadEngineFeatures, probeEngineFeatures } from "./engineFeatures.js"
 
 // The renderer drives the engine with protocol requests. Only these commands
 // may be sent: the engine is a local process running with the user's rights,
@@ -21,6 +22,9 @@ const COMMANDS = {
   set_device: {},
   set_output: {},
   list_devices: { reply: "devices" },
+  set_spectrum: {},
+  // Decodes the whole file, possibly behind a loudness scan.
+  analyze: { reply: "analysis", timeoutMs: 120000 },
 }
 
 let installing = null
@@ -48,6 +52,9 @@ export function attachEngineForwarding(engine, mainWindow) {
 }
 
 export function registerEngineHandlers(mainWindow) {
+  const userData = app?.getPath("userData")
+  if (userData) loadEngineFeatures(userData)
+
   ipcMain.handle("engine:status", async () => {
     const status = await engineStatus()
     return { ...status, state: getEngine()?.state ?? "stopped" }
@@ -78,7 +85,8 @@ export function registerEngineHandlers(mainWindow) {
     try {
       const engine = await leaseEngine("playback", { installedPath: installedEnginePath() })
       attachEngineForwarding(engine, mainWindow)
-      return { ok: true, version: engine.engineVersion, protocolVersion: PROTOCOL_VERSION }
+      const features = await probeEngineFeatures(engine, userData)
+      return { ok: true, version: engine.engineVersion, protocolVersion: PROTOCOL_VERSION, features }
     } catch (err) {
       return toPlain(err)
     }
@@ -97,7 +105,9 @@ export function registerEngineHandlers(mainWindow) {
     const engine = getEngine()
     if (!engine) return { ok: false, code: "not_running", message: "engine is not running" }
     try {
-      const reply = await engine.request(cmd, fields, spec.reply ? { reply: spec.reply } : undefined)
+      const { reply: event, timeoutMs } = spec
+      const options = event ? { reply: event, ...(timeoutMs ? { timeoutMs } : {}) } : undefined
+      const reply = await engine.request(cmd, fields, options)
       return { ok: true, reply }
     } catch (err) {
       return toPlain(err)

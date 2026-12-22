@@ -455,3 +455,42 @@ describe("PlayerBar.vue", () => {
     })
   })
 })
+
+describe("PlayerBar.vue engine extras", () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it("draws the waveform behind the seek bar when there is one", async () => {
+    const wrapper = await mountBar()
+    const player = usePlayerStore()
+    expect(wrapper.find(".waveform").exists()).toBe(false)
+    player.waveform = [0.1, 1, 0.5]
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find(".waveform").attributes("viewBox")).toBe("0 0 3 2")
+    expect(wrapper.find(".waveform path").attributes("d")).toContain("M1 0h0.7v2")
+  })
+
+  it("shows the spectrum only while playing", async () => {
+    const wrapper = await mountBar()
+    const player = usePlayerStore()
+    player.spectrum = [-90, -45, 0]
+    player.isPlaying = true
+    await wrapper.vm.$nextTick()
+    const bars = wrapper.findAll(".spectrum span")
+    expect(bars).toHaveLength(3)
+    expect(bars[1].attributes("style")).toContain("scaleY(0.5)")
+    player.isPlaying = false
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find(".spectrum").exists()).toBe(false)
+  })
+
+  it("says a DSD file needs the native engine", async () => {
+    const wrapper = await mountBar()
+    const player = usePlayerStore()
+    player.currentTrack = { file_path: "/a.dsf", title: "a" }
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-testid="problem"]').text()).toContain("native engine")
+    player.playbackEngine = "native"
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-testid="problem"]').exists()).toBe(false)
+  })
+})
