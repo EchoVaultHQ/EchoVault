@@ -445,6 +445,7 @@
         "spectrum": "Spectrum in the player bar",
         "lineDop": "Output: {line} (DoP)",
         "deviceNoExclusive": "This device doesn't offer exclusive access, so it will play in shared mode.",
+        "appleOnMixer": "Apple Music plays through the system mixer for now. This choice applies to your library tracks.",
         "line": "Output: {line}",
         "lineBitPerfect": "Output: {line}, bit-perfect",
         "fallback": "Playing in shared mode: {reason}",
