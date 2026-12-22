@@ -80,7 +80,6 @@ export class EngineBackend extends PlaybackBackend {
   #onOutputError = null
   #onUnavailable = null
   #onOutputInfo = null
-  #onSpectrum = null
 
   /** The device id last accepted ("" = system default) and what the engine opened. */
   #device = ""
@@ -261,9 +260,6 @@ export class EngineBackend extends PlaybackBackend {
         this.#outputInfo = toOutputInfo(ev)
         this.#onOutputInfo?.(this.#outputInfo)
         return
-      case "spectrum":
-        this.#onSpectrum?.(ev.bands)
-        return
       case "ended":
         if (this.#pendingChanges > 0) return
         this.#onEnded?.()
@@ -383,20 +379,12 @@ export class EngineBackend extends PlaybackBackend {
     }
   }
 
-  setSpectrum(bands) {
-    this.#fire("set_spectrum", { bands })
-  }
-
-  onSpectrum(handler) {
-    this.#onSpectrum = handler
-  }
-
   // --- lifecycle -------------------------------------------------------------
 
   dispose() {
     this.#unsubscribe.splice(0).forEach((off) => off())
     this.#onEnded = this.#onError = this.#onOutputStateChange = this.#onTrackChanged = null
-    this.#onOutputError = this.#onUnavailable = this.#onOutputInfo = this.#onSpectrum = null
+    this.#onOutputError = this.#onUnavailable = this.#onOutputInfo = null
     // No stop command: whoever disposes the backend stops the engine process,
     // which silences it. A command sent now would only fail ("not running").
   }

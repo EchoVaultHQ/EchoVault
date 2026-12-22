@@ -114,9 +114,6 @@ function readDop() {
   return readOutputMode() === "exclusive" && localStorage.getItem(DOP_KEY) === "true"
 }
 
-// The optional spectrum in the player bar, and how many bars it has.
-const SPECTRUM_KEY = "showSpectrum"
-const SPECTRUM_BANDS = 24
 // Points of the waveform behind the seek bar.
 const WAVEFORM_POINTS = 400
 
@@ -205,11 +202,9 @@ export const usePlayerStore = defineStore("player", {
     dop: readDop(),
     outputInfo: null,
     // What the running native engine can do beyond playing (DSD, DoP,
-    // analysis, spectrum). All false on the web engine.
+    // analysis). All false on the web engine.
     engineFeatures: { phase4: false },
     waveform: [], // peak levels of the current file, [] when unknown
-    showSpectrum: localStorage.getItem(SPECTRUM_KEY) === "true",
-    spectrum: [], // latest band levels in dB, [] when off
     // Which backend is making the sound right now ("web" | "native"). The
     // user's choice is kept in localStorage ("playbackEngine").
     playbackEngine: "web",
@@ -294,7 +289,6 @@ export const usePlayerStore = defineStore("player", {
       lastQueuedPath = null // loading a track clears whatever was queued behind it
       this.isLoading = true
       this.playbackError = null
-      this.spectrum = [] // not every track sends one (DoP, Apple streams)
       try {
         window.api.info(`player :: playing ${filePath}`)
 
@@ -681,7 +675,6 @@ export const usePlayerStore = defineStore("player", {
       this.isPlaying = true
       pushTrayUpdate(this.currentTrack, true, this.shuffleEnabled)
       this.syncShuffleOrder()
-      this.spectrum = []
       this.syncNextTrack()
       this.loadWaveform(track.file_path)
       await this.reportPlayStarted(track)
@@ -990,13 +983,6 @@ export const usePlayerStore = defineStore("player", {
       if (this.currentTrack?.file_path === filePath) this.waveform = peaks
     },
 
-    setShowSpectrum(enabled) {
-      this.showSpectrum = !!enabled
-      localStorage.setItem(SPECTRUM_KEY, String(this.showSpectrum))
-      if (!this.showSpectrum) this.spectrum = []
-      if (this.engineFeatures.phase4) settingsBackend().setSpectrum?.(this.showSpectrum ? SPECTRUM_BANDS : 0)
-    },
-
     async applyOutputMode(mode, bitPerfect, dop = this.dop) {
       const nextDop = mode === "exclusive" && dop
       this.outputDeviceError = ""
@@ -1175,7 +1161,6 @@ export const usePlayerStore = defineStore("player", {
       this.outputSampleRate = backend.outputSampleRate
       this.outputInfo = null
       this.waveform = []
-      this.spectrum = []
       if (mode === "web") this.engineFeatures = { phase4: false }
       this.outputDevices = []
       this.outputDeviceId = localStorage.getItem(OUTPUT_DEVICE_KEYS[mode]) || ""
@@ -1191,10 +1176,6 @@ export const usePlayerStore = defineStore("player", {
         backend.onUnavailable((reason) => this.handleEngineUnavailable(reason))
         backend.onOutputInfo((info) => this.handleOutputInfo(info))
         backend.onTrackChanged((path) => this.handleGaplessJoin(path))
-        backend.onSpectrum((bands) => {
-          if (this.showSpectrum) this.spectrum = bands
-        })
-        if (this.engineFeatures.phase4 && this.showSpectrum) backend.setSpectrum(SPECTRUM_BANDS)
         this.startGapless()
         // Keep the player bar's engine state (ready, restarting, ...) current.
         stopEngineStateWatch = window.api.engine.onState(({ state }) => {

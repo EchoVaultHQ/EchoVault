@@ -94,14 +94,6 @@
           </div>
           <p class="note">{{ t("settings.audio.outputMode.dopNote") }}</p>
         </template>
-        <div v-if="player.engineFeatures.phase4" class="row mode-row">
-          <span id="spectrum-label">{{ t("settings.audio.outputMode.spectrum") }}</span>
-          <ToggleSwitch
-            labelledby="spectrum-label"
-            :modelValue="player.showSpectrum"
-            @update:modelValue="(v) => player.setShowSpectrum(v)"
-          />
-        </div>
         <p v-if="selectedDeviceNoExclusive" class="note" role="status">
           {{ t("settings.audio.outputMode.deviceNoExclusive") }}
         </p>
