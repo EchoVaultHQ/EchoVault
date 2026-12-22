@@ -4,9 +4,8 @@
 
 # EchoVault
 
-**Apple Music in Lossless and Hi-Res Lossless, on Linux.**<br>
-A free, open-source music player for your Apple Music subscription and your own FLAC, WAV and MP3 files.<br>
-Apple Music works on Linux and on Windows (via WSL2). Your own files play on Windows, macOS and Linux.
+**A free, open-source music player for your own music collection.**<br>
+FLAC, WAV, MP3 and more, on Windows, macOS and Linux. No account, no ads, no tracking.
 
 [**⬇ Download**](https://github.com/EchoVaultHQ/EchoVault/releases/latest) · [Website](https://echovaulthq.github.io/EchoVault/) · [What's new](https://echovaulthq.github.io/EchoVault/changelog/) · [Roadmap](https://echovaulthq.github.io/EchoVault/roadmap/) · [Report a problem](https://github.com/EchoVaultHQ/EchoVault/issues)
 
@@ -15,30 +14,11 @@ Apple Music works on Linux and on Windows (via WSL2). Your own files play on Win
 [![Stars](https://img.shields.io/github/stars/EchoVaultHQ/EchoVault)](https://github.com/EchoVaultHQ/EchoVault/stargazers)
 [![License](https://img.shields.io/github/license/EchoVaultHQ/EchoVault)](LICENSE)
 
-<img src="docs/assets/screenshots/apple-album.webp" alt="An Apple Music album playing in EchoVault, with Hi-Res and Lossless tracks" width="100%">
+<img src="docs/assets/screenshots/home.webp" alt="EchoVault home screen with library stats, the current song and recently played albums" width="100%">
 
 </div>
 
-## 🎧 Apple Music on Linux, in Lossless and Hi-Res
-
-Apple doesn't make an Apple Music app for Linux. EchoVault plays your subscription there, in full quality:
-
-- **Lossless and Hi-Res Lossless**, up to 24-bit / 192 kHz depending on the track
-- **Your whole Apple Music**: home, search, library, albums, playlists, artists and radio
-- **Synced lyrics, queue, shuffle, favorites and the equalizer**
-- **Next to your own files**, in the same app and the same player bar
-
-![Apple Music home in EchoVault with Hi-Res Lossless selected](docs/assets/screenshots/apple-home.webp)
-
-**To start:** install EchoVault, open **Settings → Connectors → Apple Music** and sign in (two-factor codes work). You need an Apple Music subscription; [check the system requirements](#apple-music).
-
-<sub>Apple Music plays through the standard player, so it isn't bit-perfect. EchoVault isn't affiliated with or endorsed by Apple.</sub>
-
-## Your own music too
-
-Point EchoVault at your music folders and it builds a library with cover art, artists, albums and playlists. Your files stay on your computer, and you don't need an account or a subscription for them.
-
-![EchoVault home screen with library stats and recently played albums](docs/assets/screenshots/home.webp)
+Point EchoVault at your music folders and it builds a library with cover art, artists, albums and playlists. Your files stay on your computer.
 
 ## Install
 
@@ -125,6 +105,7 @@ chmod +x EchoVault-*.AppImage
 **Optional extras**
 - **Enhance Studio:** converts MP3s to FLAC with an AI model that runs on your computer. It rebuilds some of the high frequencies MP3 removes, but it can't recover the original recording. Your MP3s are left untouched.
 - **Last.fm:** scrobble what you play.
+- **Apple Music on Linux:** Lossless and Hi-Res Lossless with your subscription, also on Windows via WSL2 ([requirements](#apple-music)).
 - **Native audio engine** (experimental): gapless playback, Apple Lossless (ALAC), and exclusive or bit-perfect output. Turn it on in **Settings → Audio**.
 
 ## Screenshots
@@ -174,7 +155,7 @@ No. The only things it writes are lyrics files (`.lrc`) saved next to a song, an
 - **Windows:** 64-bit Intel/AMD, with [WSL2](https://learn.microsoft.com/windows/wsl/install) and a recent Linux distribution installed.
 - **macOS:** not available.
 
-The first time, EchoVault downloads about 65 MB of Apple's playback libraries and checks them before using them.
+Sign in under **Settings → Connectors → Apple Music**. The first time, EchoVault downloads about 65 MB of Apple's playback libraries. EchoVault isn't affiliated with or endorsed by Apple.
 
 </details>
 
