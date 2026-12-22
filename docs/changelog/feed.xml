@@ -2,9 +2,16 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <id>https://echovaulthq.github.io/EchoVault/changelog/</id>
   <title>EchoVault releases</title>
-  <updated>2026-12-22T17:52:58Z</updated>
+  <updated>2026-12-22T19:07:19Z</updated>
   <link rel="self" href="https://echovaulthq.github.io/EchoVault/changelog/feed.xml" />
   <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/" />
+  <entry>
+    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.7-beta</id>
+    <title>EchoVault 2.10.7 Beta</title>
+    <updated>2026-12-22T19:07:19Z</updated>
+    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-10-7" />
+    <content type="html">&lt;p&gt;A redesigned player bar and Audio settings page, and saved equalizer presets.&lt;/p&gt;&lt;h3&gt;Player bar&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Redesigned. One card with three columns: track info, transport controls, and quality, queue, lyrics and volume.&lt;/li&gt;&lt;li&gt;Waveform seek bar. The waveform now runs along the top edge of the bar as a smooth silhouette that rises from a baseline, filled up to the playhead. Elapsed and remaining time sit at its ends. Click or drag to seek; hover shows the time. Tracks with little dynamic range show their contour instead of a flat block.&lt;/li&gt;&lt;li&gt;Apple Music tracks, and playback on the standard engine, show a plain progress line instead, because there is no file to build a waveform from.&lt;/li&gt;&lt;li&gt;Removed: the live spectrum meter in the player bar and its switch in Settings → Audio, which v2.10.6 introduced.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Audio settings&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Redesigned. Signal path now leads the page, with one trace from source to output that turns green when nothing alters the signal and amber when the equalizer, gain or volume does. Engine, output device, normalization, equalizer and loudness scan are separate cards in a new layout.&lt;/li&gt;&lt;li&gt;Engine and output mode choices are segmented switches with a sliding highlight. Output devices are a single list.&lt;/li&gt;&lt;li&gt;Softer inactive fills in place of pure black.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Equalizer&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Save your own presets. Adjust the curve, then choose Save as preset and name it. Saved presets appear after the built-in ones in the preset menu. You can keep up to 5.&lt;/li&gt;&lt;li&gt;To change a saved preset, adjust it and save under the same name. Delete removes it; your current curve stays.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;macOS&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;There is still no macOS installer for this release, because the build machines were unavailable. When it is added, Macs will use the standard player only, as the current engine version has no Mac build. To keep the native engine on a Mac, stay on v2.10.5-beta.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.6-beta</id>
     <title>EchoVault 2.10.6 Beta</title>
@@ -137,12 +144,5 @@
     <updated>2026-07-12T14:56:01Z</updated>
     <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-4" />
     <content type="html">&lt;h3&gt;Improved&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Updated SettingPage UI&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.5.3-beta</id>
-    <title>EchoVault 2.5.3 Beta</title>
-    <updated>2026-07-12T13:16:35Z</updated>
-    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-3" />
-    <content type="html">&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Lyrics view in side panel.&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
