@@ -2,9 +2,16 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <id>https://echovaulthq.github.io/EchoVault/changelog/</id>
   <title>EchoVault releases</title>
-  <updated>2026-12-24T05:58:15Z</updated>
+  <updated>2026-12-24T11:03:17Z</updated>
   <link rel="self" href="https://echovaulthq.github.io/EchoVault/changelog/feed.xml" />
   <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/" />
+  <entry>
+    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.9-beta</id>
+    <title>EchoVault 2.10.9 Beta</title>
+    <updated>2026-12-24T11:03:17Z</updated>
+    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-10-9" />
+    <content type="html">&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Folders are scanned at any depth; the three-folder limit is gone.&lt;/li&gt;&lt;li&gt;The native audio engine comes with the app, with nothing extra to download. The standard player is still the default.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Improved&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;First import is much faster: in our test, 618 files (15 GB) took under 5 seconds, down from 28 (Linux, NVMe SSD; a hard disk will gain less).&lt;/li&gt;&lt;li&gt;The app catches up on library changes in the background after launch.&lt;/li&gt;&lt;li&gt;Settings lists only your top-level folders.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;macOS&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;No macOS download for this release. We could not produce a macOS build of the audio engine, so macOS stays on 2.10.8 for now.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.8-beta</id>
     <title>EchoVault 2.10.8 Beta</title>
@@ -137,12 +144,5 @@
     <updated>2026-07-12T16:37:24Z</updated>
     <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-6" />
     <content type="html">&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Redesigned Immersive Mode&lt;/strong&gt; — new header controls, cleaner layout, like button moved under the track title, and the background now shows your album art bleeding in behind the lyrics instead of a flat blur. Press &lt;code&gt;Esc&lt;/code&gt; to exit.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Redesigned Player Bar&lt;/strong&gt; — now a floating, rounded control bar with a cleaner icon set and playback controls grouped together.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Redesigned Play Queue&lt;/strong&gt; — album art thumbnails for every track, a cleaner list, and a proper empty-state message.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Redesigned song list menu&lt;/strong&gt; — the &amp;quot;...&amp;quot; menu on each track now has icons, and you can Like/Unlike a song directly from it.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Fixed liked-song and shuffle icons sometimes showing as a dark, unreadable blob instead of highlighting properly&lt;/li&gt;&lt;li&gt;Fixed the &amp;quot;...&amp;quot; menu in Immersive Mode getting clipped/cut off&lt;/li&gt;&lt;li&gt;Fixed your chosen accent color not applying until you opened Settings — it now applies immediately on launch&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.5.5-beta</id>
-    <title>EchoVault 2.5.5 Beta</title>
-    <updated>2026-07-12T15:34:37Z</updated>
-    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-5" />
-    <content type="html">&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;LastFM Scrobble Issue&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
