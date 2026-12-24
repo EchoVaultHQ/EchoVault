@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeImage, protocol, screen, shell } from "electron"
+import { app, BrowserWindow, components, nativeImage, protocol, screen, shell } from "electron"
 import path from "node:path"
 import fs from "node:fs"
 import { Readable } from "node:stream"
@@ -8,6 +8,7 @@ import { initDB } from "./backend/db/index.js"
 import { registerAllHandlers } from "./backend/main/ipcHandlers.js"
 import { cancelEnhanceQueue } from "./backend/main/enhanceQueueHandlers.js"
 import { stopEngine } from "./backend/main/engine.js"
+import { startDrm } from "./backend/main/drm.js"
 import {
   emitAppleStreamInfo,
   ensureAppleSidecarReady,
@@ -186,6 +187,7 @@ function createWindow() {
 
 app.whenReady().then(() => {
   if (!gotSingleInstanceLock) return
+  startDrm(components)
   log.info("main :: Registering echovault protocol...")
 
   const thumbCacheDir = path.join(app.getPath("userData"), "covers", "thumbs")
