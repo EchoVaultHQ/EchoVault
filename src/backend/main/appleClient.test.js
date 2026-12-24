@@ -146,7 +146,7 @@ describe("getMotionArtwork", () => {
   const webJwt = makeJwt({ iss: "AMPWebPlay", exp: Math.floor(Date.now() / 1000) + 7200 })
   const MASTER = "https://mvod.itunes.apple.com/x/master.m3u8"
   const VARIANT = "https://mvod.itunes.apple.com/x/1080.m3u8"
-  const PLAYLIST = `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5,CODECS="avc1.640020",RESOLUTION=1080x1080\n1080.m3u8`
+  const PLAYLIST = `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5,CODECS="avc1.640020",RESOLUTION=830x1106\n1080.m3u8`
   const ok = (json) => ({ ok: true, status: 200, json: async () => json, text: async () => PLAYLIST })
 
   function setup({ editorialVideo = { motionDetailSquare: { video: MASTER } }, hits } = {}) {
