@@ -35,5 +35,5 @@ export function registerAllHandlers(mainWindow, db) {
   registerEngineHandlers(mainWindow);
   registerLoudnessHandlers(mainWindow, db);
   registerCliHandlers(mainWindow);
-  registerAppleHandlers(mainWindow, db);
+  registerAppleHandlers(mainWindow);
 }

@@ -7,6 +7,8 @@ module.exports = {
   packagerConfig: {
     icon: path.join(__dirname, "src/frontend/assets/icons/app-icon"),
     executableName: "echovault",
+    // The Widevine build of Electron is released by castlabs, not on the stock mirror.
+    download: { mirrorOptions: { mirror: "https://github.com/castlabs/electron-releases/releases/download/" } },
     asar: {
       unpack: "*.{node,dll}",
     },
@@ -15,12 +17,8 @@ module.exports = {
     // onnx/ is dev-only tooling + the committed model + local build binaries — the
     // AI enhancer downloads its own binary/model into userData/enhancer at runtime
     // (see downloader.js), so none of onnx/ should ship inside the packaged app.
-    // onnx/ and apple-helper/ are build/dev-only directories — runtime binaries
-    // ship in resources/ (or download to userData on first use).
-    ignore: [/node_modules\/(?!(better-sqlite3|bindings|file-uri-to-path)\/)/, /(^|[\\/])onnx[\\/]/, /(^|[\\/])apple-helper[\\/]/],
-    // Bundle the Linux x86_64 Apple Music sidecar + libhybris runtime on Linux & Windows (WSL2).
-    // macOS is excluded from Apple Music support, so skip bundling unused Linux binaries there.
-    extraResource: ["./resources/engine", ...(process.platform === "darwin" ? [] : ["./resources/apple"])],
+    ignore: [/node_modules\/(?!(better-sqlite3|bindings|file-uri-to-path)\/)/, /(^|[\\/])onnx[\\/]/],
+    extraResource: ["./resources/engine"],
   },
   hooks: {
     // The audio engine ships inside the app; fetch the pinned, checksummed build.
@@ -29,6 +27,17 @@ module.exports = {
         cwd: __dirname,
         stdio: "inherit",
       })
+    },
+    // Widevine VMP signature (castlabs EVS): without it Apple Music refuses to
+    // license on Windows and macOS. Needs `pip install castlabs-evs` and a free
+    // EVS account. Linux has no VMP. On macOS this must stay before code signing.
+    postPackage: async (_config, { platform, outputPaths }) => {
+      if (platform === "linux") return
+      require("node:child_process").execFileSync(
+        process.platform === "win32" ? "python" : "python3",
+        ["-m", "castlabs_evs.vmp", "--no-ask", "sign-pkg", ...outputPaths],
+        { stdio: "inherit" }
+      )
     },
   },
   rebuildConfig: {

@@ -102,10 +102,6 @@ out/
 # Build directories
 onnx/build/*
 onnx/dist/*
-apple-helper/target/
-apple-helper/dist/
-apple-helper/android/rootfs/
-apple-helper/android/files/
 
 # Playwright
 test-results/

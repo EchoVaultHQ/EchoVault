@@ -41,6 +41,7 @@ Enhances a track (MP3→FLAC) via an **external frozen inference binary** runnin
 
 ## Build gotchas
 
+- **Electron is castlabs' Widevine build** (`package.json` `electron` points at `castlabs/electron-releases`; forge `packagerConfig.download` must keep the castlabs mirror). Apple Music playback needs it. Windows/macOS packages must be VMP-signed by the forge `postPackage` hook (`pip install castlabs-evs` plus a free EVS account; CI secrets `EVS_ACCOUNT_NAME`, `EVS_PASSWD`).
 - **The audio engine ships inside the app** in `resources/engine/`. `scripts/fetch-engine.mjs` downloads the build pinned in `main/engineManifest.js` and checks its sha256; it runs on `prestart` and forge's `prePackage`. To use a local engine, set `ECHOVAULT_ENGINE_PATH`. A platform with no binary in the pinned release cannot be packaged, and macOS releases are paused at `v2.10.8-beta` for that reason (not in the `release.yml` matrix; `updateCheck.js` skips releases with no `.dmg`).
 - **`vite.main.config.mjs` `closeBundle()` manually copies `schema.sql`, `app-icon.png`, and `enhancer-manifest.json` into `.vite/build/`.** These files are resolved at runtime via `__dirname`/`resourcesPath`; if you rename/move them or break this hook, the packaged app fails to start or enhance. Don't touch it without understanding the copy paths.
 - `better-sqlite3` (and `fs`/`path`/`os`) are Rollup `external` in the main config and unpacked from asar in `forge.config.js` (`asar.unpack`, `ignore` allowlist). Keep it out of the bundle.

@@ -253,16 +253,6 @@ contextBridge.exposeInMainWorld("api", {
   // Apple Music
   apple: {
     motionArt: (query) => ipcRenderer.invoke("apple:motion-art", query),
-    support: () => ipcRenderer.invoke("apple:support"),
-    recheckEnv: () => ipcRenderer.invoke("apple:recheck-env"),
-    checkRuntime: () => ipcRenderer.invoke("apple:check-runtime"),
-    installRuntime: () => ipcRenderer.invoke("apple:install-runtime"),
-    cancelInstall: () => ipcRenderer.invoke("apple:cancel-install"),
-    onSetupProgress: (cb) => {
-      const handler = (_e, data) => cb(data)
-      ipcRenderer.on("apple:setup-progress", handler)
-      return () => ipcRenderer.removeListener("apple:setup-progress", handler)
-    },
     getStatus: () => ipcRenderer.invoke("apple:get-status"),
     signIn: () => ipcRenderer.invoke("apple:sign-in"),
     resolve: (trackId) => ipcRenderer.invoke("apple:resolve", trackId),
@@ -273,13 +263,6 @@ contextBridge.exposeInMainWorld("api", {
       ipcRenderer.on("apple:auth-state", handler)
       return () => ipcRenderer.removeListener("apple:auth-state", handler)
     },
-    onStreamInfo: (cb) => {
-      const handler = (_e, data) => cb(data)
-      ipcRenderer.on("apple:stream-info", handler)
-      return () => ipcRenderer.removeListener("apple:stream-info", handler)
-    },
-    getQuality: () => ipcRenderer.invoke("apple:get-quality"),
-    setQuality: (pref) => ipcRenderer.invoke("apple:set-quality", pref),
     getHome: () => ipcRenderer.invoke("apple:home"),
     search: (query) => ipcRenderer.invoke("apple:search", query),
     getSuggestions: (query) => ipcRenderer.invoke("apple:suggestions", query),
