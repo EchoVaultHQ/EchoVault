@@ -18,6 +18,11 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.on("library:scan-result", handler)
     return () => ipcRenderer.removeListener("library:scan-result", handler)
   },
+  onLibraryChanged: (cb) => {
+    const handler = () => cb()
+    ipcRenderer.on("library:changed", handler)
+    return () => ipcRenderer.removeListener("library:changed", handler)
+  },
   onLibraryFolderWarnings: (cb) => {
     const handler = (_e, data) => cb(data)
     ipcRenderer.on("library:folder-warnings", handler)
