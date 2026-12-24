@@ -116,6 +116,21 @@ describe("MiniPlayer.vue", () => {
     expect(isMiniPlayerActive.value).toBe(true)
   })
 
+  it("takes what the queue covers out of tab order, and hands focus back", async () => {
+    await mountMini()
+    document.body.appendChild(wrapper.element) // focus needs an attached tree
+    const hidden = () => [".drag-strip", ".foreground"].map((s) => find(s).attributes("inert") !== undefined)
+    expect(hidden()).toEqual([false, false])
+    await find('[data-action="queue"]').trigger("click")
+    await flushPromises()
+    expect(hidden()).toEqual([true, true])
+    expect(document.activeElement).toBe(find(".queue-close").element)
+    escape()
+    await flushPromises()
+    expect(hidden()).toEqual([false, false])
+    expect(document.activeElement).toBe(find('[data-action="queue"]').element)
+  })
+
   it("goes idle after 3s of playing, but not while paused or with a panel open", async () => {
     vi.useFakeTimers()
     await mountMini()

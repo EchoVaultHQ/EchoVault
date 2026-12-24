@@ -1,9 +1,9 @@
 <template>
-  <div class="mini-player-overlay" :class="{ 'is-idle': quiet }">
+  <div ref="root" class="mini-player-overlay" :class="{ 'is-idle': quiet }">
     <ImmersiveStage shape="tall" />
 
     <!-- Nothing top-left: that is where macOS puts its traffic lights -->
-    <div class="drag-strip">
+    <div class="drag-strip" :inert="queueOpen || undefined">
       <div class="window-controls chrome">
         <button type="button" class="icon-btn win-btn expand-btn" :title="t('miniPlayer.close')" :aria-label="t('miniPlayer.close')" @click="exitMiniPlayer">
           <Maximize2 :size="15" />
@@ -17,7 +17,7 @@
       </div>
     </div>
 
-    <div class="foreground">
+    <div class="foreground" :inert="queueOpen || undefined">
       <div v-if="showPlain && hasLyrics && !isSynced" class="plain-scroll" tabindex="0">
         <p v-for="(line, i) in plainLyricLines" :key="i" class="lyric-line plain">{{ line }}</p>
       </div>
@@ -108,6 +108,9 @@ const isSynced = computed(() => Boolean(player.lyrics?.synchronized && player.ly
 const currentLine = computed(() => (isSynced.value ? visibleWindow.value[0].line?.text : ""))
 const showPlain = ref(false)
 const queueOpen = ref(false)
+// The queue covers everything, so focus moves in with it and back out after.
+const root = ref(null)
+watch(queueOpen, (open) => root.value?.querySelector(open ? ".queue-close" : '[data-action="queue"]')?.focus(), { flush: "post" })
 const quiet = computed(() => idle.value && player.isPlaying && !queueOpen.value && !showPlain.value)
 
 watch(() => player.currentTrack?.file_path, () => (showPlain.value = false))
