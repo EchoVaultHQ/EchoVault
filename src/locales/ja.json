@@ -307,6 +307,11 @@
         "description": "ローカルに歌詞がない場合、同期歌詞を検索します。曲名、アーティスト、アルバム、長さをlrclib.netに送信します。",
         "toggle": "歌詞をオンラインで取得"
       },
+      "motionArt": {
+        "title": "アニメーションアートワーク",
+        "description": "Apple Musicの動くアートワークがある場合、没入モードで再生します。アルバム名とアーティスト名をAppleに送信します。",
+        "toggle": "アニメーションアートワークを表示"
+      },
       "lastfm": {
         "title": "Last.fm スクロブル",
         "description": "再生した曲をLast.fmのプロフィールに送ります",

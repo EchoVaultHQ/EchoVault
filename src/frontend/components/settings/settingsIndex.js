@@ -56,6 +56,7 @@ export const SETTINGS_INDEX = [
   { tab: "appearance", anchor: "ambient", title: "settings.appearance.ambient.title", desc: "settings.appearance.ambient.description" },
   { tab: "appearance", anchor: "motion", title: "settings.appearance.motion.title", desc: "settings.appearance.motion.description" },
   { tab: "connectors", anchor: "lyrics", title: "settings.connectors.lyrics.title", desc: "settings.connectors.lyrics.description" },
+  { tab: "connectors", anchor: "motion-art", title: "settings.connectors.motionArt.title", desc: "settings.connectors.motionArt.description" },
   { tab: "connectors", anchor: "lastfm", title: "settings.connectors.lastfm.title", desc: "settings.connectors.lastfm.description" },
   { tab: "connectors", anchor: "cli", title: "settings.connectors.cli.title", desc: "settings.connectors.cli.description" },
   { tab: "shortcuts", anchor: "shortcuts-playback", title: "settings.shortcuts.playback.title", desc: "settings.shortcuts.playback.description" },

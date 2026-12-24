@@ -251,6 +251,7 @@ contextBridge.exposeInMainWorld("api", {
 
   // Apple Music
   apple: {
+    motionArt: (query) => ipcRenderer.invoke("apple:motion-art", query),
     support: () => ipcRenderer.invoke("apple:support"),
     recheckEnv: () => ipcRenderer.invoke("apple:recheck-env"),
     checkRuntime: () => ipcRenderer.invoke("apple:check-runtime"),
