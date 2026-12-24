@@ -51,3 +51,16 @@ describe("AppleMusicView.vue", () => {
     expect(back).not.toHaveBeenCalled()
   })
 })
+
+describe("AppleMusicView.vue tabs", () => {
+  it("has only Home and Library tabs", async () => {
+    window.api.apple = {
+      getStatus: vi.fn().mockResolvedValue({ signedIn: true }),
+      onSetupProgress: vi.fn(() => () => {}),
+      onAuthState: vi.fn(() => () => {}),
+      getHome: vi.fn().mockResolvedValue({ shelves: [] }),
+    }
+    const { wrapper } = await mountView()
+    expect(wrapper.findComponent({ name: "Tabs" }).props("items").map((i) => i.id)).toEqual(["home", "library"])
+  })
+})

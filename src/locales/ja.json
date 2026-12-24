@@ -1161,12 +1161,9 @@
     "openSettings": "設定を開く",
     "tabs": {
       "home": "ホーム",
-      "search": "検索",
       "library": "ライブラリ",
       "radio": "ラジオ"
     },
-    "searchPlaceholder": "曲、アルバム、アーティストを検索…",
-    "searchButton": "検索",
     "songs": "曲",
     "playlists": "プレイリスト",
     "albums": "アルバム",
@@ -1189,7 +1186,6 @@
     "cantFavorite": "この曲はApple Musicカタログにないため、お気に入りに追加できません。",
     "topSongs": "人気の曲",
     "streamingQuality": "ストリーミング品質",
-    "suggestions": "検索候補",
     "queuedNext": "次に再生: {title}",
     "queuedEnd": "キューに追加しました: {title}",
     "lovedToast": "Apple Musicのお気に入りに追加しました: {title}",
@@ -1242,10 +1238,6 @@
       "love": "お気に入りに追加できませんでした。"
     },
     "emptyHome": "まだ表示するものがありません",
-    "emptyLibrary": "まだ何もありません",
-    "searchPromptTitle": "Apple Musicを検索",
-    "searchPromptDescription": "曲、アルバム、プレイリスト、アーティストを探せます。",
-    "noResultsTitle": "「{query}」の結果はありません",
-    "noResultsDescription": "綴りを確認するか、別の検索語をお試しください。"
+    "emptyLibrary": "まだ何もありません"
   }
 }
