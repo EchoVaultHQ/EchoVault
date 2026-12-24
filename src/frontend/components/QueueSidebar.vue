@@ -425,7 +425,8 @@ watch(
 }
 
 @media (max-width: 768px) {
-  .queue-panel {
+  /* The bottom sheet is for the standalone panel; embedded ones fill their host. */
+  .queue-panel:not(.embedded) {
     position: fixed;
     bottom: 80px;
     right: 0;

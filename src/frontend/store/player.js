@@ -302,6 +302,14 @@ export const usePlayerStore = defineStore("player", {
       }
     },
 
+    // A backend that was parked around an Apple stream (or idle since a switch)
+    // missed the changes made meanwhile.
+    applySoundSettings() {
+      backend.setVolume(this.volume)
+      backend.setEq(this.eqEnabled ? this.eqBands : this.eqBands.map(() => 0))
+      backend.setNormalization(this.normalizationEnabled)
+    },
+
     // Resolves true only if this call's track actually started playing; false
     // if it failed or was superseded by a newer track/pause before starting.
     async playTrack(filePath) {
@@ -335,12 +343,14 @@ export const usePlayerStore = defineStore("player", {
           savedNativeBackend = backend
           backend = webBackend
           this.streamOnWebBackend = true
+          this.applySoundSettings()
         } else if (!isAppleStream && savedNativeBackend && backend === webBackend) {
           backend.onError(null)
           backend.pause()
           backend = savedNativeBackend
           savedNativeBackend = null
           this.streamOnWebBackend = false
+          this.applySoundSettings()
         }
 
         // Drop the previous track's handler so its late events can't act on
@@ -862,6 +872,8 @@ export const usePlayerStore = defineStore("player", {
       // pause - play (track already loaded) vs play new track
       if (backend.hasSource) {
         await backend.play()
+        // A session restored onto the engine was loaded without playTrack.
+        if (!this.progressTimer) this.startProgressUpdater()
       } else {
         const resumeAt = this.resumeAt
         this.resumeAt = 0
@@ -1209,9 +1221,7 @@ export const usePlayerStore = defineStore("player", {
       if (mode === "web") {
         // The web graph kept its settings, but may have missed changes made
         // while the native engine was active.
-        backend.setVolume(this.volume)
-        backend.setEq(this.eqEnabled ? this.eqBands : this.eqBands.map(() => 0))
-        backend.setNormalization(this.normalizationEnabled)
+        this.applySoundSettings()
         if (this.outputDeviceId) backend.setOutputDevice(this.outputDeviceId).catch(() => {})
       } else {
         backend.onUnavailable((reason) => this.handleEngineUnavailable(reason))
@@ -1225,6 +1235,12 @@ export const usePlayerStore = defineStore("player", {
       }
 
       if (!track) return
+      // The native engine cannot open an Apple stream. Load nothing: the next
+      // play goes through playTrack, which uses the web player, from here.
+      if (!wasPlaying && mode === "native" && track.startsWith("apple://")) {
+        this.resumeAt = position
+        return
+      }
       if (wasPlaying) {
         const started = await this.playTrack(track)
         if (started && position > 0) {

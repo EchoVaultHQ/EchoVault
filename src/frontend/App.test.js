@@ -9,6 +9,7 @@ import { createTestRouter } from "./test-helpers.js"
 import en from "../locales/en.json"
 import { useLayoutStore } from "./store/layout.js"
 import App from "./App.vue"
+import { isMiniPlayerActive } from "./utils/miniPlayerState.js"
 
 const page = (name) => ({ name, template: `<div class="page-${name}">${name}</div>` })
 
@@ -130,5 +131,17 @@ describe("App.vue shell", () => {
     await wrapper.find(".im").trigger("click")
     expect(wrapper.find("#app").classes()).toContain("immersive-active")
     expect(window.api.setImmersiveMode).toHaveBeenCalled()
+  })
+
+  it("drops immersive mode while the mini player is up, so only one video plays", async () => {
+    const { wrapper } = await mountApp()
+    await wrapper.find(".im").trigger("click")
+    isMiniPlayerActive.value = true
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find(".immersive-stub").exists()).toBe(false)
+    isMiniPlayerActive.value = false
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find(".immersive-stub").exists()).toBe(true)
+    wrapper.unmount()
   })
 })
