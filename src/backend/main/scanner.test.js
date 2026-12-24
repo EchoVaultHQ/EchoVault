@@ -514,4 +514,15 @@ describe("syncRoots", () => {
     expect(rows()).toHaveLength(0)
     expect(db.prepare("SELECT path FROM folders").all().map((f) => f.path)).toEqual([music])
   })
+
+  it("writes nothing once aborted, even with files already reported", async () => {
+    const file = put("a.flac")
+    const abort = new AbortController()
+    runLibraryScan.mockImplementation(async (_req, { onMessage }) => {
+      await onMessage({ type: "file", path: file, dir: music, size: 6, mtimeMs: 5, unchanged: false, hash: "h", tags: { title: "T" } })
+      abort.abort()
+    })
+    await syncRoots(db, [music], { signal: abort.signal })
+    expect(rows()).toHaveLength(0)
+  })
 })

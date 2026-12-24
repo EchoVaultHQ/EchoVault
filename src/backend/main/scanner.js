@@ -235,6 +235,7 @@ export async function syncRoots(db, roots, { onTotal, onFile, signal } = {}) {
     const files = batch
     batch = []
     await serialized(async () => {
+      if (signal?.aborted) return
       db.transaction(() => files.forEach(write))()
     })
     await new Promise((resolve) => setImmediate(resolve))
@@ -263,6 +264,7 @@ export async function syncRoots(db, roots, { onTotal, onFile, signal } = {}) {
     }
   )
   await flush()
+  if (signal?.aborted) return
 
   const protectedPath = (p) => unreadable.some((dir) => isUnder(p, dir)) || fs.existsSync(p)
   const missing = known.map((k) => k.path).filter((p) => !seenFiles.has(p) && !protectedPath(p))

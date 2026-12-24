@@ -143,3 +143,27 @@ describe("unlink handler", () => {
     expect(db.prepare("SELECT * FROM tracks").all()).toEqual([])
   })
 })
+
+describe("watching", () => {
+  it("does not replay existing files on start", () => {
+    expect(chokidar.watch).toHaveBeenCalledWith([tmpDir], { ignoreInitial: true })
+  })
+
+  it("watches only top folders", () => {
+    db.prepare("INSERT INTO folders (path) VALUES (?)").run(path.join(tmpDir, "sub"))
+    watchFolders(db)
+    expect(chokidar.watch.mock.calls.at(-1)[0]).toEqual([tmpDir])
+  })
+
+  it("registers a new subfolder and imports its file", async () => {
+    const filePath = path.join(tmpDir, "new", "deeper", "song.mp3")
+    fs.mkdirSync(path.dirname(filePath), { recursive: true })
+    fs.writeFileSync(filePath, "bytes")
+    extractMetadata.mockResolvedValue({ title: "Song", artist: "A", album: "B", duration: 1, cover: null, audio: {} })
+
+    await handlers.add(filePath)
+
+    const track = db.prepare("SELECT t.title, f.path FROM tracks t JOIN folders f ON f.id = t.folder_id").get()
+    expect(track).toEqual({ title: "Song", path: path.dirname(filePath) })
+  })
+})

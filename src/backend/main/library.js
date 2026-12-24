@@ -2,6 +2,8 @@ import fs from "node:fs"
 import path from "node:path"
 import { dialog, ipcMain, shell } from "electron"
 import { syncRoots } from "./scanner.js"
+import { relation, rootFolders } from "../utils/folders.js"
+import log from "../../logger.js"
 import { watchFolders } from "./watcher.js"
 import { promoteLocationOrDeleteTrack, mergeMetadataDuplicates } from "./trackDedupe.js"
 import {
@@ -28,27 +30,28 @@ import {
 // A scan can be cancelled from the UI: aborting kills the scanning engine.
 let running = null
 
+// The silent catch-up scan at launch.
+let launchSync = null
+
+export async function syncOnLaunch(db) {
+  const roots = rootFolders(db.prepare(GET_FOLDER_PATHS).all().map((f) => f.path)).filter((p) => folderHealth(p) === "ok")
+  if (!roots.length) return
+  const abort = new AbortController()
+  launchSync = abort
+  try {
+    await syncRoots(db, roots, { signal: abort.signal })
+    mergeMetadataDuplicates(db)
+  } catch (err) {
+    if (!abort.signal.aborted) log.error("syncOnLaunch :: failed ::", err.message)
+  } finally {
+    launchSync = null
+  }
+}
+
 export function cancelScan() {
   const scanning = running !== null
   running?.abort()
   return { success: true, scanning }
-}
-
-/** Is `child` the same as, or inside, `parent`? Case-insensitive on Windows/macOS. */
-function relation(a, b) {
-  const norm = (p) => path.resolve(p).replace(/[\\/]+$/, "")
-  const ci = process.platform === "win32" || process.platform === "darwin"
-  const x = ci ? norm(a).toLowerCase() : norm(a)
-  const y = ci ? norm(b).toLowerCase() : norm(b)
-  if (x === y) return "duplicate"
-  if (x.startsWith(y + path.sep)) return "inside"
-  if (y.startsWith(x + path.sep)) return "contains"
-  return null
-}
-
-/** The folders that are not inside another one in the list. */
-export function rootFolders(paths) {
-  return paths.filter((p) => !paths.some((other) => relation(p, other) === "inside"))
 }
 
 /** Every stored folder row at or under `folderPath`: the scan keeps one per subfolder. */
@@ -186,6 +189,9 @@ export async function rescanFolder(mainWindow, db, folderPath) {
 }
 
 export function removeFolder(db, folderPath) {
+  // A scan still running would write the folder straight back.
+  launchSync?.abort()
+  running?.abort()
   const family = familyOf(db, folderPath)
   const ids = family.map((p) => db.prepare(GET_FOLDER_ID_BY_PATH).get(p)?.id).filter(Boolean)
   // Copies inside the tree go first, so no track is "promoted" to a file that is

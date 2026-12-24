@@ -18,6 +18,7 @@ import {
 } from "./backend/main/apple.js"
 import { buildAppleAudioResponse } from "./backend/main/appleStream.js"
 import { watchFolders } from "./backend/main/watcher.js"
+import { syncOnLaunch } from "./backend/main/library.js"
 import { mergeMetadataDuplicates } from "./backend/main/trackDedupe.js"
 import { destroyTray } from "./backend/main/tray.js"
 import { buildAudioResponse } from "./backend/utils/audioStream.js"
@@ -275,6 +276,8 @@ app.whenReady().then(() => {
   fs.rm(path.join(app.getPath("userData"), "engine"), { recursive: true, force: true }, () => {})
   mergeMetadataDuplicates(db)
   watchFolders(db)
+  // Picks up what changed while the app was closed, without holding up the window.
+  syncOnLaunch(db)
 })
 
 app.on("window-all-closed", () => {
