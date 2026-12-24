@@ -490,12 +490,12 @@ describe("syncRoots", () => {
     expect(rows()).toHaveLength(1)
   })
 
-  it("asks for files with no hash or unprobed audio again", async () => {
+  it("probes unprobed audio without having the file hashed again", async () => {
     put("a.flac")
     await syncRoots(db, [music])
     db.prepare("UPDATE tracks SET sampleRate = NULL").run()
     await syncRoots(db, [music])
-    expect(runLibraryScan.mock.calls.at(-1)[0].known[0].size).toBeNull()
+    expect(runLibraryScan.mock.calls.at(-1)[0].known[0].size).toBe(6)
     expect(rows()[0].sampleRate).toBe(44100)
   })
 
@@ -508,10 +508,11 @@ describe("syncRoots", () => {
 
   it("removes the row of a subfolder deleted from disk", async () => {
     put("gone/a.flac")
+    put("stays.flac")
     await syncRoots(db, [music])
     fs.rmSync(path.join(music, "gone"), { recursive: true })
     await syncRoots(db, [music])
-    expect(rows()).toHaveLength(0)
+    expect(rows()).toHaveLength(1)
     expect(db.prepare("SELECT path FROM folders").all().map((f) => f.path)).toEqual([music])
   })
 
@@ -524,5 +525,19 @@ describe("syncRoots", () => {
     })
     await syncRoots(db, [music], { signal: abort.signal })
     expect(rows()).toHaveLength(0)
+  })
+
+  it("keeps the library when a folder comes up empty, as an unmounted drive does", async () => {
+    put("sub/a.flac")
+    await syncRoots(db, [music])
+    fs.rmSync(path.join(music, "sub"), { recursive: true })
+    await syncRoots(db, [music])
+    expect(rows()).toHaveLength(1)
+  })
+
+  it("has the fallback parser measure the whole file for its duration", async () => {
+    put("a.mp3")
+    await syncRoots(db, [music])
+    expect(parseAudioFile).toHaveBeenCalledWith(expect.any(String), { duration: true })
   })
 })

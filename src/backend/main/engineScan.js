@@ -21,15 +21,18 @@ export async function runLibraryScan(
   if (signal?.aborted) throw new Error("scan canceled")
 
   const child = spawn(binaryPath, [], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true })
+  const reader = readline.createInterface({ input: child.stdout, crlfDelay: Infinity })
+  const lines = reader[Symbol.asyncIterator]()
+  let failure = null
   const closed = new Promise((resolve) => {
     child.once("close", resolve)
+    // A binary that cannot start never ends its stdout: end the reading here.
     child.once("error", (err) => {
-      log.error("engineScan :: engine failed to run ::", err.message)
-      child.stdout.destroy()
+      failure = err
+      reader.close()
       resolve(-1)
     })
   })
-  const lines = readline.createInterface({ input: child.stdout, crlfDelay: Infinity })[Symbol.asyncIterator]()
   child.stderr.on("data", (d) => log.debug("engineScan ::", String(d).trimEnd()))
   child.stdin.on("error", () => {}) // the exit code says what happened
 
@@ -62,6 +65,7 @@ export async function runLibraryScan(
     }
     if (signal?.aborted) throw new Error("scan canceled")
     const code = await closed
+    if (failure) throw new Error(`the audio engine could not be started: ${failure.message}`)
     if (!done) throw new Error(`incomplete scan: the engine exited with code ${code}`)
   } catch (err) {
     child.kill()

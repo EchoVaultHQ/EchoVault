@@ -108,4 +108,8 @@ describe("runLibraryScan", () => {
   it("rejects when there is no engine", async () => {
     await expect(runLibraryScan(request, { binaryPath: null, onMessage() {} })).rejects.toThrow(/engine/)
   })
+
+  it("rejects, rather than hangs, when the engine cannot be started", async () => {
+    await expect(runLibraryScan(request, { binaryPath: "/no/such/engine", onMessage() {} })).rejects.toThrow()
+  }, 3000)
 })

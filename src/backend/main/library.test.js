@@ -344,4 +344,18 @@ describe("syncOnLaunch", () => {
     await syncOnLaunch(db)
     expect(signal.aborted).toBe(true)
   })
+
+  it("gives way to a scan the user starts, then picks up again", async () => {
+    add("/music")
+    syncRoots.mockReset() // earlier tests leave their own behaviour behind
+    let launchSignal
+    syncRoots.mockImplementationOnce(async (_db, _roots, { signal }) => {
+      launchSignal = signal
+      await rescanLibrary(fakeMainWindow, db)
+    })
+    await syncOnLaunch(db)
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(launchSignal.aborted).toBe(true)
+    expect(syncRoots).toHaveBeenCalledTimes(3)
+  })
 })

@@ -2,7 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { dialog, ipcMain, shell } from "electron"
 import { syncRoots } from "./scanner.js"
-import { relation, rootFolders } from "../utils/folders.js"
+import { relation, rootFolders, rootOf } from "../utils/folders.js"
 import log from "../../logger.js"
 import { watchFolders } from "./watcher.js"
 import { promoteLocationOrDeleteTrack, mergeMetadataDuplicates } from "./trackDedupe.js"
@@ -44,8 +44,15 @@ export async function syncOnLaunch(db) {
   } catch (err) {
     if (!abort.signal.aborted) log.error("syncOnLaunch :: failed ::", err.message)
   } finally {
-    launchSync = null
+    if (launchSync === abort) launchSync = null
   }
+}
+
+function stopLaunchSync() {
+  if (!launchSync) return false
+  launchSync.abort()
+  launchSync = null
+  return true
 }
 
 export function cancelScan() {
@@ -90,6 +97,7 @@ async function runScan(mainWindow, db, folders, phase) {
   const send = (channel, payload) => {
     if (!mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
   }
+  const interrupted = stopLaunchSync()
   const abort = new AbortController()
   running = abort
   const before = totalTracks(db)
@@ -135,6 +143,7 @@ async function runScan(mainWindow, db, folders, phase) {
       canceled,
       unreachable,
     })
+    if (interrupted) syncOnLaunch(db)
   }
 }
 
@@ -159,17 +168,14 @@ const ROLLED_UP = ["trackCount", "totalSize", "losslessCount", "lossyCount", "al
 /** The folders the user added, each with the counts of its whole tree. */
 export function getFolders(db) {
   const rows = db.prepare(GET_FOLDERS_WITH_TRACK_COUNT).all()
-  const roots = new Set(rootFolders(rows.map((f) => f.path)))
-  return rows
-    .filter((f) => roots.has(f.path))
-    .map((root) => {
-      const total = { ...root, health: folderHealth(root.path) }
-      for (const row of rows) {
-        if (relation(row.path, root.path) !== "inside") continue
-        for (const key of ROLLED_UP) if (key in row) total[key] = (total[key] || 0) + row[key]
-      }
-      return total
-    })
+  const roots = rootOf(rows.map((f) => f.path))
+  const totals = new Map(rows.filter((f) => roots.get(f.path) === f.path).map((f) => [f.path, { ...f }]))
+  for (const row of rows) {
+    const total = totals.get(roots.get(row.path))
+    if (row.path === total.path) continue
+    for (const key of ROLLED_UP) if (key in row) total[key] = (total[key] || 0) + row[key]
+  }
+  return [...totals.values()].map((total) => ({ ...total, health: folderHealth(total.path) }))
 }
 
 /** What removing this folder would take with it, for the confirmation dialog. */
@@ -190,7 +196,7 @@ export async function rescanFolder(mainWindow, db, folderPath) {
 
 export function removeFolder(db, folderPath) {
   // A scan still running would write the folder straight back.
-  launchSync?.abort()
+  const interrupted = stopLaunchSync()
   running?.abort()
   const family = familyOf(db, folderPath)
   const ids = family.map((p) => db.prepare(GET_FOLDER_ID_BY_PATH).get(p)?.id).filter(Boolean)
@@ -209,6 +215,7 @@ export function removeFolder(db, folderPath) {
   db.prepare(DELETE_ARTIST_WITHOUT_TRACKS).run()
 
   watchFolders(db)
+  if (interrupted) syncOnLaunch(db) // the other folders still need it
   return getFolders(db)
 }
 

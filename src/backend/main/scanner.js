@@ -23,6 +23,7 @@ import {
   UPDATE_FOLDER_LAST_SCANNED,
   GET_LOCATION_BY_PATH,
   GET_KNOWN_TRACKS,
+  GET_UNPROBED_PATHS,
   GET_KNOWN_LOCATIONS,
   SET_TRACK_MTIME,
   SET_LOCATION_SEEN,
@@ -76,7 +77,7 @@ const BATCH = 100
 /** For files the engine hashed but could not read tags from (DSD, WavPack, ...). */
 async function parseTags(filePath, hash) {
   try {
-    const { common, format } = await parseAudioFile(filePath)
+    const { common, format } = await parseAudioFile(filePath, { duration: true })
     let cover = null
     if (common.picture?.[0]) {
       fs.mkdirSync(coversDir(), { recursive: true })
@@ -94,6 +95,15 @@ async function parseTags(filePath, hash) {
   } catch (err) {
     log.warn("syncRoots :: Metadata read failed for:", filePath, "::", err.message)
     return null
+  }
+}
+
+async function probeAudio(filePath) {
+  try {
+    return audioFieldsFromFormat((await parseAudioFile(filePath)).format)
+  } catch (err) {
+    log.warn("syncRoots :: audio probe failed for:", filePath, "::", err.message)
+    return audioFieldsFromFormat({})
   }
 }
 
@@ -203,8 +213,7 @@ function knownFiles(db, roots) {
   return [
     ...tracks.map((t) => ({
       path: t.file_path,
-      // no hash, or audio never probed: have it read again
-      size: t.content_hash && t.sampleRate != null ? t.file_size : null,
+      size: t.content_hash ? t.file_size : null, // no hash yet: have it read
       mtimeMs: t.file_mtime,
     })),
     ...locations.map((l) => ({ path: l.file_path, size: l.file_size, mtimeMs: l.file_mtime })),
@@ -221,6 +230,9 @@ export async function syncRoots(db, roots, { onTotal, onFile, signal } = {}) {
   for (const root of roots) db.prepare(INSERT_FOLDER_IF_NOT_EXISTS).run(root)
 
   const known = knownFiles(db, roots)
+  // Rows from before audio facts were stored: read their headers, no rehash.
+  const unprobed = new Set(db.prepare(GET_UNPROBED_PATHS).all().map((t) => t.file_path))
+  const updateAudio = db.prepare(UPDATE_TRACK_AUDIO)
   const write = fileWriter(db)
   const insertFolder = db.prepare(INSERT_FOLDER_IF_NOT_EXISTS)
   const seenFiles = new Set()
@@ -256,6 +268,11 @@ export async function syncRoots(db, roots, { onTotal, onFile, signal } = {}) {
         } else if (message.type === "file") {
           seenFiles.add(message.path)
           onFile?.({ filePath: message.path })
+          if (message.unchanged && unprobed.has(message.path)) {
+            // Zeros when the file can't say, so it is not asked again.
+            const audio = await probeAudio(message.path)
+            updateAudio.run(audio.bitDepth, audio.sampleRate, audio.bitrate, message.path)
+          }
           if (!message.unchanged && !message.tags) message.tags = await parseTags(message.path, message.hash)
           batch.push(message)
           if (batch.length >= BATCH) await flush()
@@ -266,7 +283,12 @@ export async function syncRoots(db, roots, { onTotal, onFile, signal } = {}) {
   await flush()
   if (signal?.aborted) return
 
-  const protectedPath = (p) => unreadable.some((dir) => isUnder(p, dir)) || fs.existsSync(p)
+  // A root that comes up empty is far more likely an unmounted drive than a
+  // library deleted by hand: keep it. Removing the folder still removes it.
+  const found = [...seenFiles]
+  const empty = roots.filter((root) => !found.some((file) => isUnder(file, root)))
+  if (empty.length) log.warn("syncRoots :: no files found, nothing removed under:", empty)
+  const protectedPath = (p) => [...unreadable, ...empty].some((dir) => isUnder(p, dir)) || fs.existsSync(p)
   const missing = known.map((k) => k.path).filter((p) => !seenFiles.has(p) && !protectedPath(p))
   await serialized(async () => {
     db.transaction(() => {

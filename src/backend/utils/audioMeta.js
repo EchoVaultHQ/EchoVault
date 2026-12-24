@@ -33,9 +33,9 @@ async function detectMimeType(filePath) {
   }
 }
 
-export async function parseAudioFile(filePath) {
+export async function parseAudioFile(filePath, options = {}) {
   const stat = await fs.promises.stat(filePath)
   const mimeType = await detectMimeType(filePath)
   const stream = fs.createReadStream(filePath)
-  return parseStream(stream, { mimeType: mimeType || undefined, path: filePath, size: stat.size }, {})
+  return parseStream(stream, { mimeType: mimeType || undefined, path: filePath, size: stat.size }, options)
 }
