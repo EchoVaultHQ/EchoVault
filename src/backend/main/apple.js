@@ -468,6 +468,11 @@ export function registerAppleHandlers(mainWindow, db) {
     }
   })
 
+  ipcMain.handle("apple:playlist-page", async (_e, { next, coverUrl } = {}) => {
+    const page = await getAppleClient().getPlaylistPage(next, coverUrl)
+    return { ...page, tracks: await attachLocalCovers(page.tracks) }
+  })
+
   ipcMain.handle("apple:artist", async (_e, id) => {
     const artist = await getAppleClient().getArtist(id)
     const cover = await attachLocalCovers(artist)

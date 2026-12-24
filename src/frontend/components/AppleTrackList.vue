@@ -10,7 +10,7 @@
 
     <div
       v-for="(song, idx) in tracks"
-      :key="song.apple_id || song.file_path || idx"
+      :key="rowKey(song)"
       class="grid row"
       :class="{ playing: isPlaying(song), paused: isPlaying(song) && !player.isPlaying }"
       @contextmenu.prevent="openMenuAt(song, $event.clientX, $event.clientY)"
@@ -118,6 +118,15 @@ const { t } = useI18n()
 const appleStore = useAppleStore()
 const player = usePlayerStore()
 
+// A playlist can hold the same song twice, so ids are not unique row keys
+// (duplicates leave stale rows behind on re-sort). Key on the entry itself.
+const keys = new WeakMap()
+let lastKey = 0
+function rowKey(song) {
+  if (!keys.has(song)) keys.set(song, ++lastKey)
+  return keys.get(song)
+}
+
 const coverOf = (song) => (song.cover ? `echovault://${song.cover}` : "")
 const catalogIdOf = (song) => appleStore.catalogIdOf(song)
 const isLoved = (song) => appleStore.isLoved(song)
@@ -210,6 +219,9 @@ function onKeydown(e) {
   position: relative;
   padding: 0 var(--space-2);
   min-height: 60px;
+  /* Skip drawing offscreen rows; playlists can hold thousands. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 60px;
   border-radius: var(--radius-lg);
   transition: background var(--dur-fast) var(--ease-out);
 }

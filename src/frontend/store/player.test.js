@@ -52,6 +52,25 @@ describe("usePlayerStore", () => {
     vi.useRealTimers()
   })
 
+  it("extendQueue appends later pages only to the queue that asked for them", async () => {
+    const store = usePlayerStore()
+    const t = (n) => track({ file_path: `/music/${n}.flac` })
+    await store.playQueue([t(1), t(2)], 0, 7)
+    store.toggleShuffle()
+
+    store.extendQueue(8, [t("other")])
+    expect(store.queue).toHaveLength(2)
+
+    store.extendQueue(7, [t(3), t(4)])
+    expect(store.queue).toHaveLength(4)
+    expect(store.shuffleOrder[0]).toBe(0)
+    expect([...store.shuffleOrder].sort()).toEqual([0, 1, 2, 3])
+
+    await store.playQueue([t(5)], 0)
+    store.extendQueue(7, [t(6)])
+    expect(store.queue).toHaveLength(1)
+  })
+
   describe("getters", () => {
     it("hasNext/hasPrevious/queueLength reflect currentIndex and queue length", () => {
       const store = usePlayerStore()
