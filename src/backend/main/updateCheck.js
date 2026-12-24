@@ -53,22 +53,27 @@ export function isNewer(a, b) {
 }
 
 /**
+ * What a GitHub release means for this install. A release can ship without a
+ * macOS build (it failed); Macs are then not told about it.
+ */
+export function updateFrom(release, currentVersion, platform = process.platform) {
+  if (!release?.tag_name || !isNewer(parseVersion(release.tag_name), parseVersion(currentVersion))) {
+    return { available: false }
+  }
+  if (platform === "darwin" && !release.assets?.some((asset) => asset.name.endsWith(".dmg"))) {
+    return { available: false }
+  }
+  return { available: true, version: release.tag_name.replace(/^v/i, ""), url: release.html_url }
+}
+
+/**
  * Checks the latest GitHub release against the running app version.
  * Never throws — network/API failures are logged and reported as "no update".
  * @returns {Promise<{available: boolean, version?: string, url?: string}>}
  */
 export async function checkForUpdates() {
   try {
-    const release = await fetchJson(RELEASES_URL)
-    if (!release?.tag_name) return { available: false }
-
-    const latest = parseVersion(release.tag_name)
-    const current = parseVersion(app.getVersion())
-
-    if (isNewer(latest, current)) {
-      return { available: true, version: release.tag_name.replace(/^v/i, ""), url: release.html_url }
-    }
-    return { available: false }
+    return updateFrom(await fetchJson(RELEASES_URL), app.getVersion())
   } catch (err) {
     log.warn(`updateCheck :: check failed (treating as no update): ${err.message}`)
     return { available: false, failed: true }
