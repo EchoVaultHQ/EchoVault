@@ -9,6 +9,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { siteShell } from "./site-shell.mjs"
 
 const REPO = "EchoVaultHQ/EchoVault"
 const SITE = "https://echovaulthq.github.io/EchoVault"
@@ -245,7 +246,6 @@ function renderPage(releases) {
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
         <a href="../#control">Features</a>
-        <a href="../apple-music/">Apple Music</a>
         <a href="../#themes">Themes</a>
         <a href="../#about">About</a>
         <a href="../roadmap/">Roadmap</a>
@@ -362,7 +362,7 @@ const appRelease = raw
 
 if (!releases.length) throw new Error("No releases to render")
 await mkdir(outDir, { recursive: true })
-await writeFile(join(outDir, "index.html"), renderPage(releases))
+await writeFile(join(outDir, "index.html"), siteShell(renderPage(releases), "changelog"))
 await writeFile(join(outDir, "feed.xml"), renderFeed(releases))
 if (appRelease) {
   const slim = {

@@ -4,3 +4,12 @@
 .roadmap .rel-sec { grid-template-columns: 8.5rem minmax(0, 1fr); }
 .roadmap .rel-sec li strong { margin-right: .25em; }
 @media (max-width: 640px) { .roadmap .rel-sec { grid-template-columns: minmax(0, 1fr); } }
+
+/* Integrations: one tile per source, shipped ones lit */
+.rel-sec ul.rm-integrations { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 1.5rem .75rem; margin-top: 1.25rem; padding: 0; }
+.rm-integrations li { display: flex; flex-direction: column; align-items: center; gap: .5rem; margin: 0; padding: 0; text-align: center; font-size: var(--fs-small); color: var(--text-secondary); }
+.rm-integrations li::before { content: none; }
+.rm-integrations svg { width: 32px; height: 32px; }
+.rm-integrations small { font: var(--fs-caption) var(--font-mono); color: var(--text-tertiary); }
+.rm-integrations .done { color: var(--text-primary); }
+.rm-integrations .done small { color: var(--success); }
