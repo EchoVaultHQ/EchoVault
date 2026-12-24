@@ -1,9 +1,6 @@
 <template>
   <section class="apple-hero glow-hero glow-open has-shader" :style="heroStyle">
     <ShaderBackground variant="aurora" :tint="tintRgb" :intensity="0.34" />
-    <button class="hero-back" type="button" :aria-label="t('common.back')" @click="emit('back')">
-      <ArrowLeft :size="18" />
-    </button>
     <Cover
       class="hero-cover"
       :src="coverUrl"
@@ -38,7 +35,7 @@
 <script setup>
 import { computed, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
-import { ArrowLeft, Play, Shuffle } from "@lucide/vue"
+import { Play, Shuffle } from "@lucide/vue"
 import { extractPalette } from "../utils/palette.js"
 import { formatTotalDuration } from "../utils/playerUtils.js"
 import Cover from "./ui/Cover.vue"
@@ -49,7 +46,7 @@ const props = defineProps({
   tracks: { type: Array, default: () => [] },
   kind: { type: String, default: "album" }, // album | playlist | artist
 })
-const emit = defineEmits(["back", "play", "shuffle"])
+const emit = defineEmits(["play", "shuffle"])
 
 const { t } = useI18n()
 
@@ -89,7 +86,7 @@ watch(
   display: flex;
   align-items: flex-end;
   gap: var(--space-5);
-  padding: calc(var(--space-8) + var(--space-4)) var(--space-5) var(--space-5);
+  padding: var(--space-5);
   margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
   background: linear-gradient(
     to bottom,
@@ -103,20 +100,6 @@ watch(
 /* No faint grid overlay behind the hero (the shared glow-hero draws one in ::after). */
 .apple-hero.glow-hero::after {
   display: none;
-}
-
-.hero-back {
-  position: absolute;
-  top: var(--space-3);
-  left: var(--space-5);
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--surface-glass);
-  color: var(--text-primary);
-  cursor: pointer;
 }
 
 .hero-cover {

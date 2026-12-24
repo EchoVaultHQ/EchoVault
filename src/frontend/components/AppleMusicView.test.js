@@ -14,10 +14,12 @@ async function mountView(pending = null) {
   const appleStore = useAppleStore()
   appleStore.pendingCard = pending
   const router = createTestRouter()
-  const back = vi.spyOn(router, "back").mockImplementation(() => {})
+  // A handed-over card arrives from another page.
+  await router.push(pending ? "/search" : "/")
+  await router.push("/apple")
   const wrapper = mountWithPlugins(AppleMusicView, { router })
   await flushPromises()
-  return { wrapper, appleStore, back }
+  return { wrapper, appleStore, router }
 }
 
 describe("AppleMusicView.vue", () => {
@@ -37,18 +39,40 @@ describe("AppleMusicView.vue", () => {
     expect(appleStore.pendingCard).toBe(null)
   })
 
-  it("goes back to the previous route from a handed-over card", async () => {
-    const { wrapper, back } = await mountView({ ...card })
-    wrapper.findComponent(AppleHero).vm.$emit("back")
-    expect(back).toHaveBeenCalledTimes(1)
+  const hero = (wrapper) => wrapper.findComponent(AppleHero)
+  const open = async (wrapper) => {
+    await wrapper.findComponent({ name: "EntityCard" }).vm.$emit("open")
+    await vi.waitFor(() => expect(wrapper.findComponent(AppleHero).exists()).toBe(true))
+    await flushPromises()
+  }
+
+  it("leaves the back button to the top bar", async () => {
+    const { wrapper } = await mountView()
+    await open(wrapper)
+    expect(hero(wrapper).find(".hero-back").exists()).toBe(false)
   })
 
-  it("stays on the page when backing out of a card opened here", async () => {
-    const { wrapper, back } = await mountView()
-    await wrapper.findComponent({ name: "EntityCard" }).vm.$emit("open")
-    await flushPromises()
-    wrapper.findComponent(AppleHero).vm.$emit("back")
-    expect(back).not.toHaveBeenCalled()
+  it("closes an opened card on history back and reopens it on forward", async () => {
+    const { wrapper, router } = await mountView()
+    await open(wrapper)
+    router.back()
+    await vi.waitFor(() => expect(hero(wrapper).exists()).toBe(false))
+    expect(router.currentRoute.value.path).toBe("/apple")
+    router.forward()
+    await vi.waitFor(() => expect(hero(wrapper).exists()).toBe(true))
+  })
+
+  it("goes back to the page a handed-over card came from", async () => {
+    const { router } = await mountView({ ...card })
+    router.back()
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/search"))
+  })
+
+  it("shows the browse page again when the Apple Music rail link is followed", async () => {
+    const { wrapper, router } = await mountView()
+    await open(wrapper)
+    await router.push("/apple")
+    await vi.waitFor(() => expect(hero(wrapper).exists()).toBe(false))
   })
 })
 
@@ -74,10 +98,10 @@ describe("AppleMusicView.vue retry", () => {
       getHome: vi.fn().mockResolvedValue({ shelves: [] }),
       getPlaylist: vi.fn().mockRejectedValueOnce(new Error("boom")).mockResolvedValue({ name: "Mix", tracks: [], next: null }),
     }
-    const { wrapper, back } = await mountView({ ...card })
+    const { wrapper, router } = await mountView({ ...card })
     await wrapper.find(".error-bar button").trigger("click")
     await flushPromises()
-    wrapper.findComponent(AppleHero).vm.$emit("back")
-    expect(back).toHaveBeenCalledTimes(1)
+    router.back()
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/search"))
   })
 })

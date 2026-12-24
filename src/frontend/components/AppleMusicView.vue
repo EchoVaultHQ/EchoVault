@@ -38,7 +38,6 @@
           :detail="detail"
           :tracks="sortedTracks"
           :kind="detail.kind"
-          @back="backFromDetail"
           @play="playCollection(sortedTracks, 0, detail.loadId)"
           @shuffle="shuffleCollection(sortedTracks, detail.loadId)"
         />
@@ -172,7 +171,7 @@
 <script setup>
 import { computed, nextTick, onActivated, onMounted, ref, watch } from "vue"
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Cable, CircleAlert, ChevronLeft, ChevronRight } from "@lucide/vue"
-import { onBeforeRouteLeave, useRouter } from "vue-router"
+import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { useAppleStore } from "../store/apple.js"
 import { usePlayerStore } from "../store/player.js"
@@ -193,6 +192,7 @@ import { kindOf } from "../utils/appleKind.js"
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const appleStore = useAppleStore()
 const playerStore = usePlayerStore()
 
@@ -317,30 +317,18 @@ const scroller = () => document.querySelector(".content-area")
 let savedScroll = 0
 let firstActivation = true
 
-// A card handed over by another page (search): Back returns there.
-let cameFromOutside = false
-
 function consumePending() {
   const card = appleStore.pendingCard
   if (!card) return
   appleStore.pendingCard = null
-  openCard(card)
-  cameFromOutside = true
+  openCard(card, { fromOutside: true })
   savedScroll = 0
   const el = scroller()
   if (el) el.scrollTop = 0
 }
 
-function backFromDetail() {
-  const goBack = cameFromOutside
-  cameFromOutside = false
-  closeDetail()
-  if (goBack) router.back()
-}
-
 onBeforeRouteLeave(() => {
   savedScroll = scroller()?.scrollTop || 0
-  cameFromOutside = false // left some other way; Back now means "close"
 })
 
 onActivated(() => {
@@ -362,6 +350,7 @@ watch(
   (signedIn) => {
     if (signedIn) return
     closeDetail()
+    closedDetail = null
     clearError()
     activeTab.value = "home"
   }
@@ -443,20 +432,42 @@ async function loadRest(loaded) {
   } catch (err) {
     fail("partial", err)
   }
-  const view = shown()
-  if (view) view.loadingMore = false
+  // Closed meanwhile: Forward brings this same object back.
+  ;(shown() || loaded).loadingMore = false
 }
 
 let openToken = 0
 
 // Show the page the moment a card is clicked, using what the card already has
 // (name, cover, subtitle), and fill in tracks when the API answers.
-async function openCard(item) {
+// An opened card is a history entry, so the top bar's arrows close and reopen it.
+let closedDetail = null
+
+watch(
+  () => route.fullPath,
+  () => {
+    if (route.path !== "/apple") return
+    if (route.query.view !== "detail") {
+      if (!detail.value) return
+      closedDetail = detail.value.pending ? null : detail.value
+      closeDetail()
+    } else if (!detail.value && closedDetail) {
+      detail.value = closedDetail
+      closedDetail = null
+    }
+  }
+)
+
+// A card handed over by another page (search) takes over the entry that brought
+// us here, so Back returns there.
+async function openCard(item, { fromOutside = false } = {}) {
   clearError()
   const kind = kindOf(item)
   if (!kind) return
   const mine = ++openToken
-  if (!detail.value) cameFromOutside = false
+  if (route.query.view !== "detail") {
+    router[fromOutside ? "replace" : "push"]({ path: "/apple", query: { view: "detail" } })
+  }
   sortKey.value = "default"
   sortDir.value = "asc"
   detail.value = {
@@ -476,11 +487,10 @@ async function openCard(item) {
   } catch (err) {
     if (mine !== openToken) return
     detail.value = null
-    const fromOutside = cameFromOutside
-    fail("open", err, () => {
-      openCard(item)
-      cameFromOutside = fromOutside // openCard cleared it; a retry is the same visit
-    })
+    // Drop the entry made for a page that never opened.
+    if (fromOutside) router.replace("/apple")
+    else router.back()
+    fail("open", err, () => openCard(item, { fromOutside }))
   } finally {
     if (mine === openToken) detailLoading.value = false
   }
