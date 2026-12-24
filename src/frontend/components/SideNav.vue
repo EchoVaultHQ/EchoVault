@@ -551,6 +551,7 @@ watch(() => [playlists.value.length, t("nav.home")], () => nextTick(measure))
    second divider: a scrolling stack of playlist covers with a pinned "all playlists" link.
    Every label is the one shared fixed-position tooltip, so the rail itself can scroll on a short window. */
 .side-nav {
+  min-height: 0;
   position: relative;
   width: var(--sidebar-w, 64px);
   color: var(--text-primary);
@@ -930,6 +931,24 @@ watch(() => [playlists.value.length, t("nav.home")], () => nextTick(measure))
 
 .stack-menu-item.danger {
   color: var(--danger);
+}
+
+/* Short windows (the app allows 634px): tighten the rail, and never let "all playlists" drop out of it */
+.lib-all {
+  position: sticky;
+  bottom: 0;
+  flex: none;
+}
+
+@media (max-height: 800px) {
+  .nav-item {
+    width: 36px;
+    height: 36px;
+  }
+
+  .library-stack {
+    min-height: 44px;
+  }
 }
 
 .sr-only {
