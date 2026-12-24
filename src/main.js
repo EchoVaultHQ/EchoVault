@@ -13,11 +13,13 @@ import {
   emitAppleStreamInfo,
   ensureAppleSidecarReady,
   getAppleClient,
+  getApplePlayback,
   getAppleQualityPref,
   getAppleSidecar,
   stopAppleSidecar,
 } from "./backend/main/apple.js"
 import { buildAppleAudioResponse } from "./backend/main/appleStream.js"
+import { buildAppleEncResponse } from "./backend/main/applePlayback.js"
 import { watchFolders } from "./backend/main/watcher.js"
 import { syncOnLaunch } from "./backend/main/library.js"
 import { mergeMetadataDuplicates } from "./backend/main/trackDedupe.js"
@@ -235,6 +237,12 @@ app.whenReady().then(() => {
   // cover URLs above do use an empty host and work, but a real host
   // segment avoids relying on that.)
   protocol.handle("echovault-audio", async (request) => {
+    if (request.url.startsWith("echovault-audio://apple-enc/")) {
+      return buildAppleEncResponse(request.url, request.headers.get("range"), {
+        playback: getApplePlayback(),
+      })
+    }
+
     if (request.url.startsWith("echovault-audio://apple/")) {
       return buildAppleAudioResponse(request.url, request.headers.get("range"), {
         getClient: getAppleClient,

@@ -265,6 +265,8 @@ contextBridge.exposeInMainWorld("api", {
     },
     getStatus: () => ipcRenderer.invoke("apple:get-status"),
     signIn: () => ipcRenderer.invoke("apple:sign-in"),
+    resolve: (trackId) => ipcRenderer.invoke("apple:resolve", trackId),
+    license: (trackId, challenge) => ipcRenderer.invoke("apple:license", { trackId, challenge }),
     signOut: () => ipcRenderer.invoke("apple:sign-out"),
     onAuthState: (cb) => {
       const handler = (_e, data) => cb(data)

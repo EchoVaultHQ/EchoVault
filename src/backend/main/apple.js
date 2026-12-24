@@ -14,11 +14,14 @@ import {
   resolveAppleHelperPath,
 } from "./appleSidecar.js"
 import { signInWithWindow } from "./appleSignIn.js"
+import { createApplePlayback } from "./applePlayback.js"
+import { whenDrmReady } from "./drm.js"
 
 const VALID_QUALITIES = new Set(["hires", "lossless", "aac"])
 
 let sidecarInstance = null
 let activeClient = null
+let activePlayback = null
 let activeDb = null
 let activeWindow = null
 let activeSupport = null
@@ -137,6 +140,21 @@ export function getAppleClient() {
     })
   }
   return activeClient
+}
+
+export function getApplePlayback() {
+  activePlayback ??= createApplePlayback({ client: getAppleClient() })
+  return activePlayback
+}
+
+// An invoke rejection drops err.code, so failures travel as values.
+async function reply(work) {
+  try {
+    return { ok: true, ...(await work()) }
+  } catch (err) {
+    log.warn("apple :: playback failed:", err.message)
+    return { ok: false, code: err.code || null, message: err.message }
+  }
 }
 
 export function getAppleSidecar() {
@@ -367,6 +385,19 @@ export function registerAppleHandlers(mainWindow, db) {
     emitAuthState({ signedIn: false, storefront: null })
     return { ok: true }
   })
+
+  ipcMain.handle("apple:resolve", (_e, trackId) =>
+    reply(async () => {
+      if (!(await whenDrmReady())) {
+        throw Object.assign(new Error("Widevine is not installed yet"), { code: "DRM_UNAVAILABLE" })
+      }
+      return getApplePlayback().resolve(trackId)
+    })
+  )
+
+  ipcMain.handle("apple:license", (_e, { trackId, challenge } = {}) =>
+    reply(async () => ({ license: await getApplePlayback().license(trackId, challenge) }))
+  )
 
   ipcMain.handle("apple:get-quality", () => getAppleQualityPref())
 
