@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeImage, protocol, shell } from "electron"
+import { app, BrowserWindow, nativeImage, protocol, screen, shell } from "electron"
 import path from "node:path"
 import fs from "node:fs"
 import { Readable } from "node:stream"
@@ -21,6 +21,8 @@ import { watchFolders } from "./backend/main/watcher.js"
 import { mergeMetadataDuplicates } from "./backend/main/trackDedupe.js"
 import { destroyTray } from "./backend/main/tray.js"
 import { buildAudioResponse } from "./backend/utils/audioStream.js"
+import { readWindowState, writeWindowState } from "./backend/utils/windowState.js"
+import { debounce } from "./backend/utils/debounce.js"
 import { parseCoverRequest, getThumbPath } from "./backend/utils/coverThumb.js"
 
 // Packaged builds (esp. AppImage) often run with no attached stdout consumer;
@@ -92,6 +94,9 @@ function createWindow() {
   const isDev = !app.isPackaged
   const isMac = process.platform === "darwin"
 
+  const stateFile = path.join(app.getPath("userData"), "window-state.json")
+  const { maximized, ...savedBounds } = readWindowState(stateFile, screen.getAllDisplays()) || {}
+
   mainWindow = new BrowserWindow({
     show: false,
     // Matches the app canvas (--surface-0). Without it Chromium shows white for
@@ -106,17 +111,24 @@ function createWindow() {
       // webSecurity stays true (default)
       devTools: isDev,
     },
-    center: true,
+    center: savedBounds.x === undefined,
     height: 700,
     width: 1280,
     minWidth: 350,
     minHeight: 634,
+    ...savedBounds, // last size and position, over the defaults above
     // macOS keeps the native traffic lights (frame:false hides them);
     // Windows/Linux keep the fully custom frameless title bar.
     ...(isMac
       ? { titleBarStyle: "hidden", trafficLightPosition: { x: 12, y: 10 } }
       : { titleBarStyle: "hidden", frame: false }),
   })
+
+  const win = mainWindow
+  const save = () => writeWindowState(stateFile, win)
+  const saveSoon = debounce(save, 500)
+  for (const event of ["resize", "move", "maximize", "unmaximize"]) win.on(event, saveSoon)
+  win.on("close", save)
 
   mainWindow.on("close", (event) => {
     if (!isQuitting) {
@@ -141,6 +153,7 @@ function createWindow() {
 
   mainWindow.once("ready-to-show", () => {
     // mainWindow.maximize()
+    if (maximized) mainWindow.maximize()
     mainWindow.show()
     log.info("main :: Main window shown")
 
