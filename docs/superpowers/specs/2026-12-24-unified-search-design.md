@@ -41,7 +41,9 @@ people. With Apple Music connected, one search should cover both.
 - Opening an Apple album, artist or playlist goes to `/apple`, which opens that
   detail page. Back returns to the results.
 - The Search tab in the Apple Music page is removed, along with `AppleSearchBox`.
-  Its type-ahead suggestions go with it.
+- Its type-ahead suggestions move to the top bar, when connected: from 2 typed
+  characters, up to 7 terms under the box, arrow keys and Enter to pick, Esc to
+  close. The command menu (empty box or `>`) is unchanged.
 
 ## Left to the builder
 Component split, spacing, and label strings (`en` and `ja`).
