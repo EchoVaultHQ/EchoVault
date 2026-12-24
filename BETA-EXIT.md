@@ -15,7 +15,7 @@ Priorities: **P0** blocks a stable release, **P1** should land before it, **P2**
 
 ## P1
 
-- [ ] **Scanner blocks the main process.** `scanner.js` uses synchronous `fs` calls, hashes every new file in full, and stops at depth 3. Move to async I/O or a worker, and lift the depth cap.
+- [x] **Scanner blocks the main process.** Done in v2.10.9-beta: the audio engine scans in its own process, at any folder depth. macOS releases are paused at v2.10.8-beta until the engine has a macOS build.
 - [ ] **Cover art collisions.** Covers are saved as `covers/<file name>.jpg` (`scanner.js`), so same-named files in different folders overwrite each other. Key on the file hash or the album.
 - [ ] **Richer metadata.** Only one `artist` string is kept. Add album artist, track and disc number, year and genre, and consider a tag editor.
 - [ ] **ALAC on the default player.** ALAC imports and then fails with an "unsupported format" message on the web path. The native engine plays it, but is optional. Make it the default, or detect ALAC on import and say so.

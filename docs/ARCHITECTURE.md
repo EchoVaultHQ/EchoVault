@@ -97,11 +97,11 @@ To add a capability: write a `register*Handlers` function (or extend one), regis
 
 ### Library pipeline
 
-1. **Scan** (`main/scanner.js`): walks each library folder recursively (up to 3 levels), keeps files with a supported audio extension, and reads tags with `music-metadata`. The container type is sniffed from the file's magic bytes rather than trusted from the extension, so a mislabeled download still parses.
+1. **Scan** (`main/scanner.js`, `main/engineScan.js`): the audio engine walks each library folder at any depth and hashes and reads tags in a process of its own (`library_scan`); the app writes the results in batches. Files with the same size and modification time are not reopened, and `music-metadata` covers tags the engine can't read.
 2. **Covers:** embedded art is written to `userData/covers/` and the path stored on the track; the artist's cover is set from the embedded art of their tracks.
 3. **Dedupe:** each file is hashed (SHA-256). A new path with a known hash becomes a `track_locations` row instead of a new track, and a second pass (`trackDedupe.js`) merges metadata duplicates and re-points playlists and play counts at the canonical row. All decide-and-write steps run through one serialized queue so a scan and the watcher can't insert the same song twice.
 4. **Watch** (`main/watcher.js`): `chokidar` watches the library folders and applies adds/removes through the same dedupe path, so no manual rescan is needed.
-5. **Known limits:** the scan walks at most 3 folder levels, uses synchronous directory reads, and hashes every new file in full (slow on a first scan of a large lossless library). Embedded art is saved as `covers/<file name>.jpg`, so two tracks with the same file name can overwrite each other's cover. Only one `artist` string is kept (no album artist, track/disc number, year or genre yet).
+5. **Known limits:** files copied into a folder during its first import are picked up at the next launch. Covers of newly scanned files are named by content hash; older ones keep `covers/<file name>.jpg`, so same-named files imported earlier can still share a cover.
 6. **Supported extensions** come from one shared list, `backend/utils/audioFormats.js`, used by the scanner, the watcher and the stream handler so they can't drift apart.
 
 ### Audio engine
@@ -292,7 +292,7 @@ EchoVault aims to be a serious audiophile player. Playback runs through Chromium
 | Output | Shared system mixer; native engine: exclusive and bit-perfect | ASIO |
 | DSP | 10-band EQ | Resampler, parametric EQ, crossfeed, convolution |
 | Tagging | Read-only | Tag editor, album artist, track/disc, year, genre |
-| Library | Folder scan, depth 3 | Unlimited depth, background scan, smart playlists, duplicate cleanup |
+| Library | Background folder scan at any depth | Smart playlists, duplicate cleanup |
 | Analysis | Native engine: spectrum and waveform | DR meter, ABX test, audio integrity check |
 | Integration | Last.fm; Apple Music on Linux and Windows (WSL2), searched together with local files; media keys (standard player) | Apple Music on macOS, media keys with the native engine, remote control API, Discord presence, CD ripping/conversion |
 
