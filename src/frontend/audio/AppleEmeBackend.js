@@ -102,7 +102,9 @@ export class AppleEmeBackend extends PlaybackBackend {
     const generation = this.generation
     this.wantsPlay = true
     await this.loading
-    if (generation !== this.generation || !this.wantsPlay) return
+    if (generation !== this.generation) return
+    // Same outcome as the media element's: an interrupted play() is not a start.
+    if (!this.wantsPlay) throw new DOMException("paused while loading", "AbortError")
     await this.el.play()
   }
 
@@ -112,22 +114,25 @@ export class AppleEmeBackend extends PlaybackBackend {
   }
 
   seek(seconds) {
+    // Nothing to position yet: the latest target is applied once the source is in.
+    if (this.started !== this.generation) {
+      this.seekTarget = seconds
+      return
+    }
     const buffered = this.sourceBuffer?.buffered
     if (!buffered?.length || seconds >= buffered.start(0)) {
       this.el.currentTime = seconds
       return
     }
     // Evicted: start over and let the pump catch up to the position.
-    const wasPlaying = this.wantsPlay
+    const wantsPlay = this.wantsPlay
     this.load(this.filePath, { knownDuration: this.knownDuration })
+    this.wantsPlay = wantsPlay
     this.seekTarget = seconds
     const generation = this.generation
     this.seeking = this.loading
       .then(async () => {
-        if (generation !== this.generation) return
-        this.el.currentTime = seconds
-        this.seekTarget = null
-        if (wasPlaying) await this.play()
+        if (generation === this.generation && this.wantsPlay) await this.el.play()
       })
       .catch(() => {})
       .finally(() => {
@@ -139,8 +144,9 @@ export class AppleEmeBackend extends PlaybackBackend {
     return this.seeking || null
   }
 
+  // A failed load has nothing to resume: play() must load it again.
   get hasSource() {
-    return !!this.filePath
+    return !!this.filePath && !this.error
   }
 
   // --- gapless ----------------------------------------------------------------
@@ -158,7 +164,8 @@ export class AppleEmeBackend extends PlaybackBackend {
   // --- position ------------------------------------------------------------
 
   get currentTime() {
-    return this.seekTarget ?? this.el.currentTime
+    // Until the new source is in, the element still holds the previous track's position.
+    return this.seekTarget ?? (this.started === this.generation ? this.el.currentTime : 0)
   }
 
   get duration() {
@@ -324,6 +331,11 @@ export class AppleEmeBackend extends PlaybackBackend {
           }
         })
       })
+      this.#check(generation)
+      if (this.seekTarget != null) {
+        this.el.currentTime = this.seekTarget
+        this.seekTarget = null
+      }
     } catch (err) {
       if (err === STALE || generation !== this.generation) return
       throw err

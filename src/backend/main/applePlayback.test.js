@@ -1,3 +1,4 @@
+import { fetchWithRedirects } from "./appleClient.js"
 import { describe, expect, it, vi } from "vitest"
 import { buildAppleEncResponse, createApplePlayback, parsePlaylist } from "./applePlayback.js"
 
@@ -142,5 +143,14 @@ describe("buildAppleEncResponse", () => {
     const fetchImpl = vi.fn(async () => { throw new Error("offline") })
     const res = await buildAppleEncResponse("echovault-audio://apple-enc/123", null, { playback, fetchImpl })
     expect(res.status).toBe(502)
+  })
+})
+
+describe("refused hosts", () => {
+  it("never puts the signed URL into the error", async () => {
+    const url = "https://evil.example/asset.m4a?token=SECRET"
+    const failure = await fetchWithRedirects(vi.fn(), url, {}, new Set()).catch((err) => err)
+    expect(failure.message).toContain("evil.example")
+    expect(failure.message).not.toContain("SECRET")
   })
 })

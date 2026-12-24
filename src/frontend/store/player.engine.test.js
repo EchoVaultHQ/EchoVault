@@ -1,4 +1,4 @@
-import { audioMocks } from "./player.audio-mocks.js"
+import { audioMocks, FakeAppleBackend } from "./player.audio-mocks.js"
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
 import { usePlayerStore } from "./player.js"
@@ -246,6 +246,20 @@ describe("choosing the playback engine", () => {
     await store.setPlaybackEngine("web")
     expect(api.stop).toHaveBeenCalled()
     expect(store.streamOnWebBackend).toBe(false)
+  })
+
+  it("loads the Apple track, not the last local file, after a switch made while it was paused", async () => {
+    mockEngineApi()
+    await store.playTrack("/music/song.flac")
+    await store.setPlaybackEngine("native")
+    store.currentTrack = track({ id: undefined, source: "apple", file_path: "apple://i.abc" })
+    await store.playTrack("apple://123")
+    store.currentTrack = track({ id: undefined, source: "apple", file_path: "apple://123" })
+    await store.togglePlay() // pause
+    await store.setPlaybackEngine("web")
+    FakeAppleBackend.instance.load.mockClear()
+    await store.togglePlay()
+    expect(FakeAppleBackend.instance.load).toHaveBeenCalledWith("apple://123", expect.anything())
   })
 
   it("re-sends the volume to whichever backend takes over around an Apple stream", async () => {

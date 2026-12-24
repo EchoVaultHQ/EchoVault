@@ -182,7 +182,8 @@ export async function fetchWithRedirects(fetchImpl, startUrl, options, allowlist
   let url = startUrl
   for (let i = 0; i <= MAX_REDIRECTS; i++) {
     if (!hostAllowed(url, allowlist, suffixes)) {
-      throw new Error(`apple :: refused request URL: ${url}`)
+      // The host only: these URLs can be signed, and this message is logged.
+      throw new Error(`apple :: refused request URL: ${URL.canParse(url) ? new URL(url).host : "unparseable"}`)
     }
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), options.timeoutMs || DEFAULT_TIMEOUT_MS)

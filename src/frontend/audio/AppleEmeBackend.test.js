@@ -25,6 +25,15 @@ function fakes({ quotaOnAppend = 0, license, resolve, total = 6, chunkSize = 4 }
     setMediaKeys: vi.fn(async () => {}),
     setSinkId: vi.fn(async () => {}),
   }
+  // A real element goes back to 0 when its source is replaced.
+  let src = ""
+  Object.defineProperty(el, "src", {
+    get: () => src,
+    set: (value) => {
+      src = value
+      el.currentTime = 0
+    },
+  })
   class Session extends EventTarget {
     constructor() {
       super()
@@ -52,7 +61,7 @@ function fakes({ quotaOnAppend = 0, license, resolve, total = 6, chunkSize = 4 }
       this.buffered = { length: 1, start: () => self.from, end: () => 100 }
     }
     appendBuffer(data) {
-      if (++appends === quotaOnAppend) throw new DOMException("full", "QuotaExceededError")
+      if (++appends === quotaOnAppend && (el.currentTime = 50)) throw new DOMException("full", "QuotaExceededError")
       this.appended.push(data.byteLength)
       later(this, "updateend")
     }
@@ -144,7 +153,6 @@ describe("AppleEmeBackend", () => {
 
   it("evicts and retries the same chunk after QuotaExceededError", async () => {
     const f = fakes({ total: 8, chunkSize: 4, quotaOnAppend: 2 })
-    f.el.currentTime = 50
     f.backend.load("apple://123")
     await done(f)
     expect(f.sources[0].buffer.removed).toEqual([[0, 40]])
@@ -187,8 +195,57 @@ describe("AppleEmeBackend", () => {
     f.backend.load("apple://123")
     const playing = f.backend.play()
     f.backend.pause()
-    await playing
+    await expect(playing).rejects.toMatchObject({ name: "AbortError" })
     expect(f.el.play).not.toHaveBeenCalled()
+  })
+
+  it("applies a seek made while the track is still loading", async () => {
+    const f = fakes()
+    f.backend.load("apple://123")
+    f.backend.seek(30)
+    expect(f.backend.currentTime).toBe(30)
+    await f.backend.play()
+    expect(f.el.currentTime).toBe(30)
+  })
+
+  it("lets the latest seek win while it reloads", async () => {
+    const f = fakes()
+    f.backend.load("apple://123")
+    await f.backend.play()
+    f.sources[0].buffer.from = 40
+    f.backend.seek(5)
+    f.backend.seek(12)
+    await f.backend.seekSettled()
+    expect(f.el.currentTime).toBe(12)
+  })
+
+  it("stays paused when paused during a reload", async () => {
+    const f = fakes()
+    f.backend.load("apple://123")
+    await f.backend.play()
+    f.el.play.mockClear()
+    f.sources[0].buffer.from = 40
+    f.backend.seek(5)
+    f.backend.pause()
+    await f.backend.seekSettled()
+    expect(f.el.play).not.toHaveBeenCalled()
+  })
+
+  it("does not report the previous track's position while the next one loads", async () => {
+    const f = fakes()
+    f.backend.load("apple://123")
+    await f.backend.play()
+    f.el.currentTime = 200
+    f.backend.load("apple://456")
+    expect(f.backend.currentTime).toBe(0)
+  })
+
+  it("has no source after a failed load, so play loads it again", async () => {
+    const license = vi.fn(async () => ({ ok: false, code: "LICENSE_REFUSED", message: "no" }))
+    const f = fakes({ license })
+    f.backend.load("apple://123")
+    await expect(f.backend.play()).rejects.toBeTruthy()
+    expect(f.backend.hasSource).toBe(false)
   })
 
   it("reloads the track to seek back before the evicted start", async () => {

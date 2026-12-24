@@ -1296,6 +1296,15 @@ describe("Apple Music routing", () => {
     expect(FakeAppleBackend.instance.setOutputDevice).toHaveBeenLastCalledWith("dac")
   })
 
+  it("still moves on at the end of a track that was paused while loading", async () => {
+    store.currentTrack = catalog()
+    await store.playTrack("apple://123")
+    FakeAppleBackend.instance.play.mockRejectedValueOnce(new DOMException("paused", "AbortError"))
+    FakeAppleBackend.instance.onEnded.mockClear()
+    await store.playTrack("apple://123")
+    expect(FakeAppleBackend.instance.onEnded).toHaveBeenCalledWith(expect.any(Function))
+  })
+
   it("leaves the loading state and says why when Apple refuses the license", async () => {
     store.currentTrack = catalog()
     await store.playTrack("apple://123")

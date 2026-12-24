@@ -103,6 +103,8 @@ let stopEngineStateWatch = null
 // Gapless: the file the backend has been told to play after the current track
 // (null = none queued), and the watcher that keeps that in step with the queue.
 let lastQueuedPath = null
+// The backend still holds another track's source: load before playing.
+let needsLoad = false
 let stopGaplessWatch = null
 
 // The output device is chosen per engine: the web path names devices by
@@ -361,6 +363,7 @@ export const usePlayerStore = defineStore("player", {
             ? await this.replayGainFor(filePath)
             : undefined
         if (requestId !== playRequestId) return false
+        needsLoad = false
         backend.load(filePath, {
           normalize: this.normalizationEnabled,
           replayGain,
@@ -387,7 +390,13 @@ export const usePlayerStore = defineStore("player", {
       } catch (err) {
         // A newer track took over the element, or the user paused while it
         // was still loading: the interrupted play() is not a playback failure.
-        if (requestId !== playRequestId || err?.name === "AbortError") return false
+        if (requestId !== playRequestId) return false
+        if (err?.name === "AbortError") {
+          // Paused before it started: resuming still needs the clock and the handlers.
+          this.startProgressUpdater()
+          this.bindTrackEvents(requestId)
+          return false
+        }
 
         await this.handlePlaybackFailure(requestId, "load", err)
         return false
@@ -868,7 +877,7 @@ export const usePlayerStore = defineStore("player", {
       if (backend.outputState === "suspended") await backend.resumeOutput()
 
       // pause - play (track already loaded) vs play new track
-      if (backend.hasSource) {
+      if (backend.hasSource && !needsLoad) {
         await backend.play()
         // A session restored onto the engine was loaded without playTrack.
         if (!this.progressTimer) this.startProgressUpdater()
@@ -1240,6 +1249,7 @@ export const usePlayerStore = defineStore("player", {
       // An Apple track has its own route. Load nothing: the next play goes
       // through playTrack, from here.
       if (!wasPlaying && track.startsWith("apple://")) {
+        needsLoad = true
         this.resumeAt = position
         return
       }
@@ -1481,7 +1491,7 @@ export const usePlayerStore = defineStore("player", {
       this.currentTime = t
       this.progress = duration > 0 ? t / duration : 0
 
-      // Reopening a live Apple stream takes a moment: show the loading state.
+      // A seek that has to reload shows the loading state.
       const settled = backend.seekSettled?.()
       if (settled) {
         const request = playRequestId
