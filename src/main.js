@@ -271,6 +271,8 @@ app.whenReady().then(() => {
   const db = initDB()
   createWindow()
   registerAllHandlers(mainWindow, db)
+  // Engines used to be downloaded here; the app now ships its own.
+  fs.rm(path.join(app.getPath("userData"), "engine"), { recursive: true, force: true }, () => {})
   mergeMetadataDuplicates(db)
   watchFolders(db)
 })

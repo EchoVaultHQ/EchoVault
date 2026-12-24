@@ -130,7 +130,6 @@ function buildApiMock() {
     // native audio engine
     engine: {
       status: vi.fn(),
-      install: vi.fn(),
       start: vi.fn(),
       stop: vi.fn(() => Promise.resolve({ ok: true })),
       request: vi.fn(),

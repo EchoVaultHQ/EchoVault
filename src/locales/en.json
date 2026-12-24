@@ -464,11 +464,9 @@
         "web": "Standard",
         "webHint": "Plays through the app's built-in audio chain. Works everywhere; the system mixer sets the sample rate.",
         "native": "Native engine",
-        "nativeHint": "A separate program decodes and outputs audio, so there is no browser resampling. Downloads once on first use. Plays FLAC, WAV, AIFF, MP3, AAC, Vorbis, Opus and WavPack.",
+        "nativeHint": "A separate program decodes and outputs audio, so there is no browser resampling. Plays FLAC, WAV, AIFF, MP3, AAC, Vorbis, Opus and WavPack.",
         "switchNote": "Switching restarts the engine. Playback pauses briefly and resumes where it was.",
         "appleWebOnly": "Apple Music currently uses Chromium audio only. Switching to the native engine is disabled while an Apple Music track is active.",
-        "installing": "Downloading the engine… {pct}%",
-        "installingUnknown": "Downloading the engine…",
         "starting": "Starting the engine…",
         "failed": "Couldn't start the native engine: {error}"
       },
@@ -551,8 +549,6 @@
         "confirmYes": "Clear",
         "confirmNo": "Keep",
         "progress": "Measured {done} of {total}",
-        "installing": "Downloading the native engine… {pct}%",
-        "installingShort": "Downloading…",
         "failed": "Couldn't measure loudness: {error}",
         "note": "Songs are measured in the background, about 480 times faster than they play.",
         "inactive": "Results aren't used yet. Switch to the native engine and turn normalization on."
@@ -712,7 +708,7 @@
     },
     "engine": {
       "title": "Your audio engine",
-      "body": "Under Settings, Audio, pick what plays your music. Standard uses the built-in player. The experimental native engine, echovault-engine, decodes and outputs audio itself, with no browser resampling. It downloads once, on first use."
+      "body": "Under Settings, Audio, pick what plays your music. Standard uses the built-in player. The experimental native engine, echovault-engine, decodes and outputs audio itself, with no browser resampling. It ships with the app."
     },
     "ready": {
       "title": "You're ready",

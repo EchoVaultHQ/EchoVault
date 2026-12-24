@@ -10,13 +10,11 @@ export const useLoudnessStore = defineStore("loudness", () => {
   const scan = ref({ phase: "idle", total: 0, done: 0, title: "", error: null })
   const engineSupported = ref(true)
   const engineInstalled = ref(false)
-  const installing = ref(false)
-  const installPct = ref(null)
   const message = ref("") // why the last start/reset did not go ahead
   let off = null
 
   const running = computed(() => scan.value.phase === "scanning" || scan.value.phase === "stopping")
-  const busy = computed(() => running.value || installing.value)
+  const busy = computed(() => running.value)
   const pct = computed(() => (scan.value.total > 0 ? Math.min(100, Math.round((scan.value.done / scan.value.total) * 100)) : 0))
 
   function apply(state) {
@@ -50,26 +48,6 @@ export const useLoudnessStore = defineStore("loudness", () => {
   async function start() {
     if (busy.value) return false
     message.value = ""
-    if (!engineInstalled.value) {
-      installing.value = true
-      installPct.value = 0
-      const stopProgress = window.api.engine.onInstallProgress((p) => (installPct.value = p.pct))
-      try {
-        const installed = await window.api.engine.install()
-        if (!installed.ok) {
-          message.value = installed.message || installed.code
-          return false
-        }
-        engineInstalled.value = true
-      } catch (err) {
-        message.value = err.message || String(err)
-        return false
-      } finally {
-        stopProgress()
-        installing.value = false
-        installPct.value = null
-      }
-    }
     const r = await window.api.loudness.start()
     if (!r.ok) {
       message.value = r.message || r.code
@@ -96,7 +74,7 @@ export const useLoudnessStore = defineStore("loudness", () => {
   }
 
   return {
-    library, scan, engineSupported, engineInstalled, installing, installPct, message,
+    library, scan, engineSupported, engineInstalled, message,
     running, busy, pct,
     refresh, subscribe, unsubscribe, start, cancel, reset,
   }

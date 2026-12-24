@@ -120,3 +120,4 @@ playwright/.cache/
 .agents/skills/
 .github/skills/impeccable/
 .github/agents/impeccable-*.agent.md
+resources/engine/

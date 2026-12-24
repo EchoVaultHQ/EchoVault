@@ -1,8 +1,7 @@
 import { app, ipcMain } from "electron"
-import log from "../../logger.js"
 import { getEngine, EngineError, PROTOCOL_VERSION } from "./engine.js"
 import { leaseEngine, releaseEngine } from "./engineLease.js"
-import { engineStatus, installEngine, installedEnginePath } from "./engineInstall.js"
+import { engineStatus, bundledEnginePath } from "./engineInstall.js"
 import { loadEngineFeatures, probeEngineFeatures } from "./engineFeatures.js"
 
 // The renderer drives the engine with protocol requests. Only these commands
@@ -25,8 +24,6 @@ const COMMANDS = {
   // Decodes the whole file, possibly behind a loudness scan.
   analyze: { reply: "analysis", timeoutMs: 120000 },
 }
-
-let installing = null
 
 function toPlain(err) {
   return { ok: false, code: err instanceof EngineError ? err.code : "failed", message: err?.message ?? String(err) }
@@ -59,30 +56,11 @@ export function registerEngineHandlers(mainWindow) {
     return { ...status, state: getEngine()?.state ?? "stopped" }
   })
 
-  // Download and verify the pinned engine. Concurrent callers share one download.
-  ipcMain.handle("engine:install", async () => {
-    if (!installing) {
-      installing = installEngine((progress) => {
-        if (!mainWindow || mainWindow.isDestroyed?.()) return
-        mainWindow.webContents.send("engine:install-progress", progress)
-      }).finally(() => {
-        installing = null
-      })
-    }
-    try {
-      await installing
-      return { ok: true }
-    } catch (err) {
-      log.error(`engine :: install failed :: ${err.message}`)
-      return toPlain(err)
-    }
-  })
-
   // Start the engine. Resolves { ok: false, code } instead of throwing so the
   // renderer can fall back to the web backend without a try/catch per call.
   ipcMain.handle("engine:start", async () => {
     try {
-      const engine = await leaseEngine("playback", { installedPath: installedEnginePath() })
+      const engine = await leaseEngine("playback", { installedPath: bundledEnginePath() })
       attachEngineForwarding(engine, mainWindow)
       const features = await probeEngineFeatures(engine, userData)
       return { ok: true, version: engine.engineVersion, protocolVersion: PROTOCOL_VERSION, features }

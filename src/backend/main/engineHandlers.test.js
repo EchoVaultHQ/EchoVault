@@ -8,7 +8,6 @@ const h = vi.hoisted(() => ({
   stopEngine: vi.fn(),
   getEngine: vi.fn(),
   engineStatus: vi.fn(),
-  installEngine: vi.fn(),
 }))
 
 vi.mock("electron", () => ({
@@ -29,8 +28,7 @@ vi.mock("./engine.js", () => ({
 }))
 vi.mock("./engineInstall.js", () => ({
   engineStatus: h.engineStatus,
-  installEngine: h.installEngine,
-  installedEnginePath: () => "/data/engine/1/engine",
+  bundledEnginePath: () => "/data/engine/1/engine",
 }))
 
 import { registerEngineHandlers } from "./engineHandlers.js"
@@ -153,31 +151,7 @@ describe("engine:start", () => {
   })
 })
 
-describe("engine:install and engine:status", () => {
-  it("shares one download between simultaneous callers and relays progress", async () => {
-    let finish
-    h.installEngine.mockImplementation(
-      (onProgress) =>
-        new Promise((resolve) => {
-          onProgress({ phase: "download", pct: 40 })
-          finish = resolve
-        })
-    )
-    const a = call("engine:install")
-    const b = call("engine:install")
-    finish()
-    expect(await a).toEqual({ ok: true })
-    expect(await b).toEqual({ ok: true })
-    expect(h.installEngine).toHaveBeenCalledTimes(1)
-    expect(h.sent).toEqual([["engine:install-progress", { phase: "download", pct: 40 }]])
-  })
-
-  it("allows a retry after a failure", async () => {
-    h.installEngine.mockRejectedValueOnce(new Error("checksum mismatch")).mockResolvedValueOnce("/p")
-    expect(await call("engine:install")).toMatchObject({ ok: false, message: "checksum mismatch" })
-    expect(await call("engine:install")).toEqual({ ok: true })
-  })
-
+describe("engine:status", () => {
   it("adds the process state to the status", async () => {
     h.engineStatus.mockResolvedValue({ supported: true, installed: true })
     h.getEngine.mockReturnValue(fakeEngine())

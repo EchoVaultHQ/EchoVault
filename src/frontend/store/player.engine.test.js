@@ -10,15 +10,11 @@ function track(overrides = {}) {
 }
 
 /** The engine side of window.api.engine: it answers requests and lets a test push events. */
-function mockEngineApi({ installed = true, supported = true, startOk = true, installOk = true } = {}) {
-  const listeners = { event: new Set(), state: new Set(), progress: new Set() }
+function mockEngineApi({ installed = true, supported = true, startOk = true } = {}) {
+  const listeners = { event: new Set(), state: new Set() }
   const api = window.api.engine
   api.requests = []
   api.status.mockResolvedValue({ supported, installed, version: "1.0.0", bytes: 1000 })
-  api.install.mockImplementation(async () => {
-    listeners.progress.forEach((fn) => fn({ phase: "download", pct: 50 }))
-    return installOk ? { ok: true } : { ok: false, code: "failed", message: "checksum mismatch" }
-  })
   api.start.mockResolvedValue(startOk ? { ok: true, version: "1.0.0" } : { ok: false, code: "not_found", message: "binary missing" })
   api.request.mockImplementation(async (cmd, fields) => {
     fields = structuredClone(fields) // like Electron's IPC: a reactive Proxy would throw here
@@ -75,7 +71,6 @@ describe("choosing the playback engine", () => {
     expect(await store.setPlaybackEngine("native")).toBe(true)
     await settle()
     expect(store.playbackEngine).toBe("native")
-    expect(api.install).not.toHaveBeenCalled() // already installed
     expect(api.start).toHaveBeenCalled()
     expect(api.requests).toContainEqual(["set_volume", { volume: 0.7 }])
     expect(api.names()).toContain("set_eq")
@@ -98,24 +93,12 @@ describe("choosing the playback engine", () => {
     expect(store.engineInfo.state).toBe("")
   })
 
-  it("downloads the engine first when it is not installed, reporting progress", async () => {
+  it("stays on the web backend and says why when the engine file is missing", async () => {
     const api = mockEngineApi({ installed: false })
-    const phases = []
-    const stop = setInterval(() => phases.push([store.engineSwitch.phase, store.engineSwitch.pct]), 0)
-    const ok = await store.setPlaybackEngine("native")
-    clearInterval(stop)
-    expect(ok).toBe(true)
-    expect(api.install).toHaveBeenCalledTimes(1)
-    expect(api.install.mock.invocationCallOrder[0]).toBeLessThan(api.start.mock.invocationCallOrder[0])
-  })
-
-  it("stays on the web backend and says why when the download fails", async () => {
-    mockEngineApi({ installed: false, installOk: false })
     expect(await store.setPlaybackEngine("native")).toBe(false)
     expect(store.playbackEngine).toBe("web")
-    expect(store.engineSwitch).toMatchObject({ phase: "failed", error: "checksum mismatch" })
-    expect(window.api.showToast).toHaveBeenCalledWith(expect.stringContaining("checksum mismatch"), "error")
-    expect(localStorage.getItem("playbackEngine")).toBe("web")
+    expect(store.engineSwitch).toMatchObject({ phase: "failed", error: "the engine is missing from this install" })
+    expect(api.start).not.toHaveBeenCalled()
   })
 
   it("stays on the web backend when the engine will not start", async () => {
@@ -128,16 +111,15 @@ describe("choosing the playback engine", () => {
   it("refuses on a computer with no engine build", async () => {
     mockEngineApi({ supported: false })
     expect(await store.setPlaybackEngine("native")).toBe(false)
-    expect(window.api.engine.install).not.toHaveBeenCalled()
     expect(store.engineSwitch.error).toMatch(/no engine for this computer/)
   })
 
   it("ignores a second request while a switch is running", async () => {
-    mockEngineApi({ installed: false })
+    const api = mockEngineApi()
     const first = store.setPlaybackEngine("native")
     expect(await store.setPlaybackEngine("native")).toBe(false)
     expect(await first).toBe(true)
-    expect(window.api.engine.install).toHaveBeenCalledTimes(1)
+    expect(api.start).toHaveBeenCalledTimes(1)
   })
 
   it("rejects unknown engines", async () => {

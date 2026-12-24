@@ -467,8 +467,6 @@
         "nativeHint": "別のプログラムがデコードと出力を行うため、ブラウザーによるリサンプリングがありません。初回のみダウンロードします。FLAC、WAV、AIFF、MP3、AAC、Vorbis、Opus、WavPackを再生できます。",
         "switchNote": "切り替えるとエンジンが再起動し、再生は一瞬止まって同じ位置から再開します。",
         "appleWebOnly": "Apple Music は現在 Chromium オーディオのみ対応しています。Apple Music の再生中はネイティブエンジンへの切り替えは無効です。",
-        "installing": "エンジンをダウンロード中… {pct}%",
-        "installingUnknown": "エンジンをダウンロード中…",
         "starting": "エンジンを起動中…",
         "failed": "ネイティブエンジンを起動できませんでした: {error}"
       },
@@ -551,8 +549,6 @@
         "confirmYes": "消去",
         "confirmNo": "残す",
         "progress": "{done} / {total}を測定済み",
-        "installing": "ネイティブエンジンをダウンロード中… {pct}%",
-        "installingShort": "ダウンロード中…",
         "failed": "ラウドネスを測定できませんでした: {error}",
         "note": "曲はバックグラウンドで、再生の約480倍の速さで測定されます。",
         "inactive": "測定結果はまだ使われていません。ネイティブエンジンに切り替え、正規化をオンにしてください。"

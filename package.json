@@ -5,6 +5,7 @@
   "description": "A modern music player for lossless audio formats",
   "main": ".vite/build/main.cjs",
   "scripts": {
+    "prestart": "node scripts/fetch-engine.mjs",
     "start": "electron-forge start",
     "package": "electron-forge package",
     "make": "electron-forge make",
