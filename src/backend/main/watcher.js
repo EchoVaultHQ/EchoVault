@@ -6,6 +6,8 @@ import { sha256File } from "./downloader.js"
 import { promoteLocationOrDeleteTrack, mergeTrackIntoCanonical, serialized } from "./trackDedupe.js"
 import {
   GET_FOLDER_PATHS,
+  INSERT_FOLDER_IF_NOT_EXISTS,
+  GET_FOLDER_ID_BY_PATH,
   INSERT_ARTIST_IF_NOT_EXISTS,
   GET_ARTIST_BY_NAME,
   UPDATE_ARTIST_COVER,
@@ -20,6 +22,7 @@ import {
 } from "../db/queries.js"
 import log from "../../logger.js"
 import { isAudioFile } from "../utils/audioFormats.js"
+import { rootFolders } from "../utils/folders.js"
 
 let watcher = null
 
@@ -35,7 +38,7 @@ export function watchFolders(db) {
   log.info("watchFolders watching these folders:", folders)
 
   // watch folders
-  watcher = chokidar.watch(folders, { ignoreInitial: false })
+  watcher = chokidar.watch(rootFolders(folders), { ignoreInitial: true })
 
   const insertArtist = db.prepare(INSERT_ARTIST_IF_NOT_EXISTS)
   const getArtist = db.prepare(GET_ARTIST_BY_NAME)
@@ -51,10 +54,9 @@ export function watchFolders(db) {
     .on("add", async (filePath) => {
       if (!isAudioFile(filePath)) return
       const folderPath = path.dirname(filePath)
-      const folderId = db
-        .prepare("SELECT id FROM folders WHERE path=?")
-        .get(folderPath)?.id
-      if (!folderId) return
+      // Only folders the user added are watched, so this one is inside one.
+      db.prepare(INSERT_FOLDER_IF_NOT_EXISTS).run(folderPath)
+      const folderId = db.prepare(GET_FOLDER_ID_BY_PATH).get(folderPath).id
 
       let fileSize = null
       try {
@@ -70,8 +72,8 @@ export function watchFolders(db) {
       // identical-content files from racing each other. See serialized()'s comment.
       await serialized(async () => {
         // Already recorded as a secondary copy of some other track (e.g. one
-        // merged in by mergeMetadataDuplicates) - chokidar's ignoreInitial:false
-        // re-fires "add" for it on every watchFolders() restart, and its content
+        // merged in by mergeMetadataDuplicates) - if the file is
+        // written again, its content
         // hash won't match the canonical track it belongs to, so without this
         // check it would fall through below and get re-inserted as a fresh
         // duplicate, undoing the merge.
@@ -113,7 +115,7 @@ export function watchFolders(db) {
             }
           }
 
-          const meta = await extractMetadata(filePath)
+          const meta = await extractMetadata(filePath, hash)
           if (!meta) return
 
           const artistName = meta.artist || "Unknown Artist"

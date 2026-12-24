@@ -36,18 +36,6 @@ describe("SettingsAudio.vue playback engine", () => {
     expect(spy).toHaveBeenCalledWith("web")
   })
 
-  it("shows the download progress and disables the options while switching", async () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
-    player.engineSwitch = { phase: "installing", pct: 42, error: "" }
-    await wrapper.vm.$nextTick()
-    expect(wrapper.find(".note[role='status']").text()).toBe("Downloading the engine… 42%")
-    expect(options(wrapper).every((o) => o.attributes("disabled") !== undefined)).toBe(true)
-
-    player.engineSwitch = { phase: "starting", pct: null, error: "" }
-    await wrapper.vm.$nextTick()
-    expect(wrapper.find(".note[role='status']").text()).toBe("Starting the engine…")
-  })
-
   it("disables switching to native engine and explains Chromium-only mode during Apple Music playback", async () => {
     player.currentTrack = { source: "apple", file_path: "apple://12345", streamCodec: "alac", bitDepth: 24, sampleRate: 96000 }
     const wrapper = mountWithPlugins(SettingsAudio)
@@ -157,15 +145,6 @@ describe("SettingsAudio.vue loudness scan", () => {
     await wrapper.vm.$nextTick()
     expect(buttons(wrapper)[0].attributes("disabled")).toBeDefined()
     expect(buttons(wrapper)[0].text()).toContain("Stopping")
-  })
-
-  it("shows the engine download while it installs", async () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
-    loudness.installing = true
-    loudness.installPct = 60
-    await wrapper.vm.$nextTick()
-    expect(wrapper.text()).toContain("Downloading the native engine… 60%")
-    expect(wrapper.find('[role="progressbar"]').attributes("aria-valuenow")).toBe("60")
   })
 
   it("shows why a scan could not start or stopped", async () => {

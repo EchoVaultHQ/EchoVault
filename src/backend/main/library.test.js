@@ -2,12 +2,14 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import fs from "node:fs"
 import { dialog } from "electron"
 import { createTestDb } from "../db/testDb.js"
-import { scanFolder, countAudioFiles } from "./scanner.js"
+import { syncRoots } from "./scanner.js"
 import { watchFolders } from "./watcher.js"
 import {
   addFolder,
   getFolders,
   removeFolder,
+  getFolderRemovalImpact,
+  syncOnLaunch,
   rescanLibrary,
   getLastScanned,
   incrementPlayCount,
@@ -18,7 +20,7 @@ import {
   getArtistByName,
 } from "./library.js"
 
-vi.mock("./scanner.js", () => ({ scanFolder: vi.fn(), countAudioFiles: vi.fn(() => 0) }))
+vi.mock("./scanner.js", () => ({ syncRoots: vi.fn() }))
 vi.mock("./watcher.js", () => ({ watchFolders: vi.fn() }))
 
 let db
@@ -38,8 +40,7 @@ describe("addFolder", () => {
 
     await addFolder(fakeMainWindow, db)
 
-    expect(scanFolder).toHaveBeenCalledWith(db, "/music/a", expect.any(Function))
-    expect(scanFolder).toHaveBeenCalledWith(db, "/music/b", expect.any(Function))
+    expect(syncRoots).toHaveBeenCalledWith(expect.anything(), ["/music/a", "/music/b"], expect.any(Object))
     expect(watchFolders).toHaveBeenCalledWith(db)
   })
 
@@ -48,7 +49,7 @@ describe("addFolder", () => {
 
     const result = await addFolder(fakeMainWindow, db)
 
-    expect(scanFolder).not.toHaveBeenCalled()
+    expect(syncRoots).not.toHaveBeenCalled()
     expect(watchFolders).not.toHaveBeenCalled()
     expect(result).toEqual([])
   })
@@ -76,10 +77,10 @@ describe("addFolder", () => {
     expect(db.prepare("SELECT * FROM tracks").all()).toHaveLength(1)
   })
 
-  it("streams scan-progress events as the mocked scanFolder reports files processed", async () => {
+  it("streams scan-progress events as the mocked scan reports files processed", async () => {
     dialog.showOpenDialog.mockResolvedValue({ canceled: false, filePaths: ["/music/a"] })
-    countAudioFiles.mockReturnValue(2)
-    scanFolder.mockImplementation(async (_db, folder, onFile) => {
+    syncRoots.mockImplementation(async (_db, _roots, { onTotal, onFile }) => {
+      onTotal(2)
       onFile({ filePath: "/music/a/one.mp3" })
       onFile({ filePath: "/music/a/two.mp3" })
     })
@@ -151,15 +152,14 @@ describe("rescanLibrary", () => {
 
     await rescanLibrary(fakeMainWindow, db)
 
-    expect(scanFolder).toHaveBeenCalledWith(db, "/music/a", expect.any(Function))
-    expect(scanFolder).toHaveBeenCalledWith(db, "/music/b", expect.any(Function))
+    expect(syncRoots).toHaveBeenCalledWith(expect.anything(), ["/music/a", "/music/b"], expect.any(Object))
     expect(watchFolders).toHaveBeenCalledWith(db)
   })
 
   it("streams scan-progress events with phase 'rescan'", async () => {
     db.prepare("INSERT INTO folders (path) VALUES (?)").run("/music/a")
-    countAudioFiles.mockReturnValue(1)
-    scanFolder.mockImplementation(async (_db, folder, onFile) => {
+    syncRoots.mockImplementation(async (_db, _roots, { onTotal, onFile }) => {
+      onTotal(1)
       onFile({ filePath: "/music/a/one.mp3" })
     })
 
@@ -264,5 +264,98 @@ describe("getArtistByName", () => {
 
   it("returns null when no artist matches", () => {
     expect(getArtistByName(db, "Nobody")).toBeNull()
+  })
+})
+
+describe("nested folders", () => {
+  const addFolderRow = (p) => db.prepare("INSERT INTO folders (path) VALUES (?)").run(p).lastInsertRowid
+  const addTrack = (folderId, file, size) =>
+    db.prepare("INSERT INTO tracks (folder_id, file_path, title, file_size, noOfPlays) VALUES (?, ?, ?, ?, 2)").run(folderId, file, file, size).lastInsertRowid
+
+  beforeEach(() => {
+    const root = addFolderRow("/music/FLAC")
+    const sub = addFolderRow("/music/FLAC/rock/90s")
+    const sibling = addFolderRow("/music/FLAC-songs")
+    addTrack(root, "/music/FLAC/a.flac", 10)
+    addTrack(sub, "/music/FLAC/rock/90s/b.flac", 5)
+    addTrack(sibling, "/music/FLAC-songs/c.mp3", 1)
+  })
+
+  it("lists only top folders, with subfolder counts rolled up", () => {
+    const folders = getFolders(db).map((f) => [f.path, f.trackCount, f.totalSize, f.losslessCount])
+    expect(folders).toEqual([["/music/FLAC", 2, 15, 2], ["/music/FLAC-songs", 1, 1, 0]])
+  })
+
+  it("counts the whole tree in the removal impact", () => {
+    expect(getFolderRemovalImpact(db, "/music/FLAC")).toEqual({ tracks: 2, plays: 4, inPlaylists: 0 })
+  })
+
+  it("removes the whole tree, keeping a track that has a copy elsewhere", () => {
+    const b = db.prepare("SELECT id FROM tracks WHERE file_path LIKE '%b.flac'").get().id
+    const sibling = db.prepare("SELECT id FROM folders WHERE path = '/music/FLAC-songs'").get().id
+    const root = db.prepare("SELECT id FROM folders WHERE path = '/music/FLAC'").get().id
+    const copy = db.prepare("INSERT INTO track_locations (track_id, folder_id, file_path) VALUES (?, ?, ?)")
+    copy.run(b, root, "/music/FLAC/b-copy.flac")
+    copy.run(b, sibling, "/music/FLAC-songs/b.flac")
+    removeFolder(db, "/music/FLAC")
+    expect(db.prepare("SELECT path FROM folders").all()).toEqual([{ path: "/music/FLAC-songs" }])
+    expect(db.prepare("SELECT file_path FROM tracks ORDER BY file_path").all().map((t) => t.file_path)).toEqual([
+      "/music/FLAC-songs/b.flac",
+      "/music/FLAC-songs/c.mp3",
+    ])
+  })
+
+  it("rescans only the top folders", async () => {
+    vi.spyOn(fs, "accessSync").mockImplementation(() => {})
+    await rescanLibrary(fakeMainWindow, db)
+    expect(syncRoots).toHaveBeenCalledWith(db, ["/music/FLAC", "/music/FLAC-songs"], expect.any(Object))
+  })
+})
+
+describe("syncOnLaunch", () => {
+  const add = (p) => db.prepare("INSERT INTO folders (path) VALUES (?)").run(p)
+
+  it("syncs the reachable top folders only", async () => {
+    add("/music")
+    add("/music/sub")
+    add("/unplugged")
+    fs.accessSync.mockImplementation((p) => {
+      if (p === "/unplugged") throw Object.assign(new Error("x"), { code: "ENOENT" })
+    })
+    await syncOnLaunch(db)
+    expect(syncRoots).toHaveBeenCalledWith(db, ["/music"], expect.any(Object))
+  })
+
+  it("does nothing with no folders, and swallows a failed scan", async () => {
+    await syncOnLaunch(db)
+    expect(syncRoots).not.toHaveBeenCalled()
+    add("/music")
+    syncRoots.mockRejectedValue(new Error("no engine"))
+    await expect(syncOnLaunch(db)).resolves.toBeUndefined()
+  })
+
+  it("is aborted when a folder is removed", async () => {
+    add("/music")
+    let signal
+    syncRoots.mockImplementation(async (_db, _roots, opts) => {
+      signal = opts.signal
+      removeFolder(db, "/music")
+    })
+    await syncOnLaunch(db)
+    expect(signal.aborted).toBe(true)
+  })
+
+  it("gives way to a scan the user starts, then picks up again", async () => {
+    add("/music")
+    syncRoots.mockReset() // earlier tests leave their own behaviour behind
+    let launchSignal
+    syncRoots.mockImplementationOnce(async (_db, _roots, { signal }) => {
+      launchSignal = signal
+      await rescanLibrary(fakeMainWindow, db)
+    })
+    await syncOnLaunch(db)
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(launchSignal.aborted).toBe(true)
+    expect(syncRoots).toHaveBeenCalledTimes(3)
   })
 })

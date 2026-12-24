@@ -236,7 +236,7 @@
           </p>
           </div>
 
-          <div v-if="loudness.running || loudness.installing" class="loudness-progress" role="status">
+          <div v-if="loudness.running" class="loudness-progress" role="status">
             <div
               class="loudness-bar"
               role="progressbar"
@@ -309,7 +309,7 @@ watch(() => player.playbackEngine, () => player.refreshOutputDevices())
 
 // ---- engine -----------------------------------------------------------------
 
-const switching = computed(() => ["installing", "starting"].includes(player.engineSwitch.phase))
+const switching = computed(() => player.engineSwitch.phase === "starting")
 const isAppleTrack = computed(
   () =>
     player.currentTrack?.source === "apple" ||
@@ -329,12 +329,7 @@ const engineOptions = computed(() => [
 ])
 
 const engineMessage = computed(() => {
-  const { phase, pct, error } = player.engineSwitch
-  if (phase === "installing") {
-    return pct == null
-      ? t("settings.audio.engine.installingUnknown")
-      : t("settings.audio.engine.installing", { pct })
-  }
+  const { phase, error } = player.engineSwitch
   if (phase === "starting") return t("settings.audio.engine.starting")
   if (phase === "failed") return t("settings.audio.engine.failed", { error })
   return ""
@@ -447,17 +442,15 @@ const loudnessSummary = computed(() => {
   return t("settings.audio.loudness.summary", { scanned, total }, total)
 })
 
-const loudnessBarPct = computed(() => (loudness.installing ? (loudness.installPct ?? 0) : loudness.pct))
+const loudnessBarPct = computed(() => loudness.pct)
 
 const loudnessProgressText = computed(() => {
-  if (loudness.installing) return t("settings.audio.loudness.installing", { pct: loudness.installPct ?? 0 })
   const { done, total, title } = loudness.scan
   const base = t("settings.audio.loudness.progress", { done, total })
   return title ? `${base}: ${title}` : base
 })
 
 const loudnessStartLabel = computed(() => {
-  if (loudness.installing) return t("settings.audio.loudness.installingShort")
   const { total, scanned } = loudness.library
   return scanned > 0 && scanned < total ? t("settings.audio.loudness.resume") : t("settings.audio.loudness.start")
 })

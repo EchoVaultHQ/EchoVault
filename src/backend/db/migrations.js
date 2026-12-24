@@ -28,3 +28,10 @@ export const LOUDNESS_COLUMNS = [
   "ALTER TABLE tracks ADD COLUMN album_peak REAL",
   "ALTER TABLE tracks ADD COLUMN loudness_scanned_at TEXT",
 ]
+
+// Modification time (ms) of the file when last read: with file_size it tells a
+// rescan the file is unchanged. NULL (rows from before) matches any time.
+export const MTIME_COLUMNS = [
+  "ALTER TABLE tracks ADD COLUMN file_mtime INTEGER",
+  "ALTER TABLE track_locations ADD COLUMN file_mtime INTEGER",
+]

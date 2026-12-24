@@ -20,7 +20,16 @@ module.exports = {
     ignore: [/node_modules\/(?!(better-sqlite3|bindings|file-uri-to-path)\/)/, /(^|[\\/])onnx[\\/]/, /(^|[\\/])apple-helper[\\/]/],
     // Bundle the Linux x86_64 Apple Music sidecar + libhybris runtime on Linux & Windows (WSL2).
     // macOS is excluded from Apple Music support, so skip bundling unused Linux binaries there.
-    extraResource: process.platform === "darwin" ? [] : ["./resources/apple"],
+    extraResource: ["./resources/engine", ...(process.platform === "darwin" ? [] : ["./resources/apple"])],
+  },
+  hooks: {
+    // The audio engine ships inside the app; fetch the pinned, checksummed build.
+    prePackage: async (_config, platform, arch) => {
+      require("node:child_process").execFileSync(process.execPath, ["scripts/fetch-engine.mjs", platform, arch], {
+        cwd: __dirname,
+        stdio: "inherit",
+      })
+    },
   },
   rebuildConfig: {
     force: true,

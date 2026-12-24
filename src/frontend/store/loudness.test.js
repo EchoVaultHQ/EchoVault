@@ -24,7 +24,6 @@ beforeEach(() => {
     progress = cb
     return vi.fn()
   })
-  window.api.engine.install = vi.fn().mockResolvedValue({ ok: true })
   window.api.engine.onInstallProgress = vi.fn(() => vi.fn())
 })
 
@@ -79,54 +78,10 @@ describe("loudness store", () => {
   })
 
   describe("start", () => {
-    it("starts the scan when the engine is there, and does not download anything", async () => {
+    it("starts the scan when the engine is there, and does nothing else", async () => {
       await store.refresh()
       expect(await store.start()).toBe(true)
-      expect(window.api.engine.install).not.toHaveBeenCalled()
       expect(window.api.loudness.start).toHaveBeenCalledTimes(1)
-    })
-
-    it("downloads the engine first when it is not installed, with its progress", async () => {
-      window.api.loudness.status.mockResolvedValue(status({ engineInstalled: false }))
-      let report
-      window.api.engine.onInstallProgress.mockImplementation((cb) => ((report = cb), vi.fn()))
-      let finish
-      window.api.engine.install.mockReturnValue(new Promise((r) => (finish = r)))
-      await store.refresh()
-
-      const started = store.start()
-      await Promise.resolve()
-      expect(store.installing).toBe(true)
-      report({ pct: 40 })
-      expect(store.installPct).toBe(40)
-      expect(window.api.loudness.start).not.toHaveBeenCalled()
-
-      window.api.loudness.status.mockResolvedValue(status()) // once downloaded, the main process reports it installed
-      finish({ ok: true })
-      expect(await started).toBe(true)
-      expect(store.installing).toBe(false)
-      expect(store.installPct).toBeNull()
-      expect(store.engineInstalled).toBe(true)
-      expect(window.api.loudness.start).toHaveBeenCalledTimes(1)
-    })
-
-    it("says why and does not scan when the download fails", async () => {
-      window.api.loudness.status.mockResolvedValue(status({ engineInstalled: false }))
-      window.api.engine.install.mockResolvedValue({ ok: false, code: "download_failed", message: "HTTP 404" })
-      await store.refresh()
-      expect(await store.start()).toBe(false)
-      expect(store.message).toBe("HTTP 404")
-      expect(store.installing).toBe(false)
-      expect(window.api.loudness.start).not.toHaveBeenCalled()
-    })
-
-    it("also copes with the download throwing", async () => {
-      window.api.loudness.status.mockResolvedValue(status({ engineInstalled: false }))
-      window.api.engine.install.mockRejectedValue(new Error("ipc gone"))
-      await store.refresh()
-      expect(await store.start()).toBe(false)
-      expect(store.message).toBe("ipc gone")
-      expect(store.installing).toBe(false)
     })
 
     it("reports a refusal from the main process", async () => {
@@ -136,12 +91,9 @@ describe("loudness store", () => {
       expect(store.message).toBe("no engine build for this computer")
     })
 
-    it("does not start twice while a scan runs or an install is going", async () => {
+    it("does not start twice while a scan runs", async () => {
       await store.refresh()
       store.scan = { phase: "scanning", total: 3, done: 1, title: "", error: null }
-      expect(await store.start()).toBe(false)
-      store.scan = { phase: "idle", total: 0, done: 0, title: "", error: null }
-      store.installing = true
       expect(await store.start()).toBe(false)
       expect(window.api.loudness.start).not.toHaveBeenCalled()
     })

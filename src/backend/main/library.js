@@ -1,7 +1,9 @@
 import fs from "node:fs"
 import path from "node:path"
 import { dialog, ipcMain, shell } from "electron"
-import { scanFolder, countAudioFiles } from "./scanner.js"
+import { syncRoots } from "./scanner.js"
+import { relation, rootFolders, rootOf } from "../utils/folders.js"
+import log from "../../logger.js"
 import { watchFolders } from "./watcher.js"
 import { promoteLocationOrDeleteTrack, mergeMetadataDuplicates } from "./trackDedupe.js"
 import {
@@ -22,30 +24,47 @@ import {
   GET_ARTIST_BY_NAME,
   GET_FOLDER_REMOVAL_IMPACT,
   GET_TOTAL_TRACK_COUNT,
+  DELETE_TRACK_LOCATIONS_BY_FOLDER,
 } from "../db/queries.js"
 
-// A scan can be cancelled from the UI. scanFolder has no abort hook, so the
-// progress callback throws this: it stops the current folder at its next file
-// (scanFolder logs and swallows it) and the loops below stop between folders.
-class ScanCanceled extends Error {}
-let cancelRequested = false
-let scanning = false
+// A scan can be cancelled from the UI: aborting kills the scanning engine.
+let running = null
+
+// The silent catch-up scan at launch.
+let launchSync = null
+
+export async function syncOnLaunch(db) {
+  const roots = rootFolders(db.prepare(GET_FOLDER_PATHS).all().map((f) => f.path)).filter((p) => folderHealth(p) === "ok")
+  if (!roots.length) return
+  const abort = new AbortController()
+  launchSync = abort
+  try {
+    await syncRoots(db, roots, { signal: abort.signal })
+    mergeMetadataDuplicates(db)
+  } catch (err) {
+    if (!abort.signal.aborted) log.error("syncOnLaunch :: failed ::", err.message)
+  } finally {
+    if (launchSync === abort) launchSync = null
+  }
+}
+
+function stopLaunchSync() {
+  if (!launchSync) return false
+  launchSync.abort()
+  launchSync = null
+  return true
+}
 
 export function cancelScan() {
-  if (scanning) cancelRequested = true
+  const scanning = running !== null
+  running?.abort()
   return { success: true, scanning }
 }
 
-/** Is `child` the same as, or inside, `parent`? Case-insensitive on Windows/macOS. */
-function relation(a, b) {
-  const norm = (p) => path.resolve(p).replace(/[\\/]+$/, "")
-  const ci = process.platform === "win32" || process.platform === "darwin"
-  const x = ci ? norm(a).toLowerCase() : norm(a)
-  const y = ci ? norm(b).toLowerCase() : norm(b)
-  if (x === y) return "duplicate"
-  if (x.startsWith(y + path.sep)) return "inside"
-  if (y.startsWith(x + path.sep)) return "contains"
-  return null
+/** Every stored folder row at or under `folderPath`: the scan keeps one per subfolder. */
+function familyOf(db, folderPath) {
+  const below = db.prepare(GET_FOLDER_PATHS).all().map((f) => f.path).filter((p) => relation(p, folderPath) === "inside")
+  return [folderPath, ...below]
 }
 
 /** Warnings for folders being added: exact duplicates, or nested inside / around an existing one. */
@@ -78,8 +97,9 @@ async function runScan(mainWindow, db, folders, phase) {
   const send = (channel, payload) => {
     if (!mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
   }
-  scanning = true
-  cancelRequested = false
+  const interrupted = stopLaunchSync()
+  const abort = new AbortController()
+  running = abort
   const before = totalTracks(db)
   const unreachable = []
   const targets = []
@@ -88,30 +108,33 @@ async function runScan(mainWindow, db, folders, phase) {
     if (health === "ok") targets.push(f)
     else unreachable.push({ path: f, health })
   }
-  const total = targets.reduce((sum, folder) => sum + countAudioFiles(folder), 0)
+  let total = 0
   let current = 0
   try {
-    for (const folder of targets) {
-      if (cancelRequested) break
-      await scanFolder(db, folder, ({ filePath }) => {
-        if (cancelRequested) throw new ScanCanceled("scan canceled")
-        current++
-        send("library:scan-progress", {
-          phase,
-          current,
-          total,
-          pct: total ? Math.min(100, Math.round((current / total) * 100)) : 0,
-          message: path.basename(filePath),
-          folderPath: folder,
-        })
+    if (targets.length) {
+      await syncRoots(db, targets, {
+        signal: abort.signal,
+        onTotal: (n) => (total = n),
+        onFile: ({ filePath }) => {
+          current++
+          send("library:scan-progress", {
+            phase,
+            current,
+            total,
+            pct: total ? Math.min(100, Math.round((current / total) * 100)) : 0,
+            message: path.basename(filePath),
+            folderPath: targets.find((f) => filePath.startsWith(f)),
+          })
+        },
       })
     }
+  } catch (err) {
+    if (!abort.signal.aborted) throw err
+  } finally {
+    const canceled = abort.signal.aborted
+    running = null
     mergeMetadataDuplicates(db)
     watchFolders(db)
-  } finally {
-    const canceled = cancelRequested
-    scanning = false
-    cancelRequested = false
     send("library:scan-result", {
       phase,
       checked: current,
@@ -120,6 +143,7 @@ async function runScan(mainWindow, db, folders, phase) {
       canceled,
       unreachable,
     })
+    if (interrupted) syncOnLaunch(db)
   }
 }
 
@@ -139,17 +163,30 @@ export async function addFolder(mainWindow, db) {
   return getFolders(db)
 }
 
+const ROLLED_UP = ["trackCount", "totalSize", "losslessCount", "lossyCount", "alacCount", "loudnessScanned"]
+
+/** The folders the user added, each with the counts of its whole tree. */
 export function getFolders(db) {
-  return db
-    .prepare(GET_FOLDERS_WITH_TRACK_COUNT)
-    .all()
-    .map((f) => ({ ...f, health: folderHealth(f.path) }))
+  const rows = db.prepare(GET_FOLDERS_WITH_TRACK_COUNT).all()
+  const roots = rootOf(rows.map((f) => f.path))
+  const totals = new Map(rows.filter((f) => roots.get(f.path) === f.path).map((f) => [f.path, { ...f }]))
+  for (const row of rows) {
+    const total = totals.get(roots.get(row.path))
+    if (row.path === total.path) continue
+    for (const key of ROLLED_UP) if (key in row) total[key] = (total[key] || 0) + row[key]
+  }
+  return [...totals.values()].map((total) => ({ ...total, health: folderHealth(total.path) }))
 }
 
 /** What removing this folder would take with it, for the confirmation dialog. */
 export function getFolderRemovalImpact(db, folderPath) {
-  const row = db.prepare(GET_FOLDER_REMOVAL_IMPACT).get(folderPath) || {}
-  return { tracks: row.tracks || 0, plays: row.plays || 0, inPlaylists: row.inPlaylists || 0 }
+  const impact = { tracks: 0, plays: 0, inPlaylists: 0 }
+  const query = db.prepare(GET_FOLDER_REMOVAL_IMPACT)
+  for (const folder of familyOf(db, folderPath)) {
+    const row = query.get(folder) || {}
+    for (const key of Object.keys(impact)) impact[key] += row[key] || 0
+  }
+  return impact
 }
 
 export async function rescanFolder(mainWindow, db, folderPath) {
@@ -158,27 +195,32 @@ export async function rescanFolder(mainWindow, db, folderPath) {
 }
 
 export function removeFolder(db, folderPath) {
-  // Promote any track whose primary copy lives in this folder to a
-  // surviving location elsewhere *before* deleting the folder - DELETE_FOLDER
-  // cascades to tracks/track_locations immediately, so this must run first.
-  const folder = db.prepare(GET_FOLDER_ID_BY_PATH).get(folderPath)
-  if (folder) {
-    const paths = db.prepare(GET_TRACK_PATHS_BY_FOLDER).all(folder.id).map((t) => t.file_path)
-    for (const p of paths) promoteLocationOrDeleteTrack(db, p)
+  // A scan still running would write the folder straight back.
+  const interrupted = stopLaunchSync()
+  running?.abort()
+  const family = familyOf(db, folderPath)
+  const ids = family.map((p) => db.prepare(GET_FOLDER_ID_BY_PATH).get(p)?.id).filter(Boolean)
+  // Copies inside the tree go first, so no track is "promoted" to a file that is
+  // being removed too. Then promote tracks that survive elsewhere *before*
+  // removing the folders - that cascades to tracks/track_locations.
+  for (const id of ids) db.prepare(DELETE_TRACK_LOCATIONS_BY_FOLDER).run(id)
+  for (const id of ids) {
+    for (const { file_path } of db.prepare(GET_TRACK_PATHS_BY_FOLDER).all(id)) promoteLocationOrDeleteTrack(db, file_path)
   }
+  for (const p of family) db.prepare(DELETE_FOLDER).run(p)
 
-  db.prepare(DELETE_FOLDER).run(folderPath)
   db.prepare(CLEAN_ORPHAN_TRACKS).run()
   db.prepare(CLEAN_ORPHAN_TRACK_LOCATIONS).run()
   // clean up empty artists
   db.prepare(DELETE_ARTIST_WITHOUT_TRACKS).run()
 
   watchFolders(db)
-  return db.prepare(GET_FOLDERS_WITH_TRACK_COUNT).all()
+  if (interrupted) syncOnLaunch(db) // the other folders still need it
+  return getFolders(db)
 }
 
 export async function rescanLibrary(mainWindow, db) {
-  const folders = db.prepare(GET_FOLDER_PATHS).all().map((f) => f.path)
+  const folders = rootFolders(db.prepare(GET_FOLDER_PATHS).all().map((f) => f.path))
   await runScan(mainWindow, db, folders, "rescan")
   return getFolders(db)
 }

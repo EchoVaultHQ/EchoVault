@@ -1129,19 +1129,10 @@ export const usePlayerStore = defineStore("player", {
       const api = window.api.engine
       if (!api) return fail("it is not available in this build")
 
-      let off = null
       try {
         const status = await api.status()
         if (!status.supported) return fail("there is no engine for this computer")
-
-        if (!status.installed) {
-          this.engineSwitch = { phase: "installing", pct: 0, error: "" }
-          off = api.onInstallProgress((p) => {
-            this.engineSwitch = { ...this.engineSwitch, pct: p.pct }
-          })
-          const installed = await api.install()
-          if (!installed.ok) return fail(installed.message || installed.code)
-        }
+        if (!status.installed) return fail("the engine is missing from this install")
 
         this.engineSwitch = { phase: "starting", pct: null, error: "" }
         const started = await api.start()
@@ -1154,8 +1145,6 @@ export const usePlayerStore = defineStore("player", {
         this.engineFeatures = started.features ?? { phase4: false }
       } catch (err) {
         return fail(err.message || String(err))
-      } finally {
-        if (off) off()
       }
 
       const key = OUTPUT_DEVICE_KEYS.native

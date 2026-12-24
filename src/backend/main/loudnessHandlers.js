@@ -2,7 +2,7 @@ import { ipcMain } from "electron"
 import log from "../../logger.js"
 import { EngineError } from "./engine.js"
 import { leaseEngine, releaseEngine } from "./engineLease.js"
-import { engineStatus, installedEnginePath } from "./engineInstall.js"
+import { engineStatus, bundledEnginePath } from "./engineInstall.js"
 import { attachEngineForwarding } from "./engineHandlers.js"
 import { createLoudnessScan } from "./loudnessScan.js"
 import { createLoudnessStore } from "./loudnessStore.js"
@@ -40,7 +40,7 @@ export function registerLoudnessHandlers(mainWindow, db) {
       const status = await engineStatus()
       if (!status.supported) throw new EngineError("unsupported", "no engine build for this computer")
       if (!status.installed) throw new EngineError("not_installed", "the native engine is not installed")
-      const engine = await leaseEngine("scan", { installedPath: installedEnginePath() })
+      const engine = await leaseEngine("scan", { installedPath: bundledEnginePath() })
       attachEngineForwarding(engine, mainWindow)
       return engine
     },

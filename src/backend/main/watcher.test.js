@@ -59,7 +59,7 @@ describe("add handler", () => {
     const tracks = db.prepare("SELECT * FROM tracks").all()
     expect(tracks).toEqual([expect.objectContaining({ file_path: filePath, title: "Song" })])
     expect(tracks[0].content_hash).toBeTruthy()
-    expect(extractMetadata).toHaveBeenCalledWith(filePath)
+    expect(extractMetadata).toHaveBeenCalledWith(filePath, expect.stringMatching(/^[0-9a-f]{64}$/))
   })
 
   it("does not create two tracks when two identical-content files are added concurrently (chokidar doesn't await handlers)", async () => {
@@ -141,5 +141,29 @@ describe("unlink handler", () => {
     handlers.unlink(filePath)
 
     expect(db.prepare("SELECT * FROM tracks").all()).toEqual([])
+  })
+})
+
+describe("watching", () => {
+  it("does not replay existing files on start", () => {
+    expect(chokidar.watch).toHaveBeenCalledWith([tmpDir], { ignoreInitial: true })
+  })
+
+  it("watches only top folders", () => {
+    db.prepare("INSERT INTO folders (path) VALUES (?)").run(path.join(tmpDir, "sub"))
+    watchFolders(db)
+    expect(chokidar.watch.mock.calls.at(-1)[0]).toEqual([tmpDir])
+  })
+
+  it("registers a new subfolder and imports its file", async () => {
+    const filePath = path.join(tmpDir, "new", "deeper", "song.mp3")
+    fs.mkdirSync(path.dirname(filePath), { recursive: true })
+    fs.writeFileSync(filePath, "bytes")
+    extractMetadata.mockResolvedValue({ title: "Song", artist: "A", album: "B", duration: 1, cover: null, audio: {} })
+
+    await handlers.add(filePath)
+
+    const track = db.prepare("SELECT t.title, f.path FROM tracks t JOIN folders f ON f.id = t.folder_id").get()
+    expect(track).toEqual({ title: "Song", path: path.dirname(filePath) })
   })
 })

@@ -23,7 +23,7 @@ vi.mock("./engine.js", () => ({
 vi.mock("./engineLease.js", () => ({ leaseEngine: h.leaseEngine, releaseEngine: h.releaseEngine }))
 vi.mock("./engineInstall.js", () => ({
   engineStatus: h.engineStatus,
-  installedEnginePath: () => "/data/engine/1/engine",
+  bundledEnginePath: () => "/data/engine/1/engine",
 }))
 vi.mock("./engineHandlers.js", () => ({ attachEngineForwarding: vi.fn() }))
 vi.mock("./loudnessStore.js", () => ({ createLoudnessStore: () => h.store }))

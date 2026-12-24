@@ -304,3 +304,16 @@ export const UPSERT_PROFILE_AVATAR = `
   INSERT INTO profile (id, avatar_path) VALUES (1, ?)
   ON CONFLICT(id) DO UPDATE SET avatar_path = excluded.avatar_path
 `
+
+// Library scan
+export const GET_KNOWN_TRACKS = `SELECT file_path, file_size, file_mtime, content_hash, sampleRate FROM tracks`
+export const GET_KNOWN_LOCATIONS = `SELECT file_path, file_size, file_mtime FROM track_locations`
+export const SET_TRACK_MTIME = `UPDATE tracks SET file_mtime = ? WHERE file_path = ?`
+export const SET_LOCATION_SEEN = `UPDATE track_locations SET file_size = ?, file_mtime = ? WHERE file_path = ?`
+export const DELETE_EMPTY_FOLDER = `
+  DELETE FROM folders WHERE path = ?
+    AND NOT EXISTS (SELECT 1 FROM tracks WHERE folder_id = folders.id)
+    AND NOT EXISTS (SELECT 1 FROM track_locations WHERE folder_id = folders.id)
+`
+export const DELETE_TRACK_LOCATIONS_BY_FOLDER = `DELETE FROM track_locations WHERE folder_id = ?`
+export const GET_UNPROBED_PATHS = `SELECT file_path FROM tracks WHERE sampleRate IS NULL`

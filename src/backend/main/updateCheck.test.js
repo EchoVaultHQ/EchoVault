@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { parseVersion, isNewer } from "./updateCheck.js"
+import { parseVersion, isNewer, updateFrom } from "./updateCheck.js"
 
 describe("parseVersion", () => {
   it("parses a plain semver string", () => {
@@ -40,5 +40,24 @@ describe("isNewer", () => {
 
   it("returns false when a is older than b", () => {
     expect(isNewer([2, 3, 0], [2, 4, 0])).toBe(false)
+  })
+})
+
+describe("updateFrom", () => {
+  const release = (...names) => ({ tag_name: "v3.0.0", html_url: "u", assets: names.map((name) => ({ name })) })
+  const offered = (r, platform) => updateFrom(r, "2.0.0", platform).available
+
+  it("does not offer macOS a release without a disk image", () => {
+    expect(offered(release("EchoVault-Setup.exe", "echovault.deb"), "darwin")).toBe(false)
+    expect(offered(release("EchoVault.dmg"), "darwin")).toBe(true)
+  })
+
+  it("leaves Linux and Windows unaffected", () => {
+    expect(offered(release(), "linux")).toBe(true)
+    expect(offered(release(), "win32")).toBe(true)
+  })
+
+  it("offers nothing that is not newer", () => {
+    expect(updateFrom(release("a.dmg"), "3.0.0", "darwin")).toEqual({ available: false })
   })
 })
