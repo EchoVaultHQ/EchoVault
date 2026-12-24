@@ -38,6 +38,7 @@
 </template>
 
 <script setup>
+import { restoreSession, saveSession } from "./utils/session.js"
 import { ref, computed, onMounted, onUnmounted } from "vue"
 import { useRouter } from "vue-router"
 import TopBar from "./components/TopBar.vue"
@@ -137,10 +138,16 @@ function handleGlobalKeydown(e) {
   }
 }
 
+let sessionTimer = null
+const persistSession = () => saveSession(playerStore)
+
 onMounted(() => {
   profileStore.load()
   useEnhanceQueueStore().init()
   playerStore.initPlaybackEngine()
+  restoreSession(playerStore)
+  sessionTimer = setInterval(persistSession, 5000)
+  window.addEventListener("beforeunload", persistSession)
   unsubscribeUpdate = window.api.onUpdateAvailable((data) => updateStore.setResult(data))
   unsubscribeTrayControl = window.api.onTrayControl((action) => {
     if (action === "toggle-play") playerStore.togglePlay()
@@ -159,6 +166,8 @@ onUnmounted(() => {
   if (unsubscribeUpdate) unsubscribeUpdate()
   if (unsubscribeTrayControl) unsubscribeTrayControl()
   clearTimeout(tourTimer)
+  clearInterval(sessionTimer)
+  window.removeEventListener("beforeunload", persistSession)
   window.removeEventListener("keydown", handleGlobalKeydown)
 })
 

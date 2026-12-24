@@ -191,6 +191,7 @@ export const usePlayerStore = defineStore("player", {
     progress: 0, // 0–1 normalized progress
     duration: 0, // total duration in seconds
     currentTime: 0, // current playback position
+    resumeAt: 0, // position to jump to when a restored session first plays
     scrobbleSent: false, // whether the current play has already been scrobbled to Last.fm
     shuffleOrder: [], // shuffled indices
     originalOrder: [], // original order for restoring
@@ -238,6 +239,7 @@ export const usePlayerStore = defineStore("player", {
       // Apple tracks carry the account's favorite flag from the API, plus this session's favorites.
       if (clonedTrack.source === "apple") clonedTrack.isLiked = useAppleStore().isLoved(clonedTrack)
       this.currentTrack = clonedTrack
+      this.resumeAt = 0
       this.lyrics = null // Reset lyrics
       this.scrobbleSent = false
       this.getLyrics() // Fire-and-forget, don't block playback start
@@ -857,7 +859,12 @@ export const usePlayerStore = defineStore("player", {
       if (backend.hasSource) {
         await backend.play()
       } else {
-        await this.playTrack(this.currentTrack.file_path)
+        const resumeAt = this.resumeAt
+        this.resumeAt = 0
+        if (await this.playTrack(this.currentTrack.file_path)) {
+          if (resumeAt) this.seekTo(resumeAt)
+          this.reportPlayStarted(this.currentTrack)
+        }
       }
       this.isPlaying = true
       pushTrayUpdate(this.currentTrack, true, this.shuffleEnabled)
