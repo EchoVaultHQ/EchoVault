@@ -1,6 +1,6 @@
 import fs from "node:fs"
 import path from "node:path"
-import { app, ipcMain, safeStorage } from "electron"
+import { app, BrowserWindow, ipcMain, safeStorage, session } from "electron"
 import log from "../../logger.js"
 import { createAppleClient, isValidAppleId } from "./appleClient.js"
 import {
@@ -13,6 +13,7 @@ import {
   HELPER_STATES,
   resolveAppleHelperPath,
 } from "./appleSidecar.js"
+import { signInWithWindow } from "./appleSignIn.js"
 
 const VALID_QUALITIES = new Set(["hires", "lossless", "aac"])
 
@@ -205,15 +206,7 @@ async function ensureSidecarStarted() {
   return sidecarInstance
 }
 
-async function linkDrmAccount() {
-  const sidecar = await ensureSidecarStarted()
-  if (!sidecar || sidecar.getState() !== HELPER_STATES.READY) {
-    throw new Error("Apple Music helper is not ready")
-  }
-  const acct = await sidecar.send("get_account")
-  const mut = acct?.media_user_token || acct?.mediaUserToken
-  if (!mut) throw new Error("Apple Music helper returned no Media-User-Token")
-
+async function linkAccount(mut) {
   const client = getAppleClient()
   const devToken = await client.fetchDeveloperToken()
   client.setCredentials({ devToken, mediaUserToken: mut, storefront: "" })
@@ -348,67 +341,27 @@ export function registerAppleHandlers(mainWindow, db) {
     }
   })
 
-  ipcMain.handle("apple:sign-in", async (_e, { appleId, password } = {}) => {
-    if (!appleId || !password) return { step: "failed", message: "Email and password are required" }
-    const sidecar = await ensureSidecarStarted()
-    if (!sidecar || sidecar.getState() !== HELPER_STATES.READY) {
-      return { step: "failed", message: "Apple Music helper is not available" }
-    }
-    try {
-      const res = await sidecar.send("sign_in", { apple_id: appleId, password })
-      if (res.step === "done") {
-        const linked = await linkDrmAccount()
-        return { step: "done", storefront: linked.storefront }
+  let signingIn = null
+  ipcMain.handle("apple:sign-in", () => {
+    // A second click while the window is up gets the same answer.
+    signingIn ??= (async () => {
+      try {
+        const mut = await signInWithWindow({ BrowserWindow, session, parent: activeWindow })
+        if (!mut) return { step: "cancelled" }
+        const { storefront } = await linkAccount(mut)
+        return { step: "done", storefront }
+      } catch (err) {
+        log.warn("apple :: sign-in failed:", err.message)
+        getAppleClient().clearSession()
+        return { step: "failed", message: err.message }
       }
-      return res
-    } catch (err) {
-      return { step: "failed", message: err.message }
-    }
+    })().finally(() => {
+      signingIn = null
+    })
+    return signingIn
   })
 
-  ipcMain.handle("apple:submit-code", async (_e, code) => {
-    const sidecar = getAppleSidecar()
-    if (!sidecar || sidecar.getState() !== HELPER_STATES.READY) {
-      return { step: "failed", message: "No sign-in in progress" }
-    }
-    try {
-      const res = await sidecar.send("submit_code", { code: String(code || "") })
-      if (res.step === "done") {
-        const linked = await linkDrmAccount()
-        return { step: "done", storefront: linked.storefront }
-      }
-      return res
-    } catch (err) {
-      return { step: "failed", message: err.message }
-    }
-  })
-
-  ipcMain.handle("apple:resend-code", async () => {
-    const sidecar = getAppleSidecar()
-    if (!sidecar || sidecar.getState() !== HELPER_STATES.READY) {
-      return { step: "failed", message: "No sign-in in progress" }
-    }
-    try {
-      return await sidecar.send("resend_code")
-    } catch (err) {
-      return { step: "failed", message: err.message }
-    }
-  })
-
-  ipcMain.handle("apple:cancel-sign-in", async () => {
-    const sidecar = getAppleSidecar()
-    if (sidecar && sidecar.getState() === HELPER_STATES.READY) {
-      await sidecar.send("cancel_sign_in").catch(() => {})
-    }
-    return { ok: true }
-  })
-
-  ipcMain.handle("apple:sign-out", async (_e, scope = "account") => {
-    const safeScope = scope === "device" ? "device" : "account"
-    const sidecar = getAppleSidecar()
-    if (sidecar && sidecar.getState() === HELPER_STATES.READY) {
-      await sidecar.send("sign_out", { scope: safeScope }).catch(() => {})
-    }
+  ipcMain.handle("apple:sign-out", () => {
     getAppleClient().clearSession()
     writeStoredAuth({ forgotten: true })
     emitAuthState({ signedIn: false, storefront: null })

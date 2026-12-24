@@ -264,11 +264,8 @@ contextBridge.exposeInMainWorld("api", {
       return () => ipcRenderer.removeListener("apple:setup-progress", handler)
     },
     getStatus: () => ipcRenderer.invoke("apple:get-status"),
-    signIn: (appleId, password) => ipcRenderer.invoke("apple:sign-in", { appleId, password }),
-    submitCode: (code) => ipcRenderer.invoke("apple:submit-code", code),
-    resendCode: () => ipcRenderer.invoke("apple:resend-code"),
-    cancelSignIn: () => ipcRenderer.invoke("apple:cancel-sign-in"),
-    signOut: (scope = "account") => ipcRenderer.invoke("apple:sign-out", scope),
+    signIn: () => ipcRenderer.invoke("apple:sign-in"),
+    signOut: () => ipcRenderer.invoke("apple:sign-out"),
     onAuthState: (cb) => {
       const handler = (_e, data) => cb(data)
       ipcRenderer.on("apple:auth-state", handler)
