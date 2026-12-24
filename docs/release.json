@@ -2,6 +2,11 @@
   "tag": "v2.10.11-beta",
   "assets": [
     {
+      "name": "EchoVault-2.10.11-beta-arm64.dmg",
+      "size": 149667829,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.11-beta/EchoVault-2.10.11-beta-arm64.dmg"
+    },
+    {
       "name": "echovault-2.10.11-beta-full.nupkg",
       "size": 187114127,
       "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.11-beta/echovault-2.10.11-beta-full.nupkg"
