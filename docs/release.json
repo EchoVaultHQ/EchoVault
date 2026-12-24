@@ -1,30 +1,35 @@
 {
-  "tag": "v2.10.7-beta",
+  "tag": "v2.10.8-beta",
   "assets": [
     {
-      "name": "echovault-2.10.7-beta-full.nupkg",
-      "size": 185866620,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.7-beta/echovault-2.10.7-beta-full.nupkg"
+      "name": "echovault-2.10.8-beta-full.nupkg",
+      "size": 185882890,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.8-beta/echovault-2.10.8-beta-full.nupkg"
     },
     {
-      "name": "EchoVault-2.10.7-beta-x64.AppImage",
-      "size": 158464504,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.7-beta/EchoVault-2.10.7-beta-x64.AppImage"
+      "name": "EchoVault-2.10.8-beta-x64.AppImage",
+      "size": 158476792,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.8-beta/EchoVault-2.10.8-beta-x64.AppImage"
     },
     {
-      "name": "EchoVault-2.10.7-beta.Setup.exe",
-      "size": 186591232,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.7-beta/EchoVault-2.10.7-beta.Setup.exe"
+      "name": "EchoVault-2.10.8-beta.Setup.exe",
+      "size": 186606592,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.8-beta/EchoVault-2.10.8-beta.Setup.exe"
     },
     {
-      "name": "echovault_2.10.7.beta_amd64.deb",
-      "size": 119650760,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.7-beta/echovault_2.10.7.beta_amd64.deb"
+      "name": "EchoVault.dmg",
+      "size": 145531829,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.8-beta/EchoVault.dmg"
+    },
+    {
+      "name": "echovault_2.10.8.beta_amd64.deb",
+      "size": 119668336,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.8-beta/echovault_2.10.8.beta_amd64.deb"
     },
     {
       "name": "RELEASES",
       "size": 86,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.7-beta/RELEASES"
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.8-beta/RELEASES"
     }
   ]
 }

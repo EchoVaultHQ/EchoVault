@@ -2,9 +2,16 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <id>https://echovaulthq.github.io/EchoVault/changelog/</id>
   <title>EchoVault releases</title>
-  <updated>2026-12-22T19:07:19Z</updated>
+  <updated>2026-12-24T05:58:15Z</updated>
   <link rel="self" href="https://echovaulthq.github.io/EchoVault/changelog/feed.xml" />
   <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/" />
+  <entry>
+    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.8-beta</id>
+    <title>EchoVault 2.10.8 Beta</title>
+    <updated>2026-12-24T05:58:15Z</updated>
+    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-10-8" />
+    <content type="html">&lt;p&gt;One search for your files and Apple Music, full-length Apple playlists, and a player that remembers where you were.&lt;/p&gt;&lt;h3&gt;Search&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;One search box. With Apple Music connected, the top bar shows your own files first, then Apple Music, with suggestions as you type.&lt;/li&gt;&lt;li&gt;Albums from your own library now appear in search.&lt;/li&gt;&lt;li&gt;Apple albums and playlists can be played straight from their card. Back returns you to the same place in the results.&lt;/li&gt;&lt;li&gt;Removed: the separate Search tab on the Apple Music page.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Apple Music&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Long playlists load every song, not just the first 100. The first songs show at once and the rest follow.&lt;/li&gt;&lt;li&gt;&amp;quot;Original order&amp;quot; can be shown ascending or descending.&lt;/li&gt;&lt;li&gt;Fixed leftover rows in playlists that hold the same song twice.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Player&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Media keys, headset buttons and your system's media panel now control playback. This works with the standard player, not the native engine, and shows no cover art yet.&lt;/li&gt;&lt;li&gt;Your last queue, song and position come back after a restart, paused. Up to 1000 songs around the current one are kept.&lt;/li&gt;&lt;li&gt;The window reopens at the size you left it, and maximized if it was. Its position is restored where the system allows it.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.7-beta</id>
     <title>EchoVault 2.10.7 Beta</title>
@@ -137,12 +144,5 @@
     <updated>2026-07-12T15:34:37Z</updated>
     <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-5" />
     <content type="html">&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;LastFM Scrobble Issue&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.5.4-beta</id>
-    <title>EchoVault 2.5.4 Beta</title>
-    <updated>2026-07-12T14:56:01Z</updated>
-    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-4" />
-    <content type="html">&lt;h3&gt;Improved&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Updated SettingPage UI&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
