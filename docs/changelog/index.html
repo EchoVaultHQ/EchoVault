@@ -16,32 +16,34 @@
     <link rel="stylesheet" href="../index.css" />
     <link rel="stylesheet" href="../site.css" />
     <link rel="stylesheet" href="./changelog.css" />
+    <link rel="stylesheet" href="../home.css" />
     <link rel="icon" type="image/png" href="../assets/app-icon.png" />
     <link rel="preload" href="../assets/fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="../assets/fonts/geist-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
   </head>
-  <body class="changelog">
+  <body class="home changelog">
+    <div class="h-glow" aria-hidden="true"></div>
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-nav">
       <a class="nav-brand" href="../" aria-label="EchoVault home">
-        <img src="../assets/app-icon.png" alt="" width="28" height="28" />
+        <img src="../assets/app-icon.png" alt="" width="24" height="24" />
         <span>EchoVault</span>
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="../#install">Install</a>
         <a href="../#control">Features</a>
-        <a href="../apple-music/">Apple Music</a>
-        <a href="../#themes">Themes</a>
-        <a href="../#about">About</a>
+        <a href="../#about">Community</a>
         <a href="../roadmap/">Roadmap</a>
-        <a href="./" aria-current="page">Changelog</a>
+        <a href="../changelog/" aria-current="page">Changelog</a>
       </nav>
       <div class="nav-actions">
         <a class="star-link" href="https://github.com/EchoVaultHQ/EchoVault" target="_blank" rel="noopener" aria-label="Star EchoVault on GitHub">
           <svg class="gh" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12.297c0-6.627-5.373-12-12-12"/></svg>
+          <span class="star-glint" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></svg></span>
           <span class="star-tip" aria-hidden="true">Star on GitHub</span>
         </a>
-        <a class="nav-cta" href="../#install">Download</a>
+        <a class="nav-cta" href="../#install" data-os-cta="short">Download</a>
         <button class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">
           <svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12" /> <line x1="4" x2="20" y1="6" y2="6" /> <line x1="4" x2="20" y1="18" y2="18" /></svg>
         </button>
@@ -620,17 +622,61 @@
       </div>
     </main>
 
-    <footer class="cl-footer">
-      <div class="cl-footer-bar">
-        <div class="footer-brand">
-          <a href="../" class="footer-name">EchoVault</a>
-          <span class="footer-tag">Free, open source and local-first.</span>
+    <footer class="site-footer" id="site-footer">
+      <div class="footer-inner">
+        <h2 class="sr-only">More about EchoVault</h2>
+        <div class="footer-top">
+          <div class="footer-id">
+            <a href="#top" class="footer-name" aria-label="EchoVault, back to the top"><img src="../assets/app-icon.png" alt="" width="32" height="32" /><span>EchoVault</span></a>
+            <p class="footer-blurb">A lossless music player for your own library. Free, open source and local-first.</p>
+            <p class="footer-facts">Windows, macOS and Linux<span data-footer-version></span></p>
+            <a class="btn btn-solid" href="../#install" data-os-cta="short">Download</a>
+          </div>
+          <nav class="footer-col" aria-label="Product">
+            <h3>Product</h3>
+            <ul>
+              <li><a href="../#control">Features</a></li>
+              <li><a href="../#enhance">Enhance Studio</a></li>
+              <li><a href="../#engine">Native engine</a></li>
+              <li><a href="../#themes">Themes</a></li>
+              <li><a href="../roadmap/">Roadmap</a></li>
+              <li><a href="../changelog/">Changelog</a></li>
+            </ul>
+          </nav>
+          <nav class="footer-col" aria-label="Download">
+            <h3>Download</h3>
+            <ul>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-os="windows">Windows</a></li>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.8-beta/EchoVault.dmg" data-os="mac">macOS (Apple Silicon)</a></li>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-os="linux">Linux (AppImage)</a></li>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-deb>Debian and Ubuntu (.deb)</a></li>
+              <li><a href="https://pypi.org/project/EchoVault-CLI/" target="_blank" rel="noopener">Command line (PyPI)<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></li>
+            </ul>
+          </nav>
+          <nav class="footer-col" aria-label="Resources">
+            <h3>Resources</h3>
+            <ul>
+              <li><a href="../#privacy">Privacy</a></li>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault" target="_blank" rel="noopener">Source code<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></li>
+              <li><a href="https://github.com/EchoVaultHQ/echovault-engine" target="_blank" rel="noopener">Audio engine source<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></li>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault/issues" target="_blank" rel="noopener">Report an issue<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></li>
+            </ul>
+          </nav>
+          <nav class="footer-col" aria-label="Project">
+            <h3>Project</h3>
+            <ul>
+              <li><a href="../#about">About</a></li>
+              <li><a href="../#team">The team</a></li>
+              <li><a href="../changelog/">All releases</a></li>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault/blob/main/LICENSE" target="_blank" rel="noopener">MIT license<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></li>
+            </ul>
+          </nav>
         </div>
-        <nav class="footer-links" aria-label="Footer">
-          <a class="foot-btn" href="https://github.com/EchoVaultHQ/EchoVault" target="_blank" rel="noopener"><span>GitHub</span></a>
-          <a class="foot-btn" href="./feed.xml"><span>Feed</span></a>
-          <a class="foot-btn foot-btn-solid" href="../#install"><span>Download</span></a>
-        </nav>
+        <div class="footer-bottom">
+          <p>&copy; 2025&ndash;<span data-year>2026</span> EchoVault. Released under the <a href="https://github.com/EchoVaultHQ/EchoVault/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>.</p>
+          <p>EchoVault isn&rsquo;t affiliated with or endorsed by Apple.</p>
+          <a class="to-top" href="#top">Back to top<svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /></svg></a>
+        </div>
       </div>
     </footer>
 
