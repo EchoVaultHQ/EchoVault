@@ -1,4 +1,5 @@
 {
+  "immersive": { "close": "没入モードを終了", "lyrics": "歌詞を表示" },
   "app": {
     "name": "EchoVault"
   },
