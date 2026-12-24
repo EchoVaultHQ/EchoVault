@@ -244,6 +244,53 @@ describe("choosing the playback engine", () => {
     expect(store.streamOnWebBackend).toBe(false)
   })
 
+  it("re-sends the volume to whichever backend takes over around an Apple stream", async () => {
+    const api = mockEngineApi()
+    await store.setPlaybackEngine("native")
+    await settle()
+    await store.playTrack("apple://123")
+    store.setVolume(0.2) // only the web player hears this
+    api.requests.length = 0
+    await store.playTrack("/music/song.flac")
+    await settle()
+    expect(api.requests).toContainEqual(["set_volume", { volume: 0.2 }])
+    expect(api.names()).toContain("set_eq")
+
+    store.setVolume(0.9) // only the engine hears this
+    const gain = audioMocks.gains[0].gain.setTargetAtTime // the web master volume
+    gain.mockClear()
+    await store.playTrack("apple://123")
+    expect(gain.mock.calls[0][0]).toBeCloseTo(0.9 ** 3)
+  })
+
+  it("resumes a restored Apple song on the web player when the engine starts after the restore", async () => {
+    const api = mockEngineApi()
+    localStorage.setItem("playbackEngine", "native")
+    store.currentTrack = track({ id: undefined, source: "apple", file_path: "apple://123" })
+    store.currentTime = 42
+    store.resumeAt = 42
+    await store.initPlaybackEngine()
+    await settle()
+    expect(api.requests.filter(([cmd]) => cmd === "load")).toEqual([])
+
+    const seek = vi.spyOn(store, "seekTo")
+    await store.togglePlay()
+    expect(audioMocks.audioElements[0].src).toContain("echovault-audio://apple/123")
+    expect(seek).toHaveBeenCalledWith(42)
+    expect(store.isPlaying).toBe(true)
+  })
+
+  it("moves the seek bar when a restored local song resumes on the engine", async () => {
+    mockEngineApi()
+    localStorage.setItem("playbackEngine", "native")
+    store.currentTrack = track()
+    store.currentTime = 42
+    await store.initPlaybackEngine()
+    await settle()
+    await store.togglePlay()
+    expect(store.progressTimer).toBeTruthy()
+  })
+
   it("moves on at the end of a track after switching engines while paused (web to native)", async () => {
     const api = mockEngineApi()
     store.queue = [track({ file_path: "/a.flac" }), track({ file_path: "/b.flac" })]
