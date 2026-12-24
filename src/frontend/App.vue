@@ -38,6 +38,7 @@
 </template>
 
 <script setup>
+import { bindMediaSession } from "./utils/mediaSession.js"
 import { ref, computed, onMounted, onUnmounted } from "vue"
 import { useRouter } from "vue-router"
 import TopBar from "./components/TopBar.vue"
@@ -137,10 +138,12 @@ function handleGlobalKeydown(e) {
   }
 }
 
+let unbindMediaSession = null
 onMounted(() => {
   profileStore.load()
   useEnhanceQueueStore().init()
   playerStore.initPlaybackEngine()
+  unbindMediaSession = bindMediaSession(playerStore)
   unsubscribeUpdate = window.api.onUpdateAvailable((data) => updateStore.setResult(data))
   unsubscribeTrayControl = window.api.onTrayControl((action) => {
     if (action === "toggle-play") playerStore.togglePlay()
@@ -159,6 +162,7 @@ onUnmounted(() => {
   if (unsubscribeUpdate) unsubscribeUpdate()
   if (unsubscribeTrayControl) unsubscribeTrayControl()
   clearTimeout(tourTimer)
+  unbindMediaSession?.()
   window.removeEventListener("keydown", handleGlobalKeydown)
 })
 
