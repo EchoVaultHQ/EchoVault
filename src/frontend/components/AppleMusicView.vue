@@ -2,6 +2,7 @@
   <div class="apple-page">
     <PageHeader v-if="!detail" :title="t('apple.title')" :meta="metaLine">
       <template v-if="appleStore.signedIn" #actions>
+        <Tabs :model-value="activeTab" :items="tabItems" @update:model-value="selectTab" />
         <span class="stream-chip" :class="`q-${appleStore.quality}`" :title="t('apple.streamingQuality')">
           <span class="stream-dot" aria-hidden="true"></span>
           {{ t(`apple.quality.${appleStore.quality}`) }}
@@ -97,10 +98,8 @@
       </template>
 
       <template v-else>
-        <div class="toolbar">
-          <Tabs :model-value="activeTab" :items="tabItems" @update:model-value="selectTab" />
+        <div v-if="activeTab === 'library'" class="toolbar">
           <Tabs
-            v-if="activeTab === 'library'"
             :model-value="librarySection"
             :items="sectionItems"
             @update:model-value="selectLibrarySection"
@@ -118,19 +117,7 @@
               v-else-if="!appleStore.homeShelves.length && !errorMessage"
               :title="t('apple.emptyHome')"
             />
-            <Shelf v-for="shelf in appleStore.homeShelves" :key="shelf.id" :title="shelf.title">
-              <EntityCard
-                :animate="false"
-                v-for="(item, i) in shelf.items"
-                :key="item.id"
-                :index="i"
-                :title="item.name"
-                :subtitle="item.subtitle"
-                :cover="item.cover ? coverSrc(item.cover) : ''"
-                @open="openCard(item)"
-                @play="playCard(item)"
-              />
-            </Shelf>
+            <AppleHome v-else :shelves="appleStore.homeShelves" @open="openCard" @play="playCard" />
           </div>
 
           <!-- Library -->
@@ -201,10 +188,12 @@ import BaseButton from "./ui/BaseButton.vue"
 import Tabs from "./ui/Tabs.vue"
 import Select from "./ui/Select.vue"
 import IconButton from "./ui/IconButton.vue"
+import AppleHome from "./AppleHome.vue"
 import AppleHero from "./AppleHero.vue"
 import AppleSkeletons from "./AppleSkeletons.vue"
 import AppleTrackList from "./AppleTrackList.vue"
 import { nextLoadId } from "../utils/applePlay.js"
+import { kindOf } from "../utils/appleKind.js"
 
 const { t } = useI18n()
 const router = useRouter()
@@ -443,15 +432,6 @@ function playCollection(tracks, startIndex = 0, loadId = null) {
   playerStore.playQueue(tracks, startIndex, loadId)
 }
 
-function kindOf(item) {
-  const type = String(item?.type || "")
-  const id = String(item?.id || "")
-  if (type.includes("album") || id.startsWith("l.")) return "album"
-  if (type.includes("playlist") || id.startsWith("p.")) return "playlist"
-  if (type.includes("artist") || id.startsWith("r.")) return "artist"
-  return null
-}
-
 async function fetchCardDetail(item) {
   const id = String(item?.id || "")
   const kind = kindOf(item)
@@ -632,11 +612,6 @@ function goToSettings() {
   gap: var(--space-3) var(--space-4);
 }
 
-.toolbar > :deep(.apple-search) {
-  flex: 1;
-  min-width: 240px;
-}
-
 .stage {
   display: flex;
   flex-direction: column;
@@ -708,7 +683,6 @@ function goToSettings() {
   }
 }
 
-.shelves,
 .results,
 .block {
   display: flex;

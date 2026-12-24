@@ -78,6 +78,34 @@ describe("createAppleClient", () => {
     expect(client.getState().storefront).toBe("jp")
   })
 
+  it("adds personal recommendation shelves to Home", async () => {
+    const webJwt = makeJwt({ iss: "AMPWebPlay", exp: Math.floor(Date.now() / 1000) + 7200 })
+    const ok = (body) => ({ ok: true, status: 200, json: async () => body, text: async () => body })
+    const group = (id, title, contents) => ({
+      id,
+      attributes: { title: { stringForDisplay: title } },
+      relationships: { contents: { data: contents } },
+    })
+    const album = { id: "1", type: "albums", attributes: { name: "Pick" } }
+    const mockFetch = vi.fn(async (url) => {
+      if (url === "https://music.apple.com/us/browse") return ok(`<script src="/assets/index~t.js"></script>`)
+      if (url === "https://music.apple.com/assets/index~t.js") return ok(`window.t="${webJwt}";`)
+      if (url.endsWith("/v1/me/storefront")) return ok({ data: [{ id: "us" }] })
+      if (url.includes("/v1/me/recommendations")) {
+        const nested = { id: "g", relationships: { recommendations: { data: [group("n", "Nested", [album])] } } }
+        return ok({ data: [group("m", "Made for You", [album]), group("e", "Empty", []), nested] })
+      }
+      return { ok: false, status: 404 }
+    })
+
+    const client = createAppleClient({ fetchImpl: mockFetch, mediaUserToken: "mut-ok" })
+    const { shelves } = await client.getHome()
+    expect(shelves.map((s) => [s.id, s.title])).toEqual([
+      ["rec-m", "Made for You"],
+      ["rec-n", "Nested"],
+    ])
+  })
+
   it("fetches and parses Apple TTML lyrics", async () => {
     const webJwt = makeJwt({ iss: "AMPWebPlay", exp: Math.floor(Date.now() / 1000) + 7200 })
     const mockFetch = vi.fn(async () => ({

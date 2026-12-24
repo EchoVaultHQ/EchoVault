@@ -32,7 +32,7 @@
         </template>
       </div>
     </header>
-    <div ref="row" class="shelf-row" :class="{ 'fade-end': overflowing && !atEnd }" @scroll.passive="measure">
+    <div ref="row" class="shelf-row" :class="{ 'fade-end': overflowing && !atEnd, stacked: rows > 1 }" :style="rows > 1 ? { '--rows': rows } : null" @scroll.passive="measure">
       <slot />
     </div>
   </section>
@@ -47,6 +47,8 @@ defineProps({
   actionLabel: { type: String, default: "" },
   // Shows a "play shelf" control in the header when set.
   playLabel: { type: String, default: "" },
+  // > 1 stacks compact rows into horizontally scrolling columns.
+  rows: { type: Number, default: 1 },
   prevLabel: { type: String, default: "Scroll left" },
   nextLabel: { type: String, default: "Scroll right" },
 })
@@ -188,6 +190,12 @@ onBeforeUnmount(() => observer?.disconnect())
 
 .shelf-row::-webkit-scrollbar {
   display: none;
+}
+
+.shelf-row.stacked {
+  grid-template-rows: repeat(var(--rows), auto);
+  grid-auto-columns: minmax(280px, calc((100% - var(--space-4) * 2) / 3));
+  column-gap: var(--space-4);
 }
 
 .shelf-row > :deep(*) {

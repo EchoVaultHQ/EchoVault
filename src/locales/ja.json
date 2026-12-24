@@ -1171,6 +1171,8 @@
     "albums": "アルバム",
     "artists": "アーティスト",
     "back": "戻る",
+    "play": "再生",
+    "view": "表示",
     "playAll": "すべて再生",
     "loading": "読み込み中…",
     "retry": "再試行",
