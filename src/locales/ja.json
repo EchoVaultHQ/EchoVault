@@ -254,7 +254,8 @@
     "inLibrary": "ライブラリ内",
     "appleMusic": "Apple Music",
     "showAll": "すべて表示",
-    "appleFailed": "Apple Music の検索に失敗しました"
+    "appleFailed": "Apple Music の検索に失敗しました",
+    "suggestions": "候補"
   },
 
   "alt": {

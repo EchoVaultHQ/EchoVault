@@ -3,6 +3,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
 import { flushPromises } from "@vue/test-utils"
 import { mountWithPlugins, createTestRouter } from "../test-helpers.js"
+import { useAppleStore } from "../store/apple.js"
+import { useSearchStore } from "../store/search.js"
+import CommandMenu from "./ui/CommandMenu.vue"
 import TopBar from "./TopBar.vue"
 
 const page = { template: "<div/>" }
@@ -85,5 +88,91 @@ describe("TopBar.vue", () => {
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }))
     expect(document.activeElement).toBe(wrapper.find("#global-search-input").element)
     wrapper.unmount()
+  })
+})
+
+describe("TopBar.vue Apple suggestions", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    localStorage.clear()
+  })
+  afterEach(() => delete window.api.apple)
+
+  async function setup(getSuggestions, signedIn = true) {
+    window.api.apple = {
+      getStatus: vi.fn().mockResolvedValue({ signedIn }),
+      onSetupProgress: vi.fn(() => () => {}),
+      onAuthState: vi.fn(() => () => {}),
+      getSuggestions,
+    }
+    const bar = await mountBar()
+    const input = bar.wrapper.find("#global-search-input")
+    await input.trigger("focus")
+    const type = async (text) => {
+      await input.setValue(text)
+      await wait(220)
+      await flushPromises()
+    }
+    const menu = () => bar.wrapper.findComponent(CommandMenu)
+    return { ...bar, input, type, menu }
+  }
+  const terms = () => vi.fn().mockResolvedValue(["abba", "abbey road", "c", "d", "e", "f", "g", "h", "i"])
+
+  it("suggests from 2 characters, at most 7", async () => {
+    const get = terms()
+    const { type, menu } = await setup(get)
+    await type("a")
+    expect(get).not.toHaveBeenCalled()
+    await type("ab")
+    expect(menu().props("open")).toBe(true)
+    expect(menu().props("items").map((i) => i.label)).toEqual(["abba", "abbey road", "c", "d", "e", "f", "g"])
+    expect(menu().props("active")).toBe(-1)
+  })
+
+  it("does not ask when Apple Music is not connected", async () => {
+    const get = terms()
+    const { type } = await setup(get, false)
+    await type("ab")
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  it("picks a suggestion with arrow and Enter", async () => {
+    const { type, input, menu, router } = await setup(terms())
+    await type("ab")
+    await input.trigger("keydown", { key: "ArrowDown" })
+    await input.trigger("keydown", { key: "Enter" })
+    await flushPromises()
+    expect(input.element.value).toBe("abba")
+    expect(useSearchStore().query).toBe("abba")
+    expect(router.currentRoute.value.path).toBe("/search")
+    expect(menu().props("open")).toBe(false)
+  })
+
+  it("searches the typed text on Enter with nothing highlighted", async () => {
+    const { type, input, menu } = await setup(terms())
+    await type("ab")
+    await input.trigger("keydown", { key: "Enter" })
+    expect(useSearchStore().query).toBe("ab")
+    expect(menu().props("open")).toBe(false)
+  })
+
+  it("closes on Escape and keeps the text", async () => {
+    const { type, input, menu } = await setup(terms())
+    await type("ab")
+    await input.trigger("keydown", { key: "Escape" })
+    await input.trigger("keyup", { key: "Escape" })
+    expect(menu().props("open")).toBe(false)
+    expect(input.element.value).toBe("ab")
+  })
+
+  it("ignores a late suggestion answer", async () => {
+    let resolveOld
+    const get = vi.fn((q) => (q === "ab" ? new Promise((r) => (resolveOld = r)) : Promise.resolve(["new"])))
+    const { type, menu } = await setup(get)
+    await type("ab")
+    await type("abc")
+    resolveOld(["old"])
+    await flushPromises()
+    expect(menu().props("items").map((i) => i.label)).toEqual(["new"])
   })
 })

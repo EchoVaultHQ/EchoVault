@@ -56,7 +56,8 @@
           class="search-input"
           @focus="searchFocused = true"
           @blur="searchFocused = false"
-          @keyup.esc="clearSearch"
+          @input="onInput"
+          @keyup.esc="onEscUp"
           @keydown="onCmdKey"
         />
         <kbd v-if="!localQuery && !searchFocused" class="kbd-hint">{{ shortcutHint }}</kbd>
@@ -72,7 +73,7 @@
           :open="cmdOpen"
           :items="cmdItems"
           :active="cmdActive"
-          :title="t('command.title')"
+          :title="cmdMode ? t('command.title') : t('search.suggestions')"
           :empty="t('command.empty')"
           :hint="t('command.hint')"
           @hover="cmdActive = $event"
@@ -137,6 +138,7 @@ import {
   ListOrdered,
   MicVocal,
   PanelRight,
+  Search as SearchIcon,
 } from "@lucide/vue"
 import CommandMenu from "./ui/CommandMenu.vue"
 import { useLayoutStore } from "../store/layout.js"
@@ -144,6 +146,7 @@ import { debounce } from "../../backend/utils/debounce.js"
 import { useSearchStore } from "../store/search.js"
 import { useThemeStore } from "../store/theme.js"
 import { useProfileStore } from "../store/profile.js"
+import { useAppleStore } from "../store/apple.js"
 
 import {
   Dark,
@@ -205,22 +208,67 @@ const allCommands = computed(() => [
   { id: "lyrics", label: t("command.toggleLyrics"), icon: MicVocal, run: () => layout.togglePanel("lyrics") },
 ])
 const cmdMode = computed(() => localQuery.value === "" || localQuery.value.startsWith(">"))
-const cmdOpen = computed(() => searchFocused.value && cmdMode.value && !cmdDismissed.value)
+const cmdOpen = computed(
+  () => searchFocused.value && !cmdDismissed.value && (cmdMode.value || cmdItems.value.length > 0)
+)
+
+// With Apple Music connected, the same menu offers its type-ahead terms.
+const appleStore = useAppleStore()
+const suggestions = ref([])
+let suggestTimer = null
+let suggestSeq = 0
+function dropSuggestions() {
+  clearTimeout(suggestTimer)
+  suggestSeq++
+  suggestions.value = []
+}
+// Fired by typing only, so picking a term does not reopen the menu.
+function onInput() {
+  clearTimeout(suggestTimer)
+  const q = localQuery.value.trim()
+  if (!appleStore.signedIn || q.length < 2 || q.startsWith(">")) return dropSuggestions()
+  suggestTimer = setTimeout(async () => {
+    const mine = ++suggestSeq
+    try {
+      const terms = await window.api.apple.getSuggestions(q)
+      if (mine === suggestSeq) suggestions.value = (terms || []).slice(0, 7)
+    } catch (err) {
+      window.api?.warn?.(`search :: suggestions failed: ${err?.message || err}`)
+    }
+  }, 180)
+}
+function submitSearch(term) {
+  dropSuggestions()
+  localQuery.value = term
+  searchStore.setQuery(term.trim())
+  if (term.trim() && route.path !== "/search") router.push("/search")
+}
+
 const cmdItems = computed(() => {
+  if (!cmdMode.value) {
+    if (!appleStore.signedIn) return []
+    return suggestions.value.map((term) => ({ id: term, label: term, icon: SearchIcon, run: () => submitSearch(term) }))
+  }
   const q = localQuery.value.replace(/^>\s*/, "").trim().toLowerCase()
   return allCommands.value.filter((c) => c.label.toLowerCase().includes(q))
 })
 watch([localQuery, searchFocused], () => {
-  cmdActive.value = 0
+  cmdActive.value = cmdMode.value ? 0 : -1 // no suggestion is preselected
   cmdDismissed.value = false
 })
 function runCommand(cmd) {
   cmd.run()
+  if (!cmdMode.value) return // a suggestion: the text stays in the box
   localQuery.value = ""
   cmdDismissed.value = true
   document.getElementById("global-search-input")?.blur()
 }
+let escClosedSuggestions = false
 function onCmdKey(e) {
+  if (e.key === "Enter" && !cmdMode.value && (!cmdOpen.value || cmdActive.value < 0)) {
+    if (appleStore.signedIn) submitSearch(localQuery.value)
+    return
+  }
   if (!cmdOpen.value) return
   const n = cmdItems.value.length
   if (e.key === "ArrowDown" && n) {
@@ -228,13 +276,19 @@ function onCmdKey(e) {
     cmdActive.value = (cmdActive.value + 1) % n
   } else if (e.key === "ArrowUp" && n) {
     e.preventDefault()
-    cmdActive.value = (cmdActive.value - 1 + n) % n
+    cmdActive.value = cmdActive.value <= 0 ? n - 1 : cmdActive.value - 1
   } else if (e.key === "Enter" && n) {
     e.preventDefault()
     runCommand(cmdItems.value[cmdActive.value])
   } else if (e.key === "Escape") {
+    escClosedSuggestions = !cmdMode.value
     cmdDismissed.value = true
   }
+}
+// Escape clears the box, except when it was only closing the suggestions.
+function onEscUp() {
+  if (escClosedSuggestions) escClosedSuggestions = false
+  else clearSearch()
 }
 
 // Localize
@@ -252,6 +306,7 @@ const updateSearch = debounce((val) => {
 watch(localQuery, (val) => updateSearch(val))
 
 const clearSearch = () => {
+  dropSuggestions()
   localQuery.value = ""
   searchStore.setQuery("")
 }
@@ -303,11 +358,13 @@ onMounted(() => {
   document.addEventListener("click", handleClickOutside)
   document.addEventListener("keydown", onShortcut)
   syncHistory()
+  appleStore.fetchStatus().catch((err) => window.api?.warn?.(`search :: apple status failed: ${err?.message || err}`))
 })
 onBeforeUnmount(() => {
   document.removeEventListener("click", handleClickOutside)
   document.removeEventListener("keydown", onShortcut)
   stopAfterEach()
+  dropSuggestions()
 })
 
 const toggleSettingMenuView = () => {
