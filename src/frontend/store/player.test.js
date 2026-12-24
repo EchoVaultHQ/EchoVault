@@ -1,7 +1,11 @@
-import { audioMocks } from "./player.audio-mocks.js"
+import { audioMocks, FakeAppleBackend } from "./player.audio-mocks.js"
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
 import { usePlayerStore } from "./player.js"
+
+vi.mock("../audio/AppleEmeBackend.js", async () => ({
+  AppleEmeBackend: (await import("./player.audio-mocks.js")).FakeAppleBackend,
+}))
 
 // The context created when player.js was first imported. audioMocks.context
 // always points at the newest one, and tests that re-import the module (to
@@ -1240,5 +1244,64 @@ describe("usePlayerStore", () => {
       await store.getLyrics()
       expect(window.api.getLyrics).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe("Apple Music routing", () => {
+  const catalog = () => track({ id: undefined, source: "apple", file_path: "apple://123" })
+  const local = () => track()
+  let store
+
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    store = usePlayerStore()
+    if (FakeAppleBackend.instance) FakeAppleBackend.instance.failure = null
+  })
+  afterEach(() => store.progressTimer && clearInterval(store.progressTimer))
+
+  const webSrc = () => audioMocks.audioElements[0].src
+
+  it("plays a catalog track on the Widevine backend", async () => {
+    store.currentTrack = catalog()
+    await store.playTrack("apple://123")
+    expect(FakeAppleBackend.instance.loaded.at(-1)).toBe("apple://123")
+    expect(store.appleEncrypted).toBe(true)
+  })
+
+  it("keeps a library upload on the web backend", async () => {
+    store.currentTrack = catalog()
+    await store.playTrack("apple://i.abc")
+    expect(webSrc()).toContain("echovault-audio://apple/i.abc")
+    expect(store.appleEncrypted).toBe(false)
+  })
+
+  it("goes back to the web backend for a local file and releases the Apple one", async () => {
+    store.currentTrack = catalog()
+    await store.playTrack("apple://123")
+    FakeAppleBackend.instance.dispose.mockClear()
+    store.currentTrack = local()
+    await store.playTrack("/music/song.flac")
+    expect(webSrc()).toContain("echovault-audio://local/")
+    expect(FakeAppleBackend.instance.dispose).toHaveBeenCalled()
+    expect(store.appleEncrypted).toBe(false)
+  })
+
+  it("sends volume and output device to the Apple backend", async () => {
+    store.currentTrack = catalog()
+    await store.playTrack("apple://123")
+    store.setVolume(0.3)
+    expect(FakeAppleBackend.instance.setVolume).toHaveBeenLastCalledWith(0.3)
+    await store.setOutputDevice("dac")
+    expect(FakeAppleBackend.instance.setOutputDevice).toHaveBeenLastCalledWith("dac")
+  })
+
+  it("leaves the loading state and says why when Apple refuses the license", async () => {
+    store.currentTrack = catalog()
+    await store.playTrack("apple://123")
+    FakeAppleBackend.instance.failure = { code: "LICENSE_REFUSED", message: "no subscription" }
+    expect(await store.playTrack("apple://123")).toBe(false)
+    expect(store.isLoading).toBe(false)
+    expect(store.playbackError).toMatchObject({ kind: "refused" })
   })
 })

@@ -109,3 +109,37 @@ if (!navigator.mediaDevices) {
     configurable: true,
   })
 }
+
+// Stands in for the Widevine backend, which needs APIs jsdom does not have.
+export class FakeAppleBackend {
+  static instance = null
+  constructor(options) {
+    FakeAppleBackend.instance = this
+    this.options = options
+    this.loaded = []
+    this.failure = null
+    this.hasSource = false
+    this.load = vi.fn((path) => {
+      this.loaded.push(path)
+      this.hasSource = true
+    })
+    this.play = vi.fn(async () => {
+      if (this.failure) throw Object.assign(new Error(this.failure.message), { code: this.failure.code })
+    })
+    for (const name of ["pause", "seek", "setVolume", "setEq", "setNormalization", "onEnded", "onError",
+      "onOutputStateChange", "onOutputError",
+      "onUnavailable", "onOutputInfo",
+      "onTrackChanged"]) this[name] = vi.fn()
+    this.dispose = vi.fn(() => {
+      this.hasSource = false
+    })
+    this.setOutputDevice = vi.fn(async () => {})
+    this.resumeOutput = vi.fn(async () => {})
+    this.getError = () => this.failure
+    this.supportsGapless = false
+    this.outputState = "running"
+    this.outputSampleRate = 44100
+    this.duration = 200
+    this.currentTime = 0
+  }
+}

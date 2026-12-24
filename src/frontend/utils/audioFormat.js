@@ -23,36 +23,14 @@ function isAppleTrack(track) {
   return track?.source === "apple" || (typeof track?.file_path === "string" && track.file_path.startsWith("apple://"))
 }
 
-function describeAppleFormat(track) {
-  const codecRaw = String(track?.streamCodec || "").toLowerCase()
-  const traits = Array.isArray(track?.audioTraits) ? track.audioTraits : []
-  const { bitDepth, sampleRate } = track || {}
-
-  if (codecRaw === "aac" || (!codecRaw && !traits.includes("lossless") && !traits.includes("hi-res-lossless") && traits.length > 0)) {
-    return { label: "Lossy", tier: "lossy", detail: kbpsDetail(track) || "256 kbps", codec: "AAC" }
-  }
-  if (codecRaw === "atmos") {
-    return { label: "Spatial", tier: "hires", detail: "Dolby Atmos", codec: "Atmos" }
-  }
-
-  const hires =
-    bitDepth >= 24 ||
-    sampleRate > 48000 ||
-    (!bitDepth && !sampleRate && traits.includes("hi-res-lossless"))
-  const detail =
-    bitDepth && sampleRate
-      ? `${bitDepth}-bit / ${+(sampleRate / 1000).toFixed(1)} kHz`
-      : ""
-  return {
-    label: hires ? "Hi-Res" : "Lossless",
-    tier: hires ? "hires" : "lossless",
-    detail,
-    codec: "ALAC",
-  }
+// Catalog tracks ("apple://<digits>") are Widevine-encrypted; library uploads are not.
+export function isAppleCatalogPath(filePath) {
+  return typeof filePath === "string" && /^apple:\/\/\d+$/.test(filePath)
 }
 
 export function describeFormat(track) {
-  if (track && isAppleTrack(track)) return describeAppleFormat(track)
+  // The web player's Widevine streams top out at AAC 256, whatever the catalog advertises.
+  if (track && isAppleTrack(track)) return { label: "Lossy", tier: "lossy", detail: "256 kbps", codec: "AAC" }
 
   const ext = extOf(track?.file_path)
   if (ext === "dsf" || ext === "dff") {

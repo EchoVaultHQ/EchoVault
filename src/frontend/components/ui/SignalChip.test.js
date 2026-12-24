@@ -65,21 +65,20 @@ describe("SignalChip", () => {
     expect(w.text()).not.toContain("Source")
   })
 
-  it("shows Apple Music ALAC details and FairPlay -> Chromium engine", async () => {
+  it("shows Apple Music as AAC through Widevine, with no EQ stage", async () => {
     const player = usePlayerStore()
     player.playbackEngine = "native"
     player.currentTrack = {
       source: "apple",
       file_path: "apple://1170699706",
-      streamCodec: "alac",
-      bitDepth: 24,
-      sampleRate: 96000,
     }
+    player.eqEnabled = true
     const w = mountWithPlugins(SignalChip, opts)
     const btn = w.find(".signal-chip")
-    expect(btn.text()).toContain("ALAC 24/96")
+    expect(btn.text()).toContain("AAC 256k")
     await btn.trigger("click")
-    expect(w.text()).toContain("ALAC 24-bit / 96 kHz")
-    expect(w.text()).toContain("Apple FairPlay → Chromium audio")
+    expect(w.text()).toContain("AAC 256 kbps")
+    expect(w.text()).not.toContain("Equalizer")
+    expect(w.text()).toContain("Widevine → Chromium audio")
   })
 })

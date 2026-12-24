@@ -3,10 +3,6 @@
     <PageHeader v-if="!detail" :title="t('apple.title')" :meta="metaLine">
       <template v-if="appleStore.signedIn" #actions>
         <Tabs :model-value="activeTab" :items="tabItems" @update:model-value="selectTab" />
-        <span class="stream-chip" :class="`q-${appleStore.quality}`" :title="t('apple.streamingQuality')">
-          <span class="stream-dot" aria-hidden="true"></span>
-          {{ t(`apple.quality.${appleStore.quality}`) }}
-        </span>
       </template>
     </PageHeader>
 
@@ -18,7 +14,7 @@
       :description="notReady ? notReady.description : t('apple.notConnectedDescription')"
     >
       <template #icon><Cable :size="28" aria-hidden="true" /></template>
-      <template v-if="!notReady || notReady.settings" #actions>
+      <template v-if="!notReady" #actions>
         <BaseButton variant="primary" @click="goToSettings">
           {{ t("apple.openSettings") }}
         </BaseButton>
@@ -210,23 +206,11 @@ const statusLoaded = ref(false)
 
 // Why Apple Music can't be used on this machine yet, or null when it can.
 // (The settings card owns the actions; the page just explains and points there.)
-const notReady = computed(() => {
-  if (!appleStore.supported) {
-    const wsl = appleStore.reason === "wsl2-missing" || appleStore.reason === "no-distro"
-    return {
-      title: t(wsl ? "apple.setup.wslTitle" : "apple.setup.unsupportedTitle"),
-      description: t(wsl ? "settings.connectors.apple.wslMissing" : "settings.connectors.apple.unsupported"),
-      settings: wsl,
-    }
-  }
-  if (!appleStore.helperPresent) {
-    return { title: t("apple.setup.helperTitle"), description: t("apple.setup.helperBody"), settings: false }
-  }
-  if (!appleStore.runtimeReady) {
-    return { title: t("apple.setup.runtimeTitle"), description: t("apple.setup.runtimeBody"), settings: true }
-  }
-  return null
-})
+const notReady = computed(() =>
+  appleStore.drmReady
+    ? null
+    : { title: t("apple.setup.drmTitle"), description: t("settings.connectors.apple.drmUnavailable") }
+)
 
 // Errors cross the IPC boundary as plain messages, so auth failures are spotted by text.
 const AUTH_ERROR = /unauthori[sz]ed|not signed in|media-user-token|HTTP 40[13]\b/i
@@ -553,37 +537,6 @@ function goToSettings() {
 }
 
 /* Streaming-quality readout: same mono + meter language as the signal chip. */
-.stream-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 4px 12px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-strong);
-  background: var(--surface-2);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.04em;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.stream-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text-tertiary);
-}
-
-.stream-chip.q-hires {
-  color: var(--text-primary);
-  border-color: color-mix(in srgb, var(--meter-low) 45%, transparent);
-}
-
-.stream-chip.q-hires .stream-dot {
-  background: var(--meter-low);
-}
-
 .error-bar {
   display: flex;
   align-items: center;
