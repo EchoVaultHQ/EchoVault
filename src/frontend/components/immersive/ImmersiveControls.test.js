@@ -61,4 +61,12 @@ describe("ImmersiveControls.vue", () => {
     await button(w, "queue").trigger("click")
     expect(w.emitted("toggle-queue")).toHaveLength(1)
   })
+
+  it("compact keeps transport and queue, drops the rest, and fills the left cell from the slot", () => {
+    const w = mountWithPlugins(ImmersiveControls, { props: { compact: true }, slots: { default: '<i class="slotted" />' } })
+    for (const name of ["previous", "play", "next", "queue"]) expect(button(w, name).exists()).toBe(true)
+    for (const name of ["shuffle", "repeat", "mute"]) expect(button(w, name).exists()).toBe(false)
+    expect(w.find("input[type=range]").exists()).toBe(false)
+    expect(w.find(".lead .slotted").exists()).toBe(true)
+  })
 })

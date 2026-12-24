@@ -1,5 +1,5 @@
 <template>
-  <div class="immersive-controls">
+  <div class="immersive-controls" :class="{ compact }">
     <div class="timeline">
       <span class="time t-mono" aria-hidden="true">{{ formatTime(player.currentTime) }}</span>
       <div
@@ -29,8 +29,10 @@
     </div>
 
     <div class="row">
+      <div v-if="compact" class="lead"><slot /></div>
       <div class="transport">
         <button
+          v-if="!compact"
           type="button"
           class="btn"
           data-action="shuffle"
@@ -75,6 +77,7 @@
           <SkipForward :size="26" fill="currentColor" />
         </button>
         <button
+          v-if="!compact"
           type="button"
           class="btn"
           data-action="repeat"
@@ -101,6 +104,7 @@
           <ListMusic :size="20" />
         </button>
         <button
+          v-if="!compact"
           type="button"
           class="btn"
           data-action="mute"
@@ -111,6 +115,7 @@
           <component :is="getVolumeIcon(Number(volume), { Volume: Volume2, VolumeMute: VolumeX })" :size="20" />
         </button>
         <input
+          v-if="!compact"
           v-model="volume"
           type="range"
           min="0"
@@ -138,7 +143,8 @@ import {
   useVolumeControl,
 } from "../../utils/playerUtils.js"
 
-defineProps({ queueOpen: { type: Boolean, default: false } })
+// compact (mini player): transport and queue only, the slot takes the left cell.
+defineProps({ queueOpen: { type: Boolean, default: false }, compact: { type: Boolean, default: false } })
 const emit = defineEmits(["toggle-queue"])
 
 const { t } = useI18n()
@@ -339,5 +345,16 @@ const onPointerMove = (event) => (isDragging.value ? onDragMove(event) : showHov
   .transport {
     gap: var(--space-1);
   }
+}
+
+/* One line at 350px, over the narrow-window wrap above. */
+.compact .row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--space-2);
+}
+
+.compact .transport {
+  gap: var(--space-2);
 }
 </style>
