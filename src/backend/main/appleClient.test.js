@@ -146,7 +146,7 @@ describe("getMotionArtwork", () => {
   const webJwt = makeJwt({ iss: "AMPWebPlay", exp: Math.floor(Date.now() / 1000) + 7200 })
   const MASTER = "https://mvod.itunes.apple.com/x/master.m3u8"
   const VARIANT = "https://mvod.itunes.apple.com/x/1080.m3u8"
-  const PLAYLIST = `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5,CODECS="avc1.640020",RESOLUTION=830x1106\n1080.m3u8`
+  const PLAYLIST = `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5,CODECS="avc1.640020",RESOLUTION=1080x1080\n1080.m3u8`
   const ok = (json) => ({ ok: true, status: 200, json: async () => json, text: async () => PLAYLIST })
 
   function setup({ editorialVideo = { motionDetailSquare: { video: MASTER } }, hits } = {}) {
@@ -190,25 +190,6 @@ describe("getMotionArtwork", () => {
     expect(await alt.client.getMotionArtwork(names)).toEqual({ video: VARIANT })
     const none = setup({ editorialVideo: { motionDetailTall: { video: MASTER } } })
     expect(await none.client.getMotionArtwork(names)).toBeNull()
-  })
-
-  it("gives tall art for the tall shape, with motionTallVideo3x4 as fallback", async () => {
-    const detail = setup({ editorialVideo: { motionDetailSquare: { video: "nope" }, motionDetailTall: { video: MASTER } } })
-    expect(await detail.client.getMotionArtwork({ ...names, shape: "tall" })).toEqual({ video: VARIANT })
-    const alt = setup({ editorialVideo: { motionTallVideo3x4: { video: MASTER } } })
-    expect(await alt.client.getMotionArtwork({ ...names, shape: "tall" })).toEqual({ video: VARIANT })
-    expect(await setup().client.getMotionArtwork({ ...names, shape: "tall" })).toBeNull()
-  })
-
-  it("remembers each shape separately", async () => {
-    const { client } = setup()
-    expect(await client.getMotionArtwork(names)).toEqual({ video: VARIANT })
-    expect(await client.getMotionArtwork({ ...names, shape: "tall" })).toBeNull()
-  })
-
-  it("treats an unknown shape as square", async () => {
-    const { client } = setup()
-    expect(await client.getMotionArtwork({ ...names, shape: "round" })).toEqual({ video: VARIANT })
   })
 
   it("returns null for no matching album or a foreign video host", async () => {

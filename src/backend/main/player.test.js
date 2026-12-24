@@ -1,6 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import fs from "fs"
-import { playTrack, getFileSize } from "./player.js"
+import { playTrack, getFileSize, registerPlayerHandlers } from "./player.js"
+
+const electron = vi.hoisted(() => ({ handlers: {}, win: null }))
+vi.mock("electron", () => ({
+  app: { getPath: () => "/tmp" },
+  ipcMain: { handle: (name, fn) => (electron.handlers[name] = fn), on: () => {} },
+  BrowserWindow: { getFocusedWindow: () => electron.win },
+}))
 
 vi.mock("fs", () => ({
   default: {
@@ -43,5 +50,26 @@ describe("getFileSize", () => {
     })
 
     expect(() => getFileSize("/missing.mp3")).toThrow("ENOENT")
+  })
+})
+
+describe("mini player window", () => {
+  const call = (name, ...args) => electron.handlers[name]({}, ...args)
+
+  it("is a short card, and grows only while a panel is open", () => {
+    electron.win = Object.fromEntries(
+      ["setResizable", "setMinimumSize", "setMaximumSize", "setSize", "center", "setWindowButtonVisibility"].map((n) => [n, vi.fn()])
+    )
+    registerPlayerHandlers(electron.win)
+    call("set-mini-expanded", true) // not in mini mode yet: leave the window alone
+    expect(electron.win.setSize).not.toHaveBeenCalled()
+
+    call("enable-mini-player")
+    expect(electron.win.setSize).toHaveBeenLastCalledWith(350, 160)
+    call("set-mini-expanded", true)
+    expect(electron.win.setSize).toHaveBeenLastCalledWith(350, 500)
+    call("set-mini-expanded", false)
+    expect(electron.win.setSize).toHaveBeenLastCalledWith(350, 160)
+    expect(electron.win.setWindowButtonVisibility).toHaveBeenLastCalledWith(false)
   })
 })

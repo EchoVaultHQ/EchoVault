@@ -60,13 +60,6 @@ describe("ImmersiveStage.vue", () => {
     expect(window.api.apple.motionArt).toHaveBeenCalledWith({ catalogId: "55", album: "Al", artist: "A" })
   })
 
-  it("asks for tall art when the shape is tall", async () => {
-    player.currentTrack = track()
-    wrapper = mountWithPlugins(ImmersiveStage, { props: { shape: "tall" } })
-    await settle()
-    expect(window.api.apple.motionArt).toHaveBeenCalledWith({ catalogId: undefined, album: "Al", artist: "A", shape: "tall" })
-  })
-
   it("does not ask without an album or a catalogue id", async () => {
     await mountStage(track({ album: "" }))
     expect(window.api.apple.motionArt).not.toHaveBeenCalled()

@@ -27,6 +27,19 @@ export function getFileSize(trackPath) {
   }
 }
 
+const MINI_WIDTH = 350
+const MINI_HEIGHT = 160
+const MINI_EXPANDED_HEIGHT = 500
+
+// The mini window is not resizable, so pin min and max to the size we want.
+// Lower the minimum first or a shrink is clamped by the old one.
+function setMiniHeight(win, height) {
+  win.setMinimumSize(MINI_WIDTH, MINI_HEIGHT)
+  win.setMaximumSize(MINI_WIDTH, height)
+  win.setSize(MINI_WIDTH, height)
+  win.setMinimumSize(MINI_WIDTH, height)
+}
+
 export function registerPlayerHandlers(mainWindow, db) {
   ipcMain.handle("player:play", (event, trackPath) => playTrack(trackPath))
   ipcMain.handle("player:getFileSize", (event, trackPath) => getFileSize(trackPath))
@@ -43,13 +56,9 @@ export function registerPlayerHandlers(mainWindow, db) {
       // Disable resizing first
       win.setResizable(false)
 
-      // Set fixed mini player size
-      const miniWidth = 350
-      const miniHeight = 500
-
-      win.setMinimumSize(miniWidth, miniHeight)
-      win.setMaximumSize(miniWidth, miniHeight)
-      win.setSize(miniWidth, miniHeight)
+      // macOS would draw its traffic lights over the artwork
+      win.setWindowButtonVisibility?.(false)
+      setMiniHeight(win, MINI_HEIGHT)
       win.center()
 
       setTimeout(() => {
@@ -66,6 +75,7 @@ export function registerPlayerHandlers(mainWindow, db) {
 
       // Re-enable resizing first
       win.setResizable(true)
+      win.setWindowButtonVisibility?.(true)
 
       // Remove size constraints
       const saved = readWindowState(path.join(app.getPath("userData"), "window-state.json"), [])
@@ -85,6 +95,12 @@ export function registerPlayerHandlers(mainWindow, db) {
         isProgrammaticResize = false
       }, 600)
     }
+  })
+
+  // Lyrics and queue open below the card, so the window grows for them.
+  ipcMain.handle("set-mini-expanded", (_event, expanded) => {
+    const win = BrowserWindow.getFocusedWindow()
+    if (win && isInMiniMode) setMiniHeight(win, expanded ? MINI_EXPANDED_HEIGHT : MINI_HEIGHT)
   })
 
   // manual window resize

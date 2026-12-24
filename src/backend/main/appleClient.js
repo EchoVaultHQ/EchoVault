@@ -584,8 +584,7 @@ export function createAppleClient({
     const artist = String(query.artist || "").trim()
     if (!catalogId && !(normalizeName(album) && normalizeName(artist))) return null
 
-    const tall = query.shape === "tall"
-    const key = `${tall ? "tall" : "square"}\n${catalogId || `${artist}\n${album}`}`
+    const key = catalogId || `${artist}\n${album}`
     if (motionCache.has(key)) return motionCache.get(key)
 
     const sf = await ensureStorefront()
@@ -596,13 +595,11 @@ export function createAppleClient({
         anonymous: true,
       })
       const art = json?.data?.[0]?.attributes?.editorialVideo
-      const master = tall
-        ? art?.motionDetailTall?.video || art?.motionTallVideo3x4?.video
-        : art?.motionDetailSquare?.video || art?.motionSquareVideo1x1?.video
+      const master = art?.motionDetailSquare?.video || art?.motionSquareVideo1x1?.video
       if (master && hostAllowed(master, new Set([MOTION_HOST]))) {
         const res = await fetchWithRedirects(fetchImpl, master, { headers: { "User-Agent": USER_AGENT } }, new Set([MOTION_HOST]))
         if (!res.ok) throw new Error(`apple :: motion playlist HTTP ${res.status}`)
-        const video = pickVariant(await res.text(), master, tall ? 830 : 1080)
+        const video = pickVariant(await res.text(), master)
         if (video && hostAllowed(video, new Set([MOTION_HOST]))) result = { video }
       }
     }

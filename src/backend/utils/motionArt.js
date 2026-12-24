@@ -25,18 +25,18 @@ export function isSameAlbum(wanted, found) {
 }
 
 // Chromium plays one rendition of Apple's HLS natively but fails to parse the
-// master list, so choose here: H.264, largest width up to maxWidth, lightest first.
-export function pickVariant(master, masterUrl, maxWidth = 1080) {
+// master list, so choose here: H.264, largest size up to 1080p, lightest first.
+export function pickVariant(master, masterUrl) {
   const lines = String(master || "").split("\n")
   const variants = []
   for (let i = 0; i < lines.length; i++) {
     const info = lines[i]
     if (!info.startsWith("#EXT-X-STREAM-INF") || !info.includes("avc1")) continue
-    const width = Number(info.match(/RESOLUTION=(\d+)x\d+/)?.[1])
+    const height = Number(info.match(/RESOLUTION=\d+x(\d+)/)?.[1])
     const bandwidth = Number(info.match(/[:,]BANDWIDTH=(\d+)/)?.[1])
     const url = lines[i + 1]?.trim()
-    if (url && width <= maxWidth) variants.push({ width, bandwidth, url })
+    if (url && height <= 1080) variants.push({ height, bandwidth, url })
   }
-  variants.sort((a, b) => b.width - a.width || a.bandwidth - b.bandwidth)
+  variants.sort((a, b) => b.height - a.height || a.bandwidth - b.bandwidth)
   return variants.length ? new URL(variants[0].url, masterUrl).toString() : null
 }

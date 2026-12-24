@@ -129,6 +129,7 @@ contextBridge.exposeInMainWorld("api", {
   getArtistByName: (name) => ipcRenderer.invoke("get-artist-by-name", name),
   restoreWindowSize: () => ipcRenderer.invoke("restore-window-size"),
   enableMiniPlayer: () => ipcRenderer.invoke("enable-mini-player"),
+  setMiniExpanded: (expanded) => ipcRenderer.invoke("set-mini-expanded", expanded),
   checkMiniMode: () => ipcRenderer.invoke("check-mini-mode"),
 
   // Search
