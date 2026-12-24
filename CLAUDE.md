@@ -28,7 +28,7 @@ Three Electron contexts, all under `src/`:
 
 - `db/index.js` — `initDB()` opens `better-sqlite3` at `userData/sonicbox.db` (WAL mode, foreign keys on), loads `db/schema.sql`, and creates indexes. Schema tables: `folders`, `artists`, `tracks`, `playlists` (+ join). All SQL strings live in `db/queries.js`.
 - `main/ipcHandlers.js` — `registerAllHandlers(mainWindow, db)` wires up one handler module per domain (`artists`, `tracks`, `library`, `player`, `search`, `window`, `playlists`, `enhance`). Add new IPC by creating a `register*Handlers` module and registering it here.
-- `main/scanner.js` — walks a library folder (recursive up to 3 levels), extracts tags via `music-metadata`, writes embedded cover art to `userData/covers/`, and upserts tracks. `main/watcher.js` uses `chokidar` for live folder changes.
+- `main/scanner.js` — `syncRoots()` brings the DB in line with the library folders at any depth. The bundled audio engine walks, hashes and reads tags (`library_scan`, run by `main/engineScan.js` in a process of its own); JavaScript only writes, in batches. Files whose size and `file_mtime` match are not reopened; `music-metadata` is the fallback for tags the engine can't read; nothing is deleted unless the scan completes. Every subfolder has a `folders` row, but the UI lists only top folders (`utils/folders.js`). `main/watcher.js` uses `chokidar` for live changes; on launch `syncOnLaunch()` catches up in the background.
 - `main/player.js` — file reads: `player:play` (full buffer), `player:streamChunk` (offset/size chunked reads for large files), plus mini-player window resizing.
 
 ### AI Audio Enhancement (`main/enhance.js` + `main/downloader.js`)
@@ -41,6 +41,7 @@ Enhances a track (MP3→FLAC) via an **external frozen inference binary** runnin
 
 ## Build gotchas
 
+- **The audio engine ships inside the app** in `resources/engine/`. `scripts/fetch-engine.mjs` downloads the build pinned in `main/engineManifest.js` and checks its sha256; it runs on `prestart` and forge's `prePackage`. To use a local engine, set `ECHOVAULT_ENGINE_PATH`. A platform with no binary in the pinned release cannot be packaged, and macOS is then not offered that update (`updateCheck.js`).
 - **`vite.main.config.mjs` `closeBundle()` manually copies `schema.sql`, `app-icon.png`, and `enhancer-manifest.json` into `.vite/build/`.** These files are resolved at runtime via `__dirname`/`resourcesPath`; if you rename/move them or break this hook, the packaged app fails to start or enhance. Don't touch it without understanding the copy paths.
 - `better-sqlite3` (and `fs`/`path`/`os`) are Rollup `external` in the main config and unpacked from asar in `forge.config.js` (`asar.unpack`, `ignore` allowlist). Keep it out of the bundle.
 - Three Vite configs: `vite.main.config.mjs`, `vite.preload.config.mjs`, `vite.renderer.config.mjs`, orchestrated by the electron-forge Vite plugin in `forge.config.js`.
