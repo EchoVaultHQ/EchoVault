@@ -1,5 +1,5 @@
 {
-  "immersive": { "close": "没入モードを終了", "lyrics": "歌詞を表示" },
+  "immersive": { "close": "没入モードを終了", "lyrics": "歌詞を表示", "closeQueue": "キューを閉じる" },
   "app": {
     "name": "EchoVault"
   },

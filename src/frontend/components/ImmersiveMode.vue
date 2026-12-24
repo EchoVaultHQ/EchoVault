@@ -73,6 +73,15 @@
     <Transition name="queue-slide">
       <aside v-if="queueOpen" class="immersive-queue">
         <QueueSidebar :show-queue="true" embedded />
+        <button
+          type="button"
+          class="icon-btn queue-close"
+          :aria-label="t('immersive.closeQueue')"
+          :title="t('immersive.closeQueue')"
+          @click="queueOpen = false"
+        >
+          <X :size="18" />
+        </button>
       </aside>
     </Transition>
   </div>
@@ -81,7 +90,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
-import { ChevronDown, Heart, MicVocal } from "@lucide/vue"
+import { ChevronDown, Heart, MicVocal, X } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
 import { useLyricsSync, useTrackLike } from "../utils/playerUtils.js"
 import { useIdle } from "../utils/useIdle.js"
@@ -306,6 +315,26 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
   background: var(--surface-1);
   color: var(--text-primary);
   box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.8);
+}
+
+/* The panel can sit over the queue button, so it carries its own way out.
+   It is a theme surface, so theme colours, not the scrim's white. */
+.queue-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  color: var(--text-secondary);
+}
+
+.queue-close:hover {
+  color: var(--text-primary);
+  background: var(--surface-3);
+}
+
+.queue-close:focus-visible {
+  outline-color: var(--focus-ring);
 }
 
 .has-queue .foreground {

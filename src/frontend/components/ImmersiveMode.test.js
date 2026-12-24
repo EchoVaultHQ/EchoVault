@@ -93,6 +93,14 @@ describe("ImmersiveMode.vue", () => {
     expect(wrapper.emitted("close-immersive-mode")).toBeFalsy()
   })
 
+  it("can close the queue from its own panel", async () => {
+    mount()
+    await wrapper.find('[data-action="queue"]').trigger("click")
+    await wrapper.find(".immersive-queue .queue-close").trigger("click")
+    expect(wrapper.find(".immersive-queue").exists()).toBe(false)
+    expect(wrapper.emitted("close-immersive-mode")).toBeFalsy()
+  })
+
   it("has a close button, and drops its listeners on unmount", async () => {
     mount()
     await wrapper.find(".immersive-close").trigger("click")

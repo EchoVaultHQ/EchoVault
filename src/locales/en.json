@@ -1,5 +1,5 @@
 {
-  "immersive": { "close": "Exit immersive mode", "lyrics": "Show lyrics" },
+  "immersive": { "close": "Exit immersive mode", "lyrics": "Show lyrics", "closeQueue": "Close queue" },
   "app": {
     "name": "EchoVault"
   },

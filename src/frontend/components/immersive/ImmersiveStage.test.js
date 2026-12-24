@@ -1,7 +1,6 @@
 import "../../store/player.audio-mocks.js"
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
-import { flushPromises } from "@vue/test-utils"
 import { mountWithPlugins } from "../../test-helpers.js"
 import { usePlayerStore } from "../../store/player.js"
 import { setMotionArtEnabled } from "../../utils/motionArtPref.js"
@@ -11,12 +10,14 @@ const track = (over = {}) => ({
   title: "T", artist: "A", album: "Al", file_path: "/a.flac", coverDataUrl: "echovault:///c.jpg", ...over,
 })
 let play, pause, player, wrapper
+// long enough for the skip debounce and the lookup to finish
+const settle = () => vi.advanceTimersByTimeAsync(300)
 
 async function mountStage(current = track()) {
   player.currentTrack = current
   player.isPlaying = true
   wrapper = mountWithPlugins(ImmersiveStage)
-  await flushPromises()
+  await settle()
   return wrapper
 }
 const video = () => wrapper.find("video.stage-video")
@@ -27,6 +28,7 @@ describe("ImmersiveStage.vue", () => {
     delete document.documentElement.dataset.motion
     setActivePinia(createPinia())
     player = usePlayerStore()
+    vi.useFakeTimers()
     play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue()
     pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {})
     window.api.apple = { motionArt: vi.fn(() => Promise.resolve({ video: "https://mvod.itunes.apple.com/v.m3u8" })) }
@@ -35,6 +37,7 @@ describe("ImmersiveStage.vue", () => {
   afterEach(() => {
     wrapper?.unmount()
     vi.restoreAllMocks()
+    vi.useRealTimers()
   })
 
   it("asks Apple for nothing when the setting is off", async () => {
@@ -69,9 +72,9 @@ describe("ImmersiveStage.vue", () => {
       .mockResolvedValue(null)
     await mountStage()
     player.currentTrack = track({ file_path: "/b.flac", album: "B" })
-    await flushPromises()
+    await settle()
     resolveA({ video: "https://mvod.itunes.apple.com/a.m3u8" })
-    await flushPromises()
+    await settle()
     expect(video().exists()).toBe(false)
   })
 
@@ -83,7 +86,7 @@ describe("ImmersiveStage.vue", () => {
 
     window.api.apple.motionArt = vi.fn().mockRejectedValue(new Error("offline"))
     player.currentTrack = track({ file_path: "/b.flac" })
-    await flushPromises()
+    await settle()
     expect(video().exists()).toBe(false)
     expect(wrapper.find("img.stage-still").exists()).toBe(true)
   })
@@ -92,12 +95,47 @@ describe("ImmersiveStage.vue", () => {
     await mountStage()
     const element = video().element
     player.currentTrack = track({ file_path: "/b.flac" })
-    await flushPromises()
+    await settle()
     expect(video().element).toBe(element)
     expect(window.api.apple.motionArt).toHaveBeenCalledTimes(1)
     player.currentTrack = track({ file_path: "/c.flac", album: "Other" })
-    await flushPromises()
+    await settle()
     expect(window.api.apple.motionArt).toHaveBeenCalledTimes(2)
+  })
+
+  it("looks up only the track you stop on when skipping", async () => {
+    player.currentTrack = track()
+    wrapper = mountWithPlugins(ImmersiveStage)
+    for (const album of ["B", "C", "D"]) {
+      await vi.advanceTimersByTimeAsync(100)
+      player.currentTrack = track({ file_path: `/${album}.flac`, album })
+    }
+    await settle()
+    expect(window.api.apple.motionArt).toHaveBeenCalledExactlyOnceWith({ catalogId: undefined, album: "D", artist: "A" })
+  })
+
+  it("retries a video that errored, twice at most", async () => {
+    await mountStage()
+    for (let i = 0; i < 2; i++) {
+      await video().trigger("error")
+      expect(video().exists()).toBe(false)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(video().attributes("src")).toBe("https://mvod.itunes.apple.com/v.m3u8")
+    }
+    await video().trigger("error")
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(video().exists()).toBe(false)
+  })
+
+  it("ignores a late error from the previous album's video", async () => {
+    await mountStage()
+    const old = video().element
+    player.currentTrack = track({ file_path: "/b.flac", album: "B" })
+    await settle()
+    old.dispatchEvent(new Event("error"))
+    await settle()
+    expect(video().exists()).toBe(true)
+    expect(video().element).not.toBe(old)
   })
 
   it("stays still under reduced motion", async () => {
@@ -118,11 +156,11 @@ describe("ImmersiveStage.vue", () => {
     await mountStage()
     pause.mockClear()
     player.isPlaying = false
-    await flushPromises()
+    await settle()
     expect(pause).toHaveBeenCalledTimes(1)
 
     player.isPlaying = true
-    await flushPromises()
+    await settle()
     expect(play).toHaveBeenCalled()
     pause.mockClear()
     vi.spyOn(document, "hidden", "get").mockReturnValue(true)

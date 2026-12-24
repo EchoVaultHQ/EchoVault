@@ -23,8 +23,8 @@
       muted
       loop
       playsinline
-      @playing="ready = true"
-      @error="videoUrl = null"
+      @playing="onPlaying"
+      @error="onError"
     ></video>
     <div class="stage-scrim"></div>
   </div>
@@ -45,30 +45,61 @@ const reduced =
 const videoEl = ref(null)
 const videoUrl = ref(null)
 const ready = ref(false)
+const SETTLE_MS = 300 // skipping through tracks asks only about the one you stop on
+const RETRY_MS = 5000
+const MAX_RETRIES = 2
 let request = 0
 let shownAlbum = null
+let timer = null
+let retries = 0
 
-async function loadMotionArt(track) {
+function loadMotionArt(track) {
   // Motion art belongs to the album: the next song on it keeps the loop running.
   const album = track?.album ? JSON.stringify([track.source, track.album, track.artist]) : null
   if (album && album === shownAlbum && videoUrl.value) return
   shownAlbum = album
   const mine = ++request
+  clearTimeout(timer)
   videoUrl.value = null
   ready.value = false
+  retries = 0
   if (!track || reduced || !isMotionArtEnabled()) return
   const catalogId = track.source === "apple" ? track.catalog_id || track.apple_id : undefined
   if (!catalogId && !(track.album && track.artist)) return
+  const query = { catalogId, album: track.album, artist: track.artist }
+  timer = setTimeout(() => lookup(query, mine), SETTLE_MS)
+}
+
+async function lookup(query, mine) {
   let art = null
   try {
-    art = await window.api.apple.motionArt({ catalogId, album: track.album, artist: track.artist })
+    art = await window.api.apple.motionArt(query)
   } catch (err) {
     window.api.warn?.(`immersive :: motion art failed: ${err?.message || err}`)
   }
-  if (mine !== request || !art?.video) return
-  videoUrl.value = art.video
+  if (mine === request && art?.video) show(art.video)
+}
+
+async function show(url) {
+  videoUrl.value = url
   await nextTick()
   syncPlayback()
+}
+
+// A removed <video> can still report late: only the one on screen counts.
+function onPlaying(event) {
+  if (event.target !== videoEl.value) return
+  ready.value = true
+  retries = 0
+}
+
+// Usually a network drop: show the still, then try the same stream again.
+function onError(event) {
+  if (event.target !== videoEl.value) return
+  const url = videoUrl.value
+  videoUrl.value = null
+  ready.value = false
+  if (retries++ < MAX_RETRIES) timer = setTimeout(() => show(url), RETRY_MS)
 }
 
 function syncPlayback() {
@@ -83,6 +114,7 @@ watch(() => player.isPlaying, syncPlayback)
 onMounted(() => document.addEventListener("visibilitychange", syncPlayback))
 onUnmounted(() => {
   request++
+  clearTimeout(timer)
   document.removeEventListener("visibilitychange", syncPlayback)
 })
 </script>
