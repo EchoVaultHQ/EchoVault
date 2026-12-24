@@ -2,9 +2,16 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <id>https://echovaulthq.github.io/EchoVault/changelog/</id>
   <title>EchoVault releases</title>
-  <updated>2026-12-24T14:05:57Z</updated>
+  <updated>2026-12-24T17:28:40Z</updated>
   <link rel="self" href="https://echovaulthq.github.io/EchoVault/changelog/feed.xml" />
   <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/" />
+  <entry>
+    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.11-beta</id>
+    <title>EchoVault 2.10.11 Beta</title>
+    <updated>2026-12-24T17:28:40Z</updated>
+    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-10-11" />
+    <content type="html">&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Apple Music on Windows no longer needs WSL2, and there's no separate library download.&lt;/li&gt;&lt;li&gt;You sign in on Apple's own page.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Improved&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Apple Music now streams in AAC 256 kbps. Lossless and Hi-Res are no longer available for it.&lt;/li&gt;&lt;li&gt;The equalizer, volume normalization and the native engine no longer apply to Apple Music tracks. Local files and your library uploads are unaffected.&lt;/li&gt;&lt;li&gt;The first launch needs an internet connection so the Widevine component can install. If Apple Music doesn't play at first, restart the app.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Apple Music lists no longer label tracks Lossless or Hi-Res.&lt;/li&gt;&lt;li&gt;Album, playlist and artist pages have one back button: the arrows at the top.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Cleaning up&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Files downloaded by earlier versions stay in &lt;code&gt;~/.config/echovault/apple/fairplay/&lt;/code&gt; (inside WSL on Windows). You can delete that folder.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;macOS&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;No macOS download for this release. macOS stays on 2.10.8.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.10-beta</id>
     <title>EchoVault 2.10.10 Beta</title>
@@ -137,12 +144,5 @@
     <updated>2026-07-15T17:24:01Z</updated>
     <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-8" />
     <content type="html">&lt;h3&gt;Playlist pages, redesigned&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;New playlist detail layout: album-style cover placeholder, track count + total duration, and a rename/delete menu right on the page&lt;/li&gt;&lt;li&gt;Now-playing tracks show a speaker icon instead of a track number&lt;/li&gt;&lt;li&gt;Sort control moved to the top-right of the track list, matching every other view&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Lyrics, everywhere&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Lyrics can now be opened and closed from any page via a new button in the player bar — no more getting stuck with the panel open&lt;/li&gt;&lt;li&gt;The lyrics panel can also close itself with an X&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Cleaner UI&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Play Queue and Show Lyrics panels now match — same header style, same sizing&lt;/li&gt;&lt;li&gt;Back and lyrics buttons redesigned as minimal icon-only controls&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Progress bar, rebuilt&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Elapsed and remaining time now shown at all times&lt;/li&gt;&lt;li&gt;Drag the scrubber to seek (not just click)&lt;/li&gt;&lt;li&gt;Thicker, glowing bar on hover with a proper playback thumb&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.5.7-beta</id>
-    <title>EchoVault 2.5.7 Beta</title>
-    <updated>2026-07-13T12:00:47Z</updated>
-    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-7" />
-    <content type="html">&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Enhanced tracks (AI-upscaled MP3 → FLAC) now automatically group into their own Enhanced Songs system playlist, right alongside Liked Songs.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Like button did nothing when clicked (player bar, Immersive Mode, and Home) — a Vue event-binding bug was swallowing the click before it ever reached the track.&lt;/li&gt;&lt;li&gt;&amp;quot;Enhance to FLAC (AI)&amp;quot; always failed with a database error (&amp;quot;Too few parameter values were provided&amp;quot;) — the enhanced track insert was missing a required column value.&lt;/li&gt;&lt;li&gt;Track &amp;quot;...&amp;quot; menu could render off-screen past the right edge of the window — it now anchors to the button and opens leftward instead of guessing a fixed width.&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
