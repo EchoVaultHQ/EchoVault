@@ -79,7 +79,8 @@ jobs:
                 # Pinned (not -latest): ubuntu-latest is now 24.04, which renamed
                 # libasound2 -> libasound2t64; windows-latest ships a VS version
                 # our node-gyp doesn't recognize, breaking better-sqlite3's build.
-                os: [ubuntu-22.04, windows-2022, macos-latest]
+                # No macOS: releases for it stopped at v2.10.8-beta (no engine binary).
+                os: [ubuntu-22.04, windows-2022]
 
         runs-on: ${{ matrix.os }}
 
@@ -88,7 +89,6 @@ jobs:
               uses: actions/checkout@v4
 
             - name: Download glibc-2.35 Apple Music sidecar
-              if: matrix.os != 'macos-latest'
               uses: actions/download-artifact@v4
               with:
                   name: apple-helper-linux-x64

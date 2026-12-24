@@ -27,7 +27,7 @@ Open the [**latest release**](https://github.com/EchoVaultHQ/EchoVault/releases/
 | Your computer | Download the file ending in |
 | --- | --- |
 | Windows (64-bit) | `Setup.exe` |
-| Mac with Apple Silicon (M1 or newer) | `.dmg` |
+| Mac with Apple Silicon (M1 or newer) | `.dmg` from [**2.10.8**](https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.10.8-beta), the last Mac release |
 | Ubuntu or Debian (64-bit) | `.deb` |
 | Other Linux (64-bit) | `.AppImage` |
 
