@@ -17,6 +17,7 @@
       ref="videoEl"
       :key="videoUrl"
       :src="videoUrl"
+      crossorigin="anonymous"
       class="stage-video"
       :class="{ ready }"
       muted

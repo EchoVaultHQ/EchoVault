@@ -49,6 +49,7 @@ describe("ImmersiveStage.vue", () => {
     await mountStage()
     expect(window.api.apple.motionArt).toHaveBeenCalledExactlyOnceWith({ catalogId: undefined, album: "Al", artist: "A" })
     expect(video().attributes("src")).toBe("https://mvod.itunes.apple.com/v.m3u8")
+    expect(video().attributes("crossorigin")).toBe("anonymous") // without it an http page cannot play Apple's HLS
   })
 
   it("sends the catalogue id for Apple Music tracks only", async () => {
