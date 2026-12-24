@@ -41,7 +41,7 @@
           :detail="detail"
           :tracks="sortedTracks"
           :kind="detail.kind"
-          @back="closeDetail"
+          @back="backFromDetail"
           @play="playCollection(sortedTracks, 0, detail.loadId)"
           @shuffle="shuffleCollection(sortedTracks, detail.loadId)"
         />
@@ -414,7 +414,10 @@ async function refreshStatus() {
   }
 }
 
-onMounted(refreshStatus)
+onMounted(() => {
+  refreshStatus()
+  consumePending()
+})
 
 // The page is kept alive (see App.vue), so tab, search, detail and scroll survive
 // a trip to Settings. Coming back re-reads the status: the user may have just
@@ -423,11 +426,34 @@ const scroller = () => document.querySelector(".content-area")
 let savedScroll = 0
 let firstActivation = true
 
+// A card handed over by another page (search): Back returns there.
+let cameFromOutside = false
+
+function consumePending() {
+  const card = appleStore.pendingCard
+  if (!card) return
+  appleStore.pendingCard = null
+  openCard(card)
+  cameFromOutside = true
+  savedScroll = 0
+  const el = scroller()
+  if (el) el.scrollTop = 0
+}
+
+function backFromDetail() {
+  const goBack = cameFromOutside
+  cameFromOutside = false
+  closeDetail()
+  if (goBack) router.back()
+}
+
 onBeforeRouteLeave(() => {
   savedScroll = scroller()?.scrollTop || 0
+  cameFromOutside = false // left some other way; Back now means "close"
 })
 
 onActivated(() => {
+  consumePending()
   if (firstActivation) {
     firstActivation = false
     return
@@ -566,6 +592,7 @@ async function openCard(item) {
   const kind = kindOf(item)
   if (!kind) return
   const mine = ++openToken
+  if (!detail.value) cameFromOutside = false
   sortKey.value = "default"
   sortDir.value = "asc"
   detail.value = {

@@ -23,6 +23,7 @@ export const useAppleStore = defineStore("apple", () => {
   const searchResults = ref({ songs: [], albums: [], artists: [], playlists: [] })
   const libraryItems = ref([])
   const radioStations = ref([])
+  const pendingCard = ref(null) // a card another page asked /apple to open
   const lovedIds = ref([]) // catalog ids favorited this session (the API can't un-favorite)
   // Library lists are paged: one page of LIBRARY_PAGE_SIZE items at a time keeps
   // the DOM small (hundreds of covers made scrolling janky).
@@ -275,6 +276,7 @@ export const useAppleStore = defineStore("apple", () => {
     searchResults,
     libraryItems,
     radioStations,
+    pendingCard,
     lovedIds,
     catalogIdOf,
     isLoved,
