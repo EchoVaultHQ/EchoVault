@@ -27,7 +27,7 @@ Open the [**latest release**](https://github.com/EchoVaultHQ/EchoVault/releases/
 | Your computer | Download the file ending in |
 | --- | --- |
 | Windows (64-bit) | `Setup.exe` |
-| Mac with Apple Silicon (M1 or newer) | `.dmg` from [**2.10.8**](https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.10.8-beta), the last Mac release |
+| Mac with Apple Silicon (M1 or newer) | `.dmg` |
 | Ubuntu or Debian (64-bit) | `.deb` |
 | Other Linux (64-bit) | `.AppImage` |
 
@@ -151,7 +151,7 @@ No. The only things it writes are lyrics files (`.lrc`) saved next to a song, an
 <summary><b>Apple Music requirements</b></summary>
 
 - An active Apple Music subscription.
-- **Linux and Windows.** No macOS releases at the moment.
+- **Windows, Linux, and Macs with Apple Silicon.**
 - Quality is AAC 256 kbps; lossless is not available. The equalizer and volume normalization don't apply to Apple Music tracks.
 - Unofficial integration, not supported by Apple. It may stop working at any time.
 
