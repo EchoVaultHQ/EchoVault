@@ -20,9 +20,9 @@ export const useAppleStore = defineStore("apple", () => {
   const error = ref(null)
 
   const homeShelves = ref([])
-  const searchResults = ref({ songs: [], albums: [], artists: [], playlists: [] })
   const libraryItems = ref([])
   const radioStations = ref([])
+  const pendingCard = ref(null) // a card another page asked /apple to open
   const lovedIds = ref([]) // catalog ids favorited this session (the API can't un-favorite)
   // Library lists are paged: one page of LIBRARY_PAGE_SIZE items at a time keeps
   // the DOM small (hundreds of covers made scrolling janky).
@@ -155,7 +155,6 @@ export const useAppleStore = defineStore("apple", () => {
     authStep.value = "idle"
     error.value = null
     homeShelves.value = []
-    searchResults.value = { songs: [], albums: [], artists: [], playlists: [] }
     libraryItems.value = []
     libraryHasNext.value = false
     libraryPage.value = 0
@@ -175,19 +174,6 @@ export const useAppleStore = defineStore("apple", () => {
     try {
       const res = await window.api.apple.getHome()
       homeShelves.value = res?.shelves || []
-    } catch (err) {
-      error.value = err.message
-    } finally {
-      loading.value = false
-    }
-  }
-
-  async function runSearch(query) {
-    loading.value = true
-    error.value = null
-    searchResults.value = { songs: [], albums: [], artists: [], playlists: [] }
-    try {
-      searchResults.value = await window.api.apple.search(query)
     } catch (err) {
       error.value = err.message
     } finally {
@@ -272,9 +258,9 @@ export const useAppleStore = defineStore("apple", () => {
     authStep,
     error,
     homeShelves,
-    searchResults,
     libraryItems,
     radioStations,
+    pendingCard,
     lovedIds,
     catalogIdOf,
     isLoved,
@@ -296,7 +282,6 @@ export const useAppleStore = defineStore("apple", () => {
     signOut,
     setQuality,
     loadHome,
-    runSearch,
     loadLibrary,
     loadRadio,
   }

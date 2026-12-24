@@ -1,5 +1,7 @@
-import { ipcMain, BrowserWindow } from "electron"
+import { app, ipcMain, BrowserWindow } from "electron"
 import fs from "fs"
+import path from "path"
+import { readWindowState } from "../utils/windowState.js"
 
 export function playTrack(trackPath) {
   try {
@@ -65,8 +67,9 @@ export function registerPlayerHandlers(mainWindow, db) {
       win.setResizable(true)
 
       // Remove size constraints
-      const normalWidth = 1280
-      const normalHeight = 700
+      const saved = readWindowState(path.join(app.getPath("userData"), "window-state.json"), [])
+      const normalWidth = saved?.width || 1280
+      const normalHeight = saved?.height || 700
       const minWidth = 350
       const minHeight = 634
 

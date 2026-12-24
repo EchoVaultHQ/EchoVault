@@ -18,64 +18,157 @@
         <h2 class="results-heading">“{{ query }}”</h2>
       </header>
 
-      <div v-if="!hasResults" class="no-results">
+      <div v-if="!hasResults && !pending" class="no-results">
         <span class="prompt-icon"><SearchX :size="22" /></span>
         <p>{{ t('search.noResults') }}</p>
       </div>
 
       <template v-else>
-        <section v-if="tracks.length" class="results-section">
+        <section v-if="tracks.length || showAppleSongs" class="results-section">
           <div class="section-header">
             <h3>{{ t('search.songs') }}</h3>
-            <router-link to="/songs" class="see-all-link">
+            <router-link v-if="tracks.length" to="/songs" class="see-all-link">
               {{ t('search.seeAllSongs') }}
             </router-link>
           </div>
-          <TrackList
-            :tracks="tracks"
-            :currentTrack="player.currentTrack"
-            :formatDuration="formatDurationVerbose"
-            @select="playCurrentTrack"
-          />
+          <template v-if="tracks.length">
+            <h4 v-if="connected" class="source-label">{{ t('search.inLibrary') }}</h4>
+            <TrackList
+              :tracks="tracks"
+              :currentTrack="player.currentTrack"
+              :formatDuration="formatDurationVerbose"
+              @select="playCurrentTrack"
+            />
+          </template>
+          <template v-if="showAppleSongs">
+            <h4 class="source-label">{{ t('search.appleMusic') }}</h4>
+            <AppleSkeletons v-if="appleLoading" kind="tracks" :count="5" />
+            <div v-else-if="appleFailed" class="apple-failed" role="alert">
+              <span>{{ t('search.appleFailed') }}</span>
+              <BaseButton size="sm" variant="ghost" @click="retryApple">{{ t('apple.retry') }}</BaseButton>
+            </div>
+            <template v-else>
+              <AppleTrackList :tracks="appleSongs" @play="playApple" @open-card="openApple" />
+              <BaseButton
+                v-if="!showAll && apple.songs.length > APPLE_PREVIEW"
+                class="show-all"
+                size="sm"
+                variant="ghost"
+                @click="showAll = true"
+              >
+                {{ t('search.showAll') }}
+              </BaseButton>
+            </template>
+          </template>
         </section>
 
-        <section v-if="artists.length" class="results-section">
+        <section v-if="artists.length || apple.artists.length" class="results-section">
           <div class="section-header">
             <h3>{{ t('search.artists') }}</h3>
-            <router-link to="/artists" class="see-all-link">
+            <router-link v-if="artists.length" to="/artists" class="see-all-link">
               {{ t('search.seeAllArtists') }}
             </router-link>
           </div>
-          <div class="artists-grid">
+          <template v-if="artists.length">
+            <h4 v-if="connected" class="source-label">{{ t('search.inLibrary') }}</h4>
+            <div class="artists-grid">
+              <EntityCard
+                v-for="(artist, i) in artists"
+                :key="artist.id"
+                :cover="artist.coverDataUrl"
+                :title="artist.name"
+                :round="true"
+                :playable="false"
+                :index="i"
+                @open="openArtist(artist.id)"
+              />
+            </div>
+          </template>
+          <template v-if="apple.artists.length">
+            <h4 class="source-label">{{ t('search.appleMusic') }}</h4>
+            <div class="artists-grid">
+              <EntityCard
+                v-for="(artist, i) in apple.artists"
+                :key="artist.id"
+                :cover="appleCover(artist)"
+                :title="artist.name"
+                :round="true"
+                :playable="false"
+                :index="i"
+                @open="openApple(artist)"
+              />
+            </div>
+          </template>
+        </section>
+
+        <section v-if="localAlbums.length || apple.albums.length" class="results-section">
+          <div class="section-header">
+            <h3>{{ t('search.albums') }}</h3>
+          </div>
+          <template v-if="localAlbums.length">
+            <h4 v-if="connected" class="source-label">{{ t('search.inLibrary') }}</h4>
+            <div class="playlists-grid">
+              <EntityCard
+                v-for="(song, i) in localAlbums"
+                :key="song.album"
+                :cover="song.coverDataUrl"
+                :title="song.album"
+                :subtitle="song.artist"
+                :playable="false"
+                :index="i"
+                @open="openAlbum(song.album)"
+              />
+            </div>
+          </template>
+          <h4 v-if="apple.albums.length" class="source-label">{{ t('search.appleMusic') }}</h4>
+          <div v-if="apple.albums.length" class="playlists-grid">
             <EntityCard
-              v-for="(artist, i) in artists"
-              :key="artist.id"
-              :cover="artist.coverDataUrl"
-              :title="artist.name"
-              :round="true"
-              :playable="false"
+              v-for="(album, i) in apple.albums"
+              :key="album.id"
+              :cover="appleCover(album)"
+              :title="album.name"
+              :subtitle="album.subtitle"
               :index="i"
-              @open="openArtist(artist.id)"
+              @open="openApple(album)"
+              @play="playCard(album)"
             />
           </div>
         </section>
 
-        <section v-if="playlists.length" class="results-section">
+        <section v-if="playlists.length || apple.playlists.length" class="results-section">
           <div class="section-header">
             <h3>{{ t('search.playlists') }}</h3>
           </div>
-          <div class="playlists-grid">
-            <EntityCard
-              v-for="(playlist, i) in playlists"
-              :key="playlist.id"
-              :cover="playlist.coverDataUrl || playlist.coverUrl"
-              :title="playlist.name"
-              :subtitle="`${playlist.track_count || 0} ${t('playlist.tracks')}`"
-              :playable="false"
-              :index="i"
-              @open="openPlaylist(playlist)"
-            />
-          </div>
+          <template v-if="playlists.length">
+            <h4 v-if="connected" class="source-label">{{ t('search.inLibrary') }}</h4>
+            <div class="playlists-grid">
+              <EntityCard
+                v-for="(playlist, i) in playlists"
+                :key="playlist.id"
+                :cover="playlist.coverDataUrl || playlist.coverUrl"
+                :title="playlist.name"
+                :subtitle="`${playlist.track_count || 0} ${t('playlist.tracks')}`"
+                :playable="false"
+                :index="i"
+                @open="openPlaylist(playlist)"
+              />
+            </div>
+          </template>
+          <template v-if="apple.playlists.length">
+            <h4 class="source-label">{{ t('search.appleMusic') }}</h4>
+            <div class="playlists-grid">
+              <EntityCard
+                v-for="(playlist, i) in apple.playlists"
+                :key="playlist.id"
+                :cover="appleCover(playlist)"
+                :title="playlist.name"
+                :subtitle="playlist.subtitle"
+                :index="i"
+                @open="openApple(playlist)"
+                @play="playCard(playlist)"
+              />
+            </div>
+          </template>
         </section>
       </template>
     </template>
@@ -83,13 +176,19 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from "vue"
+import { ref, computed, nextTick, onActivated, watch } from "vue"
 import { useI18n } from "vue-i18n"
-import { useRouter } from "vue-router"
+import { onBeforeRouteLeave, useRouter } from "vue-router"
 import { useSearchStore } from "../store/search.js"
+import { useAppleStore } from "../store/apple.js"
+import { useAppleSearch } from "../utils/useAppleSearch.js"
+import { playAppleCard } from "../utils/applePlay.js"
 import { usePlayerStore } from "../store/player.js"
 import { attachCoverUrl, formatDurationVerbose } from "../utils/trackFormat.js"
 import TrackList from "./TrackList.vue"
+import AppleTrackList from "./AppleTrackList.vue"
+import AppleSkeletons from "./AppleSkeletons.vue"
+import BaseButton from "./ui/BaseButton.vue"
 import EntityCard from "./ui/EntityCard.vue"
 import ShaderBackground from "./ui/ShaderBackground.vue"
 import { Search, SearchX } from "@lucide/vue"
@@ -104,43 +203,122 @@ const tracks = ref([])
 const artists = ref([])
 const playlists = ref([])
 
-const totalCount = computed(() => tracks.value.length + artists.value.length + playlists.value.length)
-const hasResults = computed(
-  () => tracks.value.length || artists.value.length || playlists.value.length
-)
+const appleStore = useAppleStore()
+const {
+  connected,
+  results: apple,
+  loading: appleLoading,
+  failed: appleFailed,
+  retry: retryApple,
+} = useAppleSearch(query)
 
+const APPLE_PREVIEW = 5
+// Albums are not part of the local search result; the matching songs carry them.
+const localAlbums = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  const byName = new Map()
+  for (const song of tracks.value) {
+    if (song.album?.toLowerCase().includes(q) && !byName.has(song.album)) byName.set(song.album, song)
+  }
+  return [...byName.values()]
+})
+
+const showAll = ref(false)
+watch(query, () => (showAll.value = false))
+const appleSongs = computed(() => (showAll.value ? apple.value.songs : apple.value.songs.slice(0, APPLE_PREVIEW)))
+const showAppleSongs = computed(() => appleLoading.value || appleFailed.value || apple.value.songs.length > 0)
+
+const localLoading = ref(false)
+const pending = computed(() => localLoading.value || appleLoading.value || appleFailed.value)
+const totalCount = computed(
+  () =>
+    tracks.value.length +
+    artists.value.length +
+    playlists.value.length +
+    localAlbums.value.length +
+    Object.values(apple.value).reduce((n, list) => n + (list?.length || 0), 0)
+)
+const hasResults = computed(() => totalCount.value > 0)
+
+let seq = 0
 async function runSearch(q) {
+  const mine = ++seq
   const trimmed = (q || "").trim()
   if (!trimmed) {
     tracks.value = []
     artists.value = []
     playlists.value = []
+    localLoading.value = false
     return
   }
 
-  const result = await window.api.searchAll(trimmed)
-  tracks.value = (result?.tracks || []).map(attachCoverUrl)
-  artists.value = (result?.artists || []).map(attachCoverUrl)
-  playlists.value = (result?.playlists || []).map(attachCoverUrl)
+  localLoading.value = true
+  try {
+    const result = await window.api.searchAll(trimmed)
+    if (mine !== seq) return
+    tracks.value = (result?.tracks || []).map(attachCoverUrl)
+    artists.value = (result?.artists || []).map(attachCoverUrl)
+    playlists.value = (result?.playlists || []).map(attachCoverUrl)
+  } finally {
+    if (mine === seq) localLoading.value = false
+  }
 }
 
 watch(() => search.query, runSearch, { immediate: true })
 
 function playCurrentTrack(track) {
-  if (player.queueSource !== "search") {
-    player.clearQueue()
-    player.queue = tracks.value.map((t) => ({ ...t }))
-    player.queueSource = "search"
-  }
-
-  const index = player.queue.findIndex((t) => t.file_path === track.file_path)
-  if (index !== -1) {
-    player.currentIndex = index
-    player.setTrack(player.queue[index], false)
-  } else {
-    player.setTrack(track)
-  }
+  const copies = tracks.value.map((t) => ({ ...t }))
+  const index = copies.findIndex((t) => t.file_path === track.file_path)
+  if (index === -1) return player.setTrack(track)
+  player.playQueue(copies, index)
+  player.queueSource = "search"
 }
+
+// The full list, so an index from the 5-song preview still points at the same song.
+function playApple(index) {
+  player.playQueue(apple.value.songs, index)
+  player.queueSource = "search"
+}
+
+const appleCover = (item) => (item.cover ? `echovault://${item.cover}` : "")
+
+function openApple(card) {
+  appleStore.pendingCard = card
+  router.push("/apple")
+}
+
+function openAlbum(name) {
+  router.push(`/library/album/${encodeURIComponent(name)}`)
+}
+
+async function playCard(card) {
+  try {
+    if (await playAppleCard(card, player)) return
+  } catch (err) {
+    window.api?.warn?.(`search :: apple play failed: ${err?.message || err}`)
+  }
+  document.dispatchEvent(new CustomEvent("show-toast", { detail: { message: t("apple.errors.play"), type: "error" } }))
+}
+
+// The page is kept alive (see App.vue): coming back with the same query keeps
+// "show all" and the scroll position.
+const scroller = () => document.querySelector(".content-area")
+let left = null
+
+onBeforeRouteLeave(() => {
+  left = { query: search.query, top: scroller()?.scrollTop || 0 }
+})
+
+onActivated(() => {
+  if (!left) return
+  const top = left.query === search.query ? left.top : 0
+  runSearch(search.query) // likes and playlists may have changed meanwhile
+  appleStore.fetchStatus().catch((err) => window.api?.warn?.(`search :: apple status failed: ${err?.message || err}`))
+  nextTick(() => requestAnimationFrame(() => {
+    const el = scroller()
+    if (el) el.scrollTop = top
+  }))
+})
 
 function openArtist(artistId) {
   router.push(`/artists/${artistId}`)
@@ -254,6 +432,20 @@ function openPlaylist(playlist) {
   flex: 1;
   height: 1px;
   background: linear-gradient(90deg, var(--border-strong), transparent);
+}
+
+.source-label {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.apple-failed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-secondary);
 }
 
 .see-all-link {

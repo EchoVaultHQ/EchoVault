@@ -249,7 +249,13 @@
     "startTyping": "Start typing to search your library",
     "seeAllSongs": "See all songs",
     "seeAllArtists": "See all artists",
-    "clear": "Clear search"
+    "clear": "Clear search",
+    "albums": "Albums",
+    "inLibrary": "In your library",
+    "appleMusic": "Apple Music",
+    "showAll": "Show all",
+    "appleFailed": "Apple Music search failed",
+    "suggestions": "Suggestions"
   },
 
   "alt": {
@@ -1155,12 +1161,9 @@
     "openSettings": "Open Settings",
     "tabs": {
       "home": "Home",
-      "search": "Search",
       "library": "Library",
       "radio": "Radio"
     },
-    "searchPlaceholder": "Search songs, albums, artists…",
-    "searchButton": "Search",
     "songs": "Songs",
     "playlists": "Playlists",
     "albums": "Albums",
@@ -1183,7 +1186,6 @@
     "cantFavorite": "This song isn't in the Apple Music catalog, so it can't be favorited.",
     "topSongs": "Top songs",
     "streamingQuality": "Streaming quality",
-    "suggestions": "Search suggestions",
     "queuedNext": "Playing next: {title}",
     "queuedEnd": "Added to queue: {title}",
     "lovedToast": "Added to Apple Music Favorites: {title}",
@@ -1236,10 +1238,6 @@
       "love": "Couldn't add that song to Favorites."
     },
     "emptyHome": "Nothing to show yet",
-    "emptyLibrary": "Nothing here yet",
-    "searchPromptTitle": "Search Apple Music",
-    "searchPromptDescription": "Find songs, albums, playlists and artists.",
-    "noResultsTitle": "No results for \u201c{query}\u201d",
-    "noResultsDescription": "Check the spelling or try a different search."
+    "emptyLibrary": "Nothing here yet"
   }
 }

@@ -41,7 +41,7 @@
           :detail="detail"
           :tracks="sortedTracks"
           :kind="detail.kind"
-          @back="closeDetail"
+          @back="backFromDetail"
           @play="playCollection(sortedTracks, 0, detail.loadId)"
           @shuffle="shuffleCollection(sortedTracks, detail.loadId)"
         />
@@ -99,14 +99,8 @@
       <template v-else>
         <div class="toolbar">
           <Tabs :model-value="activeTab" :items="tabItems" @update:model-value="selectTab" />
-          <AppleSearchBox
-            v-if="activeTab === 'search'"
-            ref="searchBox"
-            @submit="doSearch"
-            @clear="clearSearch"
-          />
           <Tabs
-            v-else-if="activeTab === 'library'"
+            v-if="activeTab === 'library'"
             :model-value="librarySection"
             :items="sectionItems"
             @update:model-value="selectLibrarySection"
@@ -135,75 +129,6 @@
                 :cover="item.cover ? coverSrc(item.cover) : ''"
                 @open="openCard(item)"
                 @play="playCard(item)"
-              />
-            </Shelf>
-          </div>
-
-          <!-- Search -->
-          <div v-else-if="activeTab === 'search'" class="results">
-            <EmptyState
-              v-if="!searched"
-              :title="t('apple.searchPromptTitle')"
-              :description="t('apple.searchPromptDescription')"
-            >
-              <template #icon><Search :size="28" aria-hidden="true" /></template>
-            </EmptyState>
-            <AppleSkeletons v-else-if="busy && !hasResults" kind="tracks" :count="5" />
-            <EmptyState
-              v-else-if="!busy && !hasResults && !errorMessage"
-              :title="t('apple.noResultsTitle', { query: searchedQuery })"
-              :description="t('apple.noResultsDescription')"
-            />
-
-            <section v-if="results.songs.length" class="block">
-              <h2 class="section-title">{{ t("apple.songs") }}</h2>
-              <AppleTrackList
-            @open-card="openCard"
-                :tracks="results.songs"
-                @play="(idx) => playCollection(results.songs, idx)"
-              />
-            </section>
-
-            <Shelf v-if="results.albums.length" :title="t('apple.albums')">
-              <EntityCard
-                :animate="false"
-                v-for="(alb, i) in results.albums"
-                :key="alb.id"
-                :index="i"
-                :title="alb.name"
-                :subtitle="alb.subtitle"
-                :cover="alb.cover ? coverSrc(alb.cover) : ''"
-                @open="openCard(alb)"
-                @play="playCard(alb)"
-              />
-            </Shelf>
-
-            <Shelf v-if="results.playlists.length" :title="t('apple.playlists')">
-              <EntityCard
-                :animate="false"
-                v-for="(pl, i) in results.playlists"
-                :key="pl.id"
-                :index="i"
-                :title="pl.name"
-                :subtitle="pl.subtitle"
-                :cover="pl.cover ? coverSrc(pl.cover) : ''"
-                @open="openCard(pl)"
-                @play="playCard(pl)"
-              />
-            </Shelf>
-
-            <Shelf v-if="results.artists.length" :title="t('apple.artists')">
-              <EntityCard
-                :animate="false"
-                v-for="(ar, i) in results.artists"
-                :key="ar.id"
-                :index="i"
-                :title="ar.name"
-                :subtitle="ar.subtitle"
-                :cover="ar.cover ? coverSrc(ar.cover) : ''"
-                :round="true"
-                :playable="false"
-                @open="openCard(ar)"
               />
             </Shelf>
           </div>
@@ -263,7 +188,7 @@
 
 <script setup>
 import { computed, nextTick, onActivated, onMounted, ref, watch } from "vue"
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Cable, CircleAlert, ChevronLeft, ChevronRight, Search } from "@lucide/vue"
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Cable, CircleAlert, ChevronLeft, ChevronRight } from "@lucide/vue"
 import { onBeforeRouteLeave, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { useAppleStore } from "../store/apple.js"
@@ -277,9 +202,9 @@ import Tabs from "./ui/Tabs.vue"
 import Select from "./ui/Select.vue"
 import IconButton from "./ui/IconButton.vue"
 import AppleHero from "./AppleHero.vue"
-import AppleSearchBox from "./AppleSearchBox.vue"
 import AppleSkeletons from "./AppleSkeletons.vue"
 import AppleTrackList from "./AppleTrackList.vue"
+import { nextLoadId } from "../utils/applePlay.js"
 
 const { t } = useI18n()
 const router = useRouter()
@@ -288,9 +213,6 @@ const playerStore = usePlayerStore()
 
 const activeTab = ref("home")
 const librarySection = ref("songs")
-const searched = ref(false)
-const searchedQuery = ref("")
-const searchBox = ref(null)
 const detail = ref(null)
 const detailLoading = ref(false)
 const localErrorKey = ref(null)
@@ -323,16 +245,12 @@ const authError = computed(() => AUTH_ERROR.test(String(localErrorRaw.value || a
 let retryAction = null
 
 // Radio is hidden until station playback exists; the store still has loadRadio().
-const TAB_IDS = ["home", "search", "library"]
+const TAB_IDS = ["home", "library"]
 const SECTION_IDS = ["songs", "playlists", "albums", "artists"]
 
 const tabItems = computed(() => TAB_IDS.map((id) => ({ id, label: t(`apple.tabs.${id}`) })))
 const sectionItems = computed(() => SECTION_IDS.map((id) => ({ id, label: t(`apple.${id}`) })))
 
-const results = computed(() => appleStore.searchResults)
-const hasResults = computed(() =>
-  Object.values(results.value).some((list) => Array.isArray(list) && list.length)
-)
 const libraryRows = computed(() =>
   appleStore.libraryItems.map((item) => ({
     ...item,
@@ -414,7 +332,10 @@ async function refreshStatus() {
   }
 }
 
-onMounted(refreshStatus)
+onMounted(() => {
+  refreshStatus()
+  consumePending()
+})
 
 // The page is kept alive (see App.vue), so tab, search, detail and scroll survive
 // a trip to Settings. Coming back re-reads the status: the user may have just
@@ -423,11 +344,34 @@ const scroller = () => document.querySelector(".content-area")
 let savedScroll = 0
 let firstActivation = true
 
+// A card handed over by another page (search): Back returns there.
+let cameFromOutside = false
+
+function consumePending() {
+  const card = appleStore.pendingCard
+  if (!card) return
+  appleStore.pendingCard = null
+  openCard(card)
+  cameFromOutside = true
+  savedScroll = 0
+  const el = scroller()
+  if (el) el.scrollTop = 0
+}
+
+function backFromDetail() {
+  const goBack = cameFromOutside
+  cameFromOutside = false
+  closeDetail()
+  if (goBack) router.back()
+}
+
 onBeforeRouteLeave(() => {
   savedScroll = scroller()?.scrollTop || 0
+  cameFromOutside = false // left some other way; Back now means "close"
 })
 
 onActivated(() => {
+  consumePending()
   if (firstActivation) {
     firstActivation = false
     return
@@ -445,7 +389,7 @@ watch(
   (signedIn) => {
     if (signedIn) return
     closeDetail()
-    clearSearch()
+    clearError()
     activeTab.value = "home"
   }
 )
@@ -453,7 +397,6 @@ watch(
 function reloadActiveTab() {
   if (activeTab.value === "home") return appleStore.loadHome()
   if (activeTab.value === "library") return appleStore.loadLibrary(librarySection.value, appleStore.libraryPage)
-  if (activeTab.value === "search" && searchedQuery.value) return appleStore.runSearch(searchedQuery.value)
   return null
 }
 
@@ -470,7 +413,6 @@ function selectTab(id) {
   activeTab.value = id
   if (id === "home" && !appleStore.homeShelves.length) appleStore.loadHome()
   if (id === "library") appleStore.loadLibrary(librarySection.value)
-  if (id === "search") nextTick(() => searchBox.value?.focus())
 }
 
 const pagerHasNext = computed(() => appleStore.libraryPage + 1 < appleStore.libraryPageCount)
@@ -489,25 +431,11 @@ function selectLibrarySection(sec) {
   appleStore.loadLibrary(sec)
 }
 
-async function doSearch(q) {
-  clearError()
-  if (!q) return
-  searchedQuery.value = q
-  searched.value = true
-  await appleStore.runSearch(q)
-}
-
 async function shuffleCollection(tracks, loadId) {
   if (!tracks?.length) return
   const start = Math.floor(Math.random() * tracks.length)
   await playerStore.playQueue(tracks, start, loadId)
   if (!playerStore.shuffleEnabled) playerStore.toggleShuffle()
-}
-
-function clearSearch() {
-  searched.value = false
-  searchedQuery.value = ""
-  clearError()
 }
 
 function playCollection(tracks, startIndex = 0, loadId = null) {
@@ -530,10 +458,8 @@ async function fetchCardDetail(item) {
   if (!id || !kind || !window.api?.apple) return null
   const load = { album: "getAlbum", playlist: "getPlaylist", artist: "getArtist" }[kind]
   const data = await window.api.apple[load](id)
-  return { ...data, kind, loadId: ++loadCount, loadingMore: Boolean(data?.next) }
+  return { ...data, kind, loadId: nextLoadId(), loadingMore: Boolean(data?.next) }
 }
-
-let loadCount = 0
 
 // Fetch a long playlist's remaining pages. Runs to the end even if the user
 // leaves the page, because the queue may be playing from it.
@@ -566,6 +492,7 @@ async function openCard(item) {
   const kind = kindOf(item)
   if (!kind) return
   const mine = ++openToken
+  if (!detail.value) cameFromOutside = false
   sortKey.value = "default"
   sortDir.value = "asc"
   detail.value = {
@@ -585,7 +512,11 @@ async function openCard(item) {
   } catch (err) {
     if (mine !== openToken) return
     detail.value = null
-    fail("open", err, () => openCard(item))
+    const fromOutside = cameFromOutside
+    fail("open", err, () => {
+      openCard(item)
+      cameFromOutside = fromOutside // openCard cleared it; a retry is the same visit
+    })
   } finally {
     if (mine === openToken) detailLoading.value = false
   }
