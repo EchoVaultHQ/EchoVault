@@ -1,4 +1,5 @@
 import chokidar from "chokidar"
+import { BrowserWindow } from "electron"
 import { syncFiles } from "./scanner.js"
 import { promoteLocationOrDeleteTrack } from "./trackDedupe.js"
 import { GET_FOLDER_PATHS } from "../db/queries.js"
@@ -13,6 +14,16 @@ const BURST_MS = 300
 const pending = new Set()
 let flushing = null
 
+let notifying = null
+
+/** Open screens refetch. A burst of changes (a deleted album) is one message. */
+function libraryChanged() {
+  notifying ??= setTimeout(() => {
+    notifying = null
+    for (const win of BrowserWindow.getAllWindows()) win.webContents.send("library:changed")
+  }, BURST_MS)
+}
+
 /** Resolves once the scan that includes `filePath` has been recorded. */
 function importSoon(db, filePath) {
   pending.add(filePath)
@@ -21,7 +32,7 @@ function importSoon(db, filePath) {
       flushing = null
       const files = [...pending]
       pending.clear()
-      if (files.length) return syncFiles(db, files)
+      if (files.length) return syncFiles(db, files).then(libraryChanged)
     })
     .catch((err) => log.warn("watchFolders :: import failed ::", err.message))
   return flushing
@@ -48,6 +59,7 @@ export function watchFolders(db) {
     .on("unlink", (filePath) => {
       pending.delete(filePath)
       promoteLocationOrDeleteTrack(db, filePath)
+      libraryChanged()
     })
   log.info("watchFolders :: End")
 }

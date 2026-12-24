@@ -9,7 +9,7 @@
         <router-view v-slot="{ Component }">
           <Transition name="route" mode="out-in">
             <KeepAlive include="AppleMusicView,SearchResults">
-              <component :is="Component" />
+              <component :is="Component" :key="libraryKey" />
             </KeepAlive>
           </Transition>
         </router-view>
@@ -41,7 +41,7 @@
 import { bindMediaSession } from "./utils/mediaSession.js"
 import { restoreSession, saveSession } from "./utils/session.js"
 import { ref, computed, onMounted, onUnmounted } from "vue"
-import { useRouter } from "vue-router"
+import { useRouter, useRoute } from "vue-router"
 import TopBar from "./components/TopBar.vue"
 import SideNav from "./components/SideNav.vue"
 import PlayerBar from "./components/PlayerBar.vue"
@@ -75,6 +75,13 @@ useAccentStore()
 // Same idea: publishes --album-* colours from the playing cover.
 useDynamicColorStore()
 const router = useRouter()
+const route = useRoute()
+// Screens that list tracks remount (and so refetch) when files change on disk.
+const libraryVersion = ref(0)
+const libraryKey = computed(() =>
+  /^\/($|songs|library|artists|playlists)/.test(route.path) ? libraryVersion.value : undefined
+)
+let unsubscribeLibrary = null
 let unsubscribeUpdate = null
 let unsubscribeTrayControl = null
 let tourTimer = null
@@ -160,6 +167,7 @@ onMounted(() => {
     else if (action === "volume-up") playerStore.setVolume(playerStore.volume + 0.1)
     else if (action === "volume-down") playerStore.setVolume(playerStore.volume - 0.1)
   })
+  unsubscribeLibrary = window.api.onLibraryChanged?.(() => libraryVersion.value++)
   window.addEventListener("keydown", handleGlobalKeydown)
   // First launch only: let the shell settle, then offer the walkthrough.
   tourTimer = setTimeout(() => useTourStore().maybeAutoStart(), 800)
@@ -168,6 +176,7 @@ onMounted(() => {
 onUnmounted(() => {
   if (unsubscribeUpdate) unsubscribeUpdate()
   if (unsubscribeTrayControl) unsubscribeTrayControl()
+  unsubscribeLibrary?.()
   clearTimeout(tourTimer)
   unbindMediaSession?.()
   clearInterval(sessionTimer)

@@ -32,6 +32,7 @@ async function mountApp() {
   const router = createTestRouter([
     { path: "/", component: page("home") },
     { path: "/songs", component: page("songs") },
+    { path: "/settings", component: page("settings") },
   ])
   router.push("/")
   await router.isReady()
@@ -75,6 +76,24 @@ describe("App.vue shell", () => {
     expect(wrapper.findAll(".rightpanel-stub")).toHaveLength(1)
     expect(wrapper.find(".queue-panel").exists()).toBe(false)
     expect(wrapper.find(".lyrics-panel").exists()).toBe(false)
+  })
+
+  it("reloads a library screen when files change on disk, and no other screen", async () => {
+    let changed
+    window.api.onLibraryChanged = (cb) => ((changed = cb), () => {})
+    const { wrapper, router } = await mountApp()
+    const home = wrapper.find(".page-home").element
+    changed()
+    await flushPromises()
+    expect(wrapper.find(".page-home").element).not.toBe(home)
+
+    await router.push("/settings")
+    await flushPromises()
+    const settings = wrapper.find(".page-settings").element
+    changed()
+    await flushPromises()
+    expect(wrapper.find(".page-settings").element).toBe(settings)
+    delete window.api.onLibraryChanged
   })
 
   it("renders the routed page and swaps it on navigation without leaving the content area empty", async () => {

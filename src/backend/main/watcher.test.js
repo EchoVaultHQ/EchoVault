@@ -9,6 +9,12 @@ import { fakeEngine } from "./fakeEngine.js"
 import { parseAudioFile } from "../utils/audioMeta.js"
 import { createTestDb } from "../db/testDb.js"
 
+const send = vi.hoisted(() => vi.fn())
+vi.mock("electron", () => ({
+  app: { getPath: vi.fn(() => "/tmp/echovault-watcher-covers"), getAppPath: vi.fn(() => process.cwd()) },
+  BrowserWindow: { getAllWindows: () => [{ webContents: { send } }] },
+}))
+
 vi.mock("chokidar", () => ({
   default: { watch: vi.fn() },
 }))
@@ -182,5 +188,22 @@ describe("watching", () => {
 
     expect(runLibraryScan).not.toHaveBeenCalled()
     expect(db.prepare("SELECT * FROM tracks").all()).toEqual([])
+  })
+})
+
+describe("telling the window", () => {
+  const changes = () => send.mock.calls.filter(([channel]) => channel === "library:changed")
+
+  it("says the library changed once new files are recorded", async () => {
+    const file = path.join(tmpDir, "song.mp3")
+    fs.writeFileSync(file, "bytes")
+    await handlers.add(file)
+    await vi.waitFor(() => expect(changes()).toHaveLength(1))
+  })
+
+  it("says it once for a burst of deletions", async () => {
+    for (const name of ["a.mp3", "b.mp3", "c.mp3"]) handlers.unlink(path.join(tmpDir, name))
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    expect(changes()).toHaveLength(1)
   })
 })
