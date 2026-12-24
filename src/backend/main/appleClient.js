@@ -533,6 +533,20 @@ export function createAppleClient({
     return { shelves }
   }
 
+  // `include=tracks` only carries the first 100; the rest sits behind `next`.
+  async function allTracks(item, requireUser) {
+    const rel = item?.relationships?.tracks
+    const out = [...(rel?.data || [])]
+    let next = rel?.next
+    // ponytail: page cap (10k tracks) so a looping `next` can't spin forever
+    for (let page = 0; next && page < 100; page++) {
+      const json = await apiRequest(next, { requireUser })
+      out.push(...(json?.data || []))
+      next = json?.next
+    }
+    return out
+  }
+
   async function getAlbum(id) {
     const sf = await ensureStorefront()
     const isLib = String(id).startsWith("l.")
@@ -543,10 +557,12 @@ export function createAppleClient({
     const item = json?.data?.[0]
     if (!item) throw new Error("Album not found")
     const card = normalizeCard(item)
-    const tracks = await decorate((item?.relationships?.tracks?.data || []).map((t) => normalizeTrack(t, card.coverUrl)))
+    const tracks = await decorate((await allTracks(item, isLib)).map((t) => normalizeTrack(t, card.coverUrl)))
     return { ...card, tracks }
   }
 
+  // First 100 songs only, plus `next` for getPlaylistPage: long playlists
+  // fill in behind the page instead of holding it back.
   async function getPlaylist(id) {
     const sf = await ensureStorefront()
     const isLib = String(id).startsWith("p.")
@@ -557,8 +573,20 @@ export function createAppleClient({
     const item = json?.data?.[0]
     if (!item) throw new Error("Playlist not found")
     const card = normalizeCard(item)
-    const tracks = await decorate((item?.relationships?.tracks?.data || []).map((t) => normalizeTrack(t, card.coverUrl)))
-    return { ...card, tracks }
+    const rel = item?.relationships?.tracks
+    const tracks = await decorate((rel?.data || []).map((t) => normalizeTrack(t, card.coverUrl)))
+    return { ...card, tracks, next: rel?.next || null }
+  }
+
+  async function getPlaylistPage(next, coverUrl) {
+    // `next` comes back through the renderer, and requests carry the user's tokens.
+    const path = String(next || "")
+    if (!/^\/v1\/(me\/library|catalog\/[a-z]{2})\/playlists\//.test(path)) {
+      throw new Error("apple :: invalid page path")
+    }
+    const json = await apiRequest(path, { requireUser: path.startsWith("/v1/me/") })
+    const tracks = await decorate((json?.data || []).map((t) => normalizeTrack(t, coverUrl)))
+    return { tracks, next: json?.next || null }
   }
 
   async function getArtist(id) {
@@ -687,8 +715,8 @@ export function createAppleClient({
   }
 
   async function decorate(tracks) {
-    await enrichFromCatalog(tracks)
-    return markLiked(tracks)
+    await Promise.all([enrichFromCatalog(tracks), markLiked(tracks)])
+    return tracks
   }
 
   // Fill in `isLiked` for tracks the API didn't flag. Catalog songs have no
@@ -871,6 +899,7 @@ export function createAppleClient({
     getHome,
     getAlbum,
     getPlaylist,
+    getPlaylistPage,
     getArtist,
     getLibrary,
     getRadio,

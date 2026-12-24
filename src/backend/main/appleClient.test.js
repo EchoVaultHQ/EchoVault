@@ -107,3 +107,37 @@ describe("createAppleClient", () => {
     expect(mockFetch.mock.calls[0][1].method).toBe("POST")
   })
 })
+
+describe("paginated playlist and album tracks", () => {
+  const song = (i) => ({ id: `i.${i}`, type: "library-songs", attributes: { name: `S${i}` } })
+  const page = (from, n) => Array.from({ length: n }, (_, i) => song(from + i))
+
+  it.each(["getPlaylist", "getAlbum"])("%s reaches every track past the first 100", async (method) => {
+    const fetchImpl = async (url) => {
+      const u = String(url)
+      let body = { data: [] }
+      if (u.includes("include=tracks")) {
+        body = { data: [{ id: "x", type: "library-playlists", attributes: { name: "P" },
+          relationships: { tracks: { data: page(0, 100), next: "/v1/me/library/playlists/x/tracks?offset=100" } } }] }
+      } else if (u.includes("offset=100")) {
+        body = { data: page(100, 100), next: "/v1/me/library/playlists/x/tracks?offset=200" }
+      } else if (u.includes("offset=200")) {
+        body = { data: page(200, 30) }
+      }
+      return new Response(JSON.stringify(body), { status: 200 })
+    }
+    const client = createAppleClient({ fetchImpl })
+    client.setCredentials({ devToken: makeJwt({ exp: 1999999999 }), mediaUserToken: "m", storefront: "us" })
+    const res = await client[method](method === "getPlaylist" ? "p.abc" : "l.abc")
+    if (method === "getPlaylist") {
+      expect(res.tracks).toHaveLength(100)
+      await expect(client.getPlaylistPage("https://evil.example/x")).rejects.toThrow("invalid page path")
+      for (let next = res.next; next; ) {
+        const more = await client.getPlaylistPage(next)
+        res.tracks.push(...more.tracks)
+        next = more.next
+      }
+    }
+    expect(res.tracks).toHaveLength(230)
+  })
+})

@@ -1195,6 +1195,7 @@
     "shuffle": "シャッフル",
     "loadMore": "さらに読み込む",
     "sortBy": "曲を並べ替え",
+    "loadingMore": "曲を読み込み中…（{count}曲）",
     "sortDefault": "元の順序",
     "moreActions": "その他の操作",
     "addToPlaylist": "プレイリストに追加",
@@ -1222,6 +1223,7 @@
     "quality": { "hires": "Hi-Res Lossless", "lossless": "Lossless", "aac": "AAC" },
     "badge": { "hires": "Hi-Res", "lossless": "Lossless" },
     "errors": {
+      "partial": "プレイリストの残りを読み込めませんでした。",
       "load": "Apple Musicに接続できませんでした。接続を確認して、もう一度お試しください。",
       "open": "このアイテムを開けませんでした。",
       "play": "このアイテムを再生できませんでした。",

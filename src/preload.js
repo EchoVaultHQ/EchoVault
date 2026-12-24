@@ -285,6 +285,7 @@ contextBridge.exposeInMainWorld("api", {
     getSuggestions: (query) => ipcRenderer.invoke("apple:suggestions", query),
     getAlbum: (id) => ipcRenderer.invoke("apple:album", id),
     getPlaylist: (id) => ipcRenderer.invoke("apple:playlist", id),
+    getPlaylistPage: (next, coverUrl) => ipcRenderer.invoke("apple:playlist-page", { next, coverUrl }),
     getArtist: (id) => ipcRenderer.invoke("apple:artist", id),
     getLibrary: (opts) => ipcRenderer.invoke("apple:library", opts),
     getRadio: () => ipcRenderer.invoke("apple:radio"),

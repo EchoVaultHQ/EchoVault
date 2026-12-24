@@ -1195,6 +1195,7 @@
     "shuffle": "Shuffle",
     "loadMore": "Load more",
     "sortBy": "Sort songs",
+    "loadingMore": "Loading songs… {count} so far",
     "sortDefault": "Original order",
     "moreActions": "More actions",
     "addToPlaylist": "Add to playlist",
@@ -1222,6 +1223,7 @@
     "quality": { "hires": "Hi-Res Lossless", "lossless": "Lossless", "aac": "AAC" },
     "badge": { "hires": "Hi-Res", "lossless": "Lossless" },
     "errors": {
+      "partial": "Couldn't load the rest of this playlist.",
       "load": "Couldn't reach Apple Music. Check your connection and try again.",
       "open": "Couldn't open that item.",
       "play": "Couldn't play that item.",

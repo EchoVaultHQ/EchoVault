@@ -23,8 +23,8 @@
       <h3 class="t-caption up-next-title">{{ t("panel.upNext") }}</h3>
       <p v-if="!upNext.length" class="empty-hint">{{ t("panel.nothingNext") }}</p>
       <button
-        v-for="track in upNext"
-        :key="track.id ?? track.file_path"
+        v-for="(track, i) in upNext"
+        :key="`${i}-${track.id ?? track.file_path}`"
         class="up-next-row"
         @click="playSongFromQueue(track)"
       >

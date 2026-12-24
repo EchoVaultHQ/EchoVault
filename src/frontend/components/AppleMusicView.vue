@@ -42,8 +42,8 @@
           :tracks="sortedTracks"
           :kind="detail.kind"
           @back="closeDetail"
-          @play="playCollection(sortedTracks, 0)"
-          @shuffle="shuffleCollection(sortedTracks)"
+          @play="playCollection(sortedTracks, 0, detail.loadId)"
+          @shuffle="shuffleCollection(sortedTracks, detail.loadId)"
         />
 
         <AppleSkeletons v-if="detail.pending" kind="tracks" :count="7" />
@@ -51,7 +51,11 @@
         <section v-if="detailTracks.length" class="block">
           <div class="block-head">
             <h2 v-if="detail.kind === 'artist'" class="section-title">{{ t("apple.topSongs") }}</h2>
-            <div v-if="detailTracks.length > 1" class="sort-controls">
+            <!-- Sorting waits for the whole list, so queued order stays right. -->
+            <span v-if="detail.loadingMore" class="loading-more" role="status">
+              {{ t("apple.loadingMore", { count: detailTracks.length }) }}
+            </span>
+            <div v-else-if="detailTracks.length > 1" class="sort-controls">
               <Select
                 v-model="sortKey"
                 pill
@@ -59,7 +63,6 @@
                 :aria-label="t('apple.sortBy')"
               />
               <IconButton
-                v-if="sortKey !== 'default'"
                 :label="sortDir === 'asc' ? t('sort.ascending') : t('sort.descending')"
                 @click="sortDir = sortDir === 'asc' ? 'desc' : 'asc'"
               >
@@ -74,7 +77,7 @@
             :numbered="detail.kind !== 'artist'"
             :show-album="detail.kind !== 'album'"
             :show-art="detail.kind !== 'album'"
-            @play="(idx) => playCollection(sortedTracks, idx)"
+            @play="(idx) => playCollection(sortedTracks, idx, detail.loadId)"
           />
         </section>
 
@@ -340,8 +343,8 @@ const libraryRows = computed(() =>
 
 const detailTracks = computed(() => detail.value?.tracks || detail.value?.topSongs || [])
 
-// Sorting is client-side: a playlist/album is already fully loaded. "default"
-// keeps Apple's own order, which is the only order that means anything for an
+// Sorting is client-side, offered once every page has arrived. "default"
+// keeps Apple's own order (or its reverse), which is the only order that means anything for an
 // album, so Play All and the row numbers follow whatever is on screen.
 const sortKey = ref("default")
 const sortDir = ref("asc")
@@ -355,7 +358,7 @@ const sortOptions = computed(() => [
 const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true })
 const sortedTracks = computed(() => {
   const list = detailTracks.value
-  if (sortKey.value === "default") return list
+  if (sortKey.value === "default") return sortDir.value === "asc" ? list : [...list].reverse()
   const key = sortKey.value
   const sign = sortDir.value === "asc" ? 1 : -1
   const val = (x) => (key === "duration" ? Number(x.duration) || 0 : String(x[key] || ""))
@@ -494,10 +497,10 @@ async function doSearch(q) {
   await appleStore.runSearch(q)
 }
 
-async function shuffleCollection(tracks) {
+async function shuffleCollection(tracks, loadId) {
   if (!tracks?.length) return
   const start = Math.floor(Math.random() * tracks.length)
-  await playerStore.playQueue(tracks, start)
+  await playerStore.playQueue(tracks, start, loadId)
   if (!playerStore.shuffleEnabled) playerStore.toggleShuffle()
 }
 
@@ -507,9 +510,9 @@ function clearSearch() {
   clearError()
 }
 
-function playCollection(tracks, startIndex = 0) {
+function playCollection(tracks, startIndex = 0, loadId = null) {
   if (!tracks?.length) return
-  playerStore.playQueue(tracks, startIndex)
+  playerStore.playQueue(tracks, startIndex, loadId)
 }
 
 function kindOf(item) {
@@ -527,7 +530,31 @@ async function fetchCardDetail(item) {
   if (!id || !kind || !window.api?.apple) return null
   const load = { album: "getAlbum", playlist: "getPlaylist", artist: "getArtist" }[kind]
   const data = await window.api.apple[load](id)
-  return { ...data, kind }
+  return { ...data, kind, loadId: ++loadCount, loadingMore: Boolean(data?.next) }
+}
+
+let loadCount = 0
+
+// Fetch a long playlist's remaining pages. Runs to the end even if the user
+// leaves the page, because the queue may be playing from it.
+async function loadRest(loaded) {
+  let next = loaded?.next
+  if (!next) return
+  // The page on screen is the reactive copy of `loaded`; write through it.
+  const shown = () => (detail.value?.loadId === loaded.loadId ? detail.value : null)
+  try {
+    while (next) {
+      const page = await window.api.apple.getPlaylistPage(next, loaded.coverUrl)
+      const target = shown()?.tracks || loaded.tracks
+      target.push(...page.tracks)
+      playerStore.extendQueue(loaded.loadId, page.tracks)
+      next = page.next
+    }
+  } catch (err) {
+    fail("partial", err)
+  }
+  const view = shown()
+  if (view) view.loadingMore = false
 }
 
 let openToken = 0
@@ -539,6 +566,8 @@ async function openCard(item) {
   const kind = kindOf(item)
   if (!kind) return
   const mine = ++openToken
+  sortKey.value = "default"
+  sortDir.value = "asc"
   detail.value = {
     id: item.id,
     name: item.name,
@@ -552,6 +581,7 @@ async function openCard(item) {
     const loaded = await fetchCardDetail(item)
     if (mine !== openToken) return // user went back or opened something else
     detail.value = loaded || null
+    loadRest(loaded)
   } catch (err) {
     if (mine !== openToken) return
     detail.value = null
@@ -567,7 +597,8 @@ async function playCard(item) {
     const loaded = await fetchCardDetail(item)
     const tracks = loaded?.tracks || loaded?.topSongs || []
     if (tracks.length) {
-      playerStore.playQueue(tracks, 0)
+      await playerStore.playQueue(tracks, 0, loaded.loadId)
+      loadRest(loaded)
     } else {
       fail("noTracks", "no playable tracks")
     }
@@ -590,6 +621,11 @@ function goToSettings() {
 </script>
 
 <style scoped>
+.loading-more {
+  color: var(--text-tertiary);
+  font-size: var(--font-size-sm);
+}
+
 .apple-page {
   display: flex;
   flex-direction: column;

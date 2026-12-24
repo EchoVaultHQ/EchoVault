@@ -165,6 +165,10 @@ function isPermutation(order, length) {
 // raw reference tells us the order no longer belongs to it.
 let shuffledQueue = null
 
+// Set by playQueue for a list that is still loading, so later pages are only
+// appended while that same queue is the one playing.
+let queueSource = null
+
 export const usePlayerStore = defineStore("player", {
   state: () => ({
     currentTrack: {},
@@ -1307,12 +1311,28 @@ export const usePlayerStore = defineStore("player", {
     },
 
     // Play entire queue starting from index
-    async playQueue(tracks, startIndex = 0) {
+    async playQueue(tracks, startIndex = 0, sourceId = null) {
       if (!tracks || tracks.length === 0) return
 
       this.queue = [...tracks]
+      queueSource = sourceId && { id: sourceId, queue: toRaw(this.queue) }
       this.currentIndex = startIndex
       await this.setTrack(this.queue[startIndex], false) // false = don't re-add to queue
+    },
+
+    extendQueue(sourceId, tracks) {
+      if (queueSource?.id !== sourceId || toRaw(this.queue) !== queueSource.queue) return
+      const oldLength = this.queue.length
+      this.queue.push(...tracks)
+
+      // Mix the new songs into what has not played yet, keeping history.
+      if (this.shuffleEnabled && this.shuffleOrder.length === oldLength) {
+        const rest = this.shuffleOrder.slice(this.currentIndex + 1).concat(tracks.map((_, i) => oldLength + i))
+        this.shuffleOrder = this.shuffleOrder
+          .slice(0, this.currentIndex + 1)
+          .concat(buildShuffleOrder(rest.length).map((i) => rest[i]))
+      }
+      this.syncNextTrack()
     },
 
     notifyLikedChange() {
