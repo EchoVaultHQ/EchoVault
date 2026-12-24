@@ -244,6 +244,8 @@ function submitSearch(term) {
   if (term.trim() && route.path !== "/search") router.push("/search")
 }
 
+watch(suggestions, () => (cmdActive.value = -1)) // the old index points at another term
+
 const cmdItems = computed(() => {
   if (!cmdMode.value) {
     if (!appleStore.signedIn) return []
@@ -265,6 +267,7 @@ function runCommand(cmd) {
 }
 let escClosedSuggestions = false
 function onCmdKey(e) {
+  if (e.isComposing) return // Enter and arrows belong to the input method
   if (e.key === "Enter" && !cmdMode.value && (!cmdOpen.value || cmdActive.value < 0)) {
     if (appleStore.signedIn) submitSearch(localQuery.value)
     return

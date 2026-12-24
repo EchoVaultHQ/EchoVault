@@ -106,6 +106,8 @@ describe("TopBar.vue Apple suggestions", () => {
       getSuggestions,
     }
     const bar = await mountBar()
+    // Held now: an earlier test's delayed search can switch Pinia's active store mid-test.
+    const store = useSearchStore()
     const input = bar.wrapper.find("#global-search-input")
     await input.trigger("focus")
     const type = async (text) => {
@@ -114,7 +116,7 @@ describe("TopBar.vue Apple suggestions", () => {
       await flushPromises()
     }
     const menu = () => bar.wrapper.findComponent(CommandMenu)
-    return { ...bar, input, type, menu }
+    return { ...bar, store, input, type, menu }
   }
   const terms = () => vi.fn().mockResolvedValue(["abba", "abbey road", "c", "d", "e", "f", "g", "h", "i"])
 
@@ -174,5 +176,24 @@ describe("TopBar.vue Apple suggestions", () => {
     resolveOld(["old"])
     await flushPromises()
     expect(menu().props("items").map((i) => i.label)).toEqual(["new"])
+  })
+
+  it("drops the highlight when a new list arrives", async () => {
+    const get = vi.fn((q) => Promise.resolve(q === "ta" ? ["a", "b", "c"] : ["x"]))
+    const { type, input, menu } = await setup(get)
+    await type("ta")
+    await input.setValue("tay") // old list still shown while this is pending
+    await input.trigger("keydown", { key: "ArrowDown" })
+    await input.trigger("keydown", { key: "ArrowDown" })
+    await wait(220)
+    await flushPromises()
+    expect(menu().props("active")).toBe(-1)
+  })
+
+  it("ignores Enter while an input method is composing", async () => {
+    const { type, input, store } = await setup(terms())
+    await type("ab")
+    input.element.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true }))
+    expect(store.query).toBe("")
   })
 })
