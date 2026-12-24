@@ -249,7 +249,12 @@
     "startTyping": "Start typing to search your library",
     "seeAllSongs": "See all songs",
     "seeAllArtists": "See all artists",
-    "clear": "Clear search"
+    "clear": "Clear search",
+    "albums": "Albums",
+    "inLibrary": "In your library",
+    "appleMusic": "Apple Music",
+    "showAll": "Show all",
+    "appleFailed": "Apple Music search failed"
   },
 
   "alt": {

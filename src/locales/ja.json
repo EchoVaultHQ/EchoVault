@@ -249,7 +249,12 @@
     "startTyping": "入力してライブラリを検索",
     "seeAllSongs": "すべての曲を見る",
     "seeAllArtists": "すべてのアーティストを見る",
-    "clear": "検索をクリア"
+    "clear": "検索をクリア",
+    "albums": "アルバム",
+    "inLibrary": "ライブラリ内",
+    "appleMusic": "Apple Music",
+    "showAll": "すべて表示",
+    "appleFailed": "Apple Music の検索に失敗しました"
   },
 
   "alt": {
