@@ -3,7 +3,9 @@ import fs from "fs"
 import os from "os"
 import path from "path"
 import { app } from "electron"
-import { extractMetadata, scanFolder, countAudioFiles } from "./scanner.js"
+import { extractMetadata, scanFolder, syncRoots } from "./scanner.js"
+import { runLibraryScan } from "./engineScan.js"
+import crypto from "node:crypto"
 import { createTestDb } from "../db/testDb.js"
 import { parseAudioFile } from "../utils/audioMeta.js"
 
@@ -11,12 +13,42 @@ vi.mock("../utils/audioMeta.js", () => ({
   parseAudioFile: vi.fn(),
 }))
 
+vi.mock("./engineScan.js", () => ({ runLibraryScan: vi.fn() }))
+
+/** Stands in for the engine: walks the real folders and reports like it does, with tags it "cannot read". */
+async function fakeEngine({ roots, extensions, known }, { onMessage, signal }) {
+  const have = new Map(known.map((k) => [k.path, k]))
+  const dirs = []
+  const files = []
+  const walk = (dir) => {
+    dirs.push(dir)
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (extensions.includes(path.extname(p).toLowerCase()) || have.has(p)) files.push([p, dir])
+    }
+  }
+  roots.forEach(walk)
+  await onMessage({ type: "total", total: files.length })
+  for (const d of dirs) await onMessage({ type: "dir", path: d })
+  for (const [p, dir] of files.sort()) {
+    if (signal?.aborted) throw new Error("scan canceled")
+    const { size, mtimeMs: exact } = fs.statSync(p)
+    const mtimeMs = Math.floor(exact)
+    const k = have.get(p)
+    const unchanged = Boolean(k) && k.size === size && (k.mtimeMs == null || k.mtimeMs === mtimeMs)
+    const hash = unchanged ? undefined : crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex")
+    await onMessage({ type: "file", path: p, dir, size, mtimeMs, unchanged, hash, tags: null })
+  }
+}
+
 let tmpDir
 
 beforeEach(() => {
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "echovault-scanner-test-"))
   app.getPath.mockReturnValue(tmpDir)
   vi.clearAllMocks()
+  runLibraryScan.mockImplementation(fakeEngine)
 })
 
 afterEach(() => {
@@ -324,8 +356,9 @@ describe("scanFolder", () => {
 
     const db = createTestDb()
     const canonicalId = db
-      .prepare("INSERT INTO tracks (file_path, title, content_hash) VALUES (?, ?, ?)")
-      .run(path.join(musicDir, "canonical.mp3"), "Song", "hash-1").lastInsertRowid
+      .prepare("INSERT INTO tracks (file_path, title, content_hash, file_size, sampleRate) VALUES (?, ?, ?, ?, ?)")
+      .run(path.join(musicDir, "canonical.mp3"), "Song", "hash-1", 4, 44100).lastInsertRowid
+    fs.writeFileSync(path.join(musicDir, "canonical.mp3"), "song")
     db.prepare("INSERT INTO track_locations (track_id, file_path, file_size) VALUES (?, ?, ?)").run(
       canonicalId,
       locationPath,
@@ -369,22 +402,116 @@ describe("scanFolder", () => {
   })
 })
 
-describe("countAudioFiles", () => {
-  it("counts matching audio files across the root and nested subfolders", () => {
-    const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), "echovault-count-"))
-    const sub = fs.mkdtempSync(path.join(rootDir, "sub-"))
-    fs.writeFileSync(path.join(rootDir, "a.mp3"), "")
-    fs.writeFileSync(path.join(rootDir, "notes.txt"), "")
-    fs.writeFileSync(path.join(sub, "b.flac"), "")
+describe("syncRoots", () => {
+  let db
+  let music
+  const put = (rel, bytes = rel) => {
+    const file = path.join(music, rel)
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, bytes)
+    return file
+  }
+  const rows = () => db.prepare("SELECT * FROM tracks ORDER BY file_path").all()
+  const send = (messages) => async (_req, { onMessage }) => {
+    for (const m of messages) await onMessage(m)
+  }
 
-    try {
-      expect(countAudioFiles(rootDir)).toBe(2)
-    } finally {
-      fs.rmSync(rootDir, { recursive: true, force: true })
-    }
+  beforeEach(() => {
+    db = createTestDb()
+    music = path.join(tmpDir, "music")
+    fs.mkdirSync(music)
+    parseAudioFile.mockResolvedValue({ common: { title: "Parsed" }, format: { duration: 1, sampleRate: 44100 } })
   })
 
-  it("returns 0 for a nonexistent path without throwing", () => {
-    expect(countAudioFiles("/nonexistent/path/does-not-exist")).toBe(0)
+  it("finds files at any depth and records a folder row for each directory", async () => {
+    put("a/b/c/d/e/f/deep.flac")
+    await syncRoots(db, [music])
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0].file_mtime).toBeGreaterThan(0)
+    expect(db.prepare("SELECT COUNT(*) AS n FROM folders").get().n).toBe(7)
+  })
+
+  it("uses the engine's tags without parsing again", async () => {
+    const file = put("a.flac")
+    runLibraryScan.mockImplementation(send([{
+      type: "file", path: file, dir: music, size: 6, mtimeMs: 5, unchanged: false, hash: "h",
+      tags: { title: "T", artist: "Ar", album: "Al", duration: 3, bitDepth: 24, sampleRate: 96000, bitrate: 1, cover: "/c/h.jpg" },
+    }]))
+    await syncRoots(db, [music])
+    expect(rows()[0]).toMatchObject({ title: "T", artist: "Ar", album: "Al", duration: 3, bitDepth: 24, sampleRate: 96000, cover: "/c/h.jpg", file_mtime: 5, content_hash: "h" })
+    expect(parseAudioFile).not.toHaveBeenCalled()
+  })
+
+  it("only records the mtime for a library imported by the old scanner", async () => {
+    const file = put("a.flac")
+    await syncRoots(db, [music])
+    db.prepare("UPDATE tracks SET file_mtime = NULL, noOfPlays = 7, isLiked = 1, title = 'Mine'").run()
+    parseAudioFile.mockClear()
+    await syncRoots(db, [music])
+    expect(rows()[0]).toMatchObject({ file_path: file, title: "Mine", noOfPlays: 7, isLiked: 1 })
+    expect(rows()[0].file_mtime).toBeGreaterThan(0)
+    expect(parseAudioFile).not.toHaveBeenCalled()
+  })
+
+  it("re-reads changed content and keeps plays and likes", async () => {
+    const file = put("a.flac")
+    await syncRoots(db, [music])
+    db.prepare("UPDATE tracks SET noOfPlays = 7, isLiked = 1").run()
+    fs.writeFileSync(file, "different content")
+    parseAudioFile.mockResolvedValue({ common: { title: "New" }, format: {} })
+    await syncRoots(db, [music])
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toMatchObject({ title: "New", noOfPlays: 7, isLiked: 1 })
+  })
+
+  it("keeps a track the scan missed while it is still on disk", async () => {
+    put("a.flac")
+    await syncRoots(db, [music])
+    runLibraryScan.mockImplementation(send([]))
+    await syncRoots(db, [music])
+    expect(rows()).toHaveLength(1)
+  })
+
+  it("keeps tracks under a folder that could not be read", async () => {
+    const file = put("locked/a.flac")
+    await syncRoots(db, [music])
+    fs.rmSync(file)
+    runLibraryScan.mockImplementation(send([{ type: "error", path: path.join(music, "locked"), message: "denied" }]))
+    await syncRoots(db, [music])
+    expect(rows()).toHaveLength(1)
+  })
+
+  it("deletes nothing when the scan fails or is cancelled", async () => {
+    const file = put("a.flac")
+    await syncRoots(db, [music])
+    fs.rmSync(file)
+    runLibraryScan.mockRejectedValue(new Error("scan canceled"))
+    await expect(syncRoots(db, [music])).rejects.toThrow("scan canceled")
+    expect(rows()).toHaveLength(1)
+  })
+
+  it("asks for files with no hash or unprobed audio again", async () => {
+    put("a.flac")
+    await syncRoots(db, [music])
+    db.prepare("UPDATE tracks SET sampleRate = NULL").run()
+    await syncRoots(db, [music])
+    expect(runLibraryScan.mock.calls.at(-1)[0].known[0].size).toBeNull()
+    expect(rows()[0].sampleRate).toBe(44100)
+  })
+
+  it("forwards the total", async () => {
+    put("a.flac")
+    const onTotal = vi.fn()
+    await syncRoots(db, [music], { onTotal })
+    expect(onTotal).toHaveBeenCalledWith(1)
+  })
+
+  it("removes the row of a subfolder deleted from disk", async () => {
+    put("gone/a.flac")
+    await syncRoots(db, [music])
+    fs.rmSync(path.join(music, "gone"), { recursive: true })
+    await syncRoots(db, [music])
+    expect(rows()).toHaveLength(0)
+    expect(db.prepare("SELECT path FROM folders").all().map((f) => f.path)).toEqual([music])
   })
 })

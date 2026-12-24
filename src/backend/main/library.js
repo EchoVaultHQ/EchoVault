@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { dialog, ipcMain, shell } from "electron"
-import { scanFolder, countAudioFiles } from "./scanner.js"
+import { syncRoots } from "./scanner.js"
 import { watchFolders } from "./watcher.js"
 import { promoteLocationOrDeleteTrack, mergeMetadataDuplicates } from "./trackDedupe.js"
 import {
@@ -24,15 +24,12 @@ import {
   GET_TOTAL_TRACK_COUNT,
 } from "../db/queries.js"
 
-// A scan can be cancelled from the UI. scanFolder has no abort hook, so the
-// progress callback throws this: it stops the current folder at its next file
-// (scanFolder logs and swallows it) and the loops below stop between folders.
-class ScanCanceled extends Error {}
-let cancelRequested = false
-let scanning = false
+// A scan can be cancelled from the UI: aborting kills the scanning engine.
+let running = null
 
 export function cancelScan() {
-  if (scanning) cancelRequested = true
+  const scanning = running !== null
+  running?.abort()
   return { success: true, scanning }
 }
 
@@ -78,8 +75,8 @@ async function runScan(mainWindow, db, folders, phase) {
   const send = (channel, payload) => {
     if (!mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
   }
-  scanning = true
-  cancelRequested = false
+  const abort = new AbortController()
+  running = abort
   const before = totalTracks(db)
   const unreachable = []
   const targets = []
@@ -88,30 +85,33 @@ async function runScan(mainWindow, db, folders, phase) {
     if (health === "ok") targets.push(f)
     else unreachable.push({ path: f, health })
   }
-  const total = targets.reduce((sum, folder) => sum + countAudioFiles(folder), 0)
+  let total = 0
   let current = 0
   try {
-    for (const folder of targets) {
-      if (cancelRequested) break
-      await scanFolder(db, folder, ({ filePath }) => {
-        if (cancelRequested) throw new ScanCanceled("scan canceled")
-        current++
-        send("library:scan-progress", {
-          phase,
-          current,
-          total,
-          pct: total ? Math.min(100, Math.round((current / total) * 100)) : 0,
-          message: path.basename(filePath),
-          folderPath: folder,
-        })
+    if (targets.length) {
+      await syncRoots(db, targets, {
+        signal: abort.signal,
+        onTotal: (n) => (total = n),
+        onFile: ({ filePath }) => {
+          current++
+          send("library:scan-progress", {
+            phase,
+            current,
+            total,
+            pct: total ? Math.min(100, Math.round((current / total) * 100)) : 0,
+            message: path.basename(filePath),
+            folderPath: targets.find((f) => filePath.startsWith(f)),
+          })
+        },
       })
     }
+  } catch (err) {
+    if (!abort.signal.aborted) throw err
+  } finally {
+    const canceled = abort.signal.aborted
+    running = null
     mergeMetadataDuplicates(db)
     watchFolders(db)
-  } finally {
-    const canceled = cancelRequested
-    scanning = false
-    cancelRequested = false
     send("library:scan-result", {
       phase,
       checked: current,

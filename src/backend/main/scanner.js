@@ -3,12 +3,12 @@ import path from "node:path"
 import { app } from "electron"
 import { parseAudioFile } from "../utils/audioMeta.js"
 import { audioFieldsFromFormat } from "../utils/audioFields.js"
-import { sha256File } from "./downloader.js"
+import { runLibraryScan } from "./engineScan.js"
 import { promoteLocationOrDeleteTrack, mergeTrackIntoCanonical, serialized } from "./trackDedupe.js"
 import {
   INSERT_FOLDER_IF_NOT_EXISTS,
   GET_FOLDER_ID_BY_PATH,
-  GET_TRACK_PATHS_BY_FOLDER,
+  GET_FOLDER_PATHS,
   INSERT_ARTIST_IF_NOT_EXISTS,
   GET_ARTIST_BY_NAME,
   GET_ARTIST_BY_NORMALIZED_NAME,
@@ -22,15 +22,20 @@ import {
   UPDATE_TRACK_AUDIO,
   UPDATE_FOLDER_LAST_SCANNED,
   GET_LOCATION_BY_PATH,
+  GET_KNOWN_TRACKS,
+  GET_KNOWN_LOCATIONS,
+  SET_TRACK_MTIME,
+  SET_LOCATION_SEEN,
+  DELETE_EMPTY_FOLDER,
 } from "../db/queries.js"
 import log from "../../logger.js"
-import { isAudioFile } from "../utils/audioFormats.js"
+import { importExtensions } from "../utils/audioFormats.js"
 import { normalizeArtistName } from "../utils/artistName.js"
 
 /**
  * Extracts metadata and writes cover image if embedded.
  */
-export async function extractMetadata(filePath) {
+export async function extractMetadata(filePath, coverName = path.basename(filePath)) {
   try {
     // log.info("extractMetadata :: Start")
     const metadata = await parseAudioFile(filePath)
@@ -42,7 +47,7 @@ export async function extractMetadata(filePath) {
       const img = common.picture[0]
       const coverDir = path.join(app.getPath("userData"), "covers")
       if (!fs.existsSync(coverDir)) fs.mkdirSync(coverDir)
-      coverPath = path.join(coverDir, path.basename(filePath) + ".jpg")
+      coverPath = path.join(coverDir, `${coverName}.jpg`)
       fs.writeFileSync(coverPath, img.data)
     }
     // log.info("extractMetadata :: coverPath :: End", coverPath)
@@ -61,261 +66,227 @@ export async function extractMetadata(filePath) {
   }
 }
 
-/**
- * Scans a folder, extracts track metadata, and updates the DB.
- * TODO: Make this recursive to scan subfolders
- */
+const coversDir = () => path.join(app.getPath("userData"), "covers")
 
+const isUnder = (file, dir) => file === dir || file.startsWith(dir.replace(/[\\/]+$/, "") + path.sep)
 
-function getFoldersRecursive(dirPath, currentLevel, maxLevel = 3, result = []) {
-  if (currentLevel > maxLevel) return
-  const items = fs.readdirSync(dirPath)
+/** Database writes are applied this many files at a time, then the app gets a turn. */
+const BATCH = 100
 
-  for (const item of items) {
-    const itemPath = path.join(dirPath, item)
-    const stats = fs.statSync(itemPath)
-
-    if (stats.isDirectory()) {
-      result.push(itemPath)
-      getFoldersRecursive(itemPath, currentLevel + 1, maxLevel, result)
-    }
-  }
-  return result
-}
-
-/**
- * Cheap pre-count of matching audio files across a folder and its subfolders
- * (same depth-3 walk as scanFolder), used to give scan progress UI a known
- * total before any file is actually processed. No stat/hash/parse work.
- */
-export function countAudioFiles(folderPath) {
-  let folderPaths
+/** For files the engine hashed but could not read tags from (DSD, WavPack, ...). */
+async function parseTags(filePath, hash) {
   try {
-    folderPaths = getFoldersRecursive(folderPath, 1)
-    folderPaths.push(folderPath)
-  } catch {
-    return 0
-  }
-  return folderPaths.reduce((sum, dir) => {
-    try {
-      return sum + fs.readdirSync(dir).filter((f) => isAudioFile(f)).length
-    } catch {
-      return sum
+    const { common, format } = await parseAudioFile(filePath)
+    let cover = null
+    if (common.picture?.[0]) {
+      fs.mkdirSync(coversDir(), { recursive: true })
+      cover = path.join(coversDir(), `${hash}.jpg`)
+      fs.writeFileSync(cover, common.picture[0].data)
     }
-  }, 0)
+    return {
+      title: common.title,
+      artist: common.artist,
+      album: common.album,
+      duration: format.duration || 0,
+      cover,
+      ...audioFieldsFromFormat(format),
+    }
+  } catch (err) {
+    log.warn("syncRoots :: Metadata read failed for:", filePath, "::", err.message)
+    return null
+  }
 }
 
-async function readTracksFromFoldersAndSetInDB(db, folderPath, onFile) {
-  log.info("readTracksFromFoldersAndSetInDB :: Start :: ", folderPath)
+/** What to record for one file the engine reported. Synchronous: it runs inside a transaction. */
+function fileWriter(db) {
+  const q = (sql) => db.prepare(sql)
+  const getFolder = q(GET_FOLDER_ID_BY_PATH)
+  const insertFolder = q(INSERT_FOLDER_IF_NOT_EXISTS)
+  const insertArtist = q(INSERT_ARTIST_IF_NOT_EXISTS)
+  const getArtist = q(GET_ARTIST_BY_NAME)
+  const getArtistNormalized = q(GET_ARTIST_BY_NORMALIZED_NAME)
+  const updateArtistCover = q(UPDATE_ARTIST_COVER)
+  const getTrackByPath = q(GET_TRACK_BY_PATH)
+  const getTrackByHash = q(GET_TRACK_BY_HASH)
+  const getOtherTrackByHash = q(GET_OTHER_TRACK_BY_HASH)
+  const updateTrackHash = q(UPDATE_TRACK_HASH)
+  const insertLocation = q(INSERT_TRACK_LOCATION)
+  const upsertTrack = q(UPSERT_TRACK)
+  const updateAudio = q(UPDATE_TRACK_AUDIO)
+  const getLocation = q(GET_LOCATION_BY_PATH)
+  const setTrackMtime = q(SET_TRACK_MTIME)
+  const setLocationSeen = q(SET_LOCATION_SEEN)
 
-  // Insert or get folder
-  db.prepare(INSERT_FOLDER_IF_NOT_EXISTS).run(folderPath)
-  const folderId = db.prepare(GET_FOLDER_ID_BY_PATH).get(folderPath).id
+  const writeAudio = (tags, filePath) =>
+    updateAudio.run(tags?.bitDepth ?? 0, tags?.sampleRate ?? 0, tags?.bitrate ?? 0, filePath)
 
-  const existingTracks = db
-    .prepare(GET_TRACK_PATHS_BY_FOLDER)
-    .all(folderId)
-    .map((t) => t.file_path)
-
-  // Collect audio files. A file already in the library stays while it is on
-  // disk, even if its format is not being imported any more (DSD).
-  const known = new Set(existingTracks)
-  const filesOnDisk = fs
-    .readdirSync(folderPath)
-    .map((f) => path.join(folderPath, f))
-    .filter((f) => isAudioFile(f) || known.has(f))
-
-  log.info("readTracksFromFoldersAndSetInDB :: fetched all music files")
-
-  // Remove missing tracks
-  const missing = existingTracks.filter((f) => !filesOnDisk.includes(f))
-  for (const file of missing) promoteLocationOrDeleteTrack(db, file)
-  log.info(
-    "readTracksFromFoldersAndSetInDB :: remove deleted music files from db :: ",
-    missing
-  )
-
-  // Prepare statements
-  const insertArtist = db.prepare(INSERT_ARTIST_IF_NOT_EXISTS)
-  const getArtist = db.prepare(GET_ARTIST_BY_NAME)
-  const getArtistNormalized = db.prepare(GET_ARTIST_BY_NORMALIZED_NAME)
-  const updateArtistCover = db.prepare(UPDATE_ARTIST_COVER)
-  const getTrackByPath = db.prepare(GET_TRACK_BY_PATH)
-  const getTrackByHash = db.prepare(GET_TRACK_BY_HASH)
-  const getOtherTrackByHash = db.prepare(GET_OTHER_TRACK_BY_HASH)
-  const updateTrackHash = db.prepare(UPDATE_TRACK_HASH)
-  const insertTrackLocation = db.prepare(INSERT_TRACK_LOCATION)
-  const upsertTrack = db.prepare(UPSERT_TRACK)
-  const updateTrackAudio = db.prepare(UPDATE_TRACK_AUDIO)
-  const getLocationByPath = db.prepare(GET_LOCATION_BY_PATH)
-
-  async function parseAndUpsertTrack(filePath, hash, fileSize) {
-    const metadata = await parseAudioFile(filePath)
-    const { title, artist, album, picture } = metadata.common
-    const duration = metadata.format.duration || 0
-    const artistName = artist || "Unknown Artist"
-
-    // Insert or get artist
+  function upsert({ path: filePath, dir, size, mtimeMs, hash, tags }) {
+    insertFolder.run(dir)
+    const artistName = tags.artist || "Unknown Artist"
     // An exact match first; otherwise reuse an artist that differs only by case,
     // dots or spacing so the grid doesn't list "A. R. Rahman" and "A.R. Rahman" twice.
-    let artistRow = getArtist.get(artistName) || getArtistNormalized.get(normalizeArtistName(artistName))
-    if (!artistRow) {
+    let artist = getArtist.get(artistName) || getArtistNormalized.get(normalizeArtistName(artistName))
+    if (!artist) {
       insertArtist.run(artistName)
-      artistRow = getArtist.get(artistName)
+      artist = getArtist.get(artistName)
     }
-    const artistId = artistRow?.id || null
-
-    // Handle cover
-    let coverData = null
-    if (picture && picture.length > 0) {
-      const img = picture[0]
-      const coverDir = path.join(app.getPath("userData"), "covers")
-      if (!fs.existsSync(coverDir)) fs.mkdirSync(coverDir)
-      const coverPath = path.join(coverDir, `${path.basename(filePath)}.jpg`)
-      fs.writeFileSync(coverPath, img.data)
-      coverData = coverPath
-    }
-
-    // Update artist cover if not already set
-    if (!artistRow.cover && coverData) {
-      updateArtistCover.run(coverData, artistId)
-    }
-
+    if (!artist.cover && tags.cover) updateArtistCover.run(tags.cover, artist.id)
     upsertTrack.run(
-      folderId,
-      artistId,
+      getFolder.get(dir).id,
+      artist.id,
       filePath,
-      title || path.basename(filePath),
-      album || "",
+      tags.title || path.basename(filePath),
+      tags.album || "",
       artistName,
-      duration,
-      coverData,
-      fileSize,
+      tags.duration || 0,
+      tags.cover || null,
+      size,
       hash
     )
-
-    const audio = audioFieldsFromFormat(metadata.format)
-    updateTrackAudio.run(audio.bitDepth, audio.sampleRate, audio.bitrate, filePath)
+    writeAudio(tags, filePath)
+    setTrackMtime.run(mtimeMs, filePath)
   }
 
-  // Tracks scanned before audio facts were stored have NULL there. Probe them
-  // once (0s are written when the file can't say, so it never repeats).
-  async function backfillAudio(filePath) {
-    try {
-      const { format } = await parseAudioFile(filePath)
-      const audio = audioFieldsFromFormat(format)
-      updateTrackAudio.run(audio.bitDepth, audio.sampleRate, audio.bitrate, filePath)
-    } catch (err) {
-      log.warn("readTracksFromFoldersAndSetInDB :: audio probe failed for:", filePath, "::", err.message)
-      updateTrackAudio.run(0, 0, 0, filePath)
-    }
-  }
+  return function write(file) {
+    const { path: filePath, dir, size, mtimeMs, unchanged, hash, tags } = file
 
-  // Scan files
-  log.info(
-    "readTracksFromFoldersAndSetInDB :: get meta data for each music file :: START"
-  )
-  for (const filePath of filesOnDisk) {
-    onFile?.({ filePath })
-
-    let fileSize = null
-    try {
-      fileSize = fs.statSync(filePath).size
-    } catch (statErr) {
-      log.warn(
-        "readTracksFromFoldersAndSetInDB :: stat failed for:",
-        filePath,
-        "::",
-        statErr.message
-      )
-      continue
+    // A secondary copy of another track (e.g. merged by mergeMetadataDuplicates)
+    // must not come back as a track of its own.
+    if (getLocation.get(filePath)) {
+      setLocationSeen.run(size, mtimeMs, filePath)
+      return
     }
 
-    // Everything from here on (hash check through the eventual write) runs
-    // one file at a time process-wide - see serialized()'s comment for why.
-    await serialized(async () => {
-      // Already recorded as a secondary copy of some other track (e.g. one
-      // merged in by mergeMetadataDuplicates) - a rescan would otherwise treat
-      // it as unseen (its hash won't match the canonical track it belongs to)
-      // and re-insert it as a fresh duplicate, undoing the merge.
-      if (getLocationByPath.get(filePath)) return
+    const existing = getTrackByPath.get(filePath)
+    if (unchanged) {
+      if (existing && existing.file_mtime == null) setTrackMtime.run(mtimeMs, filePath)
+      return
+    }
 
-      const existingByPath = getTrackByPath.get(filePath)
-
-      // Fast path: already known, already hashed, unchanged size - skip entirely.
-      if (existingByPath && existingByPath.content_hash && existingByPath.file_size === fileSize) {
-        if (existingByPath.sampleRate == null) await backfillAudio(filePath)
+    if (existing) {
+      const other = getOtherTrackByHash.get(hash, existing.id)
+      if (other) {
+        // Same content as a different track: merge into the earlier row.
+        const [canonical, duplicate] = existing.id < other.id ? [existing, other] : [other, existing]
+        mergeTrackIntoCanonical(db, canonical, duplicate)
         return
       }
-
-      try {
-        const hash = await sha256File(filePath)
-
-        if (existingByPath) {
-          const other = getOtherTrackByHash.get(hash, existingByPath.id)
-          if (other) {
-            // Same content hash as a different track - a legacy duplicate
-            // from before content hashing existed. Merge into the earlier row.
-            const [canonical, duplicate] =
-              existingByPath.id < other.id ? [existingByPath, other] : [other, existingByPath]
-            mergeTrackIntoCanonical(db, canonical, duplicate)
-            return
-          }
-
-          if (existingByPath.file_size !== fileSize) {
-            await parseAndUpsertTrack(filePath, hash, fileSize)
-          } else {
-            // Only the hash was missing (legacy backfill) - nothing else changed.
-            updateTrackHash.run(hash, filePath)
-          }
-          return
-        }
-
-        const trackWithSameHash = getTrackByHash.get(hash)
-        if (trackWithSameHash) {
-          // Same song already tracked under a different path - record as a
-          // location instead of creating a duplicate tracks row.
-          insertTrackLocation.run(trackWithSameHash.id, folderId, filePath, fileSize)
-          return
-        }
-
-        await parseAndUpsertTrack(filePath, hash, fileSize)
-      } catch (err) {
-        log.warn(
-          "readTracksFromFoldersAndSetInDB :: Metadata read failed for:",
-          filePath,
-          "::",
-          err.message
-        )
+      const sameContent = existing.content_hash ? existing.content_hash === hash : existing.file_size === size
+      if (sameContent) {
+        if (!existing.content_hash) updateTrackHash.run(hash, filePath)
+        // Zeros when the file can't say, so it is not asked again on every scan.
+        if (existing.sampleRate == null) writeAudio(tags, filePath)
+        setTrackMtime.run(mtimeMs, filePath)
+        return
       }
-    })
+      if (tags) upsert(file)
+      return
+    }
+
+    const twin = getTrackByHash.get(hash)
+    if (twin) {
+      // Same song under another path: a location, not a duplicate track.
+      insertFolder.run(dir)
+      insertLocation.run(twin.id, getFolder.get(dir).id, filePath, size)
+      setLocationSeen.run(size, mtimeMs, filePath)
+      return
+    }
+    if (tags) upsert(file)
   }
-  log.info(
-    "readTracksFromFoldersAndSetInDB :: get meta data for each music file :: End"
-  )
-
-  db.prepare(UPDATE_FOLDER_LAST_SCANNED).run(folderId)
-
-  log.info(`readTracksFromFoldersAndSetInDB :: Folder scanned: ${folderPath}`)
 }
 
-export async function scanFolder(db, folderPath, onFile) {
-  log.info("scanFolder :: Scanning folder :: Start :: ", folderPath) // get all folders inside folderPath (current recursion limit is 3 levels)
+/** Every path the database has under `roots`, as the engine wants it. */
+function knownFiles(db, roots) {
+  const under = (row) => roots.some((root) => isUnder(row.file_path, root))
+  const tracks = db.prepare(GET_KNOWN_TRACKS).all().filter(under)
+  const locations = db.prepare(GET_KNOWN_LOCATIONS).all().filter(under)
+  return [
+    ...tracks.map((t) => ({
+      path: t.file_path,
+      // no hash, or audio never probed: have it read again
+      size: t.content_hash && t.sampleRate != null ? t.file_size : null,
+      mtimeMs: t.file_mtime,
+    })),
+    ...locations.map((l) => ({ path: l.file_path, size: l.file_size, mtimeMs: l.file_mtime })),
+  ]
+}
 
-  const folderPaths = getFoldersRecursive(folderPath, 1)
-  // add the root folder as well as it might have songs files
-  folderPaths.push(folderPath)
-  log.info("scanFolder :: folderPaths :: ", folderPaths)
+/**
+ * Bring the database in line with the folders under `roots`, at any depth.
+ * The engine walks, hashes and reads tags; this only writes. Nothing is removed
+ * unless the whole scan succeeds.
+ */
+export async function syncRoots(db, roots, { onTotal, onFile, signal } = {}) {
+  log.info("syncRoots :: Start ::", roots)
+  for (const root of roots) db.prepare(INSERT_FOLDER_IF_NOT_EXISTS).run(root)
 
-  const readPromises = folderPaths.map(async (path) => {
-    try {
-      return await readTracksFromFoldersAndSetInDB(db, path, onFile)
-    } catch (error) {
-      log.error(`scanFolder :: Failed to scan folder ${path}:`, error.message)
-      return undefined
+  const known = knownFiles(db, roots)
+  const write = fileWriter(db)
+  const insertFolder = db.prepare(INSERT_FOLDER_IF_NOT_EXISTS)
+  const seenFiles = new Set()
+  const seenDirs = new Set()
+  const unreadable = []
+  let batch = []
+
+  // One write at a time across the app, so the scan and the watcher can't both
+  // decide the same content is new (see serialized()).
+  async function flush() {
+    if (!batch.length) return
+    const files = batch
+    batch = []
+    await serialized(async () => {
+      db.transaction(() => files.forEach(write))()
+    })
+    await new Promise((resolve) => setImmediate(resolve))
+  }
+
+  await runLibraryScan(
+    { roots, extensions: importExtensions(), coverDir: coversDir(), known },
+    {
+      signal,
+      async onMessage(message) {
+        if (message.type === "total") onTotal?.(message.total)
+        else if (message.type === "dir") {
+          seenDirs.add(message.path)
+          insertFolder.run(message.path)
+        } else if (message.type === "error") {
+          log.warn("syncRoots :: could not read:", message.path, "::", message.message)
+          unreadable.push(message.path)
+        } else if (message.type === "file") {
+          seenFiles.add(message.path)
+          onFile?.({ filePath: message.path })
+          if (!message.unchanged && !message.tags) message.tags = await parseTags(message.path, message.hash)
+          batch.push(message)
+          if (batch.length >= BATCH) await flush()
+        }
+      },
     }
-  })
+  )
+  await flush()
 
-  await Promise.all(readPromises)
-  log.info("scanFolder :: Scanning folder :: End")
+  const protectedPath = (p) => unreadable.some((dir) => isUnder(p, dir)) || fs.existsSync(p)
+  const missing = known.map((k) => k.path).filter((p) => !seenFiles.has(p) && !protectedPath(p))
+  await serialized(async () => {
+    db.transaction(() => {
+      for (const file of missing) promoteLocationOrDeleteTrack(db, file)
+      for (const { path: folder } of db.prepare(GET_FOLDER_PATHS).all()) {
+        if (!roots.some((root) => isUnder(folder, root))) continue
+        if (!roots.includes(folder) && !seenDirs.has(folder) && !protectedPath(folder)) {
+          db.prepare(DELETE_EMPTY_FOLDER).run(folder)
+        } else {
+          db.prepare(UPDATE_FOLDER_LAST_SCANNED).run(db.prepare(GET_FOLDER_ID_BY_PATH).get(folder).id)
+        }
+      }
+    })()
+  })
+  log.info("syncRoots :: End :: removed", missing.length)
+}
+
+/** One folder, for callers that don't care why it failed. */
+export async function scanFolder(db, folderPath, onFile) {
+  try {
+    await syncRoots(db, [folderPath], { onFile })
+  } catch (err) {
+    log.error(`scanFolder :: Failed to scan folder ${folderPath}:`, err.message)
+  }
 }

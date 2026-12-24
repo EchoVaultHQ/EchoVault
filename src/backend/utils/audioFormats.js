@@ -30,6 +30,11 @@ export function setDsdImport(enabled) {
   dsdImport = !!enabled
 }
 
+/** The extensions a library scan picks up right now. */
+export function importExtensions() {
+  return dsdImport ? [...AUDIO_EXTENSIONS, ...DSD_EXTENSIONS] : AUDIO_EXTENSIONS
+}
+
 export function audioMimeType(filePath) {
   const ext = path.extname(filePath || "").toLowerCase()
   return Object.hasOwn(AUDIO_FORMATS, ext) ? AUDIO_FORMATS[ext] : null

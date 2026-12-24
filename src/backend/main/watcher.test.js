@@ -59,7 +59,7 @@ describe("add handler", () => {
     const tracks = db.prepare("SELECT * FROM tracks").all()
     expect(tracks).toEqual([expect.objectContaining({ file_path: filePath, title: "Song" })])
     expect(tracks[0].content_hash).toBeTruthy()
-    expect(extractMetadata).toHaveBeenCalledWith(filePath)
+    expect(extractMetadata).toHaveBeenCalledWith(filePath, expect.stringMatching(/^[0-9a-f]{64}$/))
   })
 
   it("does not create two tracks when two identical-content files are added concurrently (chokidar doesn't await handlers)", async () => {

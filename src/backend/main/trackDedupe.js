@@ -20,9 +20,8 @@ import {
 // if two callers for identical content interleave during that hash/parse
 // wait, both can observe "no match yet" and insert separate tracks. Routing
 // every decide-and-write step through this single queue makes them atomic
-// relative to each other, at the cost of no longer hashing files in
-// parallel. ponytail: full serialization, add per-hash locking instead if
-// large-library scan time becomes a real problem.
+// relative to each other. The library scan hashes in the engine, in parallel,
+// and only its database writes go through here.
 let queue = Promise.resolve()
 export function serialized(fn) {
   const run = queue.then(fn, fn)

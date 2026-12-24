@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import fs from "node:fs"
 import { dialog } from "electron"
-import { scanFolder, countAudioFiles } from "./scanner.js"
+import { syncRoots } from "./scanner.js"
 import { watchFolders } from "./watcher.js"
 import { mergeMetadataDuplicates } from "./trackDedupe.js"
 import {
@@ -20,7 +20,7 @@ vi.mock("electron", () => ({
   ipcMain: { handle: vi.fn() },
   shell: { openPath: vi.fn() },
 }))
-vi.mock("./scanner.js", () => ({ scanFolder: vi.fn(), countAudioFiles: vi.fn(() => 3) }))
+vi.mock("./scanner.js", () => ({ syncRoots: vi.fn() }))
 vi.mock("./watcher.js", () => ({ watchFolders: vi.fn() }))
 vi.mock("./trackDedupe.js", () => ({ promoteLocationOrDeleteTrack: vi.fn(), mergeMetadataDuplicates: vi.fn() }))
 
@@ -86,8 +86,8 @@ describe("scans", () => {
     })
     const db = fakeDb({ folders: ["/music", "/unplugged"] })
     await rescanLibrary(win, db)
-    expect(scanFolder).toHaveBeenCalledTimes(1)
-    expect(scanFolder).toHaveBeenCalledWith(db, "/music", expect.any(Function))
+    expect(syncRoots).toHaveBeenCalledTimes(1)
+    expect(syncRoots).toHaveBeenCalledWith(db, ["/music"], expect.any(Object))
     const [result] = sent("library:scan-result")
     expect(result.unreachable).toEqual([{ path: "/unplugged", health: "missing" }])
     expect(result.canceled).toBe(false)
@@ -97,7 +97,7 @@ describe("scans", () => {
 
   it("reports how many tracks were added", async () => {
     const db = fakeDb({ folders: ["/music"], total: 10 })
-    scanFolder.mockImplementation(async () => { db.state.total = 14 })
+    syncRoots.mockImplementation(async () => { db.state.total = 14 })
     await rescanLibrary(win, db)
     expect(sent("library:scan-result")[0].added).toBe(4)
   })
@@ -105,20 +105,22 @@ describe("scans", () => {
   it("rescanFolder scans only that folder", async () => {
     const db = fakeDb({ folders: ["/a", "/b"] })
     await rescanFolder(win, db, "/b")
-    expect(scanFolder).toHaveBeenCalledTimes(1)
-    expect(scanFolder.mock.calls[0][1]).toBe("/b")
+    expect(syncRoots).toHaveBeenCalledTimes(1)
+    expect(syncRoots.mock.calls[0][1]).toEqual(["/b"])
   })
 
-  it("cancel stops the current scan at its next file and skips remaining folders", async () => {
+  it("reports the engine's total, and cancel aborts the scan", async () => {
     const db = fakeDb({ folders: ["/a", "/b"] })
-    scanFolder.mockImplementation(async (_db, folder, onFile) => {
-      onFile({ filePath: `${folder}/1.flac` })
-      cancelScan()
-      expect(() => onFile({ filePath: `${folder}/2.flac` })).toThrow("scan canceled")
+    syncRoots.mockImplementation(async (_db, _roots, { onTotal, onFile, signal }) => {
+      onTotal(2)
+      onFile({ filePath: "/a/1.flac" })
+      expect(cancelScan()).toEqual({ success: true, scanning: true })
+      expect(signal.aborted).toBe(true)
+      throw new Error("scan canceled")
     })
     await rescanLibrary(win, db)
-    expect(scanFolder).toHaveBeenCalledTimes(1)
-    expect(sent("library:scan-result")[0]).toEqual(expect.objectContaining({ canceled: true, checked: 1 }))
+    expect(sent("library:scan-progress")[0]).toMatchObject({ current: 1, total: 2, pct: 50, folderPath: "/a" })
+    expect(sent("library:scan-result")[0]).toMatchObject({ canceled: true, checked: 1, total: 2 })
   })
 
   it("cancel with nothing running is a harmless no-op", () => {
@@ -129,7 +131,7 @@ describe("scans", () => {
     dialog.showOpenDialog.mockResolvedValue({ canceled: false, filePaths: ["/music", "/music/sub"] })
     const db = fakeDb({ folders: ["/music"] })
     await addFolder(win, db)
-    expect(scanFolder.mock.calls.map((c) => c[1])).toEqual(["/music/sub"])
+    expect(syncRoots.mock.calls.map((c) => c[1])).toEqual([["/music/sub"]])
     const warnings = sent("library:folder-warnings")[0]
     expect(warnings.map((w) => w.kind)).toEqual(["duplicate", "inside"])
   })
@@ -137,7 +139,7 @@ describe("scans", () => {
   it("addFolder with only duplicates scans nothing", async () => {
     dialog.showOpenDialog.mockResolvedValue({ canceled: false, filePaths: ["/music"] })
     await addFolder(win, fakeDb({ folders: ["/music"] }))
-    expect(scanFolder).not.toHaveBeenCalled()
+    expect(syncRoots).not.toHaveBeenCalled()
     expect(sent("library:scan-result")).toEqual([])
   })
 })

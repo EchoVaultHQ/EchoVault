@@ -113,7 +113,7 @@ export function watchFolders(db) {
             }
           }
 
-          const meta = await extractMetadata(filePath)
+          const meta = await extractMetadata(filePath, hash)
           if (!meta) return
 
           const artistName = meta.artist || "Unknown Artist"

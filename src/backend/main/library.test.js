@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import fs from "node:fs"
 import { dialog } from "electron"
 import { createTestDb } from "../db/testDb.js"
-import { scanFolder, countAudioFiles } from "./scanner.js"
+import { syncRoots } from "./scanner.js"
 import { watchFolders } from "./watcher.js"
 import {
   addFolder,
@@ -18,7 +18,7 @@ import {
   getArtistByName,
 } from "./library.js"
 
-vi.mock("./scanner.js", () => ({ scanFolder: vi.fn(), countAudioFiles: vi.fn(() => 0) }))
+vi.mock("./scanner.js", () => ({ syncRoots: vi.fn() }))
 vi.mock("./watcher.js", () => ({ watchFolders: vi.fn() }))
 
 let db
@@ -38,8 +38,7 @@ describe("addFolder", () => {
 
     await addFolder(fakeMainWindow, db)
 
-    expect(scanFolder).toHaveBeenCalledWith(db, "/music/a", expect.any(Function))
-    expect(scanFolder).toHaveBeenCalledWith(db, "/music/b", expect.any(Function))
+    expect(syncRoots).toHaveBeenCalledWith(expect.anything(), ["/music/a", "/music/b"], expect.any(Object))
     expect(watchFolders).toHaveBeenCalledWith(db)
   })
 
@@ -48,7 +47,7 @@ describe("addFolder", () => {
 
     const result = await addFolder(fakeMainWindow, db)
 
-    expect(scanFolder).not.toHaveBeenCalled()
+    expect(syncRoots).not.toHaveBeenCalled()
     expect(watchFolders).not.toHaveBeenCalled()
     expect(result).toEqual([])
   })
@@ -76,10 +75,10 @@ describe("addFolder", () => {
     expect(db.prepare("SELECT * FROM tracks").all()).toHaveLength(1)
   })
 
-  it("streams scan-progress events as the mocked scanFolder reports files processed", async () => {
+  it("streams scan-progress events as the mocked scan reports files processed", async () => {
     dialog.showOpenDialog.mockResolvedValue({ canceled: false, filePaths: ["/music/a"] })
-    countAudioFiles.mockReturnValue(2)
-    scanFolder.mockImplementation(async (_db, folder, onFile) => {
+    syncRoots.mockImplementation(async (_db, _roots, { onTotal, onFile }) => {
+      onTotal(2)
       onFile({ filePath: "/music/a/one.mp3" })
       onFile({ filePath: "/music/a/two.mp3" })
     })
@@ -151,15 +150,14 @@ describe("rescanLibrary", () => {
 
     await rescanLibrary(fakeMainWindow, db)
 
-    expect(scanFolder).toHaveBeenCalledWith(db, "/music/a", expect.any(Function))
-    expect(scanFolder).toHaveBeenCalledWith(db, "/music/b", expect.any(Function))
+    expect(syncRoots).toHaveBeenCalledWith(expect.anything(), ["/music/a", "/music/b"], expect.any(Object))
     expect(watchFolders).toHaveBeenCalledWith(db)
   })
 
   it("streams scan-progress events with phase 'rescan'", async () => {
     db.prepare("INSERT INTO folders (path) VALUES (?)").run("/music/a")
-    countAudioFiles.mockReturnValue(1)
-    scanFolder.mockImplementation(async (_db, folder, onFile) => {
+    syncRoots.mockImplementation(async (_db, _roots, { onTotal, onFile }) => {
+      onTotal(1)
       onFile({ filePath: "/music/a/one.mp3" })
     })
 
