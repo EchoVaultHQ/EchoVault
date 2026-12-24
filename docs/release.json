@@ -1,30 +1,30 @@
 {
-  "tag": "v2.10.11-beta",
+  "tag": "v2.10.10-beta",
   "assets": [
     {
-      "name": "echovault-2.10.11-beta-full.nupkg",
-      "size": 187114127,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.11-beta/echovault-2.10.11-beta-full.nupkg"
+      "name": "echovault-2.10.10-beta-full.nupkg",
+      "size": 189642035,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.10-beta/echovault-2.10.10-beta-full.nupkg"
     },
     {
-      "name": "EchoVault-2.10.11-beta-x64.AppImage",
-      "size": 159295992,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.11-beta/EchoVault-2.10.11-beta-x64.AppImage"
+      "name": "EchoVault-2.10.10-beta-x64.AppImage",
+      "size": 162335224,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.10-beta/EchoVault-2.10.10-beta-x64.AppImage"
     },
     {
-      "name": "EchoVault-2.10.11-beta.Setup.exe",
-      "size": 187872768,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.11-beta/EchoVault-2.10.11-beta.Setup.exe"
+      "name": "EchoVault-2.10.10-beta.Setup.exe",
+      "size": 190364160,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.10-beta/EchoVault-2.10.10-beta.Setup.exe"
     },
     {
-      "name": "echovault_2.10.11.beta_amd64.deb",
-      "size": 121424244,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.11-beta/echovault_2.10.11.beta_amd64.deb"
+      "name": "echovault_2.10.10.beta_amd64.deb",
+      "size": 122370224,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.10-beta/echovault_2.10.10.beta_amd64.deb"
     },
     {
       "name": "RELEASES",
       "size": 87,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.11-beta/RELEASES"
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.10-beta/RELEASES"
     }
   ]
 }
