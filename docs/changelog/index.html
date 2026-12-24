@@ -132,7 +132,7 @@
           <section class="rel-sec"><h3>Improved</h3><ul><li>Apple Music now streams in AAC 256 kbps. Lossless and Hi-Res are no longer available for it.</li><li>The equalizer, volume normalization and the native engine no longer apply to Apple Music tracks. Local files and your library uploads are unaffected.</li><li>The first launch needs an internet connection so the Widevine component can install. If Apple Music doesn't play at first, restart the app.</li></ul></section>
           <section class="rel-sec"><h3>Fixes</h3><ul><li>Apple Music lists no longer label tracks Lossless or Hi-Res.</li><li>Album, playlist and artist pages have one back button: the arrows at the top.</li></ul></section>
           <section class="rel-sec"><h3>Cleaning up</h3><ul><li>Files downloaded by earlier versions stay in <code>~/.config/echovault/apple/fairplay/</code> (inside WSL on Windows). You can delete that folder.</li></ul></section>
-          <section class="rel-sec"><h3>macOS</h3><ul><li>No macOS download for this release. macOS stays on 2.10.8.</li></ul></section>
+          <section class="rel-sec"><h3>macOS</h3><ul><li>The <code>.dmg</code> is for Apple Silicon Macs. The app isn't signed by Apple, so you may need to run <code>xattr -cr /Applications/EchoVault.app</code> once.</li></ul></section>
           <p class="rel-foot"><a href="https://github.com/EchoVaultHQ/EchoVault/releases/tag/v2.10.11-beta" target="_blank" rel="noopener">Notes and installers on GitHub<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></p>
         </article>
 
@@ -662,7 +662,7 @@
             <h3>Download</h3>
             <ul>
               <li><a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-os="windows">Windows</a></li>
-              <li><a href="https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.8-beta/EchoVault.dmg" data-os="mac">macOS (Apple Silicon)</a></li>
+              <li><a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-os="mac">macOS (Apple Silicon)</a></li>
               <li><a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-os="linux">Linux (AppImage)</a></li>
               <li><a href="https://github.com/EchoVaultHQ/EchoVault/releases" data-deb>Debian and Ubuntu (.deb)</a></li>
               <li><a href="https://pypi.org/project/EchoVault-CLI/" target="_blank" rel="noopener">Command line (PyPI)<svg class="lucide ext" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg><span class="sr-only">(opens in a new tab)</span></a></li>
