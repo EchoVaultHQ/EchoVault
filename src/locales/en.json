@@ -1202,7 +1202,6 @@
     "nextPage": "Next page",
     "pageOf": "Page {page} of {total}",
     "playTrack": "Play {title}",
-    "badge": { "hires": "Hi-Res", "lossless": "Lossless" },
     "errors": {
       "partial": "Couldn't load the rest of this playlist.",
       "load": "Couldn't reach Apple Music. Check your connection and try again.",

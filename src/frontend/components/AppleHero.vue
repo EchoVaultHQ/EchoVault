@@ -19,7 +19,7 @@
         <span>{{ kindLabel }}</span>
         <span v-if="tracks.length">· {{ t("tracks.count", tracks.length) }}</span>
         <span v-if="totalLength">· {{ totalLength }}</span>
-        <span v-if="tier" class="quality" :class="`tier-${tier}`">{{ t(`apple.badge.${tier}`) }}</span>
+        <span v-if="tracks.length" class="quality">AAC</span>
       </p>
       <div v-if="tracks.length" class="hero-actions">
         <button class="hero-play" type="button" @click="emit('play')">
@@ -60,14 +60,6 @@ const coverUrl = computed(() => (props.detail.cover ? `echovault://${props.detai
 const totalLength = computed(() => {
   const secs = props.tracks.reduce((n, x) => n + (Number(x.duration) || 0), 0)
   return secs > 0 ? formatTotalDuration(secs) : ""
-})
-
-// Best tier on the page: hi-res if any track has it, else lossless if any does.
-const tier = computed(() => {
-  const all = props.tracks.flatMap((x) => x.audioTraits || [])
-  if (all.includes("hi-res-lossless")) return "hires"
-  if (all.includes("lossless")) return "lossless"
-  return ""
 })
 
 const palette = ref(null)
@@ -174,11 +166,6 @@ watch(
   border: 1px solid var(--border-strong);
   font-size: var(--font-size-xs);
   font-weight: 600;
-}
-
-.quality.tier-hires {
-  color: var(--meter-low);
-  border-color: color-mix(in srgb, var(--meter-low) 45%, transparent);
 }
 
 .hero-actions {

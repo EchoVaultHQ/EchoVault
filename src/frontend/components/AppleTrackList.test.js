@@ -4,6 +4,7 @@ import { mount } from "@vue/test-utils"
 import { createPinia } from "pinia"
 import { createI18n } from "vue-i18n"
 import AppleTrackList from "./AppleTrackList.vue"
+import AppleHero from "./AppleHero.vue"
 import en from "../../locales/en.json"
 
 describe("AppleTrackList", () => {
@@ -20,5 +21,20 @@ describe("AppleTrackList", () => {
       await wrapper.setProps({ tracks: list })
       expect(rows()).toEqual(list.map((t, i) => `${i + 1}${t.title}`))
     }
+  })
+})
+
+describe("Apple quality labels", () => {
+  // The catalog advertises its masters; what plays here is always AAC.
+  const tracks = [{ apple_id: "1", title: "a", audioTraits: ["lossless", "hi-res-lossless"] }]
+  const global = () => ({ plugins: [createPinia(), createI18n({ legacy: false, locale: "en", messages: { en } })] })
+
+  it.each([
+    ["list", AppleTrackList, { tracks }],
+    ["page header", AppleHero, { tracks, detail: { name: "p" }, kind: "playlist" }],
+  ])("never promises lossless in the %s", (_name, component, props) => {
+    const text = mount(component, { props, global: { ...global(), stubs: { ShaderBackground: true } } }).text()
+    expect(text).toContain("AAC")
+    expect(text).not.toMatch(/lossless|hi-res/i)
   })
 })
