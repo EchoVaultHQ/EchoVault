@@ -2,9 +2,16 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <id>https://echovaulthq.github.io/EchoVault/changelog/</id>
   <title>EchoVault releases</title>
-  <updated>2026-12-24T11:03:17Z</updated>
+  <updated>2026-12-24T14:05:57Z</updated>
   <link rel="self" href="https://echovaulthq.github.io/EchoVault/changelog/feed.xml" />
   <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/" />
+  <entry>
+    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.10-beta</id>
+    <title>EchoVault 2.10.10 Beta</title>
+    <updated>2026-12-24T14:05:57Z</updated>
+    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-10-10" />
+    <content type="html">&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Immersive mode is redesigned: artwork fills the window, with lyrics, track info and a new player bar on top.&lt;/li&gt;&lt;li&gt;Animated album art from Apple Music where an album has it. Off by default: Settings &amp;gt; Connectors.&lt;/li&gt;&lt;li&gt;The mini player is now a compact card coloured by the album art, with lyrics and queue.&lt;/li&gt;&lt;li&gt;Apple Music Home is redesigned, with your last played item up front and personal recommendations.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Improved&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;New files added to your library are imported through the native engine, and open screens refresh.&lt;/li&gt;&lt;li&gt;Loudness is measured for several albums at once.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;With the native engine, volume, EQ and loudness settings now carry over between local songs and Apple Music.&lt;/li&gt;&lt;li&gt;A restored Apple Music song now resumes after reopening the app, and a restored local song moves the seek bar again.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;macOS&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;No macOS download for this release. macOS stays on 2.10.8.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.10.9-beta</id>
     <title>EchoVault 2.10.9 Beta</title>
@@ -137,12 +144,5 @@
     <updated>2026-07-13T12:00:47Z</updated>
     <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-7" />
     <content type="html">&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Enhanced tracks (AI-upscaled MP3 → FLAC) now automatically group into their own Enhanced Songs system playlist, right alongside Liked Songs.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Like button did nothing when clicked (player bar, Immersive Mode, and Home) — a Vue event-binding bug was swallowing the click before it ever reached the track.&lt;/li&gt;&lt;li&gt;&amp;quot;Enhance to FLAC (AI)&amp;quot; always failed with a database error (&amp;quot;Too few parameter values were provided&amp;quot;) — the enhanced track insert was missing a required column value.&lt;/li&gt;&lt;li&gt;Track &amp;quot;...&amp;quot; menu could render off-screen past the right edge of the window — it now anchors to the button and opens leftward instead of guessing a fixed width.&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <id>tag:github.com,2025:EchoVaultHQ/EchoVault/v2.5.6-beta</id>
-    <title>EchoVault 2.5.6 Beta</title>
-    <updated>2026-07-12T16:37:24Z</updated>
-    <link rel="alternate" href="https://echovaulthq.github.io/EchoVault/changelog/#v2-5-6" />
-    <content type="html">&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Redesigned Immersive Mode&lt;/strong&gt; — new header controls, cleaner layout, like button moved under the track title, and the background now shows your album art bleeding in behind the lyrics instead of a flat blur. Press &lt;code&gt;Esc&lt;/code&gt; to exit.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Redesigned Player Bar&lt;/strong&gt; — now a floating, rounded control bar with a cleaner icon set and playback controls grouped together.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Redesigned Play Queue&lt;/strong&gt; — album art thumbnails for every track, a cleaner list, and a proper empty-state message.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Redesigned song list menu&lt;/strong&gt; — the &amp;quot;...&amp;quot; menu on each track now has icons, and you can Like/Unlike a song directly from it.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Fixes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Fixed liked-song and shuffle icons sometimes showing as a dark, unreadable blob instead of highlighting properly&lt;/li&gt;&lt;li&gt;Fixed the &amp;quot;...&amp;quot; menu in Immersive Mode getting clipped/cut off&lt;/li&gt;&lt;li&gt;Fixed your chosen accent color not applying until you opened Settings — it now applies immediately on launch&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
