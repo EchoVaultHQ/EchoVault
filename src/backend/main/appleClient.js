@@ -513,6 +513,22 @@ export function createAppleClient({
         log.warn("apple :: recent played fetch failed:", err.message)
       }
       try {
+        const recs = await apiRequest("/v1/me/recommendations?limit=10", { requireUser: true })
+        // A group recommendation holds its rows one level down.
+        const groups = (recs?.data || []).flatMap((r) => r.relationships?.recommendations?.data || [r])
+        let added = 0
+        for (const group of groups) {
+          const items = (group.relationships?.contents?.data || []).map(normalizeCard).filter((c) => c.name)
+          const title = group.attributes?.title?.stringForDisplay
+          if (!title || !items.length) continue
+          shelves.push({ id: `rec-${group.id}`, title, items })
+          // Every card's cover is cached before Home shows, so keep the page short.
+          if (++added === 6) break
+        }
+      } catch (err) {
+        log.warn("apple :: recommendations fetch failed:", err.message)
+      }
+      try {
         const added = await apiRequest("/v1/me/library/recently-added?limit=15", { requireUser: true })
         if (added?.data?.length) {
           shelves.push({ id: "recently-added", title: "Recently Added", items: added.data.map(normalizeCard) })
