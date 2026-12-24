@@ -175,35 +175,53 @@ describe("createLoudnessScan", () => {
     expect(job.getState().phase).toBe("idle")
   })
 
+  const singles = (n) => Array.from({ length: n }, (_, i) => row(i + 1, ""))
+
+  it("keeps several groups in flight, so the engine can measure them side by side", async () => {
+    let open
+    const gate = new Promise((r) => (open = r))
+    const engine = fakeEngine((paths) => paths.map((p) => measured(p)), { gates: Array(10).fill(gate) })
+    const { job, store, releaseEngine } = make({ rows: singles(10), engine })
+    await job.start()
+    expect(engine.scan).toHaveBeenCalledTimes(4)
+    open()
+    await job.whenIdle()
+    expect(store.saved.tracks.size).toBe(10)
+    expect(job.getState()).toMatchObject({ phase: "done", done: 10 })
+    expect(releaseEngine).toHaveBeenCalledTimes(1)
+  })
+
   it("keeps what it measured, reports the error, and releases the engine when the engine fails midway", async () => {
     let n = 0
     const engine = {
       scan: vi.fn(async (paths, { onFile }) => {
         if (++n === 2) throw Object.assign(new Error("engine exited"), { code: "not_running" })
+        await Promise.resolve()
         paths.forEach((p) => onFile(measured(p)))
         return { files: [], album: { replaygain_gain_db: -3, peak: 1 } }
       }),
     }
-    const { job, store, releaseEngine } = make({ rows: [row(1, "A"), row(2, "B"), row(3, "C")], engine })
+    const { job, store, releaseEngine } = make({ rows: singles(10), engine })
     await job.start()
     await job.whenIdle()
-    expect([...store.saved.tracks.keys()]).toEqual([1]) // album A was kept
-    expect(job.getState()).toMatchObject({ phase: "error", done: 1, error: { code: "not_running" } })
+    expect(engine.scan).toHaveBeenCalledTimes(4) // nothing new after the failure
+    expect([...store.saved.tracks.keys()]).toEqual([1, 3, 4]) // the others in flight were kept
+    expect(job.getState()).toMatchObject({ phase: "error", done: 3, error: { code: "not_running" } })
     expect(releaseEngine).toHaveBeenCalledTimes(1)
   })
 
-  it("stops after the album being measured when cancelled, and a later scan resumes", async () => {
+  it("stops after the groups being measured when cancelled, and a later scan resumes", async () => {
     let open
     const gate = new Promise((r) => (open = r))
-    const engine = fakeEngine((paths) => paths.map((p) => measured(p)), { gates: [gate] })
-    const { job, store } = make({ rows: [row(1, "A"), row(2, "B"), row(3, "C")], engine })
+    const engine = fakeEngine((paths) => paths.map((p) => measured(p)), { gates: Array(4).fill(gate) })
+    const { job, store } = make({ rows: singles(10), engine })
     await job.start()
     expect(job.cancel()).toEqual({ ok: true, running: true })
     expect(job.getState().phase).toBe("stopping")
     open()
     await job.whenIdle()
-    expect(engine.scan).toHaveBeenCalledTimes(1) // the album in progress finished, nothing after it
-    expect([...store.saved.tracks.keys()]).toEqual([1])
+    expect(engine.scan).toHaveBeenCalledTimes(4) // the four in progress finished, nothing after them
+    expect([...store.saved.tracks.keys()]).toEqual([1, 2, 3, 4])
     expect(job.getState().phase).toBe("canceled")
   })
 

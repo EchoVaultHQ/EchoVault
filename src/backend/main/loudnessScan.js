@@ -27,6 +27,9 @@ export function planGroups(rows) {
   return [...groups.values()].filter((g) => g.pending)
 }
 
+/** Scans sent to the engine at once; it runs at most this many side by side. */
+const IN_FLIGHT = 4
+
 const finite = (n) => typeof n === "number" && Number.isFinite(n)
 
 export function idleState() {
@@ -54,40 +57,49 @@ export function createLoudnessScan({ store, leaseEngine, releaseEngine, emit = (
 
   async function run(engine, groups) {
     let done = 0
-    try {
-      for (const group of groups) {
-        if (cancelRequested) {
-          publish({ phase: "canceled" })
-          return
+    let next = 0
+    let failure = null
+
+    async function measureGroup(group) {
+      const byPath = new Map(group.tracks.map((t) => [t.file_path, t]))
+      const measured = []
+      const result = await engine.scan(
+        group.tracks.map((t) => t.file_path),
+        {
+          onFile: (ev) => {
+            const track = byPath.get(ev.path)
+            if (!track) return
+            const l = ev.loudness
+            const peak = finite(l?.true_peak) ? l.true_peak : l?.sample_peak
+            if (l && finite(l.integrated_lufs) && finite(l.replaygain_gain_db) && finite(peak) && peak > 0) {
+              store.saveTrack(track.id, { lufs: l.integrated_lufs, gainDb: l.replaygain_gain_db, peak })
+              measured.push(track.id)
+            } else {
+              // silent, too short, or unreadable: do not try this file again on every scan
+              store.saveTrack(track.id, null)
+            }
+            done += 1
+            publish({ done, title: track.title ?? "" })
+          },
         }
-        const byPath = new Map(group.tracks.map((t) => [t.file_path, t]))
-        const measured = []
-        const result = await engine.scan(
-          group.tracks.map((t) => t.file_path),
-          {
-            onFile: (ev) => {
-              const track = byPath.get(ev.path)
-              if (!track) return
-              const l = ev.loudness
-              const peak = finite(l?.true_peak) ? l.true_peak : l?.sample_peak
-              if (l && finite(l.integrated_lufs) && finite(l.replaygain_gain_db) && finite(peak) && peak > 0) {
-                store.saveTrack(track.id, { lufs: l.integrated_lufs, gainDb: l.replaygain_gain_db, peak })
-                measured.push(track.id)
-              } else {
-                // silent, too short, or unreadable: do not try this file again on every scan
-                store.saveTrack(track.id, null)
-              }
-              done += 1
-              publish({ done, title: track.title ?? "" })
-            },
-          }
-        )
-        const album = result.album
-        if (measured.length && album && finite(album.replaygain_gain_db) && finite(album.peak) && album.peak > 0) {
-          store.saveAlbum(measured, { gainDb: album.replaygain_gain_db, peak: album.peak })
-        }
+      )
+      const album = result.album
+      if (measured.length && album && finite(album.replaygain_gain_db) && finite(album.peak) && album.peak > 0) {
+        store.saveAlbum(measured, { gainDb: album.replaygain_gain_db, peak: album.peak })
       }
-      publish({ phase: "done", title: "" })
+    }
+
+    // The engine measures separate scans side by side, so keep a few in flight.
+    async function worker() {
+      while (next < groups.length && !cancelRequested && !failure) {
+        await measureGroup(groups[next++]).catch((err) => (failure ??= err))
+      }
+    }
+
+    try {
+      await Promise.all(Array.from({ length: IN_FLIGHT }, worker))
+      if (failure) throw failure
+      publish(next < groups.length ? { phase: "canceled" } : { phase: "done", title: "" })
     } catch (err) {
       log.warn?.(`loudness :: scan stopped :: ${err.code ?? ""} ${err.message}`)
       publish({ phase: "error", error: { code: err.code ?? "failed", message: err.message } })
@@ -130,7 +142,7 @@ export function createLoudnessScan({ store, leaseEngine, releaseEngine, emit = (
     }
   }
 
-  /** Stop after the album being measured (the engine cannot cancel a scan in progress). */
+  /** Stop after the albums being measured (the engine cannot cancel a scan in progress). */
   function cancel() {
     if (!running) return { ok: true, running: false }
     cancelRequested = true
