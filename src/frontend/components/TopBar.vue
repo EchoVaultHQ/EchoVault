@@ -233,6 +233,7 @@ function onInput() {
       const terms = await window.api.apple.getSuggestions(q)
       if (mine === suggestSeq) suggestions.value = (terms || []).slice(0, 7)
     } catch (err) {
+      if (mine === suggestSeq) suggestions.value = []
       window.api?.warn?.(`search :: suggestions failed: ${err?.message || err}`)
     }
   }, 180)

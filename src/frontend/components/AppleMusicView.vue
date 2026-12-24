@@ -204,6 +204,7 @@ import IconButton from "./ui/IconButton.vue"
 import AppleHero from "./AppleHero.vue"
 import AppleSkeletons from "./AppleSkeletons.vue"
 import AppleTrackList from "./AppleTrackList.vue"
+import { nextLoadId } from "../utils/applePlay.js"
 
 const { t } = useI18n()
 const router = useRouter()
@@ -457,10 +458,8 @@ async function fetchCardDetail(item) {
   if (!id || !kind || !window.api?.apple) return null
   const load = { album: "getAlbum", playlist: "getPlaylist", artist: "getArtist" }[kind]
   const data = await window.api.apple[load](id)
-  return { ...data, kind, loadId: ++loadCount, loadingMore: Boolean(data?.next) }
+  return { ...data, kind, loadId: nextLoadId(), loadingMore: Boolean(data?.next) }
 }
-
-let loadCount = 0
 
 // Fetch a long playlist's remaining pages. Runs to the end even if the user
 // leaves the page, because the queue may be playing from it.
@@ -513,7 +512,11 @@ async function openCard(item) {
   } catch (err) {
     if (mine !== openToken) return
     detail.value = null
-    fail("open", err, () => openCard(item))
+    const fromOutside = cameFromOutside
+    fail("open", err, () => {
+      openCard(item)
+      cameFromOutside = fromOutside // openCard cleared it; a retry is the same visit
+    })
   } finally {
     if (mine === openToken) detailLoading.value = false
   }

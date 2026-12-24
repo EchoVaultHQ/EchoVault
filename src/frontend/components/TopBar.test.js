@@ -197,3 +197,26 @@ describe("TopBar.vue Apple suggestions", () => {
     expect(store.query).toBe("")
   })
 })
+
+describe("TopBar.vue failed suggestions", () => {
+  afterEach(() => delete window.api.apple)
+
+  it("drops the old list when the next request fails", async () => {
+    setActivePinia(createPinia())
+    window.api.apple = {
+      getStatus: vi.fn().mockResolvedValue({ signedIn: true }),
+      onSetupProgress: vi.fn(() => () => {}),
+      onAuthState: vi.fn(() => () => {}),
+      getSuggestions: vi.fn().mockResolvedValueOnce(["old"]).mockRejectedValue(new Error("boom")),
+    }
+    const { wrapper } = await mountBar()
+    const input = wrapper.find("#global-search-input")
+    await input.trigger("focus")
+    for (const text of ["ab", "abc"]) {
+      await input.setValue(text)
+      await wait(220)
+      await flushPromises()
+    }
+    expect(wrapper.findComponent(CommandMenu).props("open")).toBe(false)
+  })
+})

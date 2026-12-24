@@ -101,21 +101,36 @@
           </template>
         </section>
 
-        <section v-if="apple.albums.length" class="results-section">
+        <section v-if="localAlbums.length || apple.albums.length" class="results-section">
           <div class="section-header">
             <h3>{{ t('search.albums') }}</h3>
           </div>
-          <h4 class="source-label">{{ t('search.appleMusic') }}</h4>
-          <div class="playlists-grid">
+          <template v-if="localAlbums.length">
+            <h4 v-if="connected" class="source-label">{{ t('search.inLibrary') }}</h4>
+            <div class="playlists-grid">
+              <EntityCard
+                v-for="(song, i) in localAlbums"
+                :key="song.album"
+                :cover="song.coverDataUrl"
+                :title="song.album"
+                :subtitle="song.artist"
+                :playable="false"
+                :index="i"
+                @open="openAlbum(song.album)"
+              />
+            </div>
+          </template>
+          <h4 v-if="apple.albums.length" class="source-label">{{ t('search.appleMusic') }}</h4>
+          <div v-if="apple.albums.length" class="playlists-grid">
             <EntityCard
               v-for="(album, i) in apple.albums"
               :key="album.id"
               :cover="appleCover(album)"
               :title="album.name"
               :subtitle="album.subtitle"
-              :playable="false"
               :index="i"
               @open="openApple(album)"
+              @play="playCard(album)"
             />
           </div>
         </section>
@@ -148,9 +163,9 @@
                 :cover="appleCover(playlist)"
                 :title="playlist.name"
                 :subtitle="playlist.subtitle"
-                :playable="false"
                 :index="i"
                 @open="openApple(playlist)"
+                @play="playCard(playlist)"
               />
             </div>
           </template>
@@ -161,12 +176,13 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from "vue"
+import { ref, computed, nextTick, onActivated, watch } from "vue"
 import { useI18n } from "vue-i18n"
-import { useRouter } from "vue-router"
+import { onBeforeRouteLeave, useRouter } from "vue-router"
 import { useSearchStore } from "../store/search.js"
 import { useAppleStore } from "../store/apple.js"
 import { useAppleSearch } from "../utils/useAppleSearch.js"
+import { playAppleCard } from "../utils/applePlay.js"
 import { usePlayerStore } from "../store/player.js"
 import { attachCoverUrl, formatDurationVerbose } from "../utils/trackFormat.js"
 import TrackList from "./TrackList.vue"
@@ -197,6 +213,16 @@ const {
 } = useAppleSearch(query)
 
 const APPLE_PREVIEW = 5
+// Albums are not part of the local search result; the matching songs carry them.
+const localAlbums = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  const byName = new Map()
+  for (const song of tracks.value) {
+    if (song.album?.toLowerCase().includes(q) && !byName.has(song.album)) byName.set(song.album, song)
+  }
+  return [...byName.values()]
+})
+
 const showAll = ref(false)
 watch(query, () => (showAll.value = false))
 const appleSongs = computed(() => (showAll.value ? apple.value.songs : apple.value.songs.slice(0, APPLE_PREVIEW)))
@@ -209,6 +235,7 @@ const totalCount = computed(
     tracks.value.length +
     artists.value.length +
     playlists.value.length +
+    localAlbums.value.length +
     Object.values(apple.value).reduce((n, list) => n + (list?.length || 0), 0)
 )
 const hasResults = computed(() => totalCount.value > 0)
@@ -259,6 +286,39 @@ function openApple(card) {
   appleStore.pendingCard = card
   router.push("/apple")
 }
+
+function openAlbum(name) {
+  router.push(`/library/album/${encodeURIComponent(name)}`)
+}
+
+async function playCard(card) {
+  try {
+    if (await playAppleCard(card, player)) return
+  } catch (err) {
+    window.api?.warn?.(`search :: apple play failed: ${err?.message || err}`)
+  }
+  document.dispatchEvent(new CustomEvent("show-toast", { detail: { message: t("apple.errors.play"), type: "error" } }))
+}
+
+// The page is kept alive (see App.vue): coming back with the same query keeps
+// "show all" and the scroll position.
+const scroller = () => document.querySelector(".content-area")
+let left = null
+
+onBeforeRouteLeave(() => {
+  left = { query: search.query, top: scroller()?.scrollTop || 0 }
+})
+
+onActivated(() => {
+  if (!left) return
+  const top = left.query === search.query ? left.top : 0
+  runSearch(search.query) // likes and playlists may have changed meanwhile
+  appleStore.fetchStatus().catch((err) => window.api?.warn?.(`search :: apple status failed: ${err?.message || err}`))
+  nextTick(() => requestAnimationFrame(() => {
+    const el = scroller()
+    if (el) el.scrollTop = top
+  }))
+})
 
 function openArtist(artistId) {
   router.push(`/artists/${artistId}`)

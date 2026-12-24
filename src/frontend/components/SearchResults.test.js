@@ -185,3 +185,67 @@ describe("SearchResults.vue with Apple Music", () => {
     expect(player.queue.map((s) => s.file_path)).toEqual(["/m/1.flac"])
   })
 })
+
+describe("SearchResults.vue polish", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    delete window.api.apple
+  })
+
+  it("keeps show all and scroll when coming back", async () => {
+    connect(vi.fn().mockResolvedValue(apple({ songs: songs("x", 8) })))
+    window.api.searchAll.mockResolvedValue(none)
+    window.api.getPlaylists.mockResolvedValue([])
+    setActivePinia(createPinia())
+    useSearchStore().query = "a"
+    const area = document.body.appendChild(document.createElement("div"))
+    area.className = "content-area"
+    Object.defineProperty(area, "scrollTop", { value: 0, writable: true })
+    const router = createTestRouter([
+      { path: "/search", component: SearchResults },
+      { path: "/apple", component: { template: "<div/>" } },
+    ])
+    router.push("/search")
+    await router.isReady()
+    const App = { template: '<router-view v-slot="{ Component }"><KeepAlive include="SearchResults"><component :is="Component" /></KeepAlive></router-view>' }
+    const w = mountWithPlugins(App, { router })
+    await flushPromises()
+    await w.find(".show-all").trigger("click")
+    area.scrollTop = 300
+    await router.push("/apple")
+    area.scrollTop = 0
+    await router.push("/search")
+    await new Promise((r) => setTimeout(r, 50))
+    expect(area.scrollTop).toBe(300)
+    expect(w.findComponent(AppleTrackList).props("tracks")).toHaveLength(8)
+    expect(window.api.apple.search).toHaveBeenCalledTimes(1)
+    area.remove()
+  })
+
+  it("plays an Apple playlist from its card, all pages", async () => {
+    connect(vi.fn().mockResolvedValue(apple({ playlists: [{ id: "pl.1", type: "playlists", name: "Mix" }] })))
+    window.api.apple.getPlaylist = vi.fn().mockResolvedValue({ tracks: songs("p", 1), next: "n2", coverUrl: "c" })
+    window.api.apple.getPlaylistPage = vi.fn().mockResolvedValue({ tracks: songs("q", 1), next: null })
+    const w = await mountSearch("a", none)
+    w.findComponent(EntityCard).vm.$emit("play")
+    await flushPromises()
+    expect(usePlayerStore().queue.map((s) => s.title)).toEqual(["p song 0", "q song 0"])
+  })
+
+  it("lists albums from your own files whose name matches", async () => {
+    const router = createTestRouter()
+    const push = vi.spyOn(router, "push")
+    const w = await mountSearch("blue", {
+      ...none,
+      tracks: [
+        { ...track, album: "Blue Train" },
+        { ...track, id: 2, file_path: "/m/2.flac", album: "Blue Train" },
+        { ...track, id: 3, file_path: "/m/3.flac", album: "Other" },
+      ],
+    }, router)
+    const cards = w.findAllComponents(EntityCard)
+    expect(cards.map((c) => c.props("title"))).toEqual(["Blue Train"])
+    cards[0].vm.$emit("open")
+    expect(push).toHaveBeenCalledWith("/library/album/Blue%20Train")
+  })
+})

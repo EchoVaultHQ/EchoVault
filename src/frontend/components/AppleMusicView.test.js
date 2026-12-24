@@ -64,3 +64,20 @@ describe("AppleMusicView.vue tabs", () => {
     expect(wrapper.findComponent({ name: "Tabs" }).props("items").map((i) => i.id)).toEqual(["home", "library"])
   })
 })
+
+describe("AppleMusicView.vue retry", () => {
+  it("still returns to search after a failed open and retry", async () => {
+    window.api.apple = {
+      getStatus: vi.fn().mockResolvedValue({ supported: true, helperPresent: true, runtimeReady: true, signedIn: true }),
+      onSetupProgress: vi.fn(() => () => {}),
+      onAuthState: vi.fn(() => () => {}),
+      getHome: vi.fn().mockResolvedValue({ shelves: [] }),
+      getPlaylist: vi.fn().mockRejectedValueOnce(new Error("boom")).mockResolvedValue({ name: "Mix", tracks: [], next: null }),
+    }
+    const { wrapper, back } = await mountView({ ...card })
+    await wrapper.find(".error-bar button").trigger("click")
+    await flushPromises()
+    wrapper.findComponent(AppleHero).vm.$emit("back")
+    expect(back).toHaveBeenCalledTimes(1)
+  })
+})
