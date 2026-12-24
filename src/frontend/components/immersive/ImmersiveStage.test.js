@@ -88,6 +88,18 @@ describe("ImmersiveStage.vue", () => {
     expect(wrapper.find("img.stage-still").exists()).toBe(true)
   })
 
+  it("keeps the same video playing across one album's tracks", async () => {
+    await mountStage()
+    const element = video().element
+    player.currentTrack = track({ file_path: "/b.flac" })
+    await flushPromises()
+    expect(video().element).toBe(element)
+    expect(window.api.apple.motionArt).toHaveBeenCalledTimes(1)
+    player.currentTrack = track({ file_path: "/c.flac", album: "Other" })
+    await flushPromises()
+    expect(window.api.apple.motionArt).toHaveBeenCalledTimes(2)
+  })
+
   it("stays still under reduced motion", async () => {
     document.documentElement.dataset.motion = "reduced"
     await mountStage()

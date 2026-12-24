@@ -4,7 +4,7 @@ import { normalizeName, isSameAlbum, pickVariant } from "./motionArt.js"
 describe("normalizeName", () => {
   it("ignores case, accents and edition suffixes", () => {
     expect(normalizeName("Beyoncé (Deluxe Edition)")).toBe(normalizeName("beyonce"))
-    expect(normalizeName("Midnights - Single")).toBe("midnights")
+    expect(normalizeName("Midnights - Single")).not.toBe("midnights")
     expect(normalizeName("Abbey Road [Remastered]")).toBe("abbey road")
   })
   it("keeps meaningful parentheses and Japanese text", () => {
@@ -43,5 +43,15 @@ describe("pickVariant", () => {
   it("returns null without an H.264 rendition", () => {
     expect(pickVariant(inf(1, "1080x1080", "hvc1.2", "h.m3u8"), base)).toBeNull()
     expect(pickVariant("", base)).toBeNull()
+  })
+})
+
+describe("singles are not their title album", () => {
+  it("does not cross-match either way", () => {
+    const by = (name) => ({ name, artistName: "The Weeknd" })
+    const want = (album) => ({ album, artist: "The Weeknd" })
+    expect(isSameAlbum(want("Starboy - Single"), by("Starboy"))).toBe(false)
+    expect(isSameAlbum(want("Starboy"), by("Starboy - Single"))).toBe(false)
+    expect(isSameAlbum(want("Starboy - Single"), by("Starboy - Single"))).toBe(true)
   })
 })

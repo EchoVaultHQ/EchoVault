@@ -85,6 +85,14 @@ describe("ImmersiveMode.vue", () => {
     expect(wrapper.emitted("close-immersive-mode")).toHaveLength(1)
   })
 
+  it("ignores an Escape that a popover already used", () => {
+    mount()
+    const event = new KeyboardEvent("keydown", { key: "Escape", cancelable: true })
+    event.preventDefault()
+    window.dispatchEvent(event)
+    expect(wrapper.emitted("close-immersive-mode")).toBeFalsy()
+  })
+
   it("has a close button, and drops its listeners on unmount", async () => {
     mount()
     await wrapper.find(".immersive-close").trigger("click")

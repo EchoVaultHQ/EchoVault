@@ -46,8 +46,13 @@ const videoEl = ref(null)
 const videoUrl = ref(null)
 const ready = ref(false)
 let request = 0
+let shownAlbum = null
 
 async function loadMotionArt(track) {
+  // Motion art belongs to the album: the next song on it keeps the loop running.
+  const album = track?.album ? JSON.stringify([track.source, track.album, track.artist]) : null
+  if (album && album === shownAlbum && videoUrl.value) return
+  shownAlbum = album
   const mine = ++request
   videoUrl.value = null
   ready.value = false

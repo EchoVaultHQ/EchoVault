@@ -223,3 +223,15 @@ describe("getMotionArtwork", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2)
   })
 })
+
+describe("getMotionArtwork privacy", () => {
+  it("does not send the account token with the lookup", async () => {
+    const webJwt = makeJwt({ iss: "AMPWebPlay", exp: Math.floor(Date.now() / 1000) + 7200 })
+    const fetchImpl = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) }))
+    const client = createAppleClient({ fetchImpl, devToken: webJwt, storefront: "us", mediaUserToken: "mut-ok" })
+    await client.getMotionArtwork({ album: "Al", artist: "A" })
+    await client.getMotionArtwork({ catalogId: "5" })
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    for (const [, options] of fetchImpl.mock.calls) expect(options.headers["Media-User-Token"]).toBeUndefined()
+  })
+})

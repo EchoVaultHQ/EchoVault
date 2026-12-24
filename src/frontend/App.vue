@@ -85,7 +85,7 @@ let unsubscribeTrayControl = null
 let tourTimer = null
 
 function handleGlobalKeydown(e) {
-  if (isEditableTarget(e.target)) return
+  if (e.defaultPrevented || isEditableTarget(e.target)) return
   const combo = normalizeKeyEvent(e)
   if (!combo) return
   const action = shortcutsStore.actionForCombo(combo)

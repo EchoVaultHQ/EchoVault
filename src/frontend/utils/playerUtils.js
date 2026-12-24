@@ -260,9 +260,8 @@ export function useLyricsSync(player, windowRadius = 3) {
     const timestamps = player.lyrics?.timestamps
     if (timestamps?.length) {
       const t = player.getLiveTime()
-      const idx = timestamps.findIndex(
-        (line) => t >= line.startTime && t < line.endTime
-      )
+      // Last line that has started: a gap between lines holds the one just sung.
+      const idx = timestamps.findLastIndex((line) => t >= line.startTime)
       if (idx !== activeIndex.value) activeIndex.value = idx
     }
     rafHandle = requestAnimationFrame(tickLyricSync)

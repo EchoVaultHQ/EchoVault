@@ -330,7 +330,7 @@ export function createAppleClient({
     return token
   }
 
-  async function apiRequest(apiPath, { method = "GET", body = null, requireUser = false } = {}) {
+  async function apiRequest(apiPath, { method = "GET", body = null, requireUser = false, anonymous = false } = {}) {
     const dev = await fetchDeveloperToken()
     if (!isAsciiGraphic(dev)) throw new Error("apple :: invalid developer token")
     if (requireUser && !state.mediaUserToken) {
@@ -352,7 +352,7 @@ export function createAppleClient({
       "User-Agent": USER_AGENT,
       Accept: "application/json",
     }
-    if (state.mediaUserToken) {
+    if (state.mediaUserToken && !anonymous) {
       headers["Media-User-Token"] = state.mediaUserToken
     }
     if (body !== null) {
@@ -569,11 +569,11 @@ export function createAppleClient({
 
   async function motionAlbumId(sf, { catalogId, album, artist }) {
     if (catalogId) {
-      const json = await apiRequest(`/v1/catalog/${sf}/songs/${catalogId}?include=albums`)
+      const json = await apiRequest(`/v1/catalog/${sf}/songs/${catalogId}?include=albums`, { anonymous: true })
       return json?.data?.[0]?.relationships?.albums?.data?.[0]?.id || null
     }
     const params = new URLSearchParams({ term: `${artist} ${album}`, types: "albums", limit: "10" })
-    const json = await apiRequest(`/v1/catalog/${sf}/search?${params}`)
+    const json = await apiRequest(`/v1/catalog/${sf}/search?${params}`, { anonymous: true })
     const hits = json?.results?.albums?.data || []
     return hits.find((hit) => isSameAlbum({ album, artist }, hit.attributes))?.id || null
   }
@@ -591,7 +591,9 @@ export function createAppleClient({
     const albumId = await motionAlbumId(sf, { catalogId, album, artist })
     let result = null
     if (albumId) {
-      const json = await apiRequest(`/v1/catalog/${sf}/albums/${encodeURIComponent(albumId)}?extend=editorialVideo`)
+      const json = await apiRequest(`/v1/catalog/${sf}/albums/${encodeURIComponent(albumId)}?extend=editorialVideo`, {
+        anonymous: true,
+      })
       const art = json?.data?.[0]?.attributes?.editorialVideo
       const master = art?.motionDetailSquare?.video || art?.motionSquareVideo1x1?.video
       if (master && hostAllowed(master, new Set([MOTION_HOST]))) {

@@ -4,6 +4,7 @@
 const EDITION = /\s*[([][^)\]]*(deluxe|edition|remaster|expanded|anniversary|bonus)[^)\]]*[)\]]/g
 const FEATURING = /[([]?\s*\b(feat\.?|ft\.|featuring)\s.*$/
 
+// "- Single" and "- EP" stay: a title-track single has its own art.
 export function normalizeName(value) {
   return String(value || "")
     .normalize("NFD")
@@ -11,7 +12,6 @@ export function normalizeName(value) {
     .normalize("NFC")
     .toLowerCase()
     .replace(EDITION, "")
-    .replace(/\s*-\s*(single|ep)\s*$/, "")
     .replace(/[^\p{L}\p{N}\p{M}]+/gu, " ")
     .trim()
 }

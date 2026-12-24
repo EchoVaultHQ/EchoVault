@@ -108,7 +108,7 @@ watch(() => player.currentTrack?.file_path, () => (showPlain.value = false))
 
 const close = () => emit("close-immersive-mode")
 const onKeydown = (e) => {
-  if (e.key !== "Escape") return
+  if (e.key !== "Escape" || e.defaultPrevented) return
   if (queueOpen.value) queueOpen.value = false
   else close()
 }
@@ -129,8 +129,10 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
   --inset: clamp(24px, 5vw, 80px);
 }
 
-.immersive.is-idle {
-  cursor: none;
+/* Buttons and the seek bar set their own cursor, so override them too */
+.immersive.is-idle,
+.immersive.is-idle :deep(*) {
+  cursor: none !important;
 }
 
 .chrome {
