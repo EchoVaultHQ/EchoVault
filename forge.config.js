@@ -5,6 +5,9 @@ const { FuseV1Options, FuseVersion } = require("@electron/fuses")
 module.exports = {
   // IMP : dont touch the packagerConfig
   packagerConfig: {
+    // EVS refuses to VMP-sign the macOS framework if packager writes this digest into it.
+    // Asar integrity is still validated through Info.plist.
+    asarIntegrityDigest: false,
     icon: path.join(__dirname, "src/frontend/assets/icons/app-icon"),
     executableName: "echovault",
     // The Widevine build of Electron is released by castlabs, not on the stock mirror.

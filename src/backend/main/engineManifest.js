@@ -5,13 +5,16 @@
 //
 // The binary ships inside the app: scripts/fetch-engine.mjs downloads it at
 // package time and verifies it against the sha256 below.
-// No "darwin-arm64" in 0.1.0-beta.2: it was released without a macOS binary, so
-// macOS cannot be packaged until a release has one.
 export const ENGINE_MANIFEST = {
   version: "0.1.0-beta.2",
   protocolVersion: 1,
   baseUrl: "https://github.com/EchoVaultHQ/Echovault-Engine/releases/download/v0.1.0-beta.2",
   binaries: {
+    "darwin-arm64": {
+      file: "echovault-engine-darwin-arm64",
+      sha256: "b9a6d280f214237d9eb155d69c28fa49d6397a9e529283c4697833063af84952",
+      bytes: 3232752,
+    },
     "linux-x64": {
       file: "echovault-engine-linux-x64",
       sha256: "77e583904eddb4d444470ac70107d37fe89085258910748455e102427bd945d5",
