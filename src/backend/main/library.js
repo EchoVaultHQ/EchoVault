@@ -22,6 +22,7 @@ import {
   GET_ARTIST_BY_NAME,
   GET_FOLDER_REMOVAL_IMPACT,
   GET_TOTAL_TRACK_COUNT,
+  DELETE_TRACK_LOCATIONS_BY_FOLDER,
 } from "../db/queries.js"
 
 // A scan can be cancelled from the UI: aborting kills the scanning engine.
@@ -43,6 +44,17 @@ function relation(a, b) {
   if (x.startsWith(y + path.sep)) return "inside"
   if (y.startsWith(x + path.sep)) return "contains"
   return null
+}
+
+/** The folders that are not inside another one in the list. */
+export function rootFolders(paths) {
+  return paths.filter((p) => !paths.some((other) => relation(p, other) === "inside"))
+}
+
+/** Every stored folder row at or under `folderPath`: the scan keeps one per subfolder. */
+function familyOf(db, folderPath) {
+  const below = db.prepare(GET_FOLDER_PATHS).all().map((f) => f.path).filter((p) => relation(p, folderPath) === "inside")
+  return [folderPath, ...below]
 }
 
 /** Warnings for folders being added: exact duplicates, or nested inside / around an existing one. */
@@ -139,17 +151,33 @@ export async function addFolder(mainWindow, db) {
   return getFolders(db)
 }
 
+const ROLLED_UP = ["trackCount", "totalSize", "losslessCount", "lossyCount", "alacCount", "loudnessScanned"]
+
+/** The folders the user added, each with the counts of its whole tree. */
 export function getFolders(db) {
-  return db
-    .prepare(GET_FOLDERS_WITH_TRACK_COUNT)
-    .all()
-    .map((f) => ({ ...f, health: folderHealth(f.path) }))
+  const rows = db.prepare(GET_FOLDERS_WITH_TRACK_COUNT).all()
+  const roots = new Set(rootFolders(rows.map((f) => f.path)))
+  return rows
+    .filter((f) => roots.has(f.path))
+    .map((root) => {
+      const total = { ...root, health: folderHealth(root.path) }
+      for (const row of rows) {
+        if (relation(row.path, root.path) !== "inside") continue
+        for (const key of ROLLED_UP) if (key in row) total[key] = (total[key] || 0) + row[key]
+      }
+      return total
+    })
 }
 
 /** What removing this folder would take with it, for the confirmation dialog. */
 export function getFolderRemovalImpact(db, folderPath) {
-  const row = db.prepare(GET_FOLDER_REMOVAL_IMPACT).get(folderPath) || {}
-  return { tracks: row.tracks || 0, plays: row.plays || 0, inPlaylists: row.inPlaylists || 0 }
+  const impact = { tracks: 0, plays: 0, inPlaylists: 0 }
+  const query = db.prepare(GET_FOLDER_REMOVAL_IMPACT)
+  for (const folder of familyOf(db, folderPath)) {
+    const row = query.get(folder) || {}
+    for (const key of Object.keys(impact)) impact[key] += row[key] || 0
+  }
+  return impact
 }
 
 export async function rescanFolder(mainWindow, db, folderPath) {
@@ -158,27 +186,28 @@ export async function rescanFolder(mainWindow, db, folderPath) {
 }
 
 export function removeFolder(db, folderPath) {
-  // Promote any track whose primary copy lives in this folder to a
-  // surviving location elsewhere *before* deleting the folder - DELETE_FOLDER
-  // cascades to tracks/track_locations immediately, so this must run first.
-  const folder = db.prepare(GET_FOLDER_ID_BY_PATH).get(folderPath)
-  if (folder) {
-    const paths = db.prepare(GET_TRACK_PATHS_BY_FOLDER).all(folder.id).map((t) => t.file_path)
-    for (const p of paths) promoteLocationOrDeleteTrack(db, p)
+  const family = familyOf(db, folderPath)
+  const ids = family.map((p) => db.prepare(GET_FOLDER_ID_BY_PATH).get(p)?.id).filter(Boolean)
+  // Copies inside the tree go first, so no track is "promoted" to a file that is
+  // being removed too. Then promote tracks that survive elsewhere *before*
+  // removing the folders - that cascades to tracks/track_locations.
+  for (const id of ids) db.prepare(DELETE_TRACK_LOCATIONS_BY_FOLDER).run(id)
+  for (const id of ids) {
+    for (const { file_path } of db.prepare(GET_TRACK_PATHS_BY_FOLDER).all(id)) promoteLocationOrDeleteTrack(db, file_path)
   }
+  for (const p of family) db.prepare(DELETE_FOLDER).run(p)
 
-  db.prepare(DELETE_FOLDER).run(folderPath)
   db.prepare(CLEAN_ORPHAN_TRACKS).run()
   db.prepare(CLEAN_ORPHAN_TRACK_LOCATIONS).run()
   // clean up empty artists
   db.prepare(DELETE_ARTIST_WITHOUT_TRACKS).run()
 
   watchFolders(db)
-  return db.prepare(GET_FOLDERS_WITH_TRACK_COUNT).all()
+  return getFolders(db)
 }
 
 export async function rescanLibrary(mainWindow, db) {
-  const folders = db.prepare(GET_FOLDER_PATHS).all().map((f) => f.path)
+  const folders = rootFolders(db.prepare(GET_FOLDER_PATHS).all().map((f) => f.path))
   await runScan(mainWindow, db, folders, "rescan")
   return getFolders(db)
 }

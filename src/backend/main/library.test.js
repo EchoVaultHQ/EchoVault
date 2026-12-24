@@ -8,6 +8,7 @@ import {
   addFolder,
   getFolders,
   removeFolder,
+  getFolderRemovalImpact,
   rescanLibrary,
   getLastScanned,
   incrementPlayCount,
@@ -262,5 +263,50 @@ describe("getArtistByName", () => {
 
   it("returns null when no artist matches", () => {
     expect(getArtistByName(db, "Nobody")).toBeNull()
+  })
+})
+
+describe("nested folders", () => {
+  const addFolderRow = (p) => db.prepare("INSERT INTO folders (path) VALUES (?)").run(p).lastInsertRowid
+  const addTrack = (folderId, file, size) =>
+    db.prepare("INSERT INTO tracks (folder_id, file_path, title, file_size, noOfPlays) VALUES (?, ?, ?, ?, 2)").run(folderId, file, file, size).lastInsertRowid
+
+  beforeEach(() => {
+    const root = addFolderRow("/music/FLAC")
+    const sub = addFolderRow("/music/FLAC/rock/90s")
+    const sibling = addFolderRow("/music/FLAC-songs")
+    addTrack(root, "/music/FLAC/a.flac", 10)
+    addTrack(sub, "/music/FLAC/rock/90s/b.flac", 5)
+    addTrack(sibling, "/music/FLAC-songs/c.mp3", 1)
+  })
+
+  it("lists only top folders, with subfolder counts rolled up", () => {
+    const folders = getFolders(db).map((f) => [f.path, f.trackCount, f.totalSize, f.losslessCount])
+    expect(folders).toEqual([["/music/FLAC", 2, 15, 2], ["/music/FLAC-songs", 1, 1, 0]])
+  })
+
+  it("counts the whole tree in the removal impact", () => {
+    expect(getFolderRemovalImpact(db, "/music/FLAC")).toEqual({ tracks: 2, plays: 4, inPlaylists: 0 })
+  })
+
+  it("removes the whole tree, keeping a track that has a copy elsewhere", () => {
+    const b = db.prepare("SELECT id FROM tracks WHERE file_path LIKE '%b.flac'").get().id
+    const sibling = db.prepare("SELECT id FROM folders WHERE path = '/music/FLAC-songs'").get().id
+    const root = db.prepare("SELECT id FROM folders WHERE path = '/music/FLAC'").get().id
+    const copy = db.prepare("INSERT INTO track_locations (track_id, folder_id, file_path) VALUES (?, ?, ?)")
+    copy.run(b, root, "/music/FLAC/b-copy.flac")
+    copy.run(b, sibling, "/music/FLAC-songs/b.flac")
+    removeFolder(db, "/music/FLAC")
+    expect(db.prepare("SELECT path FROM folders").all()).toEqual([{ path: "/music/FLAC-songs" }])
+    expect(db.prepare("SELECT file_path FROM tracks ORDER BY file_path").all().map((t) => t.file_path)).toEqual([
+      "/music/FLAC-songs/b.flac",
+      "/music/FLAC-songs/c.mp3",
+    ])
+  })
+
+  it("rescans only the top folders", async () => {
+    vi.spyOn(fs, "accessSync").mockImplementation(() => {})
+    await rescanLibrary(fakeMainWindow, db)
+    expect(syncRoots).toHaveBeenCalledWith(db, ["/music/FLAC", "/music/FLAC-songs"], expect.any(Object))
   })
 })
