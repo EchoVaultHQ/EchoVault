@@ -34,7 +34,8 @@ export async function fetchEngine({
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const [platform, arch] = process.argv.slice(2)
-  // A local engine build replaces the download during development.
-  if (!platform && process.env.ECHOVAULT_ENGINE_PATH) process.exit(0)
+  // `npm run start`: a local engine build replaces the download, and macOS has no
+  // binary to fetch (the app runs there, but cannot scan without a local engine).
+  if (!platform && (process.env.ECHOVAULT_ENGINE_PATH || process.platform === "darwin")) process.exit(0)
   console.log(await fetchEngine({ platform, arch }))
 }
