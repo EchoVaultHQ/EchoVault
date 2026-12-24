@@ -286,14 +286,14 @@ EchoVault aims to be a serious audiophile player. Playback runs through Chromium
 
 | Area | Today | Next |
 | --- | --- | --- |
-| Formats | FLAC, WAV, MP3, AAC, Vorbis, Opus | ALAC, AIFF, APE, WavPack, DSD, WMA, CUE sheets |
+| Formats | FLAC, WAV, MP3, AAC, Vorbis, Opus; native engine: ALAC, DSD (DoP) | AIFF, APE, WavPack, WMA, CUE sheets |
 | Gapless / crossfade | Gapless: native engine only | Crossfade is next |
 | Loudness | Per-track RMS estimate; native engine: ReplayGain tags and a library scan (EBU R128) | Automatic scanning of new tracks |
 | Output | Shared system mixer; native engine: exclusive and bit-perfect | ASIO |
 | DSP | 10-band EQ | Resampler, parametric EQ, crossfeed, convolution |
 | Tagging | Read-only | Tag editor, album artist, track/disc, year, genre |
 | Library | Folder scan, depth 3 | Unlimited depth, background scan, smart playlists, duplicate cleanup |
-| Analysis | None | Spectrum/waveform, DR meter, ABX test, audio integrity check |
-| Integration | Last.fm; Apple Music on Linux and Windows (WSL2) | Apple Music on macOS, remote control API, Discord presence, CD ripping/conversion |
+| Analysis | Native engine: spectrum and waveform | DR meter, ABX test, audio integrity check |
+| Integration | Last.fm; Apple Music on Linux and Windows (WSL2), searched together with local files; media keys (standard player) | Apple Music on macOS, media keys with the native engine, remote control API, Discord presence, CD ripping/conversion |
 
 Decoding and output are the parts that need a native audio engine; everything else on this list can be built in the current stack.
