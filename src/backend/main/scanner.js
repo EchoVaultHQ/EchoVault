@@ -221,15 +221,10 @@ function knownFiles(db, roots) {
 }
 
 /**
- * Bring the database in line with the folders under `roots`, at any depth.
- * The engine walks, hashes and reads tags; this only writes. Nothing is removed
- * unless the whole scan succeeds.
+ * Run the engine over `roots` (folders or single files) and record what it
+ * reports. Adds and updates only. Returns what was seen.
  */
-export async function syncRoots(db, roots, { onTotal, onFile, signal } = {}) {
-  log.info("syncRoots :: Start ::", roots)
-  for (const root of roots) db.prepare(INSERT_FOLDER_IF_NOT_EXISTS).run(root)
-
-  const known = knownFiles(db, roots)
+async function importFiles(db, roots, known, { onTotal, onFile, signal } = {}) {
   // Rows from before audio facts were stored: read their headers, no rehash.
   const unprobed = new Set(db.prepare(GET_UNPROBED_PATHS).all().map((t) => t.file_path))
   const updateAudio = db.prepare(UPDATE_TRACK_AUDIO)
@@ -281,6 +276,27 @@ export async function syncRoots(db, roots, { onTotal, onFile, signal } = {}) {
     }
   )
   await flush()
+
+  return { seenFiles, seenDirs, unreadable }
+}
+
+/** Record single files that just appeared, as one engine scan. */
+export async function syncFiles(db, files) {
+  await importFiles(db, files, knownFiles(db, files))
+}
+
+/**
+ * Bring the database in line with the folders under `roots`, at any depth.
+ * The engine walks, hashes and reads tags; this only writes. Nothing is removed
+ * unless the whole scan succeeds.
+ */
+export async function syncRoots(db, roots, options = {}) {
+  const { signal } = options
+  log.info("syncRoots :: Start ::", roots)
+  for (const root of roots) db.prepare(INSERT_FOLDER_IF_NOT_EXISTS).run(root)
+
+  const known = knownFiles(db, roots)
+  const { seenFiles, seenDirs, unreadable } = await importFiles(db, roots, known, options)
   if (signal?.aborted) return
 
   // A root that comes up empty is far more likely an unmounted drive than a

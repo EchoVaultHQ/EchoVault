@@ -3,9 +3,10 @@ import fs from "fs"
 import path from "path"
 import { readWindowState } from "../utils/windowState.js"
 
-export function playTrack(trackPath) {
+export async function playTrack(trackPath) {
   try {
-    const data = fs.readFileSync(trackPath)
+    // Async: a large FLAC read synchronously would stall the whole app.
+    const data = await fs.promises.readFile(trackPath)
     // return buffer
     return data.buffer.slice(
       data.byteOffset,

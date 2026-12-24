@@ -4,16 +4,17 @@ import os from "os"
 import path from "path"
 import chokidar from "chokidar"
 import { watchFolders } from "./watcher.js"
-import { extractMetadata } from "./scanner.js"
+import { runLibraryScan } from "./engineScan.js"
+import { fakeEngine } from "./fakeEngine.js"
+import { parseAudioFile } from "../utils/audioMeta.js"
 import { createTestDb } from "../db/testDb.js"
 
 vi.mock("chokidar", () => ({
   default: { watch: vi.fn() },
 }))
 
-vi.mock("./scanner.js", () => ({
-  extractMetadata: vi.fn(),
-}))
+vi.mock("./engineScan.js", () => ({ runLibraryScan: vi.fn() }))
+vi.mock("../utils/audioMeta.js", () => ({ parseAudioFile: vi.fn() }))
 
 function createFakeWatcher() {
   const handlers = {}
@@ -35,6 +36,8 @@ beforeEach(() => {
   db = createTestDb()
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "echovault-watcher-test-"))
   vi.clearAllMocks()
+  runLibraryScan.mockImplementation(fakeEngine)
+  parseAudioFile.mockResolvedValue({ common: { title: "Song", artist: "Artist", album: "Album" }, format: { duration: 100 } })
 
   const fake = createFakeWatcher()
   handlers = fake.handlers
@@ -52,14 +55,12 @@ describe("add handler", () => {
   it("parses metadata and inserts a new track when the content hash is unseen", async () => {
     const filePath = path.join(tmpDir, "song.mp3")
     fs.writeFileSync(filePath, "brand-new-bytes")
-    extractMetadata.mockResolvedValue({ title: "Song", artist: "Artist", album: "Album", duration: 100, cover: null })
 
     await handlers.add(filePath)
 
     const tracks = db.prepare("SELECT * FROM tracks").all()
     expect(tracks).toEqual([expect.objectContaining({ file_path: filePath, title: "Song" })])
     expect(tracks[0].content_hash).toBeTruthy()
-    expect(extractMetadata).toHaveBeenCalledWith(filePath, expect.stringMatching(/^[0-9a-f]{64}$/))
   })
 
   it("does not create two tracks when two identical-content files are added concurrently (chokidar doesn't await handlers)", async () => {
@@ -67,7 +68,6 @@ describe("add handler", () => {
     const pathB = path.join(tmpDir, "b.mp3")
     fs.writeFileSync(pathA, "shared-bytes")
     fs.writeFileSync(pathB, "shared-bytes")
-    extractMetadata.mockResolvedValue({ title: "Song", artist: "Artist", album: "Album", duration: 100, cover: null })
 
     // Fire both "add" events back-to-back without awaiting the first, exactly
     // like chokidar does - this is what used to race two inserts into two rows.
@@ -82,13 +82,10 @@ describe("add handler", () => {
     const pathB = path.join(tmpDir, "b.mp3")
     fs.writeFileSync(pathA, "shared-bytes")
     fs.writeFileSync(pathB, "shared-bytes")
-    extractMetadata.mockResolvedValue({ title: "Song", artist: "Artist", album: "Album", duration: 100, cover: null })
 
     await handlers.add(pathA)
-    extractMetadata.mockClear()
     await handlers.add(pathB)
 
-    expect(extractMetadata).not.toHaveBeenCalled()
     const tracks = db.prepare("SELECT * FROM tracks").all()
     expect(tracks).toHaveLength(1)
     const locations = db.prepare("SELECT * FROM track_locations").all()
@@ -109,7 +106,7 @@ describe("add handler", () => {
 
     await handlers.add(locationPath)
 
-    expect(extractMetadata).not.toHaveBeenCalled()
+    expect(parseAudioFile).not.toHaveBeenCalled()
     expect(db.prepare("SELECT * FROM tracks").all()).toHaveLength(1)
     expect(db.prepare("SELECT * FROM track_locations").all()).toHaveLength(1)
   })
@@ -121,7 +118,6 @@ describe("unlink handler", () => {
     const pathB = path.join(tmpDir, "b.mp3")
     fs.writeFileSync(pathA, "shared-bytes")
     fs.writeFileSync(pathB, "shared-bytes")
-    extractMetadata.mockResolvedValue({ title: "Song", artist: "Artist", album: "Album", duration: 100, cover: null })
 
     await handlers.add(pathA)
     await handlers.add(pathB)
@@ -135,7 +131,6 @@ describe("unlink handler", () => {
   it("deletes the track when its only path disappears", async () => {
     const filePath = path.join(tmpDir, "song.mp3")
     fs.writeFileSync(filePath, "solo-bytes")
-    extractMetadata.mockResolvedValue({ title: "Song", artist: "Artist", album: "Album", duration: 100, cover: null })
 
     await handlers.add(filePath)
     handlers.unlink(filePath)
@@ -159,11 +154,33 @@ describe("watching", () => {
     const filePath = path.join(tmpDir, "new", "deeper", "song.mp3")
     fs.mkdirSync(path.dirname(filePath), { recursive: true })
     fs.writeFileSync(filePath, "bytes")
-    extractMetadata.mockResolvedValue({ title: "Song", artist: "A", album: "B", duration: 1, cover: null, audio: {} })
 
     await handlers.add(filePath)
 
     const track = db.prepare("SELECT t.title, f.path FROM tracks t JOIN folders f ON f.id = t.folder_id").get()
     expect(track).toEqual({ title: "Song", path: path.dirname(filePath) })
+  })
+
+  it("hands a burst of new files to the engine in one scan", async () => {
+    const files = ["a.mp3", "b.mp3", "c.mp3"].map((name) => path.join(tmpDir, name))
+    files.forEach((file) => fs.writeFileSync(file, file))
+
+    await Promise.all(files.map((file) => handlers.add(file)))
+
+    expect(runLibraryScan).toHaveBeenCalledTimes(1)
+    expect(runLibraryScan.mock.calls[0][0].roots).toEqual(files)
+    expect(db.prepare("SELECT * FROM tracks").all()).toHaveLength(3)
+  })
+
+  it("leaves out a file deleted before its scan starts", async () => {
+    const file = path.join(tmpDir, "gone.mp3")
+    fs.writeFileSync(file, "bytes")
+    const added = handlers.add(file)
+    fs.rmSync(file)
+    handlers.unlink(file)
+    await added
+
+    expect(runLibraryScan).not.toHaveBeenCalled()
+    expect(db.prepare("SELECT * FROM tracks").all()).toEqual([])
   })
 })
