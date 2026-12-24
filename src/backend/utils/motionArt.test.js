@@ -40,6 +40,10 @@ describe("pickVariant", () => {
     ].join("\n")
     expect(pickVariant(master, base)).toBe("https://mvod.itunes.apple.com/a/light.m3u8")
   })
+  it("limits by width, so tall art is not capped by its height", () => {
+    const master = ["664x886", "830x1106", "1080x1440"].map((s) => inf(5, s, "avc1.640020", `${s}.m3u8`)).join("\n")
+    expect(pickVariant(master, base, 830)).toBe("https://mvod.itunes.apple.com/a/830x1106.m3u8")
+  })
   it("returns null without an H.264 rendition", () => {
     expect(pickVariant(inf(1, "1080x1080", "hvc1.2", "h.m3u8"), base)).toBeNull()
     expect(pickVariant("", base)).toBeNull()

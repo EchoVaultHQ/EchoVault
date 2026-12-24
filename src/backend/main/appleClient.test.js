@@ -192,6 +192,25 @@ describe("getMotionArtwork", () => {
     expect(await none.client.getMotionArtwork(names)).toBeNull()
   })
 
+  it("gives tall art for the tall shape, with motionTallVideo3x4 as fallback", async () => {
+    const detail = setup({ editorialVideo: { motionDetailSquare: { video: "nope" }, motionDetailTall: { video: MASTER } } })
+    expect(await detail.client.getMotionArtwork({ ...names, shape: "tall" })).toEqual({ video: VARIANT })
+    const alt = setup({ editorialVideo: { motionTallVideo3x4: { video: MASTER } } })
+    expect(await alt.client.getMotionArtwork({ ...names, shape: "tall" })).toEqual({ video: VARIANT })
+    expect(await setup().client.getMotionArtwork({ ...names, shape: "tall" })).toBeNull()
+  })
+
+  it("remembers each shape separately", async () => {
+    const { client } = setup()
+    expect(await client.getMotionArtwork(names)).toEqual({ video: VARIANT })
+    expect(await client.getMotionArtwork({ ...names, shape: "tall" })).toBeNull()
+  })
+
+  it("treats an unknown shape as square", async () => {
+    const { client } = setup()
+    expect(await client.getMotionArtwork({ ...names, shape: "round" })).toEqual({ video: VARIANT })
+  })
+
   it("returns null for no matching album or a foreign video host", async () => {
     expect(await setup({ hits: [] }).client.getMotionArtwork(names)).toBeNull()
     const foreign = setup({ editorialVideo: { motionDetailSquare: { video: "https://evil.example/m.m3u8" } } })
