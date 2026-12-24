@@ -141,3 +141,85 @@ describe("paginated playlist and album tracks", () => {
     expect(res.tracks).toHaveLength(230)
   })
 })
+
+describe("getMotionArtwork", () => {
+  const webJwt = makeJwt({ iss: "AMPWebPlay", exp: Math.floor(Date.now() / 1000) + 7200 })
+  const MASTER = "https://mvod.itunes.apple.com/x/master.m3u8"
+  const VARIANT = "https://mvod.itunes.apple.com/x/1080.m3u8"
+  const PLAYLIST = `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5,CODECS="avc1.640020",RESOLUTION=1080x1080\n1080.m3u8`
+  const ok = (json) => ({ ok: true, status: 200, json: async () => json, text: async () => PLAYLIST })
+
+  function setup({ editorialVideo = { motionDetailSquare: { video: MASTER } }, hits } = {}) {
+    const albums = hits || [{ id: "77", attributes: { name: "After Hours", artistName: "The Weeknd" } }]
+    const fetchImpl = vi.fn(async (url) => {
+      if (url.includes("/songs/")) return ok({ data: [{ relationships: { albums: { data: [{ id: "77" }] } } }] })
+      if (url.includes("/search?")) return ok({ results: { albums: { data: albums } } })
+      if (url.includes("/albums/")) return ok({ data: [{ attributes: { editorialVideo } }] })
+      return ok({})
+    })
+    const client = createAppleClient({ fetchImpl, devToken: webJwt, storefront: "us" })
+    const urls = () => fetchImpl.mock.calls.map((c) => c[0])
+    return { client, fetchImpl, urls }
+  }
+  const names = { album: "After Hours", artist: "The Weeknd" }
+
+  it("resolves a catalog song to its album's video", async () => {
+    const { client, urls } = setup()
+    expect(await client.getMotionArtwork({ catalogId: "123" })).toEqual({ video: VARIANT })
+    expect(urls()).toEqual([
+      "https://amp-api.music.apple.com/v1/catalog/us/songs/123?include=albums",
+      "https://amp-api.music.apple.com/v1/catalog/us/albums/77?extend=editorialVideo",
+      MASTER,
+    ])
+  })
+
+  it("searches by name and takes the first matching album", async () => {
+    const { client, urls } = setup({
+      hits: [
+        { id: "1", attributes: { name: "After Hours", artistName: "Tribute Band" } },
+        { id: "77", attributes: { name: "After Hours (Deluxe)", artistName: "The Weeknd" } },
+      ],
+    })
+    expect(await client.getMotionArtwork(names)).toEqual({ video: VARIANT })
+    expect(urls()[0]).toContain("types=albums&limit=10")
+    expect(urls()[1]).toContain("/albums/77?")
+  })
+
+  it("falls back to motionSquareVideo1x1, else null", async () => {
+    const alt = setup({ editorialVideo: { motionSquareVideo1x1: { video: MASTER } } })
+    expect(await alt.client.getMotionArtwork(names)).toEqual({ video: VARIANT })
+    const none = setup({ editorialVideo: { motionDetailTall: { video: MASTER } } })
+    expect(await none.client.getMotionArtwork(names)).toBeNull()
+  })
+
+  it("returns null for no matching album or a foreign video host", async () => {
+    expect(await setup({ hits: [] }).client.getMotionArtwork(names)).toBeNull()
+    const foreign = setup({ editorialVideo: { motionDetailSquare: { video: "https://evil.example/m.m3u8" } } })
+    expect(await foreign.client.getMotionArtwork(names)).toBeNull()
+    expect(foreign.urls().some((u) => u.includes("evil"))).toBe(false)
+  })
+
+  it("sends nothing when the album or artist is missing", async () => {
+    const { client, fetchImpl } = setup()
+    expect(await client.getMotionArtwork({ album: "", artist: "A" })).toBeNull()
+    expect(await client.getMotionArtwork({ album: "B" })).toBeNull()
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it("matches a library upload by name", async () => {
+    const { client, urls } = setup()
+    expect(await client.getMotionArtwork({ catalogId: "i.abc123", ...names })).toEqual({ video: VARIANT })
+    expect(urls()[0]).toContain("/search?")
+  })
+
+  it("remembers answers, including none, but not failures", async () => {
+    const { client, fetchImpl } = setup({ hits: [] })
+    fetchImpl.mockImplementationOnce(async () => {
+      throw new Error("offline")
+    })
+    await expect(client.getMotionArtwork(names)).rejects.toThrow("offline")
+    expect(await client.getMotionArtwork(names)).toBeNull()
+    expect(await client.getMotionArtwork(names)).toBeNull()
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+})

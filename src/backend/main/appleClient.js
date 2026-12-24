@@ -3,6 +3,7 @@ import path from "node:path"
 import crypto from "node:crypto"
 import log from "../../logger.js"
 import { parseTtml } from "../utils/ttmlParser.js"
+import { isSameAlbum, normalizeName, pickVariant } from "../utils/motionArt.js"
 
 const API_BASE = "https://amp-api.music.apple.com"
 const BROWSE_URL = "https://music.apple.com/us/browse"
@@ -12,6 +13,7 @@ const USER_AGENT =
 
 const ALLOWED_API_HOSTS = new Set(["amp-api.music.apple.com", "play.itunes.apple.com"])
 const ALLOWED_BROWSE_HOSTS = new Set(["music.apple.com"])
+const MOTION_HOST = "mvod.itunes.apple.com"
 const ALLOWED_ART_HOST_SUFFIXES = [".mzstatic.com"]
 const FRESH_SLACK_SEC = 60 * 60
 const MAX_REDIRECTS = 5
@@ -561,6 +563,48 @@ export function createAppleClient({
     return { ...card, tracks }
   }
 
+  // Animated album artwork: { video } or null. Answers are remembered for the
+  // session; failures throw and are tried again next time.
+  const motionCache = new Map()
+
+  async function motionAlbumId(sf, { catalogId, album, artist }) {
+    if (catalogId) {
+      const json = await apiRequest(`/v1/catalog/${sf}/songs/${catalogId}?include=albums`)
+      return json?.data?.[0]?.relationships?.albums?.data?.[0]?.id || null
+    }
+    const params = new URLSearchParams({ term: `${artist} ${album}`, types: "albums", limit: "10" })
+    const json = await apiRequest(`/v1/catalog/${sf}/search?${params}`)
+    const hits = json?.results?.albums?.data || []
+    return hits.find((hit) => isSameAlbum({ album, artist }, hit.attributes))?.id || null
+  }
+
+  async function getMotionArtwork(query = {}) {
+    const catalogId = isValidCatalogId(query.catalogId) ? String(query.catalogId) : null
+    const album = String(query.album || "").trim()
+    const artist = String(query.artist || "").trim()
+    if (!catalogId && !(normalizeName(album) && normalizeName(artist))) return null
+
+    const key = catalogId || `${artist}\n${album}`
+    if (motionCache.has(key)) return motionCache.get(key)
+
+    const sf = await ensureStorefront()
+    const albumId = await motionAlbumId(sf, { catalogId, album, artist })
+    let result = null
+    if (albumId) {
+      const json = await apiRequest(`/v1/catalog/${sf}/albums/${encodeURIComponent(albumId)}?extend=editorialVideo`)
+      const art = json?.data?.[0]?.attributes?.editorialVideo
+      const master = art?.motionDetailSquare?.video || art?.motionSquareVideo1x1?.video
+      if (master && hostAllowed(master, new Set([MOTION_HOST]))) {
+        const res = await fetchWithRedirects(fetchImpl, master, { headers: { "User-Agent": USER_AGENT } }, new Set([MOTION_HOST]))
+        if (!res.ok) throw new Error(`apple :: motion playlist HTTP ${res.status}`)
+        const video = pickVariant(await res.text(), master)
+        if (video && hostAllowed(video, new Set([MOTION_HOST]))) result = { video }
+      }
+    }
+    motionCache.set(key, result)
+    return result
+  }
+
   // First 100 songs only, plus `next` for getPlaylistPage: long playlists
   // fill in behind the page instead of holding it back.
   async function getPlaylist(id) {
@@ -898,6 +942,7 @@ export function createAppleClient({
     getSuggestions,
     getHome,
     getAlbum,
+    getMotionArtwork,
     getPlaylist,
     getPlaylistPage,
     getArtist,
