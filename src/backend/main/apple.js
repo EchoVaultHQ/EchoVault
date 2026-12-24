@@ -446,6 +446,16 @@ export function registerAppleHandlers(mainWindow, db) {
 
   ipcMain.handle("apple:suggestions", (_e, query) => getAppleClient().getSuggestions(query))
 
+  // Decoration only: any failure means the still cover, so never reject.
+  ipcMain.handle("apple:motion-art", async (_e, query) => {
+    try {
+      return await getAppleClient().getMotionArtwork(query || {})
+    } catch (err) {
+      log.warn("apple :: motion art failed:", err.message)
+      return null
+    }
+  })
+
   ipcMain.handle("apple:album", async (_e, id) => {
     const album = await getAppleClient().getAlbum(id)
     const cover = await attachLocalCovers(album)

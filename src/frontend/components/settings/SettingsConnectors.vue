@@ -13,6 +13,18 @@
     </SettingCard>
 
     <SettingCard
+      id="setting-motion-art"
+      :title="t('settings.connectors.motionArt.title')"
+      :description="t('settings.connectors.motionArt.description')"
+    >
+      <template #icon><Film :size="22" /></template>
+      <div class="row">
+        <span id="motion-art-label">{{ t("settings.connectors.motionArt.toggle") }}</span>
+        <ToggleSwitch labelledby="motion-art-label" :modelValue="motionArt" @update:modelValue="toggleMotionArt" />
+      </div>
+    </SettingCard>
+
+    <SettingCard
       id="setting-lastfm"
       :title="t('settings.connectors.lastfm.title')"
       :description="t('settings.connectors.lastfm.description')"
@@ -108,10 +120,11 @@
 <script setup>
 import { computed, ref, onMounted } from "vue"
 import { useI18n } from "vue-i18n"
-import { Cloud, Check } from "@lucide/vue"
+import { Cloud, Check, Film } from "@lucide/vue"
 import { Fm } from "../../assets/icons/icons.js"
 import { useLastfmStore } from "../../store/lastfm.js"
 import { isOnlineLyricsEnabled, setOnlineLyricsEnabled } from "../../utils/lyricsOnline.js"
+import { isMotionArtEnabled, setMotionArtEnabled } from "../../utils/motionArtPref.js"
 import SettingsSection from "../ui/SettingsSection.vue"
 import SettingCard from "../ui/SettingCard.vue"
 import ToggleSwitch from "../ui/ToggleSwitch.vue"
@@ -164,6 +177,12 @@ const fetchLyricsOnline = ref(isOnlineLyricsEnabled())
 function toggleLyrics(val) {
   fetchLyricsOnline.value = val
   setOnlineLyricsEnabled(val)
+}
+
+const motionArt = ref(isMotionArtEnabled())
+function toggleMotionArt(val) {
+  motionArt.value = val
+  setMotionArtEnabled(val)
 }
 </script>
 

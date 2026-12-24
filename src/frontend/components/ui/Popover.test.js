@@ -49,3 +49,14 @@ describe("Popover", () => {
     expect(remove).toHaveBeenCalledWith("resize", expect.any(Function))
   })
 })
+
+describe("Popover Escape", () => {
+  it("marks the key as used so layers underneath stay open", async () => {
+    const wrapper = mount(Popover, { props: { open: false, anchor: null }, attachTo: document.body })
+    await wrapper.setProps({ open: true })
+    const event = new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true })
+    document.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+    wrapper.unmount()
+  })
+})

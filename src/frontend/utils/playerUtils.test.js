@@ -1,3 +1,5 @@
+import { useLyricsSync } from "./playerUtils.js"
+import { mount } from "@vue/test-utils"
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { reactive, nextTick } from "vue"
 import {
@@ -447,5 +449,35 @@ describe("formatRemaining", () => {
     expect(formatRemaining(NaN, 5)).toBe("")
     expect(formatRemaining(Infinity, 5)).toBe("")
     expect(formatRemaining(100, 150)).toBe("-0:00")
+  })
+})
+
+describe("useLyricsSync gaps", () => {
+  it("holds the last sung line through a gap instead of jumping back to the start", async () => {
+    let frame
+    vi.stubGlobal("requestAnimationFrame", (cb) => ((frame = cb), 1))
+    vi.stubGlobal("cancelAnimationFrame", vi.fn())
+    let now = 0
+    const player = reactive({
+      getLiveTime: () => now,
+      lyrics: {
+        text: "a",
+        timestamps: [
+          { text: "one", startTime: 5, endTime: 10 },
+          { text: "two", startTime: 10, endTime: 20 },
+          { text: "three", startTime: 40, endTime: 50 },
+        ],
+      },
+    })
+    let api
+    const wrapper = mount({ setup: () => ((api = useLyricsSync(player, 1)), () => null) })
+    const current = () => api.visibleWindow.value.find((s) => s.distance === 0).line?.text
+    frame()
+    expect(current()).toBeUndefined() // before the first line
+    now = 30
+    frame()
+    expect(current()).toBe("two")
+    wrapper.unmount()
+    vi.unstubAllGlobals()
   })
 })

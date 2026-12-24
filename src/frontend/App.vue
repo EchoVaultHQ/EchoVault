@@ -26,8 +26,6 @@
     <ImmersiveMode
       v-if="isImmersiveMode"
       @close-immersive-mode="toggleImmersiveMode"
-      @toggle-queue="toggleQueueFromImmersive"
-      @open-equalizer="openEqualizerFromImmersive"
     />
     <MiniPlayer />
     <Toast />
@@ -87,7 +85,7 @@ let unsubscribeTrayControl = null
 let tourTimer = null
 
 function handleGlobalKeydown(e) {
-  if (isEditableTarget(e.target)) return
+  if (e.defaultPrevented || isEditableTarget(e.target)) return
   const combo = normalizeKeyEvent(e)
   if (!combo) return
   const action = shortcutsStore.actionForCombo(combo)
@@ -208,16 +206,6 @@ const toggleImmersiveMode = () => {
   } else {
     window.api.resetImmersiveMode()
   }
-}
-
-const toggleQueueFromImmersive = () => {
-  toggleImmersiveMode()
-  toggleQueue()
-}
-
-const openEqualizerFromImmersive = () => {
-  toggleImmersiveMode()
-  openEqualizer()
 }
 </script>
 

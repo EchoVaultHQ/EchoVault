@@ -42,7 +42,9 @@ function reposition() {
 }
 
 function onKey(e) {
-  if (e.key === "Escape") emit("update:open", false)
+  if (e.key !== "Escape") return
+  e.preventDefault() // used up: the layer underneath must not close too
+  emit("update:open", false)
 }
 
 function onOutside(e) {

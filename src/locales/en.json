@@ -1,4 +1,5 @@
 {
+  "immersive": { "close": "Exit immersive mode", "lyrics": "Show lyrics", "closeQueue": "Close queue" },
   "app": {
     "name": "EchoVault"
   },
@@ -306,6 +307,11 @@
         "title": "Fetch lyrics online",
         "description": "Looks up synced lyrics when none are found locally. Sends the track title, artist, album and length to lrclib.net.",
         "toggle": "Fetch lyrics online"
+      },
+      "motionArt": {
+        "title": "Animated album art",
+        "description": "Plays Apple Music's moving artwork in immersive mode when it exists. Sends the album and artist name to Apple.",
+        "toggle": "Show animated album art"
       },
       "lastfm": {
         "title": "Last.fm scrobbling",

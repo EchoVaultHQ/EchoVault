@@ -1,4 +1,6 @@
 import "./store/player.audio-mocks.js"
+import { usePlayerStore } from "./store/player.js"
+import "./store/player.audio-mocks.js"
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
 import { createI18n } from "vue-i18n"
@@ -108,6 +110,19 @@ describe("App.vue shell", () => {
   it("mounts exactly one ambient background inside the layout", async () => {
     const { wrapper } = await mountApp()
     expect(wrapper.findAll(".main-layout .ambient")).toHaveLength(1)
+  })
+
+  it("leaves a key alone once a focused control has used it", async () => {
+    const { wrapper } = await mountApp()
+    const event = new KeyboardEvent("keydown", { key: " ", code: "Space", cancelable: true })
+    const player = usePlayerStore()
+    const toggle = vi.spyOn(player, "togglePlay").mockImplementation(() => {})
+    event.preventDefault()
+    window.dispatchEvent(event)
+    expect(toggle).not.toHaveBeenCalled()
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space" }))
+    expect(toggle).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
   })
 
   it("immersive mode marks the root and hides the shell", async () => {
