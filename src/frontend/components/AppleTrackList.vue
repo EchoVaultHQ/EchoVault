@@ -37,9 +37,8 @@
         </span>
         <span v-if="showAlbum" class="c-album">{{ song.album }}</span>
         <span class="c-quality">
-          <span v-if="tierOf(song)" class="quality" :class="`tier-${tierOf(song)}`">
-            {{ t(`apple.badge.${tierOf(song)}`) }}
-          </span>
+          <!-- What plays, not what the catalog masters are: the web stream tops out at AAC. -->
+          <span class="quality">AAC</span>
         </span>
       </button>
 
@@ -131,13 +130,6 @@ const coverOf = (song) => (song.cover ? `echovault://${song.cover}` : "")
 const catalogIdOf = (song) => appleStore.catalogIdOf(song)
 const isLoved = (song) => appleStore.isLoved(song)
 const isPlaying = (song) => Boolean(song.file_path) && player.currentTrack?.file_path === song.file_path
-
-function tierOf(song) {
-  const traits = song.audioTraits || []
-  if (traits.includes("hi-res-lossless")) return "hires"
-  if (traits.includes("lossless")) return "lossless"
-  return ""
-}
 
 function toast(message, type = "info") {
   document.dispatchEvent(new CustomEvent("show-toast", { detail: { message, type } }))
@@ -387,18 +379,11 @@ function onKeydown(e) {
   padding: 0 var(--space-3);
 }
 
-/* Plain lossless is the baseline, so it is a quiet word, not a box. Only
-   hi-res earns the meter colour. The catalog gives no bit depth or sample
-   rate at browse time, so no numbers. */
 .quality {
   font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--text-tertiary);
   white-space: nowrap;
-}
-
-.quality.tier-hires {
-  color: var(--meter-low);
 }
 
 .c-end {

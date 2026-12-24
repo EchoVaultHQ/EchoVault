@@ -5,6 +5,8 @@ import { toRaw, watch } from "vue"
 import { EQ_BANDS, EQ_PRESETS, MAX_USER_PRESETS } from "../utils/eqPresets.js"
 import { WebAudioBackend } from "../audio/WebAudioBackend.js"
 import { EngineBackend } from "../audio/EngineBackend.js"
+import { AppleEmeBackend } from "../audio/AppleEmeBackend.js"
+import { isAppleCatalogPath } from "../utils/audioFormat.js"
 import { describePlaybackFailure, mediaErrorLabel } from "../utils/playbackErrors.js"
 import { filterEngineDevices } from "../utils/engineDevices.js"
 
@@ -12,7 +14,6 @@ import { filterEngineDevices } from "../utils/engineDevices.js"
 // in-flight play() promise, so a rapid skip makes the previous call fail; each
 // call compares its token against this to know it has been superseded.
 let playRequestId = 0
-let unsubAppleStreamInfo = null
 
 function pushTrayUpdate(track, isPlaying, shuffleEnabled) {
   window.api.updateTrayNowPlaying({
@@ -85,16 +86,15 @@ const webBackend = new WebAudioBackend({
   outputDeviceId: initialOutputDeviceId,
 })
 let backend = webBackend
-// When playing an `apple://` stream while the native engine is selected (and
-// lacks LoadStream), we temporarily route through webBackend without touching
-// the user's persisted `playbackEngine` preference.
-let savedNativeBackend = null
-// The backend that device and output-mode choices belong to: the native engine
-// even while an Apple stream is temporarily on the web backend, because the
-// list the user picks from is the native engine's (its ids mean nothing to
-// `AudioContext.setSinkId`).
+// Apple tracks borrow playback from the chosen backend (web or engine), which
+// waits here, without touching the persisted `playbackEngine` preference.
+let parkedBackend = null
+let appleBackend = null
+// The backend that device and output-mode choices belong to: the chosen one,
+// because the list the user picks from is its own (the engine's ids mean
+// nothing to `setSinkId`).
 function settingsBackend() {
-  return savedNativeBackend ?? backend
+  return parkedBackend ?? backend
 }
 // True while setPlaybackEngine() is running.
 let engineSwitching = false
@@ -103,6 +103,8 @@ let stopEngineStateWatch = null
 // Gapless: the file the backend has been told to play after the current track
 // (null = none queued), and the watcher that keeps that in step with the queue.
 let lastQueuedPath = null
+// The backend still holds another track's source: load before playing.
+let needsLoad = false
 let stopGaplessWatch = null
 
 // The output device is chosen per engine: the web path names devices by
@@ -212,6 +214,8 @@ export const usePlayerStore = defineStore("player", {
     // True while an Apple stream plays on the web backend although the native
     // engine is selected; device and mode choices then wait for the engine.
     streamOnWebBackend: false,
+    // True while a Widevine track plays: no EQ, no normalization.
+    appleEncrypted: false,
     outputSampleRate: backend.outputSampleRate, // what the device actually runs at
     // Native engine only: how the device is opened ("shared" | "exclusive"),
     // whether bit-perfect was asked for, and what the engine actually got
@@ -310,6 +314,32 @@ export const usePlayerStore = defineStore("player", {
       backend.setNormalization(this.normalizationEnabled)
     },
 
+    // Which backend makes the sound for this file: catalog tracks need
+    // Widevine, library uploads are plain files for the web player, and
+    // everything else plays on the listener's own choice.
+    routeBackend(filePath) {
+      const chosen = parkedBackend ?? backend
+      let next = chosen
+      if (isAppleCatalogPath(filePath)) {
+        next = appleBackend ??= new AppleEmeBackend({ volume: this.volume })
+      } else if (typeof filePath === "string" && filePath.startsWith("apple://")) {
+        next = webBackend
+      }
+      if (next === backend) return
+
+      backend.onError(null)
+      backend.pause()
+      if (backend === appleBackend) appleBackend.dispose()
+      backend = next
+      parkedBackend = next === chosen ? null : chosen
+      this.streamOnWebBackend = parkedBackend !== null && parkedBackend !== webBackend
+      this.appleEncrypted = next === appleBackend
+      if (next === appleBackend) {
+        next.setOutputDevice(localStorage.getItem(OUTPUT_DEVICE_KEYS.web) || "").catch(() => {})
+      }
+      this.applySoundSettings()
+    },
+
     // Resolves true only if this call's track actually started playing; false
     // if it failed or was superseded by a newer track/pause before starting.
     async playTrack(filePath) {
@@ -321,37 +351,7 @@ export const usePlayerStore = defineStore("player", {
         window.api.info(`player :: playing ${filePath}`)
 
         const isAppleStream = typeof filePath === "string" && filePath.startsWith("apple://")
-        if (isAppleStream && !unsubAppleStreamInfo && typeof window.api?.apple?.onStreamInfo === "function") {
-          unsubAppleStreamInfo = window.api.apple.onStreamInfo((info) => {
-            if (!info?.trackId) return
-            if (this.currentTrack?.file_path !== `apple://${info.trackId}`) return
-            this.currentTrack = {
-              ...this.currentTrack,
-              streamCodec: info.codec || this.currentTrack.streamCodec,
-              sampleRate: info.sampleRate || this.currentTrack.sampleRate,
-              bitDepth: info.bitDepth || this.currentTrack.bitDepth,
-              channels: info.channels || this.currentTrack.channels,
-            }
-            if (!this.duration && info.durationMs > 0) {
-              this.duration = info.durationMs / 1000
-            }
-          })
-        }
-        if (isAppleStream && backend !== webBackend) {
-          backend.onError(null)
-          backend.pause()
-          savedNativeBackend = backend
-          backend = webBackend
-          this.streamOnWebBackend = true
-          this.applySoundSettings()
-        } else if (!isAppleStream && savedNativeBackend && backend === webBackend) {
-          backend.onError(null)
-          backend.pause()
-          backend = savedNativeBackend
-          savedNativeBackend = null
-          this.streamOnWebBackend = false
-          this.applySoundSettings()
-        }
+        this.routeBackend(filePath)
 
         // Drop the previous track's handler so its late events can't act on
         // this one; the catch below covers failures while this track loads.
@@ -363,6 +363,7 @@ export const usePlayerStore = defineStore("player", {
             ? await this.replayGainFor(filePath)
             : undefined
         if (requestId !== playRequestId) return false
+        needsLoad = false
         backend.load(filePath, {
           normalize: this.normalizationEnabled,
           replayGain,
@@ -389,7 +390,13 @@ export const usePlayerStore = defineStore("player", {
       } catch (err) {
         // A newer track took over the element, or the user paused while it
         // was still loading: the interrupted play() is not a playback failure.
-        if (requestId !== playRequestId || err?.name === "AbortError") return false
+        if (requestId !== playRequestId) return false
+        if (err?.name === "AbortError") {
+          // Paused before it started: resuming still needs the clock and the handlers.
+          this.startProgressUpdater()
+          this.bindTrackEvents(requestId)
+          return false
+        }
 
         await this.handlePlaybackFailure(requestId, "load", err)
         return false
@@ -870,7 +877,7 @@ export const usePlayerStore = defineStore("player", {
       if (backend.outputState === "suspended") await backend.resumeOutput()
 
       // pause - play (track already loaded) vs play new track
-      if (backend.hasSource) {
+      if (backend.hasSource && !needsLoad) {
         await backend.play()
         // A session restored onto the engine was loaded without playTrack.
         if (!this.progressTimer) this.startProgressUpdater()
@@ -1013,6 +1020,8 @@ export const usePlayerStore = defineStore("player", {
       if (deviceId === "") commit()
       try {
         await settingsBackend().setOutputDevice(deviceId)
+        // The Apple element takes browser device ids; the engine's mean nothing to it.
+        if (this.appleEncrypted && this.playbackEngine === "web") await backend.setOutputDevice(deviceId)
         if (deviceId !== "") commit()
         return true
       } catch (err) {
@@ -1188,7 +1197,7 @@ export const usePlayerStore = defineStore("player", {
       previous.onOutputInfo(null)
       // The native engine is stopped below (the process ends, which silences
       // it); a pause command sent now would only fail.
-      if (previous === webBackend) previous.pause()
+      if (previous === webBackend || previous === appleBackend) previous.pause()
       this.stopGapless()
       if (stopEngineStateWatch) {
         stopEngineStateWatch()
@@ -1199,13 +1208,15 @@ export const usePlayerStore = defineStore("player", {
       // cannot start itself afterwards.
       playRequestId++
       backend = next
-      // A native backend parked behind an Apple stream goes with the engine.
-      const parked = savedNativeBackend
-      savedNativeBackend = null
+      // An engine parked behind an Apple track goes with the switch.
+      const parked = parkedBackend
+      parkedBackend = null
       this.streamOnWebBackend = false
-      if (parked && parked !== next) parked.dispose()
+      this.appleEncrypted = false
+      if (parked && parked !== next && parked !== previous) parked.dispose()
       previous.dispose()
-      if ((previous !== webBackend || parked) && window.api.engine) {
+      const hadEngine = [previous, parked].some((b) => b && b !== webBackend && b !== appleBackend)
+      if (hadEngine && window.api.engine) {
         window.api.engine.stop().catch(() => {})
       }
 
@@ -1235,9 +1246,10 @@ export const usePlayerStore = defineStore("player", {
       }
 
       if (!track) return
-      // The native engine cannot open an Apple stream. Load nothing: the next
-      // play goes through playTrack, which uses the web player, from here.
-      if (!wasPlaying && mode === "native" && track.startsWith("apple://")) {
+      // An Apple track has its own route. Load nothing: the next play goes
+      // through playTrack, from here.
+      if (!wasPlaying && track.startsWith("apple://")) {
+        needsLoad = true
         this.resumeAt = position
         return
       }
@@ -1479,7 +1491,7 @@ export const usePlayerStore = defineStore("player", {
       this.currentTime = t
       this.progress = duration > 0 ? t / duration : 0
 
-      // Reopening a live Apple stream takes a moment: show the loading state.
+      // A seek that has to reload shows the loading state.
       const settled = backend.seekSettled?.()
       if (settled) {
         const request = playRequestId

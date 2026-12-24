@@ -53,76 +53,10 @@ describe("WebAudioBackend", () => {
     expect(backend.getError()).toEqual({ code: 4, message: "boom" })
   })
 
-  describe("Apple catalog streams (live, not seekable in the element)", () => {
-    it("reports the catalog duration, not the element's Infinity", () => {
+  describe("Apple library uploads", () => {
+    it("seeks them through the element, like a local file", () => {
       const backend = create()
-      backend.load("apple://1234567", { knownDuration: 215 })
-      backend.el.duration = Infinity
-      expect(backend.duration).toBe(215)
-    })
-
-    it("seeks by reopening the stream at an offset and counts time from there", () => {
-      vi.useFakeTimers()
-      try {
-        const backend = create()
-        backend.load("apple://1234567", { knownDuration: 215 })
-        backend.el.paused = false
-        backend.el.play = vi.fn(() => Promise.resolve())
-        backend.el.currentTime = 0
-
-        backend.seek(90)
-        expect(backend.currentTime).toBe(90) // follows the target while the stream reopens
-        vi.advanceTimersByTime(250)
-
-        expect(backend.el.src).toBe("echovault-audio://apple/1234567?start=90000")
-        expect(backend.el.play).toHaveBeenCalled() // load() pauses; it was playing, so resume
-        backend.el.currentTime = 4
-        expect(backend.currentTime).toBe(94)
-      } finally {
-        vi.useRealTimers()
-      }
-    })
-
-    it("exposes a promise that settles once the reopened stream is playing", async () => {
-      vi.useFakeTimers()
-      try {
-        const backend = create()
-        backend.load("apple://1234567", { knownDuration: 215 })
-        backend.el.paused = false
-        backend.el.play = vi.fn(() => Promise.resolve())
-        expect(backend.seekSettled()).toBeNull()
-        backend.seek(60)
-        const pending = backend.seekSettled()
-        expect(pending).toBeInstanceOf(Promise)
-        vi.advanceTimersByTime(250)
-        await pending
-        expect(backend.seekSettled()).toBeNull()
-      } finally {
-        vi.useRealTimers()
-      }
-    })
-
-    it("coalesces rapid seeks into one reopen", () => {
-      vi.useFakeTimers()
-      try {
-        const backend = create()
-        backend.load("apple://1234567", { knownDuration: 215 })
-        backend.el.paused = false
-        backend.el.play = vi.fn(() => Promise.resolve())
-        backend.seek(10)
-        backend.seek(20)
-        backend.seek(30)
-        vi.advanceTimersByTime(250)
-        expect(backend.el.src).toContain("start=30000")
-        expect(backend.el.play).toHaveBeenCalledTimes(1)
-      } finally {
-        vi.useRealTimers()
-      }
-    })
-
-    it("still seeks library uploads (i.…) and local files through the element", () => {
-      const backend = create()
-      backend.load("apple://i.AbC123", { knownDuration: 215 })
+      backend.load("apple://i.AbC123")
       backend.seek(50)
       expect(backend.el.currentTime).toBe(50)
     })

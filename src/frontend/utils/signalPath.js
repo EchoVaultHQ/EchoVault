@@ -1,4 +1,4 @@
-import { describeFormat } from "./audioFormat.js"
+import { describeFormat, isAppleCatalogPath } from "./audioFormat.js"
 
 // Ordered playback stages for display: source file → optional EQ → output device.
 // engine ("web" | "native") and gain ({ volumePct, normalized }) are optional extras:
@@ -6,6 +6,13 @@ import { describeFormat } from "./audioFormat.js"
 export function buildSignalPath(track, { eqEnabled, eqPreset, outputName, outputRate, outputNote, engine, engineVersion, gain }) {
   const fmt = describeFormat(track)
   if (fmt.tier === "unknown") return []
+  // Protected audio never enters Web Audio: nothing shapes it but the volume.
+  if (isAppleCatalogPath(track.file_path)) {
+    eqEnabled = false
+    gain = gain && { ...gain, normalized: false }
+  } else if (engine === "apple-web") {
+    engine = "web" // a library upload, on the ordinary web player
+  }
 
   const stages = [
     {
@@ -19,7 +26,7 @@ export function buildSignalPath(track, { eqEnabled, eqPreset, outputName, output
       engine === "native"
         ? `echovault-engine${engineVersion ? ` ${engineVersion}` : ""}`
         : engine === "apple-web"
-          ? "Apple FairPlay → Chromium audio"
+          ? "Widevine → Chromium audio"
           : "Chromium audio"
     stages.push({ id: "engine", labelKey: "signal.engine", value: engineLabel })
   }

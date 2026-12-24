@@ -1,28 +1,15 @@
 import fs from "node:fs"
 import path from "node:path"
-import { app, ipcMain, safeStorage } from "electron"
+import { app, BrowserWindow, ipcMain, safeStorage, session } from "electron"
 import log from "../../logger.js"
 import { createAppleClient, isValidAppleId } from "./appleClient.js"
-import {
-  appleSupport,
-  checkFairPlayRuntime,
-  installFairPlayRuntime,
-} from "./appleDownloader.js"
-import {
-  createAppleSidecar,
-  HELPER_STATES,
-  resolveAppleHelperPath,
-} from "./appleSidecar.js"
+import { signInWithWindow } from "./appleSignIn.js"
+import { createApplePlayback } from "./applePlayback.js"
+import { whenDrmReady } from "./drm.js"
 
-const VALID_QUALITIES = new Set(["hires", "lossless", "aac"])
-
-let sidecarInstance = null
 let activeClient = null
-let activeDb = null
+let activePlayback = null
 let activeWindow = null
-let activeSupport = null
-let installAbort = null
-
 function getAppleDir() {
   return path.join(app.getPath("userData"), "apple")
 }
@@ -93,34 +80,9 @@ function writeStoredAuth({ devToken = "", mediaUserToken = "", storefront = "", 
   fs.renameSync(tmp, target)
 }
 
-function getPref(key, fallback = null) {
-  if (!activeDb) return fallback
-  try {
-    const row = activeDb.prepare("SELECT value FROM apple_prefs WHERE key = ?").get(key)
-    return row?.value ?? fallback
-  } catch {
-    return fallback
-  }
-}
-
-function setPref(key, value) {
-  if (!activeDb) return
-  activeDb
-    .prepare(
-      "INSERT INTO apple_prefs (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
-    )
-    .run(key, String(value))
-}
-
 function emitAuthState(payload) {
   if (activeWindow && !activeWindow.isDestroyed()) {
     activeWindow.webContents.send("apple:auth-state", payload)
-  }
-}
-
-export function emitAppleStreamInfo(info) {
-  if (activeWindow && !activeWindow.isDestroyed()) {
-    activeWindow.webContents.send("apple:stream-info", info)
   }
 }
 
@@ -138,82 +100,22 @@ export function getAppleClient() {
   return activeClient
 }
 
-export function getAppleSidecar() {
-  return sidecarInstance
+export function getApplePlayback() {
+  activePlayback ??= createApplePlayback({ client: getAppleClient() })
+  return activePlayback
 }
 
-export function getAppleQualityPref() {
-  const val = getPref("quality", "hires")
-  return VALID_QUALITIES.has(val) ? val : "hires"
-}
-
-export async function stopAppleSidecar() {
-  if (installAbort) {
-    installAbort.abort()
-    installAbort = null
-  }
-  if (sidecarInstance) {
-    await sidecarInstance.stop().catch((err) => {
-      log.warn("apple :: sidecar stop failed:", err.message)
-    })
-    sidecarInstance = null
+// An invoke rejection drops err.code, so failures travel as values.
+async function reply(work) {
+  try {
+    return { ok: true, ...(await work()) }
+  } catch (err) {
+    log.warn("apple :: playback failed:", err.message)
+    return { ok: false, code: err.code || null, message: err.message }
   }
 }
 
-async function ensureSidecarStarted() {
-  const sup = activeSupport || (await appleSupport())
-  activeSupport = sup
-  if (!sup.supported) return null
-  if (sidecarInstance && sidecarInstance.getState() === HELPER_STATES.READY) {
-    return sidecarInstance
-  }
-  const binaryPath = resolveAppleHelperPath({ appPath: app.getAppPath() })
-  if (!binaryPath) {
-    log.warn("apple :: echovault-apple-helper binary not found")
-    return null
-  }
-  if (!sidecarInstance) {
-    sidecarInstance = createAppleSidecar({
-      mode: sup.mode,
-      binaryPath,
-      distro: sup.distro || null,
-    })
-    sidecarInstance.on("state", ({ state, reason }) => {
-      emitAuthState({ helperState: state, helperReason: reason || null })
-    })
-    sidecarInstance.on("event", (msg) => {
-      if (msg.event === "state") emitAuthState(msg)
-    })
-  }
-  if (sidecarInstance.getState() === HELPER_STATES.STOPPED) {
-    sidecarInstance.start()
-  }
-  // Wait briefly for ready handshake
-  if (sidecarInstance.getState() !== HELPER_STATES.READY) {
-    await new Promise((resolve) => {
-      const t = setTimeout(resolve, 6000)
-      const onState = ({ state }) => {
-        if (state === HELPER_STATES.READY || state === HELPER_STATES.FAILED || state === HELPER_STATES.UNAVAILABLE) {
-          clearTimeout(t)
-          sidecarInstance?.off("state", onState)
-          resolve()
-        }
-      }
-      sidecarInstance.on("state", onState)
-    })
-  }
-  return sidecarInstance
-}
-
-async function linkDrmAccount() {
-  const sidecar = await ensureSidecarStarted()
-  if (!sidecar || sidecar.getState() !== HELPER_STATES.READY) {
-    throw new Error("Apple Music helper is not ready")
-  }
-  const acct = await sidecar.send("get_account")
-  const mut = acct?.media_user_token || acct?.mediaUserToken
-  if (!mut) throw new Error("Apple Music helper returned no Media-User-Token")
-
+async function linkAccount(mut) {
   const client = getAppleClient()
   const devToken = await client.fetchDeveloperToken()
   client.setCredentials({ devToken, mediaUserToken: mut, storefront: "" })
@@ -240,188 +142,60 @@ async function attachLocalCovers(data) {
   return applyItem(data)
 }
 
-async function ensureAppleSidecarReady({ waitForSession = true, timeoutMs = 20000 } = {}) {
-  const sidecar = await ensureSidecarStarted()
-  if (!sidecar || sidecar.getState() !== HELPER_STATES.READY) {
-    return null
-  }
-  if (!waitForSession || !getAppleClient().getState().hasMediaUserToken) {
-    return sidecar
-  }
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    try {
-      const s = await sidecar.send("status", {}, 5000)
-      if (s?.active) return sidecar
-      if (!s?.restoring) return sidecar
-    } catch {
-      return sidecar
-    }
-    await new Promise((r) => setTimeout(r, 250))
-  }
-  return sidecar
-}
-
-export { ensureAppleSidecarReady }
-
-export function registerAppleHandlers(mainWindow, db) {
+export function registerAppleHandlers(mainWindow) {
   activeWindow = mainWindow
-  activeDb = db
-  const client = getAppleClient()
-  // Warm up the FairPlay sidecar in the background if the user already has a saved session
-  // so catalog playback doesn't fail with 503 after restarting the app.
-  if (client.getState().hasMediaUserToken) {
-    ensureSidecarStarted().catch((err) => {
-      log.warn("apple :: background sidecar warmup failed:", err.message)
-    })
-  }
-
-  ipcMain.handle("apple:support", async () => {
-    activeSupport = await appleSupport()
-    const helperPath = resolveAppleHelperPath({ appPath: app.getAppPath() })
-    return {
-      ...activeSupport,
-      helperPresent: Boolean(helperPath),
-      secureStorageAvailable: safeStorage.isEncryptionAvailable(),
-    }
-  })
-
-  ipcMain.handle("apple:recheck-env", async () => {
-    activeSupport = await appleSupport()
-    return checkFairPlayRuntime({ support: activeSupport })
-  })
-
-  ipcMain.handle("apple:check-runtime", async () => {
-    activeSupport = await appleSupport()
-    return checkFairPlayRuntime({ support: activeSupport })
-  })
-
-  ipcMain.handle("apple:install-runtime", async () => {
-    if (installAbort) return { ok: false, error: "install-already-running" }
-    activeSupport = await appleSupport()
-    installAbort = new AbortController()
-    try {
-      const res = await installFairPlayRuntime({
-        support: activeSupport,
-        signal: installAbort.signal,
-        onProgress: (progress) => {
-          if (activeWindow && !activeWindow.isDestroyed()) {
-            activeWindow.webContents.send("apple:setup-progress", progress)
-          }
-        },
-      })
-      return res
-    } catch (err) {
-      log.warn("apple :: runtime install failed:", err.message)
-      return { ok: false, error: err.message }
-    } finally {
-      installAbort = null
-    }
-  })
-
-  ipcMain.handle("apple:cancel-install", () => {
-    if (installAbort) {
-      installAbort.abort()
-      installAbort = null
-    }
-    return { ok: true }
-  })
 
   ipcMain.handle("apple:get-status", async () => {
-    const sup = activeSupport || (await appleSupport())
-    activeSupport = sup
-    const runtime = await checkFairPlayRuntime({ support: sup })
     const clientState = getAppleClient().getState()
-    const helperPath = resolveAppleHelperPath({ appPath: app.getAppPath() })
     return {
-      supported: sup.supported,
-      mode: sup.mode || null,
-      distro: sup.distro || null,
-      reason: sup.reason || null,
-      helperPresent: Boolean(helperPath),
-      helperState: sidecarInstance?.getState() || HELPER_STATES.STOPPED,
-      runtimeReady: runtime.ready,
+      supported: true,
       signedIn: clientState.hasMediaUserToken,
       storefront: clientState.storefront || null,
-      quality: getAppleQualityPref(),
+      // Still installing after a moment counts as fine: apple:resolve waits for it.
+      drmReady: await Promise.race([whenDrmReady(), new Promise((r) => setTimeout(r, 3000, true))]),
       secureStorageAvailable: safeStorage.isEncryptionAvailable(),
     }
   })
 
-  ipcMain.handle("apple:sign-in", async (_e, { appleId, password } = {}) => {
-    if (!appleId || !password) return { step: "failed", message: "Email and password are required" }
-    const sidecar = await ensureSidecarStarted()
-    if (!sidecar || sidecar.getState() !== HELPER_STATES.READY) {
-      return { step: "failed", message: "Apple Music helper is not available" }
-    }
-    try {
-      const res = await sidecar.send("sign_in", { apple_id: appleId, password })
-      if (res.step === "done") {
-        const linked = await linkDrmAccount()
-        return { step: "done", storefront: linked.storefront }
+  let signingIn = null
+  ipcMain.handle("apple:sign-in", () => {
+    // A second click while the window is up gets the same answer.
+    signingIn ??= (async () => {
+      try {
+        const mut = await signInWithWindow({ BrowserWindow, session, parent: activeWindow })
+        if (!mut) return { step: "cancelled" }
+        const { storefront } = await linkAccount(mut)
+        return { step: "done", storefront }
+      } catch (err) {
+        log.warn("apple :: sign-in failed:", err.message)
+        getAppleClient().clearSession()
+        return { step: "failed", message: err.message }
       }
-      return res
-    } catch (err) {
-      return { step: "failed", message: err.message }
-    }
+    })().finally(() => {
+      signingIn = null
+    })
+    return signingIn
   })
 
-  ipcMain.handle("apple:submit-code", async (_e, code) => {
-    const sidecar = getAppleSidecar()
-    if (!sidecar || sidecar.getState() !== HELPER_STATES.READY) {
-      return { step: "failed", message: "No sign-in in progress" }
-    }
-    try {
-      const res = await sidecar.send("submit_code", { code: String(code || "") })
-      if (res.step === "done") {
-        const linked = await linkDrmAccount()
-        return { step: "done", storefront: linked.storefront }
-      }
-      return res
-    } catch (err) {
-      return { step: "failed", message: err.message }
-    }
-  })
-
-  ipcMain.handle("apple:resend-code", async () => {
-    const sidecar = getAppleSidecar()
-    if (!sidecar || sidecar.getState() !== HELPER_STATES.READY) {
-      return { step: "failed", message: "No sign-in in progress" }
-    }
-    try {
-      return await sidecar.send("resend_code")
-    } catch (err) {
-      return { step: "failed", message: err.message }
-    }
-  })
-
-  ipcMain.handle("apple:cancel-sign-in", async () => {
-    const sidecar = getAppleSidecar()
-    if (sidecar && sidecar.getState() === HELPER_STATES.READY) {
-      await sidecar.send("cancel_sign_in").catch(() => {})
-    }
-    return { ok: true }
-  })
-
-  ipcMain.handle("apple:sign-out", async (_e, scope = "account") => {
-    const safeScope = scope === "device" ? "device" : "account"
-    const sidecar = getAppleSidecar()
-    if (sidecar && sidecar.getState() === HELPER_STATES.READY) {
-      await sidecar.send("sign_out", { scope: safeScope }).catch(() => {})
-    }
+  ipcMain.handle("apple:sign-out", () => {
     getAppleClient().clearSession()
     writeStoredAuth({ forgotten: true })
     emitAuthState({ signedIn: false, storefront: null })
     return { ok: true }
   })
 
-  ipcMain.handle("apple:get-quality", () => getAppleQualityPref())
+  ipcMain.handle("apple:resolve", (_e, trackId) =>
+    reply(async () => {
+      if (!(await whenDrmReady())) {
+        throw Object.assign(new Error("Widevine is not installed yet"), { code: "DRM_UNAVAILABLE" })
+      }
+      return getApplePlayback().resolve(trackId)
+    })
+  )
 
-  ipcMain.handle("apple:set-quality", (_e, pref) => {
-    if (!VALID_QUALITIES.has(pref)) return { ok: false, error: "invalid-quality" }
-    setPref("quality", pref)
-    return { ok: true, quality: pref }
-  })
+  ipcMain.handle("apple:license", (_e, { trackId, challenge } = {}) =>
+    reply(async () => ({ license: await getApplePlayback().license(trackId, challenge) }))
+  )
 
   ipcMain.handle("apple:home", async () => {
     const home = await getAppleClient().getHome()

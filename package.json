@@ -42,7 +42,7 @@
     "@vitejs/plugin-vue": "^6.1.1",
     "@vitest/coverage-v8": "^5.1.2",
     "@vue/test-utils": "^2.6.0",
-    "electron": "45.7.0",
+    "electron": "github:castlabs/electron-releases#v45.5.0+wvcus",
     "jsdom": "^29.1.1",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"
@@ -65,7 +65,6 @@
     "vue3-virtual-scroller": "^0.2.3"
   },
   "allowScripts": {
-    "electron@45.7.0": true,
     "electron-winstaller@5.4.4": true,
     "fsevents@2.3.2": true,
     "fsevents@2.3.3": true

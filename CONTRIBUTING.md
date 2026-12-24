@@ -110,8 +110,7 @@ EchoVault/
 │       └── utils/               # Audio streaming, FLAC header rebuild, format list,
 │                                #   Range parsing, LRC/LRCLIB, Last.fm client
 │
-├── apple-helper/                # Rust workspace for the Apple Music helper process (FairPlay, HLS streaming)
-├── resources/                   # Packaged extras (Apple helper stubs and linker shims)
+├── resources/                   # Packaged extras (audio engine, fetched at build time)
 ├── onnx/                        # Enhancement model export, inference script, PyInstaller spec
 ├── e2e/                         # Playwright tests (none yet)
 ├── docs/                        # Landing page and changelog (GitHub Pages); design specs in docs/superpowers/
@@ -125,7 +124,6 @@ EchoVault/
 ├── vitest.config.mjs            # Test projects (backend, frontend)
 ├── playwright.config.js         # End-to-end test configuration
 ├── enhancer-manifest.json       # Pinned AI enhancement model/binary manifest
-├── apple-fairplay-manifest.json # Pinned Apple FairPlay library hashes (downloaded on first use)
 ├── package.json
 ├── CHANGELOG.md
 └── README.md

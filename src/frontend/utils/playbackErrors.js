@@ -29,6 +29,22 @@ export function describePlaybackFailure({ title, missing, mediaError }) {
   const base = `Track "${title}" can't be played`
   const message = mediaError?.message || ""
 
+  if (mediaError?.code === "LICENSE_REFUSED") {
+    return {
+      toast: `${base} — Apple Music refused it. Check your subscription and sign in again.`,
+      reason: "Apple refused the license",
+      kind: "refused",
+    }
+  }
+
+  if (mediaError?.code === "DRM_UNAVAILABLE") {
+    return {
+      toast: `${base} — the Widevine component isn't ready. Connect to the internet and restart EchoVault.`,
+      reason: "Widevine unavailable",
+      kind: "drm",
+    }
+  }
+
   if (missing) {
     return { toast: `${base} — the file is missing or was moved.`, reason: "file missing", kind: "missing" }
   }

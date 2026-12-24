@@ -31,7 +31,7 @@ flowchart LR
 
   Enhancer["AI enhancer binary<br/>(downloaded on first use)"]
   Engine["Native audio engine<br/>(optional, downloaded)"]
-  Apple["Apple Music helper<br/>(Linux / WSL2 sidecar)"]
+  Apple["Apple Music<br/>(web API and CDN)"]
   Disk[("Your music files")]
 
   Stores <-->|invoke / send / events| Preload <--> IPC
@@ -40,7 +40,7 @@ flowchart LR
   IPC --> Net
   IPC -->|spawn, stdout/stderr contract| Enhancer
   IPC -->|JSON commands| Engine
-  IPC -->|JSON lines on stdin/stdout| Apple
+  IPC -->|HTTPS| Apple
 ```
 
 ### Process model
@@ -175,27 +175,22 @@ Enhances an MP3 into FLAC with an ONNX model run by an **external frozen inferen
 - `main/enhanceQueue.js` is the main-process batch queue (up to 4 concurrent jobs, cancel/retry, reserved output paths, temp-file output moved into place on success). `main/enhanceIntake.js` validates dropped files and folders, `main/enhanceOutput.js` resolves and creates the output folder, and `src/shared/enhanceEligibility.js` is the single rule the UI and backend share for which tracks can be enhanced. `platformKey()` returns `null` when the manifest has no binary for the OS and CPU.
 - The model and binary are built in `onnx/` and released by the `Build Audio Enhancer` workflow.
 
-### Apple Music (Linux & WSL2)
+### Apple Music
 
-Apple Music is an optional source of tracks, played through the same player bar, queue and EQ as local files. It is only available on **Linux x86_64** and **Windows x86_64 with WSL2**; the helper needs glibc 2.38 or newer (Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch, WSL2). Anywhere else the settings card says why it is unavailable.
+Apple Music is an optional source of tracks, played through the same player bar and queue as local files. It streams AAC 256 kbps (the web player's ceiling: no lossless), and protected audio cannot enter Web Audio, so the equalizer, volume normalization and the native engine do not apply to it.
 
-**Why a helper.** Apple's lossless and Hi-Res streams are FairPlay-protected. The design (derived from [Lyra](https://github.com/vekhyat/lyra); full write-up in [`docs/superpowers/specs/2026-12-20-apple-music-design.md`](superpowers/specs/2026-12-20-apple-music-design.md)) runs Apple's Android FairPlay libraries through `libhybris-core.so` in a separate Rust process, `echovault-apple-helper` (`apple-helper/`, a Cargo workspace: `ev-apple-core`, `ev-apple-fairplay`, `ev-apple-stream`, `helper`). The helper speaks JSON lines on stdin/stdout (`protocol_version: 1`); its logs go to stderr with secrets redacted.
-
-**Main-process modules** (`src/backend/main/`):
+**Widevine.** The app is built on [castlabs Electron](https://github.com/castlabs/electron-releases), which installs the Widevine CDM on first launch (`drm.js`). The renderer plays catalog tracks with EME and Media Source Extensions; the media-user token never reaches it. Windows and macOS builds need a VMP signature (the forge `postPackage` hook, castlabs EVS); Linux does not.
 
 | Module | Does |
 | --- | --- |
-| `apple.js` | IPC for the `apple:*` channels: runtime check and install, sign-in, 2FA code, sign-out, quality preference, catalog (home, search, album, playlist, artist, library, radio, lyrics, favourites) |
-| `appleSidecar.js` | Spawns and supervises the helper |
+| `apple.js` | IPC for the `apple:*` channels: status, sign-in, sign-out, resolve, license, catalog and library |
+| `appleSignIn.js` | Signs in on music.apple.com in a sandboxed window and reads the media-user token cookie |
 | `appleClient.js` | Catalog and account calls |
-| `appleStream.js` | Serves decrypted audio to the player as `echovault-audio://apple/<id>` |
-| `appleDownloader.js` | Support detection (Linux, or Windows with a WSL2 distro), runtime check, and the verified library download |
+| `applePlayback.js` | Finds the Widevine AAC file for a track, posts license challenges, proxies `echovault-audio://apple-enc/<id>` byte ranges |
+| `appleStream.js` | Proxies unencrypted library uploads as `echovault-audio://apple/<id>` |
+| `audio/AppleEmeBackend.js` (renderer) | The playback backend for catalog tracks |
 
-**FairPlay libraries.** `apple-fairplay-manifest.json` pins 22 library files by SHA-256 (from a commit-pinned upstream) plus three small stub libraries that ship with the app. The download runs four files at a time, verifies each hash, and reports progress to Settings. On Linux the libraries go to `$XDG_CONFIG_HOME/echovault/apple/fairplay/rootfs/system/lib64` (usually `~/.config/echovault/...`, lowercase, because the helper looks there). On Windows the same files are fetched inside the WSL2 distro under `$HOME/.config/echovault/apple/fairplay/`. Deleting that folder returns the app to the "download" state.
-
-**Sign-in and session.** Credentials go to the helper only for sign-in; the app keeps the media-user token and storefront, encrypted with Electron `safeStorage` when the OS offers it. The helper keeps its device identity and session in `.../apple/fairplay/files`. Signing out clears the account session; "forget this device" also clears the device identity.
-
-**Playback.** Apple streams cannot be repositioned in place, so a seek reopens the stream at the new offset (rapid seeks are coalesced) and the player shows its loading state until audio resumes. Apple tracks always play through the web player: with the native engine selected, the player routes an Apple track through the web backend for that track only, without changing your saved engine choice.
+**Session.** The app keeps the media-user token and storefront, encrypted with Electron `safeStorage` when the OS offers it. Signing out forgets them. With the native engine selected, an Apple track plays through Chromium for that track only, without changing your saved engine choice.
 
 ### Last.fm, updates, tray and profile
 
@@ -243,7 +238,6 @@ Everything is under Electron's `userData` directory (for example `%APPDATA%\Echo
 | `enhancer/` | Downloaded enhancement model, config and binary |
 | `engine/<version>/` | Downloaded native audio engine binary |
 | `apple/` | Apple Music account state (`apple-auth.json`, `devtoken.json`) and cached covers |
-| `~/.config/echovault/apple/fairplay/` | Not under `userData`: the Apple helper's FairPlay libraries (`rootfs/`) and session (`files/`), shared with the helper process |
 | `lastfm-auth.json`, `lastfm-queue.json` | Encrypted Last.fm session and the retry queue |
 
 Preferences such as volume, theme, output device, EQ and normalization are kept in the renderer's `localStorage`. Your music files are only ever read, with two exceptions: online lyrics are saved as a `.lrc` beside the track, and AI enhancement writes its FLAC output.
@@ -265,7 +259,7 @@ Preferences such as volume, theme, output device, EQ and normalization are kept 
 | Workflow | Trigger | Does |
 | --- | --- | --- |
 | `test.yml` | Push/PR to `main` (skipped for changes under `docs/` only) | Installs, rebuilds `better-sqlite3` for Node, runs tests with coverage |
-| `release.yml` | `v*.*.*` tags | Builds the Apple helper (checked against a glibc ceiling), then builds and creates a draft release for Windows, macOS and Linux |
+| `release.yml` | `v*.*.*` tags | Builds and creates a draft release for Windows and Linux (Windows is VMP-signed with castlabs EVS) |
 | `changelog.yml` | A release is published or edited | Regenerates the site changelog |
 | `linux-build.yml` | `release/**` branches | Linux build check |
 | `build-enhancer.yml` | `enhancer-v*` tags | Freezes the enhancer with PyInstaller, self-tests it, publishes it with the model |
@@ -294,6 +288,6 @@ EchoVault aims to be a serious audiophile player. Playback runs through Chromium
 | Tagging | Read-only | Tag editor, album artist, track/disc, year, genre |
 | Library | Background folder scan at any depth | Smart playlists, duplicate cleanup |
 | Analysis | Native engine: spectrum and waveform | DR meter, ABX test, audio integrity check |
-| Integration | Last.fm; Apple Music on Linux and Windows (WSL2), searched together with local files; media keys (standard player) | Apple Music on macOS, media keys with the native engine, remote control API, Discord presence, CD ripping/conversion |
+| Integration | Last.fm; Apple Music (AAC 256 kbps), searched together with local files; media keys (standard player) | Lossless Apple Music, media keys with the native engine, remote control API, Discord presence, CD ripping/conversion |
 
 Decoding and output are the parts that need a native audio engine; everything else on this list can be built in the current stack.

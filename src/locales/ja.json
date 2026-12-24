@@ -344,34 +344,13 @@
       },
       "apple": {
         "title": "Apple Music",
-        "description": "Apple AccountでサインインしてLossless / Hi-Res ALACを再生します（Linux x86_64およびWindows WSL2）。",
-        "wslMissing": "WindowsでApple Musicを再生するには、WSL2とx86_64 Linuxディストリビューションが必要です。",
-        "unsupported": "Apple Music FairPlay再生はLinux x86_64とWindows x86_64（WSL2）のみ対応しています。",
-        "copyCommand": "コマンドをコピー",
-        "recheck": "再確認",
-        "runtimeHint": "AppleのAndroid FairPlayライブラリ（約65 MB）は初回使用時にダウンロードし、SHA-256で検証します。",
-        "modeWsl2": "検出したWSL2ディストリビューション: {distro}",
-        "downloadRuntime": "再生ライブラリをダウンロード",
-        "installing": "再生ライブラリをダウンロード中…",
-        "installingProgress": "ダウンロード中 ({done}/{total}): {file}",
-        "cancel": "キャンセル",
-        "helperMissing": "echovault-apple-helperバイナリが見つかりません。ECHOVAULT_APPLE_HELPER_PATHを設定するか、resources/apple/を含めてビルドしてください。",
-        "appleIdPlaceholder": "Apple Accountメール",
-        "passwordPlaceholder": "パスワード",
+        "description": "Apple アカウントでサインインして Apple Music を再生します（AAC 256 kbps）。",
         "signIn": "サインイン",
-        "twoFactorPrompt": "Appleデバイスに表示された6桁の確認コードを入力してください。",
-        "codePlaceholder": "123456",
-        "verify": "確認",
-        "resendCode": "新しいコードを送信",
-        "connected": "接続済み ({storefront} · {mode})",
+        "connected": "接続済み（{storefront}）",
         "insecureStorageWarning": "OSの安全なキーリングが利用できないため、トークンは所有者専用ファイルに保存されます。",
-        "engineNote": "Apple Music の再生は現在 Chromium オーディオのみ対応しています（ネイティブエンジンは未対応です）。",
-        "qualityLabel": "ストリーミング音質",
-        "qualityHires": "Hi-Res Lossless（最大 24-bit / 192 kHz）",
-        "qualityLossless": "Lossless（最大 24-bit / 48 kHz）",
-        "qualityAac": "高音質 AAC（256 kbps）",
+        "engineNote": "Apple Music の曲は Chromium オーディオで再生されます。イコライザー、音量の正規化、ネイティブエンジンは適用されません。",
         "signOut": "サインアウト",
-        "forgetDevice": "このデバイスを削除"
+        "drmUnavailable": "Apple Music には Widevine コンポーネントが必要です。インターネットに接続して EchoVault を再起動してください。"
       }
     },
     "appearance": {
@@ -531,7 +510,8 @@
           "Electronic": "エレクトロニック",
           "Acoustic": "アコースティック",
           "Custom": "カスタム"
-        }
+        },
+        "notOnApple": "イコライザーと音量の正規化は Apple Music の曲には適用されません。"
       },
       "normalization": {
         "title": "ラウドネス正規化",
@@ -1107,7 +1087,9 @@
       "missing": "「{title}」を再生できません: ファイルが見つからないか移動されました",
       "damaged": "「{title}」を再生できません: ファイルが破損している可能性があります",
       "unsupported": "「{title}」を再生できません: 対応していない形式です",
-      "unreadable": "「{title}」を再生できません: ドライブが接続されているか確認してください"
+      "unreadable": "「{title}」を再生できません: ドライブが接続されているか確認してください",
+      "refused": "「{title}」を再生できません：Apple Music に拒否されました",
+      "drm": "「{title}」を再生できません：Widevine の準備ができていません"
     }
   },
   "signal": {
@@ -1159,7 +1141,7 @@
   "apple": {
     "title": "Apple Music",
     "notConnectedTitle": "Apple Musicに接続",
-    "notConnectedDescription": "設定 → 連携サービスからサインインして、Lossless / Hi-Res ALACを再生します。",
+    "notConnectedDescription": "設定 → コネクタからサインインすると、Apple Music を閲覧・再生できます。",
     "openSettings": "設定を開く",
     "tabs": {
       "home": "ホーム",
@@ -1179,17 +1161,11 @@
     "disconnected": "未接続",
     "kind": { "album": "アルバム", "playlist": "プレイリスト", "artist": "アーティスト" },
     "setup": {
-      "unsupportedTitle": "この環境ではApple Musicを利用できません",
-      "wslTitle": "Apple MusicにはWSL2の設定が必要です",
-      "helperTitle": "このビルドにはApple Musicが含まれていません",
-      "helperBody": "このEchoVaultのビルドには、Apple Musicの再生ヘルパーが含まれていません。",
-      "runtimeTitle": "Apple Musicのセットアップを完了してください",
-      "runtimeBody": "EchoVaultはAppleの再生ライブラリ（約65 MB）を一度ダウンロードして検証します。設定から実行できます。"
+      "drmTitle": "Apple Music はまだ準備できていません"
     },
     "cantUnfavorite": "ここからはApple Musicのお気に入りを解除できません。Apple Musicアプリで解除してください。",
     "cantFavorite": "この曲はApple Musicカタログにないため、お気に入りに追加できません。",
     "topSongs": "人気の曲",
-    "streamingQuality": "ストリーミング品質",
     "queuedNext": "次に再生: {title}",
     "queuedEnd": "キューに追加しました: {title}",
     "lovedToast": "Apple Musicのお気に入りに追加しました: {title}",
@@ -1226,8 +1202,6 @@
     "nextPage": "次のページ",
     "pageOf": "{page} / {total} ページ",
     "playTrack": "{title}を再生",
-    "quality": { "hires": "Hi-Res Lossless", "lossless": "Lossless", "aac": "AAC" },
-    "badge": { "hires": "Hi-Res", "lossless": "Lossless" },
     "errors": {
       "partial": "プレイリストの残りを読み込めませんでした。",
       "load": "Apple Musicに接続できませんでした。接続を確認して、もう一度お試しください。",

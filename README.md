@@ -105,7 +105,7 @@ chmod +x EchoVault-*.AppImage
 **Optional extras**
 - **Enhance Studio:** converts MP3s to FLAC with an AI model that runs on your computer. It rebuilds some of the high frequencies MP3 removes, but it can't recover the original recording. Your MP3s are left untouched.
 - **Last.fm:** scrobble what you play.
-- **Apple Music on Linux:** Lossless and Hi-Res Lossless with your subscription, also on Windows via WSL2 ([requirements](#apple-music)).
+- **Apple Music:** stream your subscription in AAC 256 kbps on Linux and Windows ([requirements](#apple-music)).
 - **Native audio engine** (experimental): gapless playback, Apple Lossless (ALAC), and exclusive or bit-perfect output. Turn it on in **Settings → Audio**.
 
 ## Screenshots
@@ -151,12 +151,11 @@ No. The only things it writes are lyrics files (`.lrc`) saved next to a song, an
 <summary><b>Apple Music requirements</b></summary>
 
 - An active Apple Music subscription.
-- **Linux:** 64-bit Intel/AMD, with Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch or similar.
-- **Windows:** 64-bit Intel/AMD, with [WSL2](https://learn.microsoft.com/windows/wsl/install) and a recent Linux distribution installed.
-- **macOS:** not available.
+- **Linux and Windows.** No macOS releases at the moment.
+- Quality is AAC 256 kbps; lossless is not available. The equalizer and volume normalization don't apply to Apple Music tracks.
 - Unofficial integration, not supported by Apple. It may stop working at any time.
 
-Sign in under **Settings → Connectors → Apple Music**. The first time, EchoVault downloads about 65 MB of Apple's playback libraries. EchoVault isn't affiliated with or endorsed by Apple.
+Sign in under **Settings → Connectors → Apple Music**. You sign in on Apple's own page. The first launch needs an internet connection so the Widevine component can install. EchoVault isn't affiliated with or endorsed by Apple.
 
 </details>
 

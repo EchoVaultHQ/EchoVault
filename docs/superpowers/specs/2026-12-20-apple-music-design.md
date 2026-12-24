@@ -1,5 +1,8 @@
 # Apple Music Integration — Detailed Design Spec (Linux & Windows)
 
+> [!WARNING]
+> **Superseded on 2026-12-24.** The FairPlay helper and the WSL2 path described here were removed. Apple Music now plays through Widevine (AAC 256 kbps): see [`../plans/2026-12-24-apple-widevine-playback.md`](../plans/2026-12-24-apple-widevine-playback.md).
+
 Status: Approved (decisions locked) · Date: 2026-12-20 · Targets: **Linux x86_64** & **Windows x86_64 (WSL2)** (macOS removed)
 
 > [!IMPORTANT]

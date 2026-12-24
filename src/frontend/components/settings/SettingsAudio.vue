@@ -171,6 +171,7 @@
             </span>
           </template>
 
+          <p v-if="player.appleEncrypted" class="note flush" role="status">{{ t("settings.audio.equalizer.notOnApple") }}</p>
           <p v-if="player.eqEnabled" class="note flush">{{ t("settings.audio.equalizer.altersSignal") }}</p>
           <p v-if="clipRisk" class="note warn" role="status">{{ t("settings.audio.equalizer.clipWarning") }}</p>
 

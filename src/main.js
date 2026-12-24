@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeImage, protocol, screen, shell } from "electron"
+import { app, BrowserWindow, components, nativeImage, protocol, screen, shell } from "electron"
 import path from "node:path"
 import fs from "node:fs"
 import { Readable } from "node:stream"
@@ -8,15 +8,13 @@ import { initDB } from "./backend/db/index.js"
 import { registerAllHandlers } from "./backend/main/ipcHandlers.js"
 import { cancelEnhanceQueue } from "./backend/main/enhanceQueueHandlers.js"
 import { stopEngine } from "./backend/main/engine.js"
+import { startDrm } from "./backend/main/drm.js"
 import {
-  emitAppleStreamInfo,
-  ensureAppleSidecarReady,
   getAppleClient,
-  getAppleQualityPref,
-  getAppleSidecar,
-  stopAppleSidecar,
+  getApplePlayback,
 } from "./backend/main/apple.js"
 import { buildAppleAudioResponse } from "./backend/main/appleStream.js"
+import { buildAppleEncResponse } from "./backend/main/applePlayback.js"
 import { watchFolders } from "./backend/main/watcher.js"
 import { syncOnLaunch } from "./backend/main/library.js"
 import { mergeMetadataDuplicates } from "./backend/main/trackDedupe.js"
@@ -186,6 +184,7 @@ function createWindow() {
 
 app.whenReady().then(() => {
   if (!gotSingleInstanceLock) return
+  startDrm(components)
   log.info("main :: Registering echovault protocol...")
 
   const thumbCacheDir = path.join(app.getPath("userData"), "covers", "thumbs")
@@ -233,13 +232,15 @@ app.whenReady().then(() => {
   // cover URLs above do use an empty host and work, but a real host
   // segment avoids relying on that.)
   protocol.handle("echovault-audio", async (request) => {
+    if (request.url.startsWith("echovault-audio://apple-enc/")) {
+      return buildAppleEncResponse(request.url, request.headers.get("range"), {
+        playback: getApplePlayback(),
+      })
+    }
+
     if (request.url.startsWith("echovault-audio://apple/")) {
       return buildAppleAudioResponse(request.url, request.headers.get("range"), {
         getClient: getAppleClient,
-        getSidecar: getAppleSidecar,
-        ensureSidecar: ensureAppleSidecarReady,
-        getQualityPref: getAppleQualityPref,
-        onStreamInfo: emitAppleStreamInfo,
       })
     }
 
@@ -297,6 +298,5 @@ app.on("before-quit", () => {
   cancelEnhanceQueue()
   // No-op unless the native engine was started; closes its stdin so it exits.
   stopEngine().catch((err) => log.warn("main :: engine stop failed ::", err.message))
-  stopAppleSidecar().catch((err) => log.warn("main :: apple sidecar stop failed ::", err.message))
   destroyTray()
 })

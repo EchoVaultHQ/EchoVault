@@ -344,34 +344,13 @@
       },
       "apple": {
         "title": "Apple Music",
-        "description": "Sign in with your Apple Account for Lossless and Hi-Res ALAC streaming (Linux x86_64 and Windows WSL2).",
-        "wslMissing": "Apple Music playback on Windows requires WSL2 with an x86_64 Linux distro installed.",
-        "unsupported": "Apple Music FairPlay streaming is supported on Linux x86_64 and Windows x86_64 (via WSL2) only.",
-        "copyCommand": "Copy command",
-        "recheck": "Re-check",
-        "runtimeHint": "Apple's Android FairPlay libraries (~65 MB) are downloaded on first use and SHA-256 verified. They are never bundled with EchoVault.",
-        "modeWsl2": "Detected WSL2 distro: {distro}",
-        "downloadRuntime": "Download playback libraries",
-        "installing": "Downloading playback libraries…",
-        "installingProgress": "Downloading ({done}/{total}): {file}",
-        "cancel": "Cancel",
-        "helperMissing": "The bundled echovault-apple-helper binary was not found. Set ECHOVAULT_APPLE_HELPER_PATH or rebuild the app with resources/apple/.",
-        "appleIdPlaceholder": "Apple Account email",
-        "passwordPlaceholder": "Password",
+        "description": "Sign in with your Apple Account to stream Apple Music (AAC 256 kbps).",
         "signIn": "Sign in",
-        "twoFactorPrompt": "Enter the 6-digit verification code from your Apple device.",
-        "codePlaceholder": "123456",
-        "verify": "Verify",
-        "resendCode": "Send a new code",
-        "connected": "Connected ({storefront} · {mode})",
+        "connected": "Connected ({storefront})",
         "insecureStorageWarning": "OS secure keyring is unavailable; tokens are saved in an owner-only file.",
-        "engineNote": "Apple Music playback currently uses Chromium audio (the native engine is not yet supported for Apple Music streams).",
-        "qualityLabel": "Streaming quality",
-        "qualityHires": "Hi-Res Lossless (up to 24-bit / 192 kHz)",
-        "qualityLossless": "Lossless (up to 24-bit / 48 kHz)",
-        "qualityAac": "High Quality AAC (256 kbps)",
+        "engineNote": "Apple Music tracks play through Chromium audio: the equalizer, volume normalization and the native engine don't apply to them.",
         "signOut": "Sign out",
-        "forgetDevice": "Forget this device"
+        "drmUnavailable": "Apple Music needs the Widevine component. Connect to the internet and restart EchoVault."
       }
     },
     "appearance": {
@@ -531,7 +510,8 @@
           "Electronic": "Electronic",
           "Acoustic": "Acoustic",
           "Custom": "Custom"
-        }
+        },
+        "notOnApple": "The equalizer and volume normalization are not applied to Apple Music tracks."
       },
       "normalization": {
         "title": "Loudness normalization",
@@ -1107,7 +1087,9 @@
       "missing": "Can't play “{title}”: the file is missing or was moved",
       "damaged": "Can't play “{title}”: the file may be damaged",
       "unsupported": "Can't play “{title}”: format not supported",
-      "unreadable": "Can't play “{title}”: check that its drive is connected"
+      "unreadable": "Can't play “{title}”: check that its drive is connected",
+      "refused": "Can't play “{title}”: Apple Music refused it",
+      "drm": "Can't play “{title}”: Widevine isn't ready"
     }
   },
   "signal": {
@@ -1159,7 +1141,7 @@
   "apple": {
     "title": "Apple Music",
     "notConnectedTitle": "Connect Apple Music",
-    "notConnectedDescription": "Sign in from Settings → Connectors to browse and stream Lossless and Hi-Res ALAC.",
+    "notConnectedDescription": "Sign in from Settings → Connectors to browse and stream Apple Music.",
     "openSettings": "Open Settings",
     "tabs": {
       "home": "Home",
@@ -1179,17 +1161,11 @@
     "disconnected": "Disconnected",
     "kind": { "album": "Album", "playlist": "Playlist", "artist": "Artist" },
     "setup": {
-      "unsupportedTitle": "Apple Music isn't available here",
-      "wslTitle": "Set up WSL2 to use Apple Music",
-      "helperTitle": "Apple Music isn't included in this build",
-      "helperBody": "This build of EchoVault doesn't include the Apple Music playback helper.",
-      "runtimeTitle": "Finish setting up Apple Music",
-      "runtimeBody": "EchoVault downloads Apple's playback libraries (about 65 MB) once and checks them. You can do that from Settings."
+      "drmTitle": "Apple Music isn't ready yet"
     },
     "cantUnfavorite": "Apple Music doesn't allow removing Favorites from here. Remove it in the Apple Music app.",
     "cantFavorite": "This song isn't in the Apple Music catalog, so it can't be favorited.",
     "topSongs": "Top songs",
-    "streamingQuality": "Streaming quality",
     "queuedNext": "Playing next: {title}",
     "queuedEnd": "Added to queue: {title}",
     "lovedToast": "Added to Apple Music Favorites: {title}",
@@ -1226,8 +1202,6 @@
     "nextPage": "Next page",
     "pageOf": "Page {page} of {total}",
     "playTrack": "Play {title}",
-    "quality": { "hires": "Hi-Res Lossless", "lossless": "Lossless", "aac": "AAC" },
-    "badge": { "hires": "Hi-Res", "lossless": "Lossless" },
     "errors": {
       "partial": "Couldn't load the rest of this playlist.",
       "load": "Couldn't reach Apple Music. Check your connection and try again.",

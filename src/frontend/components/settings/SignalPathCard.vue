@@ -88,8 +88,8 @@ const alterations = computed(() => {
   const out = []
   // Bit-perfect skips all three, so nothing here is applied while it holds.
   if (nativeInfo.value?.bitPerfect) return out
-  if (eqActive.value) out.push(t("settings.audio.signalPath.reasons.eq"))
-  if (player.normalizationEnabled) out.push(t("settings.audio.signalPath.reasons.normalization"))
+  if (eqActive.value && !player.appleEncrypted) out.push(t("settings.audio.signalPath.reasons.eq"))
+  if (player.normalizationEnabled && !player.appleEncrypted) out.push(t("settings.audio.signalPath.reasons.normalization"))
   if (volumePct.value < 100) out.push(t("settings.audio.signalPath.reasons.volume", { pct: volumePct.value }))
   return out
 })

@@ -74,3 +74,14 @@ describe("describePlaybackFailure", () => {
     }
   })
 })
+
+describe("Apple playback failures", () => {
+  it.each([
+    ["LICENSE_REFUSED", "refused", "subscription"],
+    ["DRM_UNAVAILABLE", "drm", "Widevine"],
+  ])("explains %s", (code, kind, word) => {
+    const failure = describePlaybackFailure({ title: "T", missing: false, mediaError: { code, message: "x" } })
+    expect(failure.kind).toBe(kind)
+    expect(failure.toast).toContain(word)
+  })
+})

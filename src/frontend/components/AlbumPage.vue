@@ -5,9 +5,6 @@
     <template v-else-if="albumTracks.length">
       <section class="album-hero glow-hero glow-open has-shader" :style="heroStyle">
         <ShaderBackground variant="aurora" :tint="tintRgb" :intensity="0.34" />
-        <button class="album-back" type="button" :aria-label="t('common.back')" @click="router.back()">
-          <ArrowLeft :size="18" />
-        </button>
         <Cover
           class="album-cover"
           :src="coverUrl"
@@ -53,8 +50,8 @@
 import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, watch, onMounted } from "vue"
 import { useI18n } from "vue-i18n"
-import { useRoute, useRouter } from "vue-router"
-import { ArrowLeft, Play, Shuffle } from "@lucide/vue"
+import { useRoute } from "vue-router"
+import { Play, Shuffle } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
 import { attachCoverUrl } from "../utils/trackFormat.js"
 import { formatTime, formatTotalDuration } from "../utils/playerUtils.js"
@@ -66,7 +63,6 @@ import EmptyState from "./ui/EmptyState.vue"
 
 const { t } = useI18n()
 const route = useRoute()
-const router = useRouter()
 const player = usePlayerStore()
 
 const allTracks = ref([])
@@ -148,7 +144,7 @@ onMounted(async () => {
   display: flex;
   align-items: flex-end;
   gap: var(--space-5);
-  padding: calc(var(--space-8) + var(--space-4)) var(--space-5) var(--space-5);
+  padding: var(--space-5);
   margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
   background: linear-gradient(
     to bottom,
@@ -157,21 +153,6 @@ onMounted(async () => {
     transparent
   );
   animation: fade-in var(--dur-slow) var(--ease-out) both;
-}
-
-.album-back {
-  position: absolute;
-  top: var(--space-3);
-  left: var(--space-5);
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border: none;
-  border-radius: 50%;
-  background: var(--surface-glass);
-  color: var(--text-primary);
-  cursor: pointer;
 }
 
 .album-cover {

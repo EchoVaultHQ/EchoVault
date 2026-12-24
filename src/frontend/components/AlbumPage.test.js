@@ -68,6 +68,11 @@ describe("AlbumPage", () => {
     expect(player.queueSource).toBe("library-album-Blue")
   })
 
+  it("leaves the back button to the top bar", async () => {
+    const w = await mountAlbum("Blue", [tr(1, "Blue")])
+    expect(w.find(".album-back").exists()).toBe(false)
+  })
+
   it("shows an empty state for an unknown album", async () => {
     const w = await mountAlbum("Nope", [tr(1, "Blue")])
     expect(w.find(".empty-state").exists()).toBe(true)

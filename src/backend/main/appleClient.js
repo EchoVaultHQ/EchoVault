@@ -8,7 +8,7 @@ import { isSameAlbum, normalizeName, pickVariant } from "../utils/motionArt.js"
 const API_BASE = "https://amp-api.music.apple.com"
 const BROWSE_URL = "https://music.apple.com/us/browse"
 const WEB_PLAYBACK_URL = "https://play.itunes.apple.com/WebObjects/MZPlay.woa/wa/webPlayback"
-const USER_AGENT =
+export const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 const ALLOWED_API_HOSTS = new Set(["amp-api.music.apple.com", "play.itunes.apple.com"])
@@ -178,11 +178,12 @@ function normalizeCard(resource) {
   }
 }
 
-async function fetchWithRedirects(fetchImpl, startUrl, options, allowlist, suffixes = []) {
+export async function fetchWithRedirects(fetchImpl, startUrl, options, allowlist, suffixes = []) {
   let url = startUrl
   for (let i = 0; i <= MAX_REDIRECTS; i++) {
     if (!hostAllowed(url, allowlist, suffixes)) {
-      throw new Error(`apple :: refused request URL: ${url}`)
+      // The host only: these URLs can be signed, and this message is logged.
+      throw new Error(`apple :: refused request URL: ${URL.canParse(url) ? new URL(url).host : "unparseable"}`)
     }
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), options.timeoutMs || DEFAULT_TIMEOUT_MS)
@@ -953,6 +954,10 @@ export function createAppleClient({
     setCredentials,
     clearSession,
     fetchDeveloperToken,
+    getCredentials: async () => ({
+      devToken: await fetchDeveloperToken(),
+      mediaUserToken: state.mediaUserToken,
+    }),
     getAccountStorefront,
     getSong,
     getWebPlaybackUrl,

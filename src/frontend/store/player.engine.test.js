@@ -1,7 +1,11 @@
-import { audioMocks } from "./player.audio-mocks.js"
+import { audioMocks, FakeAppleBackend } from "./player.audio-mocks.js"
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
 import { usePlayerStore } from "./player.js"
+
+vi.mock("../audio/AppleEmeBackend.js", async () => ({
+  AppleEmeBackend: (await import("./player.audio-mocks.js")).FakeAppleBackend,
+}))
 
 const playerContext = audioMocks.context
 
@@ -244,11 +248,25 @@ describe("choosing the playback engine", () => {
     expect(store.streamOnWebBackend).toBe(false)
   })
 
+  it("loads the Apple track, not the last local file, after a switch made while it was paused", async () => {
+    mockEngineApi()
+    await store.playTrack("/music/song.flac")
+    await store.setPlaybackEngine("native")
+    store.currentTrack = track({ id: undefined, source: "apple", file_path: "apple://i.abc" })
+    await store.playTrack("apple://123")
+    store.currentTrack = track({ id: undefined, source: "apple", file_path: "apple://123" })
+    await store.togglePlay() // pause
+    await store.setPlaybackEngine("web")
+    FakeAppleBackend.instance.load.mockClear()
+    await store.togglePlay()
+    expect(FakeAppleBackend.instance.load).toHaveBeenCalledWith("apple://123", expect.anything())
+  })
+
   it("re-sends the volume to whichever backend takes over around an Apple stream", async () => {
     const api = mockEngineApi()
     await store.setPlaybackEngine("native")
     await settle()
-    await store.playTrack("apple://123")
+    await store.playTrack("apple://i.abc")
     store.setVolume(0.2) // only the web player hears this
     api.requests.length = 0
     await store.playTrack("/music/song.flac")
@@ -259,14 +277,14 @@ describe("choosing the playback engine", () => {
     store.setVolume(0.9) // only the engine hears this
     const gain = audioMocks.gains[0].gain.setTargetAtTime // the web master volume
     gain.mockClear()
-    await store.playTrack("apple://123")
+    await store.playTrack("apple://i.abc")
     expect(gain.mock.calls[0][0]).toBeCloseTo(0.9 ** 3)
   })
 
   it("resumes a restored Apple song on the web player when the engine starts after the restore", async () => {
     const api = mockEngineApi()
     localStorage.setItem("playbackEngine", "native")
-    store.currentTrack = track({ id: undefined, source: "apple", file_path: "apple://123" })
+    store.currentTrack = track({ id: undefined, source: "apple", file_path: "apple://i.abc" })
     store.currentTime = 42
     store.resumeAt = 42
     await store.initPlaybackEngine()
@@ -275,7 +293,7 @@ describe("choosing the playback engine", () => {
 
     const seek = vi.spyOn(store, "seekTo")
     await store.togglePlay()
-    expect(audioMocks.audioElements[0].src).toContain("echovault-audio://apple/123")
+    expect(audioMocks.audioElements[0].src).toContain("echovault-audio://apple/i.abc")
     expect(seek).toHaveBeenCalledWith(42)
     expect(store.isPlaying).toBe(true)
   })
