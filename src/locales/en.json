@@ -310,7 +310,7 @@
       },
       "motionArt": {
         "title": "Animated album art",
-        "description": "Plays Apple Music's moving artwork in immersive mode when it exists. Sends the album and artist name to Apple.",
+        "description": "Plays Apple Music's moving artwork in immersive mode and the mini player when it exists. Sends the album and artist name to Apple.",
         "toggle": "Show animated album art"
       },
       "lastfm": {

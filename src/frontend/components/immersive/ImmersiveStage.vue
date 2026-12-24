@@ -36,6 +36,7 @@ import { usePlayerStore } from "../../store/player.js"
 import { isMotionArtEnabled } from "../../utils/motionArtPref.js"
 import ShaderBackground from "../ui/ShaderBackground.vue"
 
+const props = defineProps({ shape: { type: String, default: "square" } }) // "tall" for portrait windows
 const player = usePlayerStore()
 const cover = computed(() => player.currentTrack?.coverDataUrl || null)
 const reduced =
@@ -67,6 +68,7 @@ function loadMotionArt(track) {
   const catalogId = track.source === "apple" ? track.catalog_id || track.apple_id : undefined
   if (!catalogId && !(track.album && track.artist)) return
   const query = { catalogId, album: track.album, artist: track.artist }
+  if (props.shape === "tall") query.shape = "tall"
   timer = setTimeout(() => lookup(query, mine), SETTLE_MS)
 }
 

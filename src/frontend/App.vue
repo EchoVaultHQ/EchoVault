@@ -24,7 +24,7 @@
       v-if="!isImmersiveMode"
     />
     <ImmersiveMode
-      v-if="isImmersiveMode"
+      v-if="isImmersiveMode && !isMiniPlayerActive"
       @close-immersive-mode="toggleImmersiveMode"
     />
     <MiniPlayer />
@@ -48,6 +48,7 @@ import AmbientBackground from "./components/AmbientBackground.vue"
 import Toast from "./components/Toast.vue"
 import PlaylistPicker from "./components/PlaylistPicker.vue"
 import MiniPlayer from "./components/MiniPlayer.vue"
+import { isMiniPlayerActive } from "./utils/miniPlayerState.js"
 import ImmersiveMode from "./components/ImmersiveMode.vue"
 import UpdateBanner from "./components/UpdateBanner.vue"
 import OnboardingTour from "./components/OnboardingTour.vue"
