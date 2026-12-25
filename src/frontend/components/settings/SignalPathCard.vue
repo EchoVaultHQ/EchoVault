@@ -25,7 +25,7 @@
 </template>
 
 <script setup>
-import { isServerPath } from "../../utils/sourcePath.js"
+import { isServerPath, isYouTubePath } from "../../utils/sourcePath.js"
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { Check, TriangleAlert } from "@lucide/vue"
@@ -52,7 +52,9 @@ const isAppleTrack = computed(
 )
 
 // "96 kHz · 24-bit · Exclusive" for what the native engine opened, else "".
-const isServerTrack = computed(() => isServerPath(player.currentTrack?.file_path))
+const isServerTrack = computed(
+  () => isServerPath(player.currentTrack?.file_path) || isYouTubePath(player.currentTrack?.file_path)
+)
 // The engine actually making the sound: server songs always use the web player.
 const engine = computed(() => (isServerTrack.value ? "web" : player.playbackEngine))
 

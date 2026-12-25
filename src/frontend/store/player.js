@@ -7,7 +7,7 @@ import { WebAudioBackend } from "../audio/WebAudioBackend.js"
 import { EngineBackend } from "../audio/EngineBackend.js"
 import { AppleEmeBackend } from "../audio/AppleEmeBackend.js"
 import { isAppleCatalogPath } from "../utils/audioFormat.js"
-import { isRemotePath, isServerPath, needsConversion } from "../utils/sourcePath.js"
+import { isRemotePath, isServerPath, isYouTubePath, needsConversion } from "../utils/sourcePath.js"
 import { describePlaybackFailure, mediaErrorLabel } from "../utils/playbackErrors.js"
 import { filterEngineDevices } from "../utils/engineDevices.js"
 
@@ -1116,7 +1116,9 @@ export const usePlayerStore = defineStore("player", {
         window.api.showToast?.(
           isServerPath(this.currentTrack?.file_path)
             ? "Server songs use Chromium audio only. Play a local track to switch to the native engine."
-            : "Apple Music currently uses Chromium audio only. Play a local track to switch to the native engine.",
+            : isYouTubePath(this.currentTrack?.file_path)
+              ? "YouTube Music uses Chromium audio only. Play a local track to switch to the native engine."
+              : "Apple Music currently uses Chromium audio only. Play a local track to switch to the native engine.",
           "info"
         )
         return false
@@ -1322,6 +1324,10 @@ export const usePlayerStore = defineStore("player", {
           if (lyricsId && window.api.apple?.getLyrics) {
             lyrics = await window.api.apple.getLyrics(lyricsId)
           }
+        } else if (this.currentTrack.source === "youtube") {
+          // No file to read: the lookup goes by name.
+          const { title, artist, album, duration } = this.currentTrack
+          lyrics = await window.api.youtube.lyrics({ title, artist, album, duration }, { fetchOnline })
         } else {
           lyrics = await window.api.getLyrics(filePath, { fetchOnline })
         }

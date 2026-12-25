@@ -1288,6 +1288,23 @@ describe("Apple Music routing", () => {
     expect(store.waveform).toEqual([])
   })
 
+  it("streams a YouTube song on the web backend", async () => {
+    store.playbackEngine = "native"
+    store.currentTrack = { file_path: "youtube://abcdefghijk", source: "youtube", duration: 90 }
+    await store.playTrack("youtube://abcdefghijk")
+    expect(webSrc()).toContain("echovault-audio://youtube/abcdefghijk")
+    expect(store.duration).toBe(90)
+    expect(store.waveform).toEqual([])
+  })
+
+  it("asks for a YouTube song's lyrics by name, not by path", async () => {
+    window.api.youtube = { lyrics: vi.fn().mockResolvedValue({ text: "la", synchronized: false, source: "online" }) }
+    store.currentTrack = { file_path: "youtube://abcdefghijk", source: "youtube", title: "T", artist: "A", album: "Al", duration: 90 }
+    await store.getLyrics()
+    expect(window.api.youtube.lyrics).toHaveBeenCalledWith({ title: "T", artist: "A", album: "Al", duration: 90 }, expect.anything())
+    expect(store.lyrics.text).toBe("la")
+  })
+
   it("goes back to the web backend for a local file and releases the Apple one", async () => {
     store.currentTrack = catalog()
     await store.playTrack("apple://123")

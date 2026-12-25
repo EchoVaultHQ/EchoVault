@@ -36,6 +36,14 @@ describe("PlayerBar.vue", () => {
     vi.clearAllMocks()
   })
 
+  it("has no like button for a YouTube song", async () => {
+    const wrapper = await mountBar()
+    const player = usePlayerStore()
+    player.currentTrack = { file_path: "youtube://abcdefghijk", source: "youtube", title: "a" }
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find(".like-btn").exists()).toBe(false)
+  })
+
   it("shows the play icon when paused, and the pause icon while playing", async () => {
     const wrapper = await mountBar()
     const player = usePlayerStore()

@@ -90,6 +90,7 @@
           <span v-else class="artist-name" :title="artistName">{{ artistName }}</span>
         </div>
         <button
+          v-if="player.currentTrack?.source !== 'youtube'"
           type="button"
           class="icon-btn like-btn"
           :class="{ 'is-liked': player.currentTrack?.isLiked, active: player.currentTrack?.isLiked }"

@@ -1,5 +1,5 @@
 // Pure JS (no node/electron imports): shared by the main process and the renderer.
-import { isServerPath } from "../frontend/utils/sourcePath.js"
+import { isRemotePath } from "../frontend/utils/sourcePath.js"
 
 export const ENHANCEABLE_EXTENSIONS = Object.freeze([".mp3"])
 
@@ -20,7 +20,7 @@ function extensionOf(filePath) {
 export function getEnhanceEligibility(track, opts = {}) {
   const { platformSupported = true, busy = false } = opts
   if (!platformSupported) return { ok: false, reason: "platform" }
-  if (track?.source === "apple" || isServerPath(track?.file_path)) return { ok: false, reason: "streaming" }
+  if (track?.source === "apple" || isRemotePath(track?.file_path)) return { ok: false, reason: "streaming" }
   if (busy) return { ok: false, reason: "busy" }
   if (track?.isEnhanced) return { ok: false, reason: "already-enhanced" }
   const ext = extensionOf(track?.file_path)

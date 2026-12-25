@@ -56,6 +56,14 @@ describe("MiniPlayer.vue", () => {
     expect(find(".track-subtitle").text()).toBe("Coldplay — Ghost Stories")
   })
 
+  it("has no like button for a YouTube song", async () => {
+    player.currentTrack = { file_path: "youtube://abcdefghijk", source: "youtube", title: "a" }
+    await mountMini()
+    await action("more")
+    expect(find(".tray").exists()).toBe(true)
+    expect(find('[data-action="like"]').exists()).toBe(false)
+  })
+
   it("counts the remaining time down", async () => {
     player.duration = 207
     player.currentTime = 20

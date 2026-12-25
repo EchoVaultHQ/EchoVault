@@ -501,6 +501,7 @@
         "native": "ネイティブエンジン",
         "nativeHint": "別のプログラムがデコードと出力を行うため、ブラウザーによるリサンプリングがありません。初回のみダウンロードします。FLAC、WAV、AIFF、MP3、AAC、Vorbis、Opus、WavPackを再生できます。",
         "switchNote": "切り替えるとエンジンが再起動し、再生は一瞬止まって同じ位置から再開します。",
+        "youtubeWebOnly": "YouTube Music は Chromium のオーディオで再生されます。再生中はネイティブエンジンに切り替えられません。",
         "serverWebOnly": "サーバーの曲は Chromium オーディオで再生します。サーバーの曲の再生中はネイティブエンジンへの切り替えは無効です。",
         "appleWebOnly": "Apple Music は現在 Chromium オーディオのみ対応しています。Apple Music の再生中はネイティブエンジンへの切り替えは無効です。",
         "starting": "エンジンを起動中…",

@@ -62,7 +62,7 @@
           <input v-model="volume" type="range" min="0" max="100" class="volume" :style="{ '--v': volume + '%' }" :aria-label="t('miniPlayer.volume')" @input="onVolumeChange" />
         </div>
         <div v-else-if="tray === 'more'" class="tray">
-          <button type="button" class="btn" data-action="like" :class="{ on: player.currentTrack?.isLiked }" :aria-pressed="Boolean(player.currentTrack?.isLiked)" :title="likeLabel" :aria-label="likeLabel" @click="toggleLikedSong()">
+          <button v-if="player.currentTrack?.source !== 'youtube'" type="button" class="btn" data-action="like" :class="{ on: player.currentTrack?.isLiked }" :aria-pressed="Boolean(player.currentTrack?.isLiked)" :title="likeLabel" :aria-label="likeLabel" @click="toggleLikedSong()">
             <Heart :size="18" :fill="player.currentTrack?.isLiked ? 'currentColor' : 'none'" />
           </button>
           <button type="button" class="btn" data-action="shuffle" :class="{ on: player.shuffleEnabled }" :aria-pressed="player.shuffleEnabled" :title="t('playerBar.shuffle')" :aria-label="t('playerBar.shuffle')" @click="player.toggleShuffle()">
