@@ -16,6 +16,7 @@ import { registerEngineHandlers } from "./engineHandlers";
 import { registerLoudnessHandlers } from "./loudnessHandlers";
 import { registerCliHandlers } from "./cliHandlers";
 import { registerAppleHandlers } from "./apple";
+import { registerServerHandlers } from "../servers/ipc";
 
 export function registerAllHandlers(mainWindow, db) {
   registerArtistHandlers(db);
@@ -36,4 +37,5 @@ export function registerAllHandlers(mainWindow, db) {
   registerLoudnessHandlers(mainWindow, db);
   registerCliHandlers(mainWindow);
   registerAppleHandlers(mainWindow);
+  registerServerHandlers(mainWindow, db);
 }

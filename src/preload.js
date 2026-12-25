@@ -251,6 +251,20 @@ contextBridge.exposeInMainWorld("api", {
     clearAvatar: () => ipcRenderer.invoke("profile:clearAvatar"),
   },
 
+  // music servers (see src/backend/servers/ipc.js)
+  servers: {
+    list: () => ipcRenderer.invoke("servers:list"),
+    connect: (input) => ipcRenderer.invoke("servers:connect", input),
+    disconnect: (id) => ipcRenderer.invoke("servers:disconnect", id),
+    impact: (id) => ipcRenderer.invoke("servers:impact", id),
+    sync: (id) => ipcRenderer.invoke("servers:sync", id),
+    onStatus: (cb) => {
+      const handler = (_e, data) => cb(data)
+      ipcRenderer.on("servers:status", handler)
+      return () => ipcRenderer.removeListener("servers:status", handler)
+    },
+  },
+
   // Apple Music
   apple: {
     motionArt: (query) => ipcRenderer.invoke("apple:motion-art", query),
