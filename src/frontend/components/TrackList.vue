@@ -55,6 +55,7 @@
             playing: isPlaying(track),
             selected: isSelected(track),
             unsupported: isUnsupported(track),
+            offline: isOffline(track),
           }"
           :data-index="windowStart + offset"
           :aria-rowindex="windowStart + offset + 2"
@@ -88,6 +89,13 @@
                 />
               </div>
               <div class="track-title" :title="displayTitle(track)">{{ displayTitle(track) }}</div>
+              <Server
+                v-if="isServerPath(track.file_path)"
+                :size="12"
+                class="server-badge"
+                role="img"
+                :aria-label="t('sources.onServer')"
+              />
               <span v-if="track.isLiked" class="liked-badge" :title="t('miniPlayer.like')">
                 <Star :size="12" fill="currentColor" />
               </span>
@@ -180,6 +188,8 @@ import { useRouter } from "vue-router"
 import { useEnhanceStore } from "../store/enhance.js"
 import { useEnhanceQueueStore } from "../store/enhanceQueue.js"
 import { getEnhanceEligibility } from "../../shared/enhanceEligibility.js"
+import { isServerPath, parseServerPath } from "../utils/sourcePath.js"
+import { useSourcesStore } from "../store/sources.js"
 import { usePlayerStore } from "../store/player.js"
 import { useTrackLike } from "../utils/playerUtils.js"
 import { describeFormat } from "../utils/audioFormat.js"
@@ -188,6 +198,7 @@ import defaultCover from "../assets/images/default-cover.svg"
 import {
   Ellipsis, Heart, Sparkles, ListPlus, Trash2, AudioLines, Clock, Play, Star, Download,
   TriangleAlert, Disc3, User, FolderOpen,
+  Server,
 } from "@lucide/vue"
 import FormatBadge from "./ui/FormatBadge.vue"
 import { usePlaylistPickerStore } from "../store/playlistPicker.js"
@@ -195,6 +206,13 @@ import { usePlaylistPickerStore } from "../store/playlistPicker.js"
 const { t } = useI18n()
 const router = useRouter()
 const enhanceStore = useEnhanceStore()
+const sourcesStore = useSourcesStore()
+
+function isOffline(track) {
+  const parsed = parseServerPath(track.file_path)
+  const status = parsed && sourcesStore.servers.find((s) => s.id === parsed.serverId)?.status
+  return status === "offline" || status === "signed-out"
+}
 const enhanceQueue = useEnhanceQueueStore()
 const player = usePlayerStore()
 const picker = usePlaylistPickerStore()
@@ -537,14 +555,19 @@ function buildMenuItems(track) {
         closeMenu()
       },
     },
-    {
-      key: "enhance",
-      label: t("enhance.enhanceToFlac"),
-      icon: Sparkles,
-      disabled: !elig.ok,
-      disabledReason: elig.ok ? undefined : t(`enhance.disabled.${ENHANCE_REASON_KEYS[elig.reason]}`),
-      onClick: () => enhanceTrack(track),
-    },
+    // a server song has no file to enhance, so the entry is not offered at all
+    ...(isServerPath(track.file_path)
+      ? []
+      : [
+          {
+            key: "enhance",
+            label: t("enhance.enhanceToFlac"),
+            icon: Sparkles,
+            disabled: !elig.ok,
+            disabledReason: elig.ok ? undefined : t(`enhance.disabled.${ENHANCE_REASON_KEYS[elig.reason]}`),
+            onClick: () => enhanceTrack(track),
+          },
+        ]),
     {
       key: "add-to-playlist",
       label: t("playlistPicker.title"),
@@ -569,7 +592,7 @@ function buildMenuItems(track) {
       onClick: () => goTo(`/artists/${track.artist_id}`),
     })
   }
-  if (track.file_path && window.api.revealInFolder) {
+  if (track.file_path && !isServerPath(track.file_path) && window.api.revealInFolder) {
     items.push({
       key: "reveal",
       label: t("trackList.showInFolder"),
@@ -1030,5 +1053,13 @@ th.duration-col {
 
 .track-cover {
   transition: transform var(--dur-base) var(--ease-out);
+}
+.server-badge {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+.track-row.offline {
+  opacity: 0.45;
 }
 </style>

@@ -43,6 +43,28 @@
         </li>
       </ul>
 
+      <template v-if="sourceItems.length">
+        <span class="rail-divider" aria-hidden="true"></span>
+
+        <ul class="nav-group" data-group="sources" role="list" :aria-label="t('sources.nav')">
+          <li v-for="item in sourceItems" :key="item.to">
+            <router-link
+              :to="item.to"
+              class="nav-item"
+              :class="{ active: isActive(item.to) }"
+              :aria-label="item.label"
+              :aria-current="isActive(item.to) ? 'page' : undefined"
+              @mouseenter="hoverTip($event, { name: item.label })"
+              @mouseleave="hideTip"
+              @focus="focusTip($event, { name: item.label })"
+              @blur="hideTip"
+            >
+              <component :is="item.icon" class="nav-icon" :size="20" aria-hidden="true" />
+            </router-link>
+          </li>
+        </ul>
+      </template>
+
       <span class="rail-divider" aria-hidden="true"></span>
 
       <!-- Playlists: a scrolling stack of covers. One Tab stop; arrow keys move within it. -->
@@ -195,12 +217,13 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
-import { Home, Music, Music2, User, Library, ListMusic, FolderCog, Heart, Sparkles, Plus, RotateCcw } from "@lucide/vue"
+import { Home, Music, Music2, User, Library, ListMusic, FolderCog, Heart, Sparkles, Plus, RotateCcw, HardDrive, Server } from "@lucide/vue"
 import { usePlaylistsStore } from "../store/playlists.js"
 import { usePlayerStore } from "../store/player.js"
 import { useShortcutsStore } from "../store/shortcuts.js"
 import { useEnhanceQueueStore } from "../store/enhanceQueue.js"
 import { useLibraryScanStore } from "../store/libraryScan.js"
+import { useSourcesStore } from "../store/sources.js"
 import { formatCombo } from "../utils/keyCombo.js"
 import Cover from "./ui/Cover.vue"
 import PromptDialog from "./ui/PromptDialog.vue"
@@ -228,6 +251,18 @@ const toolItems = [
   { to: "/enhance", tour: "enhance", labelKey: "nav.enhance", icon: Sparkles, statusKey: "nav.enhanceBusy", busy: () => !!enhanceQueue.running },
   { to: "/media", tour: "folders", labelKey: "nav.media", icon: FolderCog, statusKey: "nav.mediaBusy", busy: () => libraryScan.isScanning },
 ]
+
+// One icon per source once something besides local files is connected. A source
+// with a screen already on the rail (Apple Music) is not listed twice.
+const sourcesStore = useSourcesStore()
+sourcesStore.load().catch((err) => window.api?.warn?.(`side nav :: sources failed: ${err?.message || err}`))
+const sourceItems = computed(() =>
+  sourcesStore.servers.length
+    ? sourcesStore.sources
+        .filter((s) => !browseItems.some((item) => item.to === s.view))
+        .map((s) => ({ to: s.view || `/source/${s.id}`, label: s.name || t("sources.local"), icon: s.id === "local" ? HardDrive : Server }))
+    : [],
+)
 
 function isActive(to) {
   return to === "/" ? route.path === "/" : route.path === to || route.path.startsWith(`${to}/`)
@@ -543,7 +578,7 @@ watch(
   },
 )
 // Labels and the playlist count can change layout (locale switch, new tile): re-measure.
-watch(() => [playlists.value.length, t("nav.home")], () => nextTick(measure))
+watch(() => [playlists.value.length, sourceItems.value.length, t("nav.home")], () => nextTick(measure))
 </script>
 
 <style scoped>

@@ -170,3 +170,24 @@ describe("SideNav playlist thumbnails", () => {
     expect(img.attributes("src")).not.toContain("?w=")
   })
 })
+
+describe("SideNav sources", () => {
+  beforeEach(() => {
+    document.body.innerHTML = ""
+    setActivePinia(createPinia())
+    window.api.getPlaylists.mockResolvedValue([])
+  })
+  const labels = (wrapper) => wrapper.findAll('[data-group="sources"] .nav-item').map((i) => i.attributes("aria-label"))
+
+  it("shows none while there are only local files", async () => {
+    const { wrapper } = await mountNav()
+    expect(wrapper.find('[data-group="sources"]').exists()).toBe(false)
+  })
+
+  it("shows one per source once a server is connected", async () => {
+    window.api.servers = { list: vi.fn(async () => [{ id: 2, type: "navidrome", name: "Home box", status: "ok" }]), onStatus: vi.fn() }
+    const { wrapper } = await mountNav()
+    expect(labels(wrapper)).toEqual(["Local files", "Home box"])
+    delete window.api.servers
+  })
+})

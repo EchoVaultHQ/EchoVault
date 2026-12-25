@@ -42,6 +42,21 @@ export function getEnhancedTracks(db) {
   return db.prepare(GET_ENHANCED_TRACKS).all()
 }
 
+// What one source has. Where another source holds the winning copy of a song,
+// that copy is the row listed, so likes and playlists stay right.
+export function getSourceTracks(db, sourceId) {
+  if (sourceId === "local") {
+    return db.prepare("SELECT * FROM tracks WHERE server_id IS NULL AND shadowed_by IS NULL ORDER BY LOWER(title)").all()
+  }
+  return db
+    .prepare(
+      `SELECT * FROM tracks WHERE shadowed_by IS NULL
+         AND (server_id = @id OR id IN (SELECT shadowed_by FROM tracks WHERE server_id = @id))
+       ORDER BY LOWER(title)`
+    )
+    .all({ id: Number(sourceId) || 0 })
+}
+
 export function updateLike(db, trackId, isLiked) {
   const result = db.prepare(UPDATE_LIKE).run(isLiked ? 1 : 0, trackId)
   return result.changes > 0
@@ -123,6 +138,7 @@ export async function getLyrics(filePath, options = {}) {
 export function registerTrackHandlers(mainWindow, db) {
   // tracks
   ipcMain.handle("tracks:get-tracks", () => getTracks(db))
+  ipcMain.handle("tracks:get-by-source", (event, sourceId) => getSourceTracks(db, sourceId))
   ipcMain.handle("tracks:get-recent", () => getRecentTracks(db))
 
   // liked
