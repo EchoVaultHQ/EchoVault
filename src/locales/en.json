@@ -1181,7 +1181,6 @@
   "command": {
     "title": "Commands",
     "empty": "No matching commands",
-    "hint": "↑↓ navigate · ↵ run · esc close",
     "goHome": "Go to Home",
     "goSongs": "Go to All Songs",
     "goArtists": "Go to Artists",

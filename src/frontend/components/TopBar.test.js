@@ -92,6 +92,27 @@ describe("TopBar.vue", () => {
   })
 })
 
+describe("TopBar.vue command menu", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    localStorage.clear()
+  })
+
+  it("opens with one Commands row, and lists every command only when asked", async () => {
+    const { wrapper } = await mountBar({ attach: true })
+    const input = wrapper.find("#global-search-input")
+    await input.trigger("focus")
+    const menu = wrapper.findComponent(CommandMenu)
+    expect(menu.props("items").map((i) => i.id)).toEqual(["commands"])
+    await input.trigger("keydown", { key: "Enter" })
+    await flushPromises()
+    expect(input.element.value).toBe(">")
+    expect(menu.props("open")).toBe(true)
+    expect(menu.props("items").length).toBeGreaterThan(8)
+    wrapper.unmount()
+  })
+})
+
 describe("TopBar.vue Apple suggestions", () => {
   beforeEach(() => {
     setActivePinia(createPinia())

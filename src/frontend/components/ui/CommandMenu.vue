@@ -1,9 +1,6 @@
 <template>
   <Transition name="cmd">
-    <div v-if="open" class="command-menu" role="listbox" :aria-label="title" @mousedown.prevent>
-      <div class="cmd-label label-mono">
-        {{ title }} <span class="sep">/</span> <span class="count">{{ items.length }}</span>
-      </div>
+    <div v-if="open" ref="menu" class="command-menu" role="listbox" :aria-label="title" @mousedown.prevent>
       <button
         v-for="(item, i) in items"
         :key="item.id"
@@ -15,26 +12,36 @@
         @mouseenter="emit('hover', i)"
         @click="emit('run', item)"
       >
-        <span class="icon-chip"><component :is="item.icon" :size="15" /></span>
+        <component :is="item.icon" class="cmd-icon" :size="16" aria-hidden="true" />
         <span class="cmd-text">{{ item.label }}</span>
         <kbd v-if="item.hint" class="kbd">{{ item.hint }}</kbd>
       </button>
       <div v-if="!items.length" class="cmd-empty">{{ empty }}</div>
-      <div class="cmd-foot">{{ hint }}</div>
     </div>
   </Transition>
 </template>
 
 <script setup>
-defineProps({
+import { nextTick, ref, watch } from "vue"
+
+const props = defineProps({
   open: { type: Boolean, default: false },
   items: { type: Array, default: () => [] }, // [{ id, label, icon, hint? }]
   active: { type: Number, default: 0 },
   title: { type: String, default: "" },
   empty: { type: String, default: "" },
-  hint: { type: String, default: "" },
 })
 const emit = defineEmits(["run", "hover"])
+
+// The list scrolls when long: keep the keyboard highlight in view.
+const menu = ref(null)
+watch(
+  () => props.active,
+  async () => {
+    await nextTick()
+    menu.value?.querySelector(".cmd-item.active")?.scrollIntoView?.({ block: "nearest" })
+  }
+)
 </script>
 
 <style scoped>
@@ -47,7 +54,9 @@ const emit = defineEmits(["run", "hover"])
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: var(--space-2);
+  max-height: min(420px, 60vh);
+  overflow-y: auto;
+  padding: var(--space-1);
   border-radius: var(--radius-lg);
   background: var(--surface-glass);
   backdrop-filter: var(--glass-blur);
@@ -56,15 +65,13 @@ const emit = defineEmits(["run", "hover"])
   transform-origin: top center;
 }
 
-.cmd-label {
-  padding: var(--space-1) var(--space-2) var(--space-2);
-}
-
 .cmd-item {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--space-3);
-  padding: 6px var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-3);
   border-radius: var(--radius-md);
   color: var(--text-secondary);
   text-align: left;
@@ -79,14 +86,12 @@ const emit = defineEmits(["run", "hover"])
   color: var(--text-primary);
 }
 
-.cmd-item .icon-chip {
-  width: 28px;
-  height: 28px;
-  --chip: var(--text-secondary);
+.cmd-icon {
+  flex: none;
 }
 
-.cmd-item.active .icon-chip {
-  --chip: var(--accent);
+.cmd-item.active .cmd-icon {
+  color: var(--accent);
 }
 
 .cmd-text {
@@ -99,15 +104,6 @@ const emit = defineEmits(["run", "hover"])
   padding: var(--space-3);
   text-align: center;
   font-size: var(--font-size-sm);
-  color: var(--text-tertiary);
-}
-
-.cmd-foot {
-  margin-top: var(--space-1);
-  padding: var(--space-2) var(--space-2) var(--space-1);
-  border-top: 1px solid var(--border-subtle);
-  font-family: var(--font-mono);
-  font-size: 11px;
   color: var(--text-tertiary);
 }
 
