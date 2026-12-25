@@ -16,6 +16,7 @@ export const SETTINGS_INDEX = [
   { tab: "connectors", anchor: "motion-art", title: "settings.connectors.motionArt.title", desc: "settings.connectors.motionArt.description" },
   { tab: "connectors", anchor: "lastfm", view: "lastfm", title: "settings.connectors.lastfm.title", desc: "settings.connectors.lastfm.description" },
   { tab: "connectors", anchor: "apple-music", view: "apple", title: "settings.connectors.apple.title", desc: "settings.connectors.apple.description" },
+  { tab: "connectors", anchor: "jellyfin", view: "jellyfin", title: "settings.connectors.jellyfin.title", desc: "settings.connectors.jellyfin.description" },
   { tab: "connectors", anchor: "navidrome", view: "navidrome", title: "settings.connectors.navidrome.title", desc: "settings.connectors.navidrome.description" },
   { tab: "connectors", anchor: "cli", view: "cli", title: "settings.connectors.cli.title", desc: "settings.connectors.cli.description" },
   { tab: "shortcuts", anchor: "shortcuts-playback", title: "settings.shortcuts.playback.title", desc: "settings.shortcuts.playback.description" },

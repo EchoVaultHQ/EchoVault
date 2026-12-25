@@ -63,6 +63,14 @@ describe("server service", () => {
     expect(send).toHaveBeenCalledWith("library:changed")
   })
 
+  it("stores the address the adapter ended up at", async () => {
+    const signIn = adapter.signIn
+    adapter.signIn = async (...args) => ({ ...(await signIn(...args)), url: "https://h" })
+    await connect()
+    adapter.signIn = signIn
+    expect(service.list()[0].url).toBe("https://h")
+  })
+
   it("reuses the row when connecting to the same address again", async () => {
     await connect()
     await connect({ url: "http://h" })

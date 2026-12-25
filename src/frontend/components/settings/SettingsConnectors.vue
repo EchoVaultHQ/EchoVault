@@ -123,7 +123,7 @@ const groups = computed(() => [
   {
     id: "servers",
     title: t("settings.connectors.servers"),
-    items: [serverTile("navidrome")],
+    items: [serverTile("jellyfin"), serverTile("navidrome")],
   },
   {
     id: "services",

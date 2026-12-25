@@ -10,6 +10,10 @@ describe("BrandMark", () => {
     expect(mount(BrandMark, { props: { type: "navidrome" } }).classes()).not.toContain("off")
   })
 
+  it("shows Jellyfin's logo", () => {
+    expect(mount(BrandMark, { props: { type: "jellyfin" } }).find("img").attributes("src")).toBeTruthy()
+  })
+
   it("draws the one-colour marks as paths", () => {
     expect(mount(BrandMark, { props: { type: "lastfm" } }).find("path").attributes("d")).toBeTruthy()
   })

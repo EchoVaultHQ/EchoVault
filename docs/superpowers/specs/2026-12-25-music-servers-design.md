@@ -275,7 +275,19 @@ changes as `schema.sql`.
 
 1. ALAC to FLAC conversion: the test library has no ALAC file.
 2. Web-player volume normalization on a proxied stream.
-3. The Jellyfin calls and its seeking, once an account is available.
+3. Jellyfin with a non-admin account, and ALAC on a real ALAC file.
+
+## Verified against Jellyfin 10.10.7 (2026-12-25)
+
+With an admin account; 388 songs (FLAC 16/24-bit, MP3; no ALAC).
+
+- Sign-in, listing, a repeated sync, and 387 covers work.
+- Original streams answer range requests with 206, also through the app's proxy.
+- `stream.flac` with `startTimeTicks` returns FLAC starting later in the song (tried by forcing a
+  FLAC file down the converted route).
+- Favourite on and off works; a reported play raises the count by exactly 1.
+- Playlist create, add, remove, rename (songs kept) and delete work.
+- Untimed lyrics come without `Start`. Songs outside an album folder have `Album` but no `AlbumId`.
 
 ## Later
 
