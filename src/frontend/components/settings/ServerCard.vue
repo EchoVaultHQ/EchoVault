@@ -189,8 +189,8 @@ async function disconnect() {
 }
 
 .end img:not(.brand-mark) {
-  width: 40px;
-  height: 40px;
+  width: 56px;
+  height: 56px;
 }
 
 .cable {
