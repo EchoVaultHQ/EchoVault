@@ -197,34 +197,24 @@
     </EmptyState>
 
     <!-- Removal confirmation -->
-    <div v-if="confirm" class="scrim" @click.self="closeConfirm" @keydown.esc.prevent="closeConfirm">
-      <div
-        ref="dialogEl"
-        class="dialog glass-card"
-        role="dialog"
-        aria-modal="true"
-        :aria-labelledby="'media-confirm-title'"
-        @keydown="trapTab"
-      >
-        <h2 id="media-confirm-title" class="dialog-title">{{ t("media.confirm.title", confirm.paths.length) }}</h2>
-        <ul class="dialog-paths">
-          <li v-for="p in confirm.paths.slice(0, 4)" :key="p" :title="p">{{ nameOf(p) }}</li>
-          <li v-if="confirm.paths.length > 4">+{{ confirm.paths.length - 4 }}</li>
-        </ul>
-        <p class="dialog-line">{{ t("media.confirm.tracks", confirm.impact.tracks) }}</p>
-        <p v-if="confirm.impact.inPlaylists" class="dialog-line">{{ t("media.confirm.playlists", { count: confirm.impact.inPlaylists }) }}</p>
-        <p v-if="confirm.impact.plays" class="dialog-line">{{ t("media.confirm.plays") }}</p>
-        <p class="dialog-line safe">{{ t("media.confirm.files") }}</p>
-        <div class="dialog-actions">
-          <BaseButton ref="cancelBtn" variant="ghost" data-action="confirm-cancel" @click="closeConfirm">
-            {{ t("media.confirm.cancel") }}
-          </BaseButton>
-          <BaseButton variant="danger" data-action="confirm-remove" :disabled="confirm.busy" @click="doRemove">
-            {{ t("media.confirm.remove") }}
-          </BaseButton>
-        </div>
-      </div>
-    </div>
+    <Dialog v-if="confirm" :title="t('media.confirm.title', confirm.paths.length)" @close="closeConfirm">
+      <ul class="dialog-paths">
+        <li v-for="p in confirm.paths.slice(0, 4)" :key="p" :title="p">{{ nameOf(p) }}</li>
+        <li v-if="confirm.paths.length > 4">+{{ confirm.paths.length - 4 }}</li>
+      </ul>
+      <p class="dialog-line">{{ t("media.confirm.tracks", confirm.impact.tracks) }}</p>
+      <p v-if="confirm.impact.inPlaylists" class="dialog-line">{{ t("media.confirm.playlists", { count: confirm.impact.inPlaylists }) }}</p>
+      <p v-if="confirm.impact.plays" class="dialog-line">{{ t("media.confirm.plays") }}</p>
+      <p class="dialog-line safe">{{ t("media.confirm.files") }}</p>
+      <template #actions>
+        <BaseButton ref="cancelBtn" variant="ghost" data-action="confirm-cancel" @click="closeConfirm">
+          {{ t("media.confirm.cancel") }}
+        </BaseButton>
+        <BaseButton variant="danger" data-action="confirm-remove" :disabled="confirm.busy" @click="doRemove">
+          {{ t("media.confirm.remove") }}
+        </BaseButton>
+      </template>
+    </Dialog>
   </div>
 </template>
 
@@ -233,6 +223,7 @@ import { ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue"
 import { useI18n } from "vue-i18n"
 import { Check, FolderOpen, FolderPlus, Plus, RotateCw, Trash2, TriangleAlert } from "@lucide/vue"
 import PageHeader from "./ui/PageHeader.vue"
+import Dialog from "./ui/Dialog.vue"
 import BaseButton from "./ui/BaseButton.vue"
 import IconButton from "./ui/IconButton.vue"
 import Select from "./ui/Select.vue"
@@ -254,7 +245,6 @@ const selected = ref(new Set())
 const removing = ref(new Set())
 const canceling = ref(false)
 const confirm = ref(null)
-const dialogEl = ref(null)
 const cancelBtn = ref(null)
 let opener = null
 
@@ -418,20 +408,6 @@ function closeConfirm() {
   nextTick(() => opener?.focus?.())
 }
 
-function trapTab(e) {
-  if (e.key !== "Tab") return
-  const items = dialogEl.value?.querySelectorAll("button:not([disabled])")
-  if (!items?.length) return
-  const first = items[0]
-  const last = items[items.length - 1]
-  if (e.shiftKey && document.activeElement === first) {
-    e.preventDefault()
-    last.focus()
-  } else if (!e.shiftKey && document.activeElement === last) {
-    e.preventDefault()
-    first.focus()
-  }
-}
 
 async function doRemove() {
   const { paths } = confirm.value
@@ -734,33 +710,6 @@ onBeforeUnmount(() => clearInterval(tick))
   }
 }
 
-/* confirm dialog */
-.scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
-  background: color-mix(in srgb, var(--surface-0) 72%, transparent);
-}
-.dialog {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: min(460px, 100%);
-  padding: var(--space-5);
-  background: var(--surface-1);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-float);
-}
-.dialog-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: var(--font-size-xl);
-}
 .dialog-paths {
   margin: 0;
   padding: 0;
@@ -776,12 +725,6 @@ onBeforeUnmount(() => clearInterval(tick))
 }
 .dialog-line.safe {
   color: var(--text-secondary);
-}
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
 }
 
 .spinner {

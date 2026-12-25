@@ -1,88 +1,80 @@
 <template>
-  <div class="lib-overlay" @mousedown.self="$emit('close')">
-    <div
-      class="lib-picker anim-rise"
-      role="dialog"
-      aria-modal="true"
-      :aria-label="t('enhanceStudio.libraryTitle')"
-      @keydown.esc.stop="$emit('close')"
-    >
+  <Dialog class="lib-picker" flush style="width: min(680px, calc(100vw - 32px))" :title="t('enhanceStudio.libraryTitle')" @close="$emit('close')">
+    <template #header>
       <header class="lib-head">
         <h2 class="lib-title">{{ t("enhanceStudio.libraryTitle") }}</h2>
         <p class="lib-sub-title">{{ t("enhanceStudio.librarySubtitle") }}</p>
       </header>
-
-      <div class="lib-search-wrap">
-        <label class="lib-search">
-          <Search :size="18" aria-hidden="true" />
-          <input
-            ref="searchEl"
-            v-model="query"
-            type="text"
-            :placeholder="t('enhanceStudio.librarySearch')"
-            :aria-label="t('enhanceStudio.librarySearch')"
-            autocomplete="off"
-            spellcheck="false"
-          />
-          <button
-            v-if="query"
-            type="button"
-            class="lib-clear"
-            :aria-label="t('enhanceStudio.libraryClear')"
-            @click="clearQuery"
-          >
-            <X :size="16" aria-hidden="true" />
-          </button>
-        </label>
-      </div>
-
-      <ul class="lib-list" role="listbox" aria-multiselectable="true">
-        <li
-          v-for="row in visible"
-          :key="row.track.id"
-          class="lib-row"
-          :class="{ on: selected.has(row.track.id), off: !row.ok }"
-          role="option"
-          :data-track="row.track.id"
-          :aria-selected="selected.has(row.track.id) ? 'true' : 'false'"
-          :aria-checked="selected.has(row.track.id) ? 'true' : 'false'"
-          :aria-disabled="row.ok ? undefined : 'true'"
-          :title="row.reasonText || undefined"
-          :tabindex="row.ok ? 0 : -1"
-          @click="toggle(row)"
-          @keydown.enter.prevent="toggle(row)"
-          @keydown.space.prevent="toggle(row)"
+    </template>
+    <div class="lib-search-wrap">
+      <label class="lib-search">
+        <Search :size="18" aria-hidden="true" />
+        <input
+          ref="searchEl"
+          v-model="query"
+          type="text"
+          :placeholder="t('enhanceStudio.librarySearch')"
+          :aria-label="t('enhanceStudio.librarySearch')"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button
+          v-if="query"
+          type="button"
+          class="lib-clear"
+          :aria-label="t('enhanceStudio.libraryClear')"
+          @click="clearQuery"
         >
-          <span class="lib-check" aria-hidden="true"><Check :size="14" /></span>
-          <span class="lib-text">
-            <span class="lib-name">{{ row.track.title }}</span>
-            <span class="lib-sub">{{ row.reasonText || row.track.artist }}</span>
-          </span>
-        </li>
-        <li v-if="loading" class="lib-state" data-testid="loading">{{ t("enhanceStudio.libraryLoading") }}</li>
-        <li v-else-if="loadError" class="lib-state" role="alert" data-testid="load-error">{{ t("enhanceStudio.libraryError") }}</li>
-        <li v-else-if="!hasQuery" class="lib-state" data-testid="search-hint">
-          <Search :size="22" aria-hidden="true" />
-          <span>{{ t("enhanceStudio.libraryHint") }}</span>
-        </li>
-        <li v-else-if="!visible.length" class="lib-state">{{ t("enhanceStudio.libraryEmpty") }}</li>
-        <li v-else-if="overflow" class="lib-more" data-testid="more">{{ t("enhanceStudio.libraryMore", { count: LIMIT }) }}</li>
-      </ul>
-
-      <footer class="lib-foot">
-        <BaseButton variant="ghost" size="sm" @click="$emit('close')">{{ t("common.cancel") }}</BaseButton>
-        <BaseButton
-          variant="primary"
-          size="sm"
-          data-action="confirm"
-          :disabled="!selected.size"
-          @click="confirm"
-        >
-          {{ selected.size ? t("enhanceStudio.libraryAdd", { count: selected.size }) : t("enhanceStudio.libraryNone") }}
-        </BaseButton>
-      </footer>
+          <X :size="16" aria-hidden="true" />
+        </button>
+      </label>
     </div>
-  </div>
+
+    <ul class="lib-list" role="listbox" aria-multiselectable="true">
+      <li
+        v-for="row in visible"
+        :key="row.track.id"
+        class="lib-row"
+        :class="{ on: selected.has(row.track.id), off: !row.ok }"
+        role="option"
+        :data-track="row.track.id"
+        :aria-selected="selected.has(row.track.id) ? 'true' : 'false'"
+        :aria-checked="selected.has(row.track.id) ? 'true' : 'false'"
+        :aria-disabled="row.ok ? undefined : 'true'"
+        :title="row.reasonText || undefined"
+        :tabindex="row.ok ? 0 : -1"
+        @click="toggle(row)"
+        @keydown.enter.prevent="toggle(row)"
+        @keydown.space.prevent="toggle(row)"
+      >
+        <span class="lib-check" aria-hidden="true"><Check :size="14" /></span>
+        <span class="lib-text">
+          <span class="lib-name">{{ row.track.title }}</span>
+          <span class="lib-sub">{{ row.reasonText || row.track.artist }}</span>
+        </span>
+      </li>
+      <li v-if="loading" class="lib-state" data-testid="loading">{{ t("enhanceStudio.libraryLoading") }}</li>
+      <li v-else-if="loadError" class="lib-state" role="alert" data-testid="load-error">{{ t("enhanceStudio.libraryError") }}</li>
+      <li v-else-if="!hasQuery" class="lib-state" data-testid="search-hint">
+        <Search :size="22" aria-hidden="true" />
+        <span>{{ t("enhanceStudio.libraryHint") }}</span>
+      </li>
+      <li v-else-if="!visible.length" class="lib-state">{{ t("enhanceStudio.libraryEmpty") }}</li>
+      <li v-else-if="overflow" class="lib-more" data-testid="more">{{ t("enhanceStudio.libraryMore", { count: LIMIT }) }}</li>
+    </ul>
+    <template #actions>
+      <BaseButton variant="ghost" @click="$emit('close')">{{ t("common.cancel") }}</BaseButton>
+      <BaseButton
+        variant="primary"
+       
+        data-action="confirm"
+        :disabled="!selected.size"
+        @click="confirm"
+      >
+        {{ selected.size ? t("enhanceStudio.libraryAdd", { count: selected.size }) : t("enhanceStudio.libraryNone") }}
+      </BaseButton>
+    </template>
+  </Dialog>
 </template>
 
 <script setup>
@@ -90,6 +82,7 @@ import { ref, computed, onMounted } from "vue"
 import { useI18n } from "vue-i18n"
 import { Search, Check, X } from "@lucide/vue"
 import BaseButton from "../ui/BaseButton.vue"
+import Dialog from "../ui/Dialog.vue"
 import { useEnhanceQueueStore } from "../../store/enhanceQueue.js"
 import { getEnhanceEligibility } from "../../../shared/enhanceEligibility.js"
 
@@ -175,28 +168,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.lib-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  display: grid;
-  place-items: center;
-  background: rgba(0, 0, 0, 0.55);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-.lib-picker {
-  width: min(680px, calc(100vw - 32px));
-  max-height: calc(100vh - 64px);
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--surface-2) 92%, transparent);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--elev-3);
-  color: var(--text-primary);
-  overflow: hidden;
-}
+
 .lib-head {
   padding: var(--space-5) var(--space-5) var(--space-3);
 }
@@ -204,7 +176,7 @@ onMounted(async () => {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-size-xl);
   line-height: 1.15;
 }
 .lib-sub-title {
@@ -347,11 +319,5 @@ onMounted(async () => {
   font-size: var(--font-size-xs);
   color: var(--text-tertiary);
 }
-.lib-foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--border-subtle);
-}
+
 </style>

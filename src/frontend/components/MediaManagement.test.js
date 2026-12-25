@@ -109,7 +109,7 @@ describe("MediaManagement", () => {
       expect(w.find('[role="dialog"]').exists()).toBe(false)
       await w.find('[data-action="remove"]').trigger("click")
       await flushPromises()
-      await w.find(".scrim").trigger("keydown", { key: "Escape" })
+      await w.find('[role="dialog"]').trigger("keydown", { key: "Escape" })
       expect(w.find('[role="dialog"]').exists()).toBe(false)
       expect(window.api.removeFolder).not.toHaveBeenCalled()
     })

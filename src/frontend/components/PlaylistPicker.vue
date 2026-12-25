@@ -1,12 +1,6 @@
 <template>
-  <div v-if="picker.isOpen" class="picker-overlay" @mousedown.self="picker.close()">
-    <div
-      class="picker anim-rise"
-      role="dialog"
-      aria-modal="true"
-      :aria-label="t('playlistPicker.title')"
-      @keydown.esc.stop="picker.close()"
-    >
+  <Dialog v-if="picker.isOpen" class="picker" flush style="max-height: min(620px, calc(100vh - 64px))" :title="t('playlistPicker.title')" @close="picker.close()">
+    <template #header>
       <header class="picker-head">
         <Cover
           class="picker-art"
@@ -23,75 +17,74 @@
           <p v-if="!multi && picker.track.artist" class="picker-song-artist">{{ picker.track.artist }}</p>
         </div>
       </header>
+    </template>
 
-      <label class="picker-search">
-        <Search :size="16" aria-hidden="true" />
+    <label class="picker-search">
+      <Search :size="16" aria-hidden="true" />
+      <input
+        ref="searchEl"
+        v-model="query"
+        type="text"
+        :placeholder="t('playlistPicker.search')"
+        autocomplete="off"
+      />
+    </label>
+
+    <div class="picker-list">
+      <!-- Create a playlist right here, with this song already in it -->
+      <button v-if="!creating" class="picker-new" @click="startCreate">
+        <span class="row-art row-art-new"><Plus :size="20" /></span>
+        <span class="row-name">{{ t("playlistPicker.newPlaylist") }}</span>
+      </button>
+      <div v-else class="picker-new-form">
+        <span class="row-art row-art-new"><Plus :size="20" /></span>
         <input
-          ref="searchEl"
-          v-model="query"
+          ref="newEl"
+          v-model="newName"
+          class="picker-new-input"
           type="text"
-          :placeholder="t('playlistPicker.search')"
-          autocomplete="off"
+          :placeholder="t('playlistPicker.namePlaceholder')"
+          @keydown.enter.prevent="createWithSong"
+          @keydown.esc.stop="creating = false"
         />
-      </label>
-
-      <div class="picker-list">
-        <!-- Create a playlist right here, with this song already in it -->
-        <button v-if="!creating" class="picker-new" @click="startCreate">
-          <span class="row-art row-art-new"><Plus :size="20" /></span>
-          <span class="row-name">{{ t("playlistPicker.newPlaylist") }}</span>
-        </button>
-        <div v-else class="picker-new-form">
-          <span class="row-art row-art-new"><Plus :size="20" /></span>
-          <input
-            ref="newEl"
-            v-model="newName"
-            class="picker-new-input"
-            type="text"
-            :placeholder="t('playlistPicker.namePlaceholder')"
-            @keydown.enter.prevent="createWithSong"
-            @keydown.esc.stop="creating = false"
-          />
-          <button class="picker-create" :disabled="!newName.trim()" @click="createWithSong">
-            {{ t("common.create") }}
-          </button>
-        </div>
-
-        <button v-if="showLiked && !multi" class="picker-row picker-liked" :class="{ in: liked }" @click="toggleLiked">
-          <span class="row-art row-art-liked"><Heart :size="18" fill="currentColor" /></span>
-          <span class="row-text">
-            <span class="row-name">{{ t("liked.title") }}</span>
-          </span>
-          <span class="row-check" aria-hidden="true"><Check :size="14" /></span>
-        </button>
-
-        <button
-          v-for="p in visible"
-          :key="p.id"
-          class="picker-row"
-          :class="{ in: member.has(p.id) }"
-          :aria-pressed="member.has(p.id) ? 'true' : 'false'"
-          @click="toggle(p)"
-        >
-          <Cover class="row-art" :src="p.coverUrl || ''" :alt="p.name" :size="40" :thumb-width="96" />
-          <span class="row-text">
-            <span class="row-name">
-              <BrandMark v-if="p.server_id" :type="serverType(p.server_id)" :size="12" />
-              {{ p.name }}
-            </span>
-            <span v-if="p.track_count != null" class="row-meta t-mono">{{ p.track_count }} {{ t("playlist.tracks") }}</span>
-          </span>
-          <span class="row-check" aria-hidden="true"><Check :size="14" /></span>
-        </button>
-
-        <p v-if="query && !visible.length && !showLiked" class="picker-empty">{{ t("playlistPicker.noMatch") }}</p>
+        <BaseButton class="picker-create" variant="primary" :disabled="!newName.trim()" @click="createWithSong">
+          {{ t("common.create") }}
+        </BaseButton>
       </div>
 
-      <footer class="picker-foot">
-        <button class="picker-done" @click="picker.close()">{{ t("playlistPicker.done") }}</button>
-      </footer>
+      <button v-if="showLiked && !multi" class="picker-row picker-liked" :class="{ in: liked }" @click="toggleLiked">
+        <span class="row-art row-art-liked"><Heart :size="18" fill="currentColor" /></span>
+        <span class="row-text">
+          <span class="row-name">{{ t("liked.title") }}</span>
+        </span>
+        <span class="row-check" aria-hidden="true"><Check :size="14" /></span>
+      </button>
+
+      <button
+        v-for="p in visible"
+        :key="p.id"
+        class="picker-row"
+        :class="{ in: member.has(p.id) }"
+        :aria-pressed="member.has(p.id) ? 'true' : 'false'"
+        @click="toggle(p)"
+      >
+        <Cover class="row-art" :src="p.coverUrl || ''" :alt="p.name" :size="40" :thumb-width="96" />
+        <span class="row-text">
+          <span class="row-name">
+            <BrandMark v-if="p.server_id" :type="serverType(p.server_id)" :size="12" />
+            {{ p.name }}
+          </span>
+          <span v-if="p.track_count != null" class="row-meta t-mono">{{ p.track_count }} {{ t("playlist.tracks") }}</span>
+        </span>
+        <span class="row-check" aria-hidden="true"><Check :size="14" /></span>
+      </button>
+
+      <p v-if="query && !visible.length && !showLiked" class="picker-empty">{{ t("playlistPicker.noMatch") }}</p>
     </div>
-  </div>
+    <template #actions>
+      <BaseButton class="picker-done" variant="primary" @click="picker.close()">{{ t("playlistPicker.done") }}</BaseButton>
+    </template>
+  </Dialog>
 </template>
 
 <script setup>
@@ -99,6 +92,8 @@ import { ref, computed, watch, nextTick } from "vue"
 import { useI18n } from "vue-i18n"
 import { Search, Plus, Heart, Check } from "@lucide/vue"
 import Cover from "./ui/Cover.vue"
+import Dialog from "./ui/Dialog.vue"
+import BaseButton from "./ui/BaseButton.vue"
 import BrandMark from "./ui/BrandMark.vue"
 import { useSourcesStore } from "../store/sources.js"
 import { usePlaylistPickerStore } from "../store/playlistPicker.js"
@@ -221,29 +216,6 @@ async function createWithSong() {
 </script>
 
 <style scoped>
-.picker-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  display: grid;
-  place-items: center;
-  background: rgba(0, 0, 0, 0.55);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-
-.picker {
-  width: min(420px, calc(100vw - 32px));
-  max-height: min(620px, calc(100vh - 64px));
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--surface-2) 92%, transparent);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--elev-3);
-  color: var(--text-primary);
-  overflow: hidden;
-}
 
 .picker-head {
   display: flex;
@@ -287,7 +259,7 @@ async function createWithSong() {
   gap: var(--space-2);
   margin: 0 var(--space-4) var(--space-2);
   padding: 0 var(--space-3);
-  height: 38px;
+  height: var(--control-md);
   border-radius: var(--radius-full, 999px);
   background: var(--surface-3);
   border: 1px solid var(--border-subtle);
@@ -423,51 +395,10 @@ async function createWithSong() {
   font: inherit;
 }
 
-.picker-create {
-  flex: none;
-  height: 34px;
-  padding: 0 var(--space-3);
-  border: none;
-  border-radius: var(--radius-full, 999px);
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.picker-create:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
 .picker-empty {
   margin: var(--space-4) 0;
   text-align: center;
   color: var(--text-tertiary);
 }
 
-.picker-foot {
-  display: flex;
-  justify-content: flex-end;
-  padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--border-subtle);
-}
-
-.picker-done {
-  height: 36px;
-  padding: 0 var(--space-5);
-  border: none;
-  border-radius: var(--radius-full, 999px);
-  background: var(--text-primary);
-  color: var(--surface-0);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-
-.picker-done:active {
-  transform: scale(0.96);
-}
 </style>
