@@ -32,7 +32,7 @@
           </fieldset>
           <div class="prompt-actions">
             <BaseButton variant="ghost" @click="$emit('cancel')">{{ cancelLabel }}</BaseButton>
-            <BaseButton type="submit" :variant="danger ? 'danger' : 'primary'" :disabled="label && !value.trim()">
+            <BaseButton type="submit" :variant="danger ? 'danger' : 'primary'" :disabled="!!label && !value.trim()">
               {{ confirmLabel }}
             </BaseButton>
           </div>
