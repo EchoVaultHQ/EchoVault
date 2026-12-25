@@ -4,15 +4,12 @@ import { app } from "electron"
 import { parseAudioFile } from "../utils/audioMeta.js"
 import { audioFieldsFromFormat } from "../utils/audioFields.js"
 import { runLibraryScan } from "./engineScan.js"
+import { artistResolver } from "../db/artists.js"
 import { promoteLocationOrDeleteTrack, mergeTrackIntoCanonical, serialized } from "./trackDedupe.js"
 import {
   INSERT_FOLDER_IF_NOT_EXISTS,
   GET_FOLDER_ID_BY_PATH,
   GET_FOLDER_PATHS,
-  INSERT_ARTIST_IF_NOT_EXISTS,
-  GET_ARTIST_BY_NAME,
-  GET_ARTIST_BY_NORMALIZED_NAME,
-  UPDATE_ARTIST_COVER,
   GET_TRACK_BY_PATH,
   GET_TRACK_BY_HASH,
   GET_OTHER_TRACK_BY_HASH,
@@ -31,7 +28,6 @@ import {
 } from "../db/queries.js"
 import log from "../../logger.js"
 import { importExtensions } from "../utils/audioFormats.js"
-import { normalizeArtistName } from "../utils/artistName.js"
 
 /**
  * Extracts metadata and writes cover image if embedded.
@@ -112,10 +108,7 @@ function fileWriter(db) {
   const q = (sql) => db.prepare(sql)
   const getFolder = q(GET_FOLDER_ID_BY_PATH)
   const insertFolder = q(INSERT_FOLDER_IF_NOT_EXISTS)
-  const insertArtist = q(INSERT_ARTIST_IF_NOT_EXISTS)
-  const getArtist = q(GET_ARTIST_BY_NAME)
-  const getArtistNormalized = q(GET_ARTIST_BY_NORMALIZED_NAME)
-  const updateArtistCover = q(UPDATE_ARTIST_COVER)
+  const resolveArtist = artistResolver(db)
   const getTrackByPath = q(GET_TRACK_BY_PATH)
   const getTrackByHash = q(GET_TRACK_BY_HASH)
   const getOtherTrackByHash = q(GET_OTHER_TRACK_BY_HASH)
@@ -133,17 +126,10 @@ function fileWriter(db) {
   function upsert({ path: filePath, dir, size, mtimeMs, hash, tags }) {
     insertFolder.run(dir)
     const artistName = tags.artist || "Unknown Artist"
-    // An exact match first; otherwise reuse an artist that differs only by case,
-    // dots or spacing so the grid doesn't list "A. R. Rahman" and "A.R. Rahman" twice.
-    let artist = getArtist.get(artistName) || getArtistNormalized.get(normalizeArtistName(artistName))
-    if (!artist) {
-      insertArtist.run(artistName)
-      artist = getArtist.get(artistName)
-    }
-    if (!artist.cover && tags.cover) updateArtistCover.run(tags.cover, artist.id)
+    const artistId = resolveArtist(artistName, tags.cover)
     upsertTrack.run(
       getFolder.get(dir).id,
-      artist.id,
+      artistId,
       filePath,
       tags.title || path.basename(filePath),
       tags.album || "",
