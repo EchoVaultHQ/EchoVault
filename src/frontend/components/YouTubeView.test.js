@@ -34,6 +34,15 @@ describe("YouTubeView", () => {
 describe("YouTubeView account", () => {
   const button = (wrapper, text) => wrapper.findAll("button").find((b) => b.text() === text)
 
+  it("says which browsers it needs when there is none", async () => {
+    window.api.youtube.signIn = vi.fn(async () => ({ ok: false, error: "no-browser" }))
+    const wrapper = mountWithPlugins(YouTubeView)
+    await flushPromises()
+    await button(wrapper, "Sign in with Google").trigger("click")
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toContain("Chrome, Edge, Brave, Chromium or Firefox")
+  })
+
   it("signs in and shows liked songs and playlists", async () => {
     const wrapper = mountWithPlugins(YouTubeView)
     await flushPromises()

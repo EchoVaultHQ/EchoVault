@@ -1,79 +1,156 @@
 // @vitest-environment node
-import { describe, it, expect, vi, afterEach } from "vitest"
-import { signInWithWindow } from "./signIn.js"
+import { describe, it, expect, vi } from "vitest"
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { EventEmitter } from "node:events"
+import { PassThrough } from "node:stream"
+import Database from "better-sqlite3"
+import { signInWithBrowser } from "./signIn.js"
 
 vi.mock("../../logger.js", () => ({ default: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
-function setup({ cookies = [], url = "https://music.youtube.com/" } = {}) {
-  const jar = { cookies }
-  const ses = {
-    cookies: { get: vi.fn(async () => jar.cookies) },
-    clearStorageData: vi.fn(async () => {}),
-    webRequest: { onBeforeSendHeaders: vi.fn() },
-    setPermissionRequestHandler: vi.fn(),
-  }
-  const handlers = {}
-  let win
-  function BrowserWindow(options) {
-    win = {
-      options,
-      destroyed: false,
-      on: (name, fn) => (handlers[name] = fn),
-      isDestroyed: () => win.destroyed,
-      destroy: () => (win.destroyed = true),
-      loadURL: vi.fn(async () => {}),
-      webContents: { getURL: () => url, setWindowOpenHandler: vi.fn() },
-    }
-    return win
-  }
-  const session = { fromPartition: vi.fn(() => ses) }
-  const result = signInWithWindow({ BrowserWindow, session, pollMs: 10 })
-  return { result, ses, session, handlers, jar, win: () => win }
-}
 const cookie = (name, domain = ".youtube.com", value = "v") => ({ name, domain, value })
 
-afterEach(() => vi.useRealTimers())
+// What Chromium keeps in its profile: names in the clear, values encrypted.
+function writeChromiumCookies(dir, names, host = ".youtube.com") {
+  fs.mkdirSync(path.join(dir, "Default", "Network"), { recursive: true })
+  const db = new Database(path.join(dir, "Default", "Network", "Cookies"))
+  db.exec("CREATE TABLE IF NOT EXISTS cookies (host_key TEXT, name TEXT, value TEXT)")
+  for (const name of names) db.prepare("INSERT INTO cookies VALUES (?, ?, '')").run(host, name)
+  db.close()
+}
 
-describe("signInWithWindow", () => {
-  it("resolves with the youtube.com cookies only, then clears the session", async () => {
-    vi.useFakeTimers()
-    const s = setup({ cookies: [cookie("SAPISID"), cookie("PREF", "music.youtube.com"), cookie("SID", ".google.com"), cookie("X", "notyoutube.com")] })
-    await vi.advanceTimersByTimeAsync(10)
-    expect(await s.result).toBe("SAPISID=v; PREF=v")
-    expect(s.ses.clearStorageData).toHaveBeenCalled()
-    expect(s.win().destroyed).toBe(true)
-    // throwaway: not a persistent partition
-    expect(s.session.fromPartition.mock.calls[0][0]).not.toMatch(/^persist:/)
+// A stand-in browser. Started with a debugging pipe it answers on fd 3/4;
+// otherwise it is the window the listener sees.
+function fakeBrowser({ cookies = [], onWindow } = {}) {
+  const state = { windows: [], readers: [] }
+  const spawn = vi.fn((command, args) => {
+    const child = new EventEmitter()
+    const toBrowser = new PassThrough()
+    const fromBrowser = new PassThrough()
+    child.stdio = [null, null, null, toBrowser, fromBrowser]
+    child.kill = vi.fn(() => queueMicrotask(() => child.emit("exit", 0)))
+    toBrowser.on("data", (data) => {
+      for (const text of String(data).split("\0").filter(Boolean)) {
+        const { id } = JSON.parse(text)
+        fromBrowser.write(`${JSON.stringify({ id, result: { cookies } })}\0`)
+      }
+    })
+    const dir = args.find((a) => a.startsWith("--user-data-dir="))?.slice(16) ?? args[args.indexOf("-profile") + 1]
+    const started = { child, args, dir }
+    if (args.includes("--remote-debugging-pipe")) state.readers.push(started)
+    else {
+      state.windows.push(started)
+      onWindow?.(started)
+    }
+    state.dir = dir
+    return child
+  })
+  return { spawn, state }
+}
+const chromium = { family: "chromium", command: "/usr/bin/chromium" }
+const run = (fake, over = {}) => signInWithBrowser({ browser: chromium, spawn: fake.spawn, pollMs: 5, settleMs: 0, ...over })
+const signedIn = [cookie("SAPISID"), cookie("PREF", "music.youtube.com"), cookie("SID", ".google.com"), cookie("X", "notyoutube.com")]
+const later = (fn) => setTimeout(fn, 20)
+
+describe("signInWithBrowser with a Chromium browser", () => {
+  it("returns the youtube.com cookies, then closes the browser and removes the profile", async () => {
+    const fake = fakeBrowser({ cookies: signedIn, onWindow: ({ dir }) => later(() => writeChromiumCookies(dir, ["SAPISID"])) })
+    expect(await run(fake)).toBe("SAPISID=v; PREF=v")
+    expect(fake.state.windows[0].child.kill).toHaveBeenCalled()
+    expect(fake.state.readers[0].child.kill).toHaveBeenCalled()
+    expect(fs.existsSync(fake.state.dir)).toBe(false)
   })
 
-  it("lets the sign-in page open no windows and have no permissions", () => {
-    const s = setup()
-    const open = s.win().webContents.setWindowOpenHandler.mock.calls[0]?.[0]
-    expect(open?.({ url: "https://example.com" })).toEqual({ action: "deny" })
-    const answer = vi.fn()
-    s.ses.setPermissionRequestHandler.mock.calls[0]?.[0](null, "media", answer)
-    expect(answer).toHaveBeenCalledWith(false)
-    s.handlers.closed()
+  // Google refuses a browser that is being debugged or automated.
+  it("shows an ordinary window, and reads the cookies afterwards out of sight", async () => {
+    const fake = fakeBrowser({ cookies: signedIn, onWindow: ({ dir }) => writeChromiumCookies(dir, ["SAPISID"]) })
+    await run(fake)
+    const [visible] = fake.state.windows
+    const [reader] = fake.state.readers
+    expect(visible.args.join(" ")).not.toMatch(/remote-debugging|headless|automation/)
+    expect(visible.dir.startsWith(os.tmpdir())).toBe(true)
+    expect(reader.args).toContain("--headless=new")
+    expect(reader.args.join(" ")).not.toContain("--remote-debugging-port")
+    expect(reader.dir).toBe(visible.dir)
   })
 
-  it("waits while signed out, and resolves null when the window closes", async () => {
-    vi.useFakeTimers()
-    const s = setup({ cookies: [cookie("PREF"), cookie("SAPISID", ".youtube.com", "")] })
+  it("keeps waiting while the listener is not signed in", async () => {
+    const fake = fakeBrowser({ cookies: signedIn, onWindow: ({ dir }) => writeChromiumCookies(dir, ["SAPISID"], ".google.com") })
     let done = "pending"
-    s.result.then((value) => (done = value))
-    await vi.advanceTimersByTimeAsync(50)
+    const result = run(fake).then((value) => (done = value))
+    await new Promise((r) => setTimeout(r, 40))
     expect(done).toBe("pending")
-    s.handlers.closed()
-    expect(await s.result).toBeNull()
+    writeChromiumCookies(fake.state.dir, ["SAPISID"])
+    expect(await result).toBe("SAPISID=v; PREF=v")
   })
 
-  it("waits for the sign-in to land back on YouTube Music", async () => {
-    vi.useFakeTimers()
-    const s = setup({ cookies: [cookie("SAPISID")], url: "https://accounts.google.com/x" })
-    let done = "pending"
-    s.result.then((value) => (done = value))
-    await vi.advanceTimersByTimeAsync(50)
-    expect(done).toBe("pending")
-    s.handlers.closed()
+  it("still signs in when the listener closes the window first", async () => {
+    const fake = fakeBrowser({
+      cookies: signedIn,
+      onWindow: ({ dir, child }) => later(() => { writeChromiumCookies(dir, ["SAPISID"]); child.emit("exit", 0) }),
+    })
+    expect(await run(fake, { pollMs: 10_000 })).toBe("SAPISID=v; PREF=v")
+  })
+
+  it("resolves null when closed without signing in, or nobody finishes", async () => {
+    const closed = fakeBrowser({ onWindow: ({ child }) => later(() => child.emit("exit", 0)) })
+    expect(await run(closed)).toBeNull()
+    expect(closed.state.readers).toHaveLength(0)
+    const idle = fakeBrowser()
+    expect(await run(idle, { timeoutMs: 30 })).toBeNull()
+    expect(idle.state.windows[0].child.kill).toHaveBeenCalled()
+  })
+
+  // Linux launchers are scripts: the browser is another process in the same group.
+  it.skipIf(process.platform === "win32")("closes the whole browser, not only its launcher", async () => {
+    const fake = fakeBrowser({ cookies: signedIn, onWindow: ({ dir, child }) => { child.pid = 4242; later(() => writeChromiumCookies(dir, ["SAPISID"])) } })
+    let alive = true
+    const kill = vi.spyOn(process, "kill").mockImplementation((_pid, signal) => {
+      if (!alive) throw new Error("ESRCH")
+      if (signal === "SIGTERM") alive = false
+      return true
+    })
+    await run(fake)
+    expect(kill).toHaveBeenCalledWith(-4242, "SIGTERM")
+    expect(fake.spawn.mock.calls[0][2].detached).toBe(true)
+    kill.mockRestore()
+  })
+
+  it.skipIf(process.platform === "win32")("closes the browser even when its launcher exits first", async () => {
+    const fake = fakeBrowser({ onWindow: ({ child }) => { child.pid = 4343; later(() => child.emit("exit", 0)) } })
+    let alive = true
+    const kill = vi.spyOn(process, "kill").mockImplementation((_pid, signal) => {
+      if (!alive) throw new Error("ESRCH")
+      if (signal === "SIGTERM") alive = false
+      return true
+    })
+    expect(await run(fake, { pollMs: 10_000 })).toBeNull()
+    expect(kill).toHaveBeenCalledWith(-4343, "SIGTERM")
+    kill.mockRestore()
+  })
+
+  it("resolves null when the browser cannot be started", async () => {
+    const fake = fakeBrowser({ onWindow: ({ child }) => later(() => child.emit("error", new Error("ENOENT"))) })
+    expect(await run(fake)).toBeNull()
+  })
+})
+
+describe("signInWithBrowser with a Firefox browser", () => {
+  it("reads the cookies from the new profile's database", async () => {
+    const fake = fakeBrowser({
+      onWindow: ({ dir }) => {
+        const db = new Database(path.join(dir, "cookies.sqlite"))
+        db.pragma("journal_mode = WAL")
+        db.exec("CREATE TABLE moz_cookies (name TEXT, value TEXT, host TEXT)")
+        const add = db.prepare("INSERT INTO moz_cookies VALUES (?, ?, ?)")
+        add.run("SAPISID", "v", ".youtube.com")
+        add.run("SID", "v", ".google.com")
+      },
+    })
+    expect(await run(fake, { browser: { family: "firefox", command: "/usr/bin/firefox" } })).toBe("SAPISID=v")
+    expect(fake.state.windows[0].args).toContain("-no-remote")
+    expect(fs.existsSync(fake.state.dir)).toBe(false)
   })
 })

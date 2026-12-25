@@ -39,5 +39,5 @@ export function registerAllHandlers(mainWindow, db) {
   registerCliHandlers(mainWindow);
   registerAppleHandlers(mainWindow);
   registerServerHandlers(mainWindow, db);
-  registerYouTubeHandlers(mainWindow);
+  registerYouTubeHandlers();
 }

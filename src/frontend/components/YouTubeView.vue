@@ -7,7 +7,8 @@
       </template>
     </PageHeader>
 
-    <p v-if="signInFailed" class="yt-note" role="alert">{{ t("youtube.signInFailed") }}</p>
+    <p v-if="signInError" class="yt-note" role="alert">{{ t(`youtube.signInError.${signInError}`) }}</p>
+    <p v-if="signingIn" class="yt-note" role="status">{{ t("youtube.signingIn") }}</p>
     <p v-if="libraryError" class="yt-note" role="alert">{{ t(`youtube.error.${libraryError}`) }}</p>
 
     <div v-if="signedIn" class="yt-library">
@@ -71,7 +72,7 @@ function clear() {
 
 const signedIn = ref(false)
 const signingIn = ref(false)
-const signInFailed = ref(false)
+const signInError = ref("") // "" | "failed" | "no-browser"
 const playlists = ref([])
 const libraryError = ref("")
 const open = ref(null) // the playlist on screen
@@ -86,12 +87,12 @@ async function loadPlaylists() {
 
 async function signIn() {
   signingIn.value = true
-  signInFailed.value = false
+  signInError.value = ""
   libraryError.value = ""
   const reply = await window.api.youtube.signIn().catch(() => ({ ok: false }))
   signingIn.value = false
   signedIn.value = reply.ok
-  signInFailed.value = !reply.ok
+  signInError.value = reply.ok ? "" : reply.error === "no-browser" ? "no-browser" : "failed"
   if (reply.ok) await loadPlaylists()
 }
 
