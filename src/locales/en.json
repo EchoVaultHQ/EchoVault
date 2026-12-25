@@ -725,7 +725,7 @@
     },
     "folders": {
       "title": "Start with your folders",
-      "body": "Library folders is where you point EchoVault at your collection. It reads three levels deep and picks up new files on its own."
+      "body": "Open Sources, then the folder button beside Local files, to point EchoVault at your collection. It picks up new files on its own."
     },
     "enhance": {
       "title": "Enhance Studio",
@@ -737,7 +737,7 @@
     },
     "playlists": {
       "title": "Playlists and Liked Songs",
-      "body": "Your playlists sit here as covers. Press + to start one, or right-click a cover to rename or delete it."
+      "body": "Your playlists open from here. Make a new one at the bottom, or right-click one to rename or delete it."
     },
     "player": {
       "title": "Playback, queue and lyrics",
@@ -1277,6 +1277,11 @@
     "emptyLibrary": "Nothing here yet"
   },
   "sources": {
+    "connect": "Connect a source",
+    "seeAll": "See all",
+    "findPlaylist": "Find a playlist",
+    "connected": "Connected",
+    "onThisComputer": "Files on this computer",
     "local": "Local files",
     "songs": "Songs",
     "albums": "Albums",

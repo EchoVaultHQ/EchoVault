@@ -43,134 +43,134 @@
         </li>
       </ul>
 
-      <template v-if="sourceItems.length">
-        <span class="rail-divider" aria-hidden="true"></span>
-
-        <ul class="nav-group" data-group="sources" role="list" :aria-label="t('sources.nav')">
-          <li v-for="item in sourceItems" :key="item.to">
-            <router-link
-              :to="item.to"
-              class="nav-item"
-              :class="{ active: isActive(item.to) }"
-              :aria-label="item.label"
-              :aria-current="isActive(item.to) ? 'page' : undefined"
-              @mouseenter="hoverTip($event, { name: item.label })"
-              @mouseleave="hideTip"
-              @focus="focusTip($event, { name: item.label })"
-              @blur="hideTip"
-            >
-              <component :is="item.icon" v-bind="item.iconProps" class="nav-icon" :size="20" aria-hidden="true" />
-            </router-link>
-          </li>
-        </ul>
-      </template>
-
       <span class="rail-divider" aria-hidden="true"></span>
 
-      <!-- Playlists: a scrolling stack of covers. One Tab stop; arrow keys move within it. -->
-      <ul
-        ref="stackEl"
-        class="library-stack"
-        data-tour="library"
-        :class="{ scrolled }"
-        role="list"
-        :aria-label="t('nav.yourLibrary')"
-        @scroll.passive="onScroll"
-        @keydown="onStackKey"
-      >
-        <li class="lib-row">
-          <router-link
-            to="/playlists/liked"
-            class="lib-item"
-            data-key="liked"
-            :tabindex="stopKey === 'liked' ? 0 : -1"
-            :aria-label="t('liked.title')"
-            :aria-current="route.path === '/playlists/liked' ? 'page' : undefined"
-            @mouseenter="hoverLiked($event)"
-            @mouseleave="hideTip"
-            @focus="focusLiked($event)"
-            @blur="hideTip"
-            @contextmenu.prevent="openMenuAt($event, likedEntity)"
-          >
-            <span class="lib-cover lib-cover-liked"><Heart :size="16" fill="currentColor" aria-hidden="true" /></span>
-          </router-link>
-        </li>
-
-        <template v-if="playlistsStore.loading && !playlists.length">
-          <li v-for="n in 3" :key="`skel-${n}`" class="lib-row" aria-hidden="true">
-            <span class="lib-skeleton"></span>
-          </li>
-          <li class="sr-only" role="status">{{ t("nav.loadingPlaylists") }}</li>
-        </template>
-
-        <li v-for="p in playlists" :key="p.id" class="lib-row" :class="{ fresh: fresh.has(p.id) }">
-          <router-link
-            :to="`/playlists/${p.id}`"
-            class="lib-item"
-            :data-key="`p-${p.id}`"
-            :tabindex="stopKey === `p-${p.id}` ? 0 : -1"
-            :aria-label="p.name"
-            :aria-current="route.path === `/playlists/${p.id}` ? 'page' : undefined"
-            @mouseenter="hoverTip($event, { name: p.name, meta: trackMeta(p) })"
-            @mouseleave="hideTip"
-            @focus="focusTip($event, { name: p.name, meta: trackMeta(p) }, `p-${p.id}`)"
-            @blur="hideTip"
-            @contextmenu.prevent="openMenuAt($event, p)"
-          >
-            <Cover v-if="p.coverUrl" class="lib-cover" :src="p.coverUrl" :size="40" radius="md" :thumb-width="96" />
-            <span v-else class="lib-cover lib-cover-default"><Music :size="16" aria-hidden="true" /></span>
-            <BrandMark v-if="p.server_id" class="lib-server" :type="serverType(p.server_id)" :size="14" />
-          </router-link>
-        </li>
-
-        <li v-if="playlistsStore.error" class="lib-row">
+      <ul class="nav-group" role="list">
+        <li v-for="item in panelItems" :key="item.id">
           <button
             type="button"
-            class="lib-new lib-retry"
-            data-key="retry"
-            :tabindex="stopKey === 'retry' ? 0 : -1"
-            :aria-label="t('nav.playlistsFailed')"
-            @mouseenter="hoverTip($event, { name: t('nav.playlistsFailed') })"
+            class="nav-item"
+            :class="{ active: activePanel === item.id }"
+            :data-panel="item.id"
+            :data-tour="item.tour"
+            :aria-label="item.label"
+            :aria-expanded="panel === item.id"
+            aria-haspopup="dialog"
+            @mouseenter="hoverTip($event, item.tip)"
             @mouseleave="hideTip"
-            @focus="focusTip($event, { name: t('nav.playlistsFailed') }, 'retry')"
+            @focus="focusTip($event, item.tip)"
             @blur="hideTip"
-            @click="playlistsStore.loadPlaylists(true)"
+            @click="togglePanel(item.id, $event)"
           >
-            <RotateCcw :size="16" aria-hidden="true" />
-          </button>
-        </li>
-
-        <li class="lib-row">
-          <button
-            type="button"
-            class="lib-new"
-            data-key="new"
-            :tabindex="stopKey === 'new' ? 0 : -1"
-            :aria-label="t('nav.newPlaylist')"
-            @mouseenter="hoverTip($event, newTip)"
-            @mouseleave="hideTip"
-            @focus="focusTip($event, newTip, 'new')"
-            @blur="hideTip"
-            @click="dialog = { mode: 'create' }"
-          >
-            <Plus :size="16" aria-hidden="true" />
+            <component :is="item.icon" class="nav-icon" :size="20" aria-hidden="true" />
+            <span v-if="item.busy" class="status-dot" aria-hidden="true"></span>
           </button>
         </li>
       </ul>
-
-      <router-link
-        to="/playlists"
-        class="lib-all"
-        :aria-label="t('nav.browseAll')"
-        :aria-current="route.path === '/playlists' ? 'page' : undefined"
-        @mouseenter="hoverTip($event, allTip)"
-        @mouseleave="hideTip"
-        @focus="focusTip($event, allTip)"
-        @blur="hideTip"
-      >
-        <ListMusic :size="18" aria-hidden="true" />
-      </router-link>
     </nav>
+
+    <Transition name="libtip">
+      <div
+        v-if="panel"
+        ref="panelEl"
+        class="rail-panel"
+        role="dialog"
+        :aria-label="panel === 'sources' ? t('sources.nav') : t('nav.playlists')"
+        :style="{ top: panelTop + 'px' }"
+        @keydown="onPanelKey"
+      >
+        <template v-if="panel === 'sources'">
+          <header class="panel-head"><h2>{{ t("sources.nav") }}</h2></header>
+          <ul class="panel-list" role="list">
+            <li v-for="row in sourceRows" :key="row.to" class="panel-row">
+              <router-link :to="row.to" class="source-row panel-link" @click="closePanel()">
+                <span class="panel-art">
+                  <component :is="row.icon" v-bind="row.iconProps" :size="20" aria-hidden="true" />
+                </span>
+                <span class="panel-text">
+                  <span class="panel-name">{{ row.label }}</span>
+                  <span class="panel-meta">{{ row.meta }}</span>
+                </span>
+              </router-link>
+              <router-link v-if="row.id === 'local'" to="/media" class="panel-action" :aria-label="t('nav.media')" :title="t('nav.media')" @click="closePanel()">
+                <FolderCog :size="18" aria-hidden="true" />
+              </router-link>
+            </li>
+          </ul>
+          <router-link class="panel-foot" :to="{ path: '/settings', query: { tab: 'connectors' } }" @click="closePanel()">
+            <Plus :size="16" aria-hidden="true" />{{ t("sources.connect") }}
+          </router-link>
+        </template>
+
+        <template v-else>
+          <header class="panel-head">
+            <h2>{{ t("nav.playlists") }}</h2>
+            <router-link to="/playlists" @click="closePanel()">{{ t("sources.seeAll") }}</router-link>
+          </header>
+          <input v-model="filter" type="search" class="panel-search" :placeholder="t('sources.findPlaylist')" :aria-label="t('sources.findPlaylist')" />
+          <ul ref="stackEl" class="panel-list" role="list" :aria-label="t('nav.yourLibrary')" @keydown="onStackKey">
+            <li v-if="!filter" class="panel-row">
+              <router-link
+                to="/playlists/liked"
+                class="lib-item panel-link"
+                data-key="liked"
+                :tabindex="stopKey === 'liked' ? 0 : -1"
+                :aria-current="route.path === '/playlists/liked' ? 'page' : undefined"
+                @focus="rovingKey = 'liked'"
+                @click="closePanel()"
+                @contextmenu.prevent="openMenuAt($event, likedEntity)"
+              >
+                <span class="panel-art lib-cover-liked"><Heart :size="16" fill="currentColor" aria-hidden="true" /></span>
+                <span class="panel-text">
+                  <span class="panel-name">{{ t("liked.title") }}</span>
+                  <span v-if="playlistsStore.likedCount != null" class="panel-meta">{{ t("tracks.count", playlistsStore.likedCount) }}</span>
+                </span>
+              </router-link>
+            </li>
+
+            <template v-if="playlistsStore.loading && !playlists.length">
+              <li v-for="n in 3" :key="`skel-${n}`" class="panel-row" aria-hidden="true">
+                <span class="lib-skeleton"></span>
+              </li>
+              <li class="sr-only" role="status">{{ t("nav.loadingPlaylists") }}</li>
+            </template>
+
+            <li v-for="p in shownPlaylists" :key="p.id" class="panel-row">
+              <router-link
+                :to="`/playlists/${p.id}`"
+                class="lib-item panel-link"
+                :data-key="`p-${p.id}`"
+                :tabindex="stopKey === `p-${p.id}` ? 0 : -1"
+                :aria-current="route.path === `/playlists/${p.id}` ? 'page' : undefined"
+                @focus="rovingKey = `p-${p.id}`"
+                @click="closePanel()"
+                @contextmenu.prevent="openMenuAt($event, p)"
+              >
+                <span class="panel-art">
+                  <Cover v-if="p.coverUrl" class="lib-cover" :src="p.coverUrl" :size="40" radius="md" :thumb-width="96" />
+                  <span v-else class="lib-cover lib-cover-default"><Music :size="16" aria-hidden="true" /></span>
+                </span>
+                <span class="panel-text">
+                  <span class="panel-name">{{ p.name }}</span>
+                  <span class="panel-meta">{{ trackMeta(p) }}</span>
+                </span>
+                <BrandMark v-if="p.server_id" class="lib-server" :type="serverType(p.server_id)" :size="14" />
+              </router-link>
+            </li>
+
+            <li v-if="playlistsStore.error" class="panel-row">
+              <button type="button" class="panel-foot lib-retry" data-key="retry" :tabindex="stopKey === 'retry' ? 0 : -1" @click="playlistsStore.loadPlaylists(true)">
+                <RotateCcw :size="16" aria-hidden="true" />{{ t("nav.playlistsFailed") }}
+              </button>
+            </li>
+          </ul>
+          <button type="button" class="panel-foot lib-new" data-key="new" @click="startCreate">
+            <Plus :size="16" aria-hidden="true" />{{ playlists.length ? t("nav.newPlaylist") : t("nav.createFirst") }}
+          </button>
+        </template>
+      </div>
+    </Transition>
+
 
     <Transition name="libtip">
       <div v-if="tip" class="lib-tip" :style="{ top: tip.y + 'px', left: tip.x + 'px' }" aria-hidden="true">
@@ -220,13 +220,14 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
-import { Home, Music, User, Library, ListMusic, FolderCog, Heart, Sparkles, Plus, RotateCcw, HardDrive } from "@lucide/vue"
+import { Home, Music, User, Library, ListMusic, FolderCog, Heart, Sparkles, Plus, RotateCcw, HardDrive, Cable } from "@lucide/vue"
 import { usePlaylistsStore, saveOn } from "../store/playlists.js"
 import { usePlayerStore } from "../store/player.js"
 import { useShortcutsStore } from "../store/shortcuts.js"
 import { useEnhanceQueueStore } from "../store/enhanceQueue.js"
 import { useLibraryScanStore } from "../store/libraryScan.js"
 import { useSourcesStore } from "../store/sources.js"
+import { useAppleStore } from "../store/apple.js"
 import { formatCombo } from "../utils/keyCombo.js"
 import Cover from "./ui/Cover.vue"
 import BrandMark from "./ui/BrandMark.vue"
@@ -243,30 +244,111 @@ const libraryScan = useLibraryScanStore()
 const { playlists } = storeToRefs(playlistsStore)
 
 // ---- destinations ---------------------------------------------------------------
-// Browse (daily): Home, All Songs, Albums, Artists. Tools: Enhance and the library folders.
+// The rail keeps one size however many sources and playlists there are: those two
+// open as panels beside it.
 const browseItems = [
   { to: "/", labelKey: "nav.home", icon: Home, action: "goToHome" },
   { to: "/songs", labelKey: "nav.allSongs", icon: Music, action: "goToSongs" },
   { to: "/library", labelKey: "nav.library", icon: Library, action: "goToLibrary" },
   { to: "/artists", labelKey: "nav.artists", icon: User, action: "goToArtists" },
-  { to: "/apple", labelKey: "nav.apple", icon: BrandMark, iconProps: { type: "apple" }, action: "goToApple" },
 ]
 const toolItems = [
   { to: "/enhance", tour: "enhance", labelKey: "nav.enhance", icon: Sparkles, statusKey: "nav.enhanceBusy", busy: () => !!enhanceQueue.running },
-  { to: "/media", tour: "folders", labelKey: "nav.media", icon: FolderCog, statusKey: "nav.mediaBusy", busy: () => libraryScan.isScanning },
 ]
 
-// One icon per source once something besides local files is connected. A source
-// with a screen already on the rail (Apple Music) is not listed twice.
 const sourcesStore = useSourcesStore()
 sourcesStore.load().catch((err) => window.api?.warn?.(`side nav :: sources failed: ${err?.message || err}`))
-const sourceItems = computed(() =>
-  sourcesStore.servers.length
-    ? sourcesStore.sources
-        .filter((s) => !browseItems.some((item) => item.to === s.view))
-        .map((s) => ({ to: s.view || `/source/${s.id}`, label: s.name || t("sources.local"), ...(s.id === "local" ? { icon: HardDrive } : { icon: BrandMark, iconProps: { type: s.type } }) }))
-    : [],
-)
+const appleStore = useAppleStore()
+
+const STATE_KEYS = { offline: "sources.offline", "signed-out": "sources.signedOut", syncing: "sources.syncing" }
+function sourceMeta(source) {
+  if (source.id === "local") return t("sources.onThisComputer")
+  if (STATE_KEYS[source.status]) return t(STATE_KEYS[source.status])
+  const count = sourcesStore.servers.find((s) => String(s.id) === source.id)?.songCount
+  return t("sources.count", { count: count ?? 0 })
+}
+// Apple Music is listed signed in or not: this is the way to its screen.
+const sourceRows = computed(() => [
+  ...sourcesStore.sources
+    .filter((s) => s.id !== "apple")
+    .map((s) => ({
+      id: s.id,
+      to: `/source/${s.id}`,
+      label: s.name || t("sources.local"),
+      meta: sourceMeta(s),
+      ...(s.id === "local" ? { icon: HardDrive } : { icon: BrandMark, iconProps: { type: s.type } }),
+    })),
+  {
+    id: "apple",
+    to: "/apple",
+    label: t("nav.apple"),
+    meta: t(appleStore.signedIn ? "sources.connected" : "settings.connectors.notConnected"),
+    icon: BrandMark,
+    iconProps: { type: "apple" },
+  },
+])
+
+const panelItems = computed(() => [
+  {
+    id: "sources",
+    tour: "folders",
+    icon: Cable,
+    busy: libraryScan.isScanning || sourcesStore.servers.some((s) => s.status === "syncing"),
+    label: libraryScan.isScanning ? `${t("sources.nav")}, ${t("nav.mediaBusy")}` : t("sources.nav"),
+    tip: { name: t("sources.nav"), meta: libraryScan.isScanning ? t("nav.mediaBusy") : "" },
+  },
+  { id: "playlists", tour: "library", icon: ListMusic, label: t("nav.playlists"), tip: { name: t("nav.playlists"), keys: keysFor("goToPlaylists") } },
+])
+
+// ---- panels ----------------------------------------------------------------------
+const panel = ref(null)
+const panelEl = ref(null)
+const panelTop = ref(0)
+const filter = ref("")
+let panelButton = null
+
+const shownPlaylists = computed(() => {
+  const wanted = filter.value.trim().toLowerCase()
+  return wanted ? playlists.value.filter((p) => p.name.toLowerCase().includes(wanted)) : playlists.value
+})
+
+// The sliding chip follows the page; an open panel only tints its button.
+const activePanel = computed(() => {
+  if (["/source", "/apple", "/media"].some(isActive)) return "sources"
+  return isActive("/playlists") ? "playlists" : null
+})
+
+async function togglePanel(id, event) {
+  if (panel.value === id) return closePanel()
+  hideTip()
+  panelButton = event.currentTarget
+  filter.value = ""
+  rovingKey.value = null
+  panel.value = id
+  if (id === "playlists") playlistsStore.loadLikedCount()
+  await nextTick()
+  // beside its button, pulled up as far as needed to stay on the rail's height
+  const room = (navEl.value?.offsetHeight ?? 0) - (panelEl.value?.offsetHeight ?? 0)
+  panelTop.value = Math.max(0, Math.min(panelButton.offsetTop - 48, room))
+  panelEl.value?.querySelector("input, a, button")?.focus()
+}
+
+function closePanel(restoreFocus = false) {
+  panel.value = null
+  if (restoreFocus) panelButton?.focus()
+}
+
+function onPanelKey(e) {
+  if (e.key === "Escape") {
+    e.preventDefault()
+    closePanel(true)
+  }
+}
+
+function startCreate() {
+  closePanel()
+  dialog.value = { mode: "create" }
+}
 
 const saveChoices = computed(() => saveOn(sourcesStore.servers, t("playlistPicker.thisComputer")))
 // a sync may have changed the server's playlists
@@ -286,8 +368,6 @@ const itemTip = (item) => ({
   meta: isBusy(item) ? t(item.statusKey) : "",
   keys: keysFor(item.action),
 })
-const allTip = computed(() => ({ name: t("nav.browseAll"), keys: keysFor("goToPlaylists") }))
-const newTip = computed(() => ({ name: playlists.value.length ? t("nav.newPlaylist") : t("nav.createFirst") }))
 
 // ---- sliding active chip ---------------------------------------------------------
 // Measured from the active link and moved with transform. It keeps its last position when
@@ -360,45 +440,13 @@ function hideTip() {
   tipContent = null
 }
 
-const likedTip = () => ({
-  name: t("liked.title"),
-  meta: playlistsStore.likedCount != null ? t("tracks.count", playlistsStore.likedCount) : "",
-})
-function hoverLiked(e) {
-  playlistsStore.loadLikedCount()
-  hoverTip(e, likedTip())
-}
-function focusLiked(e) {
-  playlistsStore.loadLikedCount()
-  focusTip(e, likedTip(), "liked")
-}
-
-// The count arrives after the first show: refresh the visible tooltip.
-watch(
-  () => playlistsStore.likedCount,
-  () => {
-    if (tipContent && tipContent.name === t("liked.title")) {
-      tipContent = likedTip()
-      if (tip.value) placeTip()
-    }
-  },
-)
-
 function trackMeta(p) {
   return p.track_count != null ? t("tracks.count", p.track_count) : ""
 }
 
-// ---- stack: scroll state, roving focus ------------------------------------------
+// ---- playlist list: roving focus ------------------------------------------------
 const stackEl = ref(null)
-const scrolled = ref(false)
 const rovingKey = ref(null)
-
-function onScroll() {
-  scrolled.value = (stackEl.value?.scrollTop ?? 0) > 0
-  // focusing a half-hidden tile scrolls it into view: keep its tooltip, just move it
-  if (tipEl && performance.now() - lastFocusAt < 250) placeTip()
-  else hideTip()
-}
 
 const activeKey = computed(() => {
   if (route.path === "/playlists/liked") return "liked"
@@ -435,15 +483,6 @@ function onStackKey(e) {
   e.preventDefault()
   items[next]?.focus()
 }
-
-// New playlists get a short entrance; the initial list does not replay it.
-const fresh = ref(new Set())
-watch(playlists, (next, prev) => {
-  if (!prev?.length) return
-  const known = new Set(prev.map((p) => p.id))
-  const added = next.filter((p) => !known.has(p.id)).map((p) => p.id)
-  if (added.length) fresh.value = new Set([...fresh.value, ...added])
-})
 
 // ---- context menu, dialogs, actions --------------------------------------------
 const likedEntity = computed(() => ({ liked: true, id: "liked", name: t("liked.title") }))
@@ -493,7 +532,11 @@ function onMenuKey(e) {
 }
 
 function onOutside(e) {
-  if (menu.value && !menuEl.value?.contains(e.target)) closeMenu()
+  if (menu.value) {
+    if (!menuEl.value?.contains(e.target)) closeMenu()
+    return
+  }
+  if (panel.value && !panelEl.value?.contains(e.target) && !e.target.closest?.("[data-panel]")) closePanel()
 }
 
 const toast = (msg, kind = "success") => window.api.showToast?.(msg, kind)
@@ -585,11 +628,12 @@ watch(
   () => route.path,
   () => {
     hideTip()
+    closePanel()
     nextTick(measure)
   },
 )
 // Labels and the playlist count can change layout (locale switch, new tile): re-measure.
-watch(() => [playlists.value.length, sourceItems.value.length, t("nav.home")], () => nextTick(measure))
+watch(() => [activePanel.value, t("nav.home")], () => nextTick(measure))
 </script>
 
 <style scoped>
@@ -728,77 +772,6 @@ watch(() => [playlists.value.length, sourceItems.value.length, t("nav.home")], (
   background: var(--border-strong);
 }
 
-/* Cover stack: scrolls when long, scrollbar hidden. The top fade only appears once scrolled. */
-.library-stack {
-  --fade: var(--space-3);
-  flex: 1 1 auto;
-  min-height: 96px;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-1) 0 var(--fade);
-  list-style: none;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - var(--fade)), transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - var(--fade)), transparent 100%);
-}
-
-.library-stack.scrolled {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade), #000 calc(100% - var(--fade)), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade), #000 calc(100% - var(--fade)), transparent 100%);
-}
-
-.library-stack::-webkit-scrollbar {
-  display: none;
-}
-
-.lib-row {
-  flex: none;
-  list-style: none;
-}
-
-.lib-row.fresh {
-  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
-}
-
-.lib-item,
-.lib-new {
-  position: relative;
-  display: block;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-md);
-  text-decoration: none;
-  transition: transform var(--dur-base) var(--ease-spring);
-}
-
-/* 44px hit area around the 40px tile */
-.lib-item::after,
-.lib-new::after,
-.lib-all::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
-}
-
-.lib-item:hover {
-  transform: scale(1.08);
-}
-
-.lib-item:active {
-  transform: scale(0.94);
-}
-
-/* the current playlist gets a ring; no glow */
-.lib-item.router-link-active {
-  box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 3px var(--accent);
-}
-
 .lib-cover {
   display: grid;
   place-items: center;
@@ -881,6 +854,181 @@ watch(() => [playlists.value.length, sourceItems.value.length, t("nav.home")], (
 .lib-all.router-link-exact-active {
   color: var(--text-primary);
   background: var(--surface-3);
+}
+
+/* Sources and playlists open beside the rail */
+.rail-panel {
+  position: absolute;
+  left: calc(100% + var(--space-2));
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 290px;
+  max-height: min(100%, 460px);
+  padding: var(--space-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raised);
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 var(--space-2);
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.panel-head a {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.panel-search {
+  flex: none;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-0);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+}
+
+.panel-list {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.panel-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.panel-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.panel-link:hover,
+.panel-link.router-link-active {
+  background: var(--surface-3);
+}
+
+.panel-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  background: var(--surface-0);
+  border-radius: var(--radius-md);
+}
+
+.panel-art.lib-cover-liked {
+  background: color-mix(in srgb, var(--accent) 80%, var(--surface-3));
+  color: var(--accent-contrast);
+}
+
+.panel-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.panel-name,
+.panel-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-name {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.panel-meta {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.panel-action {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+}
+
+.panel-action:hover {
+  background: var(--surface-3);
+  color: var(--text-primary);
+}
+
+.panel-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2) var(--space-1);
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.panel-foot:hover {
+  color: var(--text-primary);
+}
+
+.lib-retry {
+  color: var(--danger);
+}
+
+.rail-panel :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+button.nav-item[aria-expanded="true"] {
+  background: var(--surface-3);
+  color: var(--text-primary);
+}
+
+button.nav-item {
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
 
 /* The one tooltip for every item: name, optional detail, optional shortcut */
@@ -980,20 +1128,10 @@ watch(() => [playlists.value.length, sourceItems.value.length, t("nav.home")], (
 }
 
 /* Short windows (the app allows 634px): tighten the rail, and never let "all playlists" drop out of it */
-.lib-all {
-  position: sticky;
-  bottom: 0;
-  flex: none;
-}
-
 @media (max-height: 800px) {
   .nav-item {
     width: 36px;
     height: 36px;
-  }
-
-  .library-stack {
-    min-height: 44px;
   }
 }
 
@@ -1009,17 +1147,4 @@ watch(() => [playlists.value.length, sourceItems.value.length, t("nav.home")], (
   border: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .lib-row.fresh {
-    animation: none;
-  }
-}
-:root[data-motion="reduced"] .lib-row.fresh {
-  animation: none;
-}
-.lib-server {
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-}
 </style>

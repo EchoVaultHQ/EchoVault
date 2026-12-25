@@ -37,9 +37,9 @@ describe("SideNav.vue (spine)", () => {
   it("is an icon rail with an accessible name on every link", async () => {
     const { wrapper } = await mountNav()
     const items = wrapper.findAll(".nav-item")
-    expect(items.length).toBe(7)
+    expect(items.length).toBe(7) // four places, Enhance, Sources, Playlists
     for (const item of items) expect(item.attributes("aria-label")).toBeTruthy()
-    expect(items.map((i) => i.attributes("aria-label")).slice(0, 5)).toEqual(["Home", "All Songs", "Albums", "Artists", "Apple Music"])
+    expect(items.map((i) => i.attributes("aria-label")).slice(0, 4)).toEqual(["Home", "All Songs", "Albums", "Artists"])
   })
 
   it("marks the current page with aria-current", async () => {
@@ -72,78 +72,88 @@ describe("SideNav.vue (spine)", () => {
     const { wrapper } = await mountNav("/songs")
     expect(wrapper.find(".active-indicator").exists()).toBe(true)
   })
-
-  it("keeps the full accessible name for Library folders", async () => {
-    const { wrapper } = await mountNav("/")
-    const media = wrapper.findAll(".nav-item").find((a) => a.attributes("href") === "#/media")
-    expect(media.attributes("aria-label")).toBe("Library folders")
-  })
 })
 
-describe("SideNav library cover stack", () => {
+const openPanel = async (wrapper, name) => {
+  await wrapper.find(`[data-panel="${name}"]`).trigger("click")
+  await flushPromises()
+}
+const reset = () => {
+  document.body.innerHTML = ""
+  localStorage.clear()
+  setActivePinia(createPinia())
+  vi.clearAllMocks()
+  delete window.api.servers
+}
+
+describe("SideNav playlists panel", () => {
   beforeEach(() => {
-    document.body.innerHTML = ""
-    localStorage.clear()
-    setActivePinia(createPinia())
-    vi.clearAllMocks()
+    reset()
     window.api.getPlaylists.mockResolvedValue([{ id: 1, name: "Road Trip", track_count: 3 }])
   })
+  const open = async (path) => {
+    const mounted = await mountNav(path)
+    await openPanel(mounted.wrapper, "playlists")
+    return mounted
+  }
 
-  it("has no library flyout or toggle any more", async () => {
+  it("keeps covers off the rail until it is opened", async () => {
     const { wrapper } = await mountNav()
-    expect(wrapper.find(".library-flyout").exists()).toBe(false)
-    expect(wrapper.find(".library-toggle").exists()).toBe(false)
+    expect(wrapper.find(".lib-item").exists()).toBe(false)
+    expect(wrapper.find('[data-panel="playlists"]').attributes("aria-expanded")).toBe("false")
   })
 
-  it("stacks Liked Songs then each playlist as links", async () => {
-    const { wrapper } = await mountNav()
-    const items = wrapper.findAll(".library-stack .lib-item")
-    expect(items.map((i) => i.attributes("aria-label"))).toEqual(["Liked Songs", "Road Trip"])
-    expect(items.map((i) => i.attributes("href"))).toEqual(["#/playlists/liked", "#/playlists/1"])
-  })
-
-  it("shows a tooltip with name and track count on hover, and hides it on leave", async () => {
-    const { wrapper } = await mountNav()
-    const road = wrapper.findAll(".lib-item")[1]
-    await road.trigger("mouseenter")
-    await new Promise((r) => setTimeout(r, 450))
-    await flushPromises()
-    expect(wrapper.find(".lib-tip-name").text()).toBe("Road Trip")
-    expect(wrapper.find(".lib-tip-meta").text()).toBe("3 tracks")
-    await road.trigger("mouseleave")
-    await flushPromises()
-    expect(wrapper.find(".lib-tip").exists()).toBe(false)
-  })
-
-  it("rings the playlist that is currently open", async () => {
-    const { wrapper } = await mountNav("/playlists/1")
+  it("lists Liked Songs then each playlist, with names and counts", async () => {
+    const { wrapper } = await open()
     const items = wrapper.findAll(".lib-item")
-    expect(items[1].classes()).toContain("router-link-active")
-    expect(items[0].classes()).not.toContain("router-link-active")
+    expect(items.map((i) => i.attributes("href"))).toEqual(["#/playlists/liked", "#/playlists/1"])
+    expect(items[1].text()).toContain("Road Trip")
+    expect(items[1].text()).toContain("3 tracks")
+    expect(wrapper.find('.rail-panel a[href="#/playlists"]').exists()).toBe(true)
   })
 
-  it("opens a create dialog from the + tile", async () => {
-    const { wrapper } = await mountNav()
+  it("narrows the list as you type", async () => {
+    window.api.getPlaylists.mockResolvedValue([{ id: 1, name: "Road Trip" }, { id: 2, name: "Focus" }])
+    const { wrapper } = await open()
+    await wrapper.find('.rail-panel input').setValue("foc")
+    expect(wrapper.findAll(".lib-item").map((i) => i.attributes("href"))).toEqual(["#/playlists/2"])
+  })
+
+  it("closes on Escape, on a click outside, and after going somewhere", async () => {
+    const { wrapper, router } = await open()
+    await wrapper.find(".rail-panel").trigger("keydown", { key: "Escape" })
+    expect(wrapper.find(".rail-panel").exists()).toBe(false)
+    await openPanel(wrapper, "playlists")
+    document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+    await flushPromises()
+    expect(wrapper.find(".rail-panel").exists()).toBe(false)
+    await openPanel(wrapper, "playlists")
+    await router.push("/playlists/1")
+    await flushPromises()
+    expect(wrapper.find(".rail-panel").exists()).toBe(false)
+  })
+
+  it("creates a playlist from the panel", async () => {
+    const { wrapper } = await open()
     await wrapper.find(".lib-new[data-key=new]").trigger("click")
     await flushPromises()
     expect(document.body.querySelector("[role=dialog] input")).not.toBeNull()
   })
 
   it("opens a context menu on a playlist, without rename/delete on Liked", async () => {
-    const { wrapper } = await mountNav()
+    const { wrapper } = await open()
     await wrapper.findAll(".lib-item")[1].trigger("contextmenu")
     await flushPromises()
-    expect([...document.body.querySelectorAll("[role=menuitem]")].length).toBe(4)
+    expect(document.body.querySelectorAll(".stack-menu [role=menuitem]").length).toBe(4)
     document.body.querySelector(".stack-menu").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
     await flushPromises()
-    expect(document.body.querySelector(".stack-menu")).toBeNull()
     await wrapper.findAll(".lib-item")[0].trigger("contextmenu")
     await flushPromises()
     expect(document.body.querySelectorAll(".stack-menu [role=menuitem]").length).toBe(2)
   })
 
-  it("moves focus through the stack with the arrow keys (one tab stop)", async () => {
-    const { wrapper } = await mountNav()
+  it("moves focus through the list with the arrow keys (one tab stop)", async () => {
+    const { wrapper } = await open()
     const items = wrapper.findAll(".lib-item")
     expect(items[0].attributes("tabindex")).toBe("0")
     expect(items[1].attributes("tabindex")).toBe("-1")
@@ -152,18 +162,21 @@ describe("SideNav library cover stack", () => {
     expect(document.activeElement).toBe(items[1].element)
   })
 
-  it("links to the full playlists page", async () => {
-    const { wrapper } = await mountNav()
-    expect(wrapper.find(".lib-all").attributes("href")).toBe("#/playlists")
+  it("draws one thing per playlist: its cover, or the placeholder, plus the server logo", async () => {
+    window.api.getPlaylists.mockResolvedValue([
+      { id: 1, name: "With cover", cover: "/c/a.jpg", track_count: 1 },
+      { id: 2, name: "Bare", track_count: 0 },
+      { id: 3, name: "On server", cover: "/c/b.jpg", server_id: 2, track_count: 1 },
+    ])
+    const { wrapper } = await open()
+    const items = wrapper.findAll(".lib-item").slice(1)
+    expect(items.map((i) => i.find(".lib-cover-default").exists())).toEqual([false, true, false])
+    expect(items.map((i) => i.find(".lib-server").exists())).toEqual([false, false, true])
   })
-})
 
-describe("SideNav playlist thumbnails", () => {
   it("falls back to the full cover when the thumbnail fails to load", async () => {
-    document.body.innerHTML = ""
-    setActivePinia(createPinia())
     window.api.getPlaylists.mockResolvedValue([{ id: 1, name: "CHILL", cover: "/x/chill.jpg", track_count: 1 }])
-    const { wrapper } = await mountNav()
+    const { wrapper } = await open()
     const img = wrapper.find(".lib-cover img")
     expect(img.attributes("src")).toMatch(/\?w=96$/)
     await img.trigger("error")
@@ -171,51 +184,29 @@ describe("SideNav playlist thumbnails", () => {
   })
 })
 
-describe("SideNav sources", () => {
+describe("SideNav sources panel", () => {
   beforeEach(() => {
-    document.body.innerHTML = ""
-    setActivePinia(createPinia())
+    reset()
     window.api.getPlaylists.mockResolvedValue([])
   })
-  const labels = (wrapper) => wrapper.findAll('[data-group="sources"] .nav-item').map((i) => i.attributes("aria-label"))
 
-  it("shows none while there are only local files", async () => {
+  it("lists local files and Apple Music even with nothing connected", async () => {
     const { wrapper } = await mountNav()
-    expect(wrapper.find('[data-group="sources"]').exists()).toBe(false)
+    await openPanel(wrapper, "sources")
+    const rows = wrapper.findAll(".source-row")
+    expect(rows.map((r) => r.attributes("href"))).toEqual(["#/source/local", "#/apple"])
+    expect(rows[1].find(".brand-mark").exists()).toBe(true)
+    expect(wrapper.find('.rail-panel a[href="#/media"]').attributes("aria-label")).toBe("Library folders")
+    expect(wrapper.find(".rail-panel").text()).toContain("Connect a source")
   })
 
-  it("shows one per source once a server is connected", async () => {
-    window.api.servers = { list: vi.fn(async () => [{ id: 2, type: "navidrome", name: "Home box", status: "ok" }]), onStatus: vi.fn() }
+  it("shows each server with its song count and state", async () => {
+    window.api.servers = { list: vi.fn(async () => [{ id: 2, type: "navidrome", name: "Home box", status: "ok", songCount: 388 }, { id: 3, type: "navidrome", name: "Away", status: "offline", songCount: 1 }]), onStatus: vi.fn() }
     const { wrapper } = await mountNav()
-    expect(labels(wrapper)).toEqual(["Local files", "Home box"])
-    delete window.api.servers
-  })
-})
-
-describe("SideNav service logos", () => {
-  it("shows Apple Music's own logo on its rail link", async () => {
-    setActivePinia(createPinia())
-    window.api.getPlaylists.mockResolvedValue([])
-    const { wrapper } = await mountNav()
-    expect(wrapper.find('[aria-label="Apple Music"] .brand-mark').exists()).toBe(true)
-  })
-})
-
-describe("SideNav playlist covers", () => {
-  beforeEach(() => {
-    document.body.innerHTML = ""
-    setActivePinia(createPinia())
-  })
-
-  it("draws one thing per playlist: its cover, or the placeholder, plus the server logo", async () => {
-    window.api.getPlaylists.mockResolvedValue([
-      { id: 1, name: "With cover", cover: "/c/a.jpg", track_count: 1 },
-      { id: 2, name: "Bare", track_count: 0 },
-      { id: 3, name: "On server", cover: "/c/b.jpg", server_id: 2, track_count: 1 },
-    ])
-    const { wrapper } = await mountNav()
-    const items = wrapper.findAll(".lib-item").slice(1)
-    expect(items.map((i) => i.find(".lib-cover-default").exists())).toEqual([false, true, false])
-    expect(items.map((i) => i.find(".lib-server").exists())).toEqual([false, false, true])
+    await openPanel(wrapper, "sources")
+    const rows = wrapper.findAll(".source-row")
+    expect(rows.map((r) => r.attributes("href"))).toEqual(["#/source/local", "#/source/2", "#/source/3", "#/apple"])
+    expect(rows[1].text()).toContain("388 songs")
+    expect(rows[2].text()).toContain("Offline")
   })
 })
