@@ -183,3 +183,13 @@ describe("PlaylistPicker", () => {
     expect(window.api.showToast).toHaveBeenCalledWith(expect.stringContaining("not on that server"), "error")
   })
 })
+
+describe("PlaylistPicker artwork", () => {
+  it("uses a web cover as it is", async () => {
+    setActivePinia(createPinia())
+    usePlaylistPickerStore().show({ ...track, cover: "https://i.ytimg.com/a.jpg" })
+    const wrapper = mountWithPlugins(PlaylistPicker)
+    await flushPromises()
+    expect(wrapper.find(".picker-art").html()).not.toContain("echovault:")
+  })
+})

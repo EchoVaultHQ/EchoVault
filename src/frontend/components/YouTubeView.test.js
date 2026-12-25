@@ -224,7 +224,10 @@ describe("YouTubeView managing the library", () => {
     const { wrapper } = await open({ artist: "UC1" })
     expect(wrapper.text()).toContain("Band")
     expect(wrapper.text()).toContain("Top songs")
+    // top songs are a list, each with its own actions
+    expect(wrapper.findAll(".yt-row")).toHaveLength(1)
     await press(wrapper, "Follow")
     expect(window.api.youtube.follow).toHaveBeenCalledWith("UC9", true)
+    expect(wrapper.text()).toContain("Following")
   })
 })

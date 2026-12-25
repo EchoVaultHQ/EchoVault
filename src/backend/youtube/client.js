@@ -1,5 +1,5 @@
 // The only file that knows InnerTube (through youtubei.js).
-import { Constants, Innertube } from "youtubei.js"
+import { Constants, Innertube, YTNodes } from "youtubei.js"
 
 // Guest clients whose stream urls need no deciphering and no proof-of-origin
 // token. Only VISIONOS serves past the first megabyte; IOS covers a track's
@@ -7,7 +7,9 @@ import { Constants, Innertube } from "youtubei.js"
 export const CLIENTS = ["VISIONOS", "IOS"]
 
 // Without a cookie the session is a guest one.
-const createSession = (cookie) => Innertube.create({ retrieve_player: false, ...(cookie ? { cookie } : {}) })
+// The account's session also loads the player script: without it YouTube calls
+// every song unplayable and gives nothing to record a play with.
+const createSession = (cookie) => Innertube.create({ retrieve_player: Boolean(cookie), ...(cookie ? { cookie } : {}) })
 
 const LIKED = /^(VL)?(LM|SE)$/ // liked songs have their own button; SE is saved episodes
 const MAX_PAGES = 50
@@ -204,45 +206,69 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
     throw failure(last)
   }
 
-  // Everything below writes to the listener's own account.
-  const account_ = (write) => asAccount(async (yt) => (await write(yt), true))
+  // Everything below writes to the listener's own account, as the Music client:
+  // the library's own helpers send these as youtube.com.
+  const send = (yt, path, body) => yt.actions.execute(path, { client: "YTMUSIC", ...body })
+  const change = (path, body) => asAccount(async (yt) => (await send(yt, path, body), true))
 
-  const rate = (videoId, liked) =>
-    account_((yt) => yt.actions.execute(liked ? "/like/like" : "/like/removelike", { client: "YTMUSIC", target: { videoId } }))
-  const addToPlaylist = async (id, videoIds) => account_((yt) => yt.playlist.addVideos(editable(id), videoIds))
-  const removeFromPlaylist = async (id, videoIds) => account_((yt) => yt.playlist.removeVideos(editable(id), videoIds))
-  const renamePlaylist = async (id, name) => account_((yt) => yt.playlist.setName(editable(id), String(name).trim()))
-  const deletePlaylist = async (id) => account_((yt) => yt.playlist.delete(editable(id)))
+  // YouTube can answer "ok" and still change nothing.
+  const refused = () => new Error("YouTube did not make the change")
+  const editPlaylist = async (id, action) => {
+    const playlistId = editable(id)
+    return asAccount(async (yt) => {
+      const reply = await send(yt, "/browse/edit_playlist", { playlistId, actions: [action] })
+      if (reply?.data?.status && reply.data.status !== "STATUS_SUCCEEDED") throw refused()
+      return true
+    })
+  }
+
+  const rate = (videoId, liked) => change(liked ? "/like/like" : "/like/removelike", { target: { videoId } })
+  const addToPlaylist = async (id, videoIds) => {
+    for (const videoId of videoIds) await editPlaylist(id, { action: "ACTION_ADD_VIDEO", addedVideoId: videoId })
+    return true
+  }
+  const removeFromPlaylist = async (id, videoIds) => {
+    for (const videoId of videoIds)
+      await editPlaylist(id, { action: "ACTION_REMOVE_VIDEO_BY_VIDEO_ID", removedVideoId: videoId })
+    return true
+  }
+  const renamePlaylist = (id, name) =>
+    editPlaylist(id, { action: "ACTION_SET_PLAYLIST_NAME", playlistName: String(name).trim() })
+  const deletePlaylist = async (id) => change("/playlist/delete", { playlistId: editable(id) })
   const createPlaylist = (title, videoIds = []) =>
     asAccount(async (yt) => {
-      const { playlist_id } = await yt.playlist.create(String(title).trim(), videoIds)
-      return { id: `VL${playlist_id}`, title: String(title).trim() }
+      const { data } = await send(yt, "/playlist/create", { title: String(title).trim(), videoIds })
+      if (!data?.playlistId) throw refused()
+      return { id: `VL${data.playlistId}`, title: String(title).trim() }
     })
   const follow = (channelId, followed) =>
-    account_((yt) => (followed ? yt.interact.subscribe(channelId) : yt.interact.unsubscribe(channelId)))
+    change(followed ? "/subscription/subscribe" : "/subscription/unsubscribe", { channelIds: [channelId] })
 
   // An album is saved as the playlist behind it.
   async function saveAlbum(albumId, saved) {
-    const list = await asGuest(async (yt) => new URL((await yt.music.getAlbum(String(albumId))).url).searchParams.get("list"))
-    return account_((yt) => (saved ? yt.playlist.addToLibrary(list) : yt.playlist.removeFromLibrary(list)))
+    const playlistId = await asGuest(async (yt) => new URL((await yt.music.getAlbum(String(albumId))).url).searchParams.get("list"))
+    return change(saved ? "/like/like" : "/like/removelike", { target: { playlistId } })
   }
 
   async function reportPlay(videoId) {
     if (!getCookie()) return false
-    return account_(async (yt) => (await yt.music.getInfo(videoId)).addToWatchHistory())
+    return asAccount(async (yt) => (await (await yt.music.getInfo(videoId)).addToWatchHistory(), true))
   }
 
-  // Albums and artists sit behind the library's own filter chips.
+  // Read from their own pages: the library's parser fails on an empty one.
   const saved = () =>
     asAccount(async (yt) => {
-      const library = await yt.music.getLibrary()
-      const read = async (filter) => {
-        if (!library.filters?.includes(filter)) return []
-        const page = await library.applyFilter(filter)
-        return [].concat(page.contents ?? []).flatMap((s) => s.items ?? s.contents ?? []).map(toEntry).filter(Boolean)
+      const read = async (browseId, kinds) => {
+        const page = await send(yt, "/browse", { browseId, parse: true })
+        const items = page.contents_memo?.getType(YTNodes.MusicTwoRowItem, YTNodes.MusicResponsiveListItem) ?? []
+        return [...items].filter((item) => kinds.includes(item.item_type))
       }
-      const [albums, artists] = [await read("Albums"), await read("Artists")]
-      return { albums: albums.filter((e) => e.kind === "album"), artists: artists.filter((e) => e.kind === "artist") }
+      const albums = await read("FEmusic_liked_albums", ["album"])
+      const artists = await read("FEmusic_library_corpus_artists", ["artist", "library_artist"])
+      return {
+        albums: albums.map(toEntry).filter(Boolean),
+        artists: artists.map((item) => toEntry({ ...item, id: item.id, item_type: "artist", title: item.title ?? item.name, thumbnails: thumbs(item) })).filter(Boolean),
+      }
     })
 
   const radio = (videoId) =>
@@ -254,13 +280,15 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
         .map((item) => toTrack({ ...item, id: item.video_id, title: item.title?.toString(), album: item.album, artists: item.artists, thumbnail: item.thumbnail }))
     })
 
+  // As the listener when signed in, so the page knows whether they follow.
   const artist = (id) =>
-    asGuest(async (yt) => {
+    (getCookie() ? asAccount : asGuest)(async (yt) => {
       const { header, sections = [] } = await yt.music.getArtist(String(id))
       return {
         title: String(header?.title ?? ""),
         cover: artwork(header?.thumbnail?.contents),
         channelId: header?.subscription_button?.channel_id ?? String(id),
+        subscribed: Boolean(header?.subscription_button?.subscribed),
         sections: toSections([...sections]),
       }
     })

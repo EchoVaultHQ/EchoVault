@@ -55,7 +55,17 @@ export function registerYouTubeHandlers() {
   ipcMain.handle("youtube:collection", (_e, id, kind) => reply("tracks", () => service.collection(id, kind)))
   // Each of these is the client's method of the same name.
   for (const name of ["rate", "addToPlaylist", "removeFromPlaylist", "createPlaylist", "renamePlaylist", "deletePlaylist", "follow", "saveAlbum", "reportPlay", "saved", "radio", "artist", "searchOthers", "suggest"]) {
-    ipcMain.handle(`youtube:${name}`, (_e, ...args) => reply("data", () => service[name](...args)))
+    ipcMain.handle(`youtube:${name}`, async (_e, ...args) => {
+      try {
+        const data = await service[name](...args)
+        // which changes reached the account, for when one is reported missing
+        if (!["radio", "artist", "searchOthers", "suggest", "saved"].includes(name)) log.info(`youtube :: ${name} done`)
+        return { ok: true, data }
+      } catch (err) {
+        log.warn(`youtube :: ${name} failed ::`, err.message)
+        return { ok: false, error: err.code || "unavailable" }
+      }
+    })
   }
   ipcMain.handle("youtube:lyrics", (_e, track, options) => getYouTubeLyrics(track, options))
   ipcMain.handle("youtube:search", async (_e, query) => {

@@ -258,17 +258,29 @@ describe("createYouTube account actions", () => {
     ])
   })
 
-  it("edits playlists by their bare id", async () => {
+  it("edits playlists as the Music client, by their bare id", async () => {
     const { youtube, yt } = make()
     await youtube.addToPlaylist("VLPL1", ["a"])
     await youtube.removeFromPlaylist("VLPL1", ["a"])
     await youtube.renamePlaylist("VLPL1", " New ")
     await youtube.deletePlaylist("VLPL1")
-    expect(yt.playlist.addVideos).toHaveBeenCalledWith("PL1", ["a"])
-    expect(yt.playlist.removeVideos).toHaveBeenCalledWith("PL1", ["a"])
-    expect(yt.playlist.setName).toHaveBeenCalledWith("PL1", "New")
-    expect(yt.playlist.delete).toHaveBeenCalledWith("PL1")
+    const edit = (action) => ["/browse/edit_playlist", { client: "YTMUSIC", playlistId: "PL1", actions: [action] }]
+    expect(yt.actions.execute.mock.calls).toEqual([
+      edit({ action: "ACTION_ADD_VIDEO", addedVideoId: "a" }),
+      edit({ action: "ACTION_REMOVE_VIDEO_BY_VIDEO_ID", removedVideoId: "a" }),
+      edit({ action: "ACTION_SET_PLAYLIST_NAME", playlistName: "New" }),
+      ["/playlist/delete", { client: "YTMUSIC", playlistId: "PL1" }],
+    ])
+    yt.actions.execute.mockResolvedValue({ data: { playlistId: "PLnew" } })
     expect(await youtube.createPlaylist("Mix", ["a"])).toEqual({ id: "VLPLnew", title: "Mix" })
+  })
+
+  it("says so when YouTube accepts the request and changes nothing", async () => {
+    const { youtube, yt } = make()
+    yt.actions.execute.mockResolvedValue({ data: { status: "STATUS_FAILED" } })
+    await expect(youtube.addToPlaylist("VLPL1", ["a"])).rejects.toMatchObject({ code: "unavailable" })
+    yt.actions.execute.mockResolvedValue({ data: {} })
+    await expect(youtube.createPlaylist("Mix")).rejects.toMatchObject({ code: "unavailable" })
   })
 
   it("never writes to the liked list as a playlist, or without a sign-in", async () => {
@@ -284,10 +296,12 @@ describe("createYouTube account actions", () => {
     await youtube.saveAlbum("MPRE1", false)
     await youtube.follow("UC1", true)
     await youtube.follow("UC1", false)
-    expect(yt.playlist.addToLibrary).toHaveBeenCalledWith("OLAK1")
-    expect(yt.playlist.removeFromLibrary).toHaveBeenCalledWith("OLAK1")
-    expect(yt.interact.subscribe).toHaveBeenCalledWith("UC1")
-    expect(yt.interact.unsubscribe).toHaveBeenCalledWith("UC1")
+    expect(yt.actions.execute.mock.calls).toEqual([
+      ["/like/like", { client: "YTMUSIC", target: { playlistId: "OLAK1" } }],
+      ["/like/removelike", { client: "YTMUSIC", target: { playlistId: "OLAK1" } }],
+      ["/subscription/subscribe", { client: "YTMUSIC", channelIds: ["UC1"] }],
+      ["/subscription/unsubscribe", { client: "YTMUSIC", channelIds: ["UC1"] }],
+    ])
   })
 
   it("records a play in the history only when signed in", async () => {
@@ -336,11 +350,21 @@ describe("createYouTube browsing", () => {
     expect(await youtube.suggest("col")).toEqual(["coldplay"])
   })
 
-  it("lists saved albums and artists through the library's filters", async () => {
-    const page = (item_type) => ({ contents: [{ items: [{ item_type, id: `${item_type}1`, title: "T", thumbnail: thumb }] }] })
-    const library = { filters: ["Albums", "Artists"], applyFilter: vi.fn(async (f) => page(f === "Albums" ? "album" : "artist")) }
-    const youtube = createYouTube({ createInnertube: async () => ({ music: { getLibrary: async () => library } }), getCookie: () => "c" })
+  it("lists saved albums and followed artists from their own pages", async () => {
+    const item = (item_type) => ({ item_type, id: `${item_type}1`, title: "T", thumbnail: thumb })
+    const execute = vi.fn(async (_path, { browseId }) => ({
+      contents_memo: { getType: () => (browseId === "FEmusic_liked_albums" ? [item("album")] : [item("library_artist")]) },
+    }))
+    const youtube = createYouTube({ createInnertube: async () => ({ actions: { execute } }), getCookie: () => "c" })
     const saved = await youtube.saved()
     expect([saved.albums[0].kind, saved.artists[0].kind]).toEqual(["album", "artist"])
+  })
+
+  it("reads an artist as the listener when signed in, to know if they follow", async () => {
+    const getArtist = async () => ({ header: { title: "B", subscription_button: { channel_id: "UC9", subscribed: true } }, sections: [] })
+    const createInnertube = vi.fn(async () => ({ music: { getArtist } }))
+    const youtube = createYouTube({ createInnertube, getCookie: () => "c" })
+    expect(await youtube.artist("UC1")).toMatchObject({ subscribed: true })
+    expect(createInnertube).toHaveBeenCalledWith("c")
   })
 })

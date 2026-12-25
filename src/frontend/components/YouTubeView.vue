@@ -1,7 +1,21 @@
 <template>
   <div class="youtube-view">
     <BackLink v-if="open || artistId" @click="back">{{ t("youtube.title") }}</BackLink>
-    <PageHeader :title="heading">
+    <!-- an artist: photo, name and what to do, together -->
+    <header v-if="artistId && artist" class="yt-hero">
+      <Cover class="yt-hero-art" :src="artist.cover || ''" :alt="artist.title" :size="180" radius="full" />
+      <div class="yt-hero-text">
+        <h1 class="yt-hero-name">{{ artist.title }}</h1>
+        <div class="yt-hero-actions">
+          <BaseButton v-if="topSongs.length" variant="primary" @click="playTop(0)">{{ t("youtube.play") }}</BaseButton>
+          <BaseButton v-if="signedIn" :aria-pressed="followed ? 'true' : 'false'" @click="toggleFollowed">
+            {{ t(followed ? "youtube.following" : "youtube.follow") }}
+          </BaseButton>
+        </div>
+      </div>
+    </header>
+
+    <PageHeader v-else :title="heading">
       <template #actions>
         <template v-if="open">
           <BaseButton v-if="tracks.length" size="sm" variant="primary" @click="play(0)">{{ t("youtube.play") }}</BaseButton>
@@ -13,9 +27,6 @@
             {{ t(albumSaved ? "youtube.unsaveAlbum" : "youtube.saveAlbum") }}
           </BaseButton>
         </template>
-        <BaseButton v-else-if="artistId && signedIn && artist" size="sm" :aria-pressed="followed ? 'true' : 'false'" @click="toggleFollowed">
-          {{ t(followed ? "youtube.following" : "youtube.follow") }}
-        </BaseButton>
       </template>
     </PageHeader>
 
@@ -56,6 +67,11 @@
         <span>{{ t(`youtube.error.${exploreError}`) }}</span>
         <BaseButton size="sm" variant="ghost" @click="loadPage">{{ t("apple.retry") }}</BaseButton>
       </div>
+      <section v-if="topSongs.length" class="yt-top">
+        <h2 class="yt-top-title">{{ topSection.title }}</h2>
+        <YouTubeTrackList :tracks="topSongs" @play="playTop" />
+      </section>
+
       <Shelf v-for="section in shelves" :key="section.title" :title="section.title">
         <EntityCard
           v-for="(item, i) in section.items"
@@ -94,6 +110,7 @@ import { useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { Heart } from "@lucide/vue"
 import PageHeader from "./ui/PageHeader.vue"
+import Cover from "./ui/Cover.vue"
 import BaseButton from "./ui/BaseButton.vue"
 import BackLink from "./ui/BackLink.vue"
 import PromptDialog from "./ui/PromptDialog.vue"
@@ -166,22 +183,27 @@ async function loadPage() {
 }
 watch(artistId, loadPage, { immediate: true })
 
+// An artist's first shelf of songs is shown as a list.
+const topSection = computed(() => artist.value?.sections.find((section) => section.items.every((i) => i.kind === "song")))
+const topSongs = computed(() => (artistId.value ? topSection.value?.items ?? [] : []))
+const playTop = (index) => queue(topSongs.value, index)
+
 const shelves = computed(() => {
-  if (artistId.value) return artist.value?.sections ?? []
+  if (artistId.value) return (artist.value?.sections ?? []).filter((section) => section !== topSection.value)
   const kept = [
     { title: t("youtube.albums"), items: youtube.albums },
     { title: t("youtube.artists"), items: youtube.artists },
   ].filter((shelf) => shelf.items.length)
   return [...kept, ...sections.value]
 })
-const heading = computed(() => open.value?.title || (artistId.value ? artist.value?.title || "" : "") || t("youtube.title"))
+const heading = computed(() => open.value?.title || t("youtube.title"))
 
 const signedIn = computed(() => youtube.signedIn)
 const library = computed(() => [{ id: "LM", title: t("youtube.liked") }, ...youtube.playlists])
 
 const ownList = computed(() => signedIn.value && open.value?.kind === "library" && open.value.id !== "LM")
 const albumSaved = computed(() => youtube.albums.some((a) => a.id === open.value?.id))
-const followed = computed(() => youtube.artists.some((a) => a.id === artistId.value || a.id === artist.value?.channelId))
+const followed = computed(() => Boolean(artist.value?.subscribed))
 
 async function write(action) {
   try {
@@ -195,7 +217,11 @@ async function write(action) {
 }
 
 const toggleSaved = () => write(() => youtube.setAlbumSaved(open.value.id, !albumSaved.value))
-const toggleFollowed = () => write(() => youtube.setFollowed(artist.value.channelId, !followed.value))
+async function toggleFollowed() {
+  const page = artist.value
+  const next = !followed.value
+  if (await write(() => youtube.setFollowed(page.channelId, next))) page.subscribed = next
+}
 
 async function removeSong(track) {
   if (await write(() => youtube.removeTrack(open.value.id, track)))
@@ -268,5 +294,45 @@ onMounted(() => youtube.load(true))
   align-items: center;
   gap: var(--space-3);
   color: var(--text-secondary);
+}
+
+.yt-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
+}
+
+.yt-hero-art {
+  flex: none;
+}
+
+.yt-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.yt-hero-name {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.yt-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.yt-top {
+  margin-bottom: var(--space-6);
+}
+
+.yt-top-title {
+  font-size: var(--font-size-lg);
 }
 </style>

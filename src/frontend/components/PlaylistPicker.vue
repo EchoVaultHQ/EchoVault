@@ -132,6 +132,7 @@ const newEl = ref(null)
 const songCover = computed(() => {
   const c = picker.track?.cover
   if (!c) return ""
+  if (/^https?:/.test(c)) return c
   return c.startsWith("/") ? `echovault://${c}` : `echovault:///${c}`
 })
 
