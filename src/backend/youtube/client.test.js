@@ -37,6 +37,7 @@ describe("search", () => {
         album: "Al",
         duration: 200,
         cover: "https://yt3.googleusercontent.com/x=w544-h544-l90-rj",
+        coverDataUrl: "https://yt3.googleusercontent.com/x=w544-h544-l90-rj", // what the player draws
       },
     ])
   })

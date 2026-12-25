@@ -26,6 +26,7 @@ function artwork(thumbnails = []) {
 }
 
 export function toTrack(item) {
+  const cover = artwork(item.thumbnails)
   return {
     file_path: `youtube://${item.id}`,
     source: "youtube",
@@ -35,7 +36,8 @@ export function toTrack(item) {
     artist: (item.artists ?? item.authors ?? []).map((a) => a.name).join(" • "),
     album: item.album?.name || "",
     duration: item.duration?.seconds || 0,
-    cover: artwork(item.thumbnails),
+    cover,
+    coverDataUrl: cover, // what the player, queue and mini player draw
   }
 }
 
