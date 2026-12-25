@@ -18,6 +18,25 @@ const playlists = [{ id: 1, name: "Quiet Hours", cover: "sunflowers.jpg", create
 const byArtist = (id) => tracks.filter((t) => t.artist_id === id)
 for (const a of artists) a.trackCount = a.track_count = byArtist(a.id).length
 
+// The two home servers and YouTube Music play the same recordings, addressed the way the app addresses them.
+const servers = [
+  { id: 1, type: "navidrome", name: "Living room", url: "http://music.home:4533", username: "listener", status: "ok", progress: 0, songCount: 2 },
+  { id: 2, type: "jellyfin", name: "Attic NAS", url: "http://nas.home:8096", username: "listener", status: "ok", progress: 0, songCount: 2 },
+]
+const serverTracks = (id) =>
+  tracks
+    .filter((t) => t.artist_id === Number(id))
+    .map((t) => ({ ...t, id: t.id + 100 * id, server_id: Number(id), file_path: `server://${id}/${t.file_path}`, container: "mp3" }))
+const online = tracks.map((t) => ({
+  source: "youtube", video_id: t.file_path, file_path: "youtube://" + t.file_path, title: t.title, artist: t.artist,
+  album: t.album, duration: t.duration, cover: "./media/" + t.cover, coverDataUrl: "./media/" + t.cover,
+}))
+const songs = online.map((t) => ({ ...t, kind: "song" }))
+const albums = ["Gymnopédies", "Cello Suites"].map((title) => {
+  const first = online.find((t) => t.album === title)
+  return { kind: "album", id: title, title, subtitle: first.artist, cover: first.cover }
+})
+
 const folders = [{ id: 1, path: "/home/listener/Music" }]
 const desktopOnly = (value) => {
   answers.showToast("That needs the desktop app. This is the web demo.")
@@ -78,6 +97,18 @@ const answers = {
   },
   showToast: (message, type = "info") =>
     document.dispatchEvent(new CustomEvent("show-toast", { detail: { message, type } })),
+  "servers.list": () => servers,
+  "servers.sync": () => desktopOnly(null),
+  "servers.connect": () => desktopOnly({ ok: false, error: "failed" }),
+  "servers.disconnect": () => desktopOnly(null),
+  "servers.impact": () => ({ songs: 2, liked: 0, inPlaylists: 0 }),
+  getSourceTracks: (id) => (id === "local" ? tracks : serverTracks(id)),
+  "youtube.status": () => ({ signedIn: false }),
+  "youtube.signIn": () => desktopOnly({ ok: false, error: "failed" }),
+  "youtube.explore": () => ({ ok: true, sections: [{ title: "Quick picks", items: songs }, { title: "Albums", items: albums }] }),
+  "youtube.collection": (id) => ({ ok: true, tracks: online.filter((t) => t.album === id) }),
+  "youtube.radio": () => ({ ok: true, tracks: [] }),
+  "youtube.search": (q) => ({ ok: true, tracks: online.filter((t) => hit(`${t.title} ${t.artist} ${t.album}`, q)) }),
   "profile.get": () => ({ username: "Listener", avatar_path: null }),
   "engine.status": () => ({ state: "stopped", installed: false, supported: false }),
   "apple.support": () => ({ supported: false }),
@@ -94,7 +125,7 @@ const api = (path) =>
       if (key === "then" || typeof key === "symbol") return undefined
       const name = path ? `${path}.${key}` : key
       if (name === "platform") return answers.platform
-      if (["engine", "apple", "cli", "loudness", "profile"].includes(name)) return api(name)
+      if (["engine", "apple", "cli", "loudness", "profile", "servers", "youtube"].includes(name)) return api(name)
       if (/^on[A-Z]/.test(key)) return () => () => {}
       if (name === "showToast") return answers.showToast
       return async (...args) => structuredClone(answers[name]?.(...args) ?? null)

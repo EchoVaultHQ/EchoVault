@@ -44,6 +44,13 @@
 .h-preview .window.is-live { aspect-ratio: auto; height: 740px; }
 .h-preview .window.is-live.is-mini { width: 350px; }
 .h-preview iframe { background: #000; color-scheme: dark; display: block; width: 100%; height: 100%; border: 0; }
+/* Loader over the live demo while it starts (loader.js) */
+.h-preview .window.is-live { position: relative; }
+.h-loader { position: absolute; inset: 0; background: #000; transition: opacity .6s ease-out; }
+.h-loader.is-gone { opacity: 0; pointer-events: none; }
+.h-loader canvas { display: block; width: 100%; height: 100%; }
+.h-loader p { position: absolute; inset: auto 0 1.5rem; text-align: center; font-size: var(--fs-small); color: #a8a8a8; transition: opacity .3s ease-out; }
+.h-loader.is-landing p { opacity: 0; }
 .h-caption { font-size: var(--fs-caption); color: var(--text-secondary); text-align: center; }
 .h-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 24px; }
 .h-tabs button { font: 500 var(--fs-small) var(--font-ui); color: var(--text-secondary); background: none; border: 0; border-radius: var(--radius-full); padding: .5rem 1rem; cursor: pointer; }

@@ -43,13 +43,15 @@ if (window.matchMedia("(min-width: 900px)").matches) {
   const frame = document.createElement("iframe")
   frame.src = "./demo/"
   frame.title = "EchoVault, running live with four public domain recordings"
-  frame.loading = "lazy"
   frame.allow = "autoplay; fullscreen"
   const figure = document.querySelector(".h-preview .window")
   figure.classList.add("is-live")
   figure.replaceChildren(frame)
+  const ready = demoLoader(figure, "./assets/screenshots/loader.jpg")
   addEventListener("message", (e) => {
-    if (e.source !== frame.contentWindow || typeof e.data?.evMini !== "number") return
+    if (e.source !== frame.contentWindow) return
+    if (e.data?.evReady) return ready()
+    if (typeof e.data?.evMini !== "number") return
     figure.classList.toggle("is-mini", e.data.evMini > 0)
     figure.style.height = e.data.evMini ? e.data.evMini + "px" : ""
     // hold the 740px slot, so the page below does not jump

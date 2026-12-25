@@ -8,7 +8,7 @@ const media = {
   enforce: "pre",
   transform(code, id) {
     if (!id.includes("/src/") || id.includes("node_modules")) return
-    return code.replace(/echovault-audio:\/\/local\/|echovault:\/\/\/?/g, "./media/")
+    return code.replace(/echovault-audio:\/\/(?:local|youtube|server\/\$\{serverId\})\/|echovault:\/\/\/?/g, "./media/")
   },
 }
 
