@@ -391,6 +391,13 @@
         "disconnectYes": "切断",
         "disconnectNo": "接続したまま"
       },
+      "youtube": {
+        "description": "アカウントなしで検索と再生ができます。Google でログインすると、高く評価した曲とプレイリストが追加されます。検索内容は YouTube に送信されます。",
+        "guest": "ゲストとして利用中です。",
+        "signedIn": "ログイン済みです。高く評価した曲とプレイリストは YouTube Music ページにあります。",
+        "guestStatus": "ゲスト（未ログイン）",
+        "signedInStatus": "ログイン済み"
+      },
       "apple": {
         "title": "Apple Music",
         "description": "Apple アカウントでサインインして Apple Music を再生します（AAC 256 kbps）。",

@@ -70,6 +70,8 @@ import { useSubView } from "./useSubView.js"
 import LastfmCard from "./LastfmCard.vue"
 import AppleMusicCard from "./AppleMusicCard.vue"
 import CliCard from "./CliCard.vue"
+import YouTubeCard from "./YouTubeCard.vue"
+import { useYouTubeAccount } from "../../utils/useYouTubeAccount.js"
 import ServerCard from "./ServerCard.vue"
 import { useSourcesStore } from "../../store/sources.js"
 
@@ -78,6 +80,7 @@ const { view, show, backEl } = useSubView()
 const lastfm = useLastfmStore()
 const apple = useAppleStore()
 const cli = ref(null)
+const youtube = useYouTubeAccount()
 const sourcesStore = useSourcesStore()
 
 function serverTile(type) {
@@ -103,6 +106,7 @@ function serverTile(type) {
 
 onMounted(async () => {
   lastfm.fetchStatus()
+  youtube.refresh()
   sourcesStore.load().catch((err) => window.api?.warn?.(`connectors :: server list failed: ${err?.message || err}`))
   apple.fetchStatus().catch((err) => window.api?.warn?.(`connectors :: apple status failed: ${err?.message || err}`))
   try {
@@ -139,6 +143,14 @@ const groups = computed(() => [
         status: apple.signedIn
           ? t("settings.connectors.apple.connected", { storefront: (apple.storefront || "us").toUpperCase() })
           : t("settings.connectors.notConnected"),
+      },
+      {
+        id: "youtube",
+        name: "YouTube Music",
+        brand: "youtube",
+        view: YouTubeCard,
+        on: youtube.signedIn.value,
+        status: t(youtube.signedIn.value ? "settings.connectors.youtube.signedInStatus" : "settings.connectors.youtube.guestStatus"),
       },
     ],
   },

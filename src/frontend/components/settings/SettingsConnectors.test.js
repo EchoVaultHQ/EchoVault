@@ -1,5 +1,5 @@
 import "../../store/player.audio-mocks.js"
-import { describe, it, expect, beforeEach, vi } from "vitest"
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
 import { flushPromises } from "@vue/test-utils"
 import { mountWithPlugins } from "../../test-helpers.js"
@@ -77,5 +77,53 @@ describe("SettingsConnectors.vue", () => {
     ;({ wrapper } = await mountAt())
     expect(wrapper.find("#connector-navidrome").text()).toContain("Offline")
     delete window.api.servers
+  })
+})
+
+describe("SettingsConnectors.vue YouTube Music", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    let signedIn = false
+    window.api.youtube = {
+      status: vi.fn(async () => ({ signedIn })),
+      signIn: vi.fn(async () => ((signedIn = true), { ok: true })),
+      signOut: vi.fn(async () => ((signedIn = false), { ok: true })),
+    }
+  })
+  afterEach(() => delete window.api.youtube)
+
+  const press = async (wrapper, label) => {
+    await wrapper.findAll("button").find((b) => b.text() === label).trigger("click")
+    await flushPromises()
+  }
+
+  it("has a tile with the YouTube logo that signs in and out", async () => {
+    const { wrapper } = await mountAt()
+    const tile = () => wrapper.find("#connector-youtube")
+    expect(tile().text()).toContain("YouTube Music")
+    expect(tile().text()).toContain("Guest, not signed in")
+    expect(tile().find(".brand-mark").exists()).toBe(true)
+
+    await tile().trigger("click")
+    await flushPromises()
+    await press(wrapper, "Sign in with Google")
+    expect(window.api.youtube.signIn).toHaveBeenCalled()
+    await wrapper.find(".back").trigger("click")
+    await flushPromises()
+    expect(tile().text()).toContain("Signed in")
+
+    await tile().trigger("click")
+    await flushPromises()
+    await press(wrapper, "Sign out")
+    await wrapper.find(".back").trigger("click")
+    await flushPromises()
+    expect(tile().text()).toContain("Guest, not signed in")
+  })
+
+  it("says why sign-in failed", async () => {
+    window.api.youtube.signIn = vi.fn(async () => ({ ok: false, error: "no-browser" }))
+    const { wrapper } = await mountAt("/settings?tab=connectors&view=youtube")
+    await press(wrapper, "Sign in with Google")
+    expect(wrapper.find('[role="alert"]').text()).toContain("Chrome, Edge, Brave, Chromium or Firefox")
   })
 })

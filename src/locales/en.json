@@ -391,6 +391,13 @@
         "disconnectYes": "Disconnect",
         "disconnectNo": "Stay connected"
       },
+      "youtube": {
+        "description": "Search and play without an account. Signing in with Google adds your liked songs and playlists. Searches are sent to YouTube.",
+        "guest": "Playing as a guest.",
+        "signedIn": "Signed in. Your liked songs and playlists are on the YouTube Music page.",
+        "guestStatus": "Guest, not signed in",
+        "signedInStatus": "Signed in"
+      },
       "apple": {
         "title": "Apple Music",
         "description": "Sign in with your Apple Account to stream Apple Music (AAC 256 kbps).",
