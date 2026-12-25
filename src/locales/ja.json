@@ -284,6 +284,12 @@
     "connectors": {
       "title": "連携サービス",
       "description": "オンライン検索とスクロブル。オンにするまで何も送信されません。",
+      "all": "すべてのコネクター",
+      "services": "サービス",
+      "tools": "ツール",
+      "notConnected": "未接続",
+      "notInstalled": "未インストール",
+      "scrobblingOff": "Scrobble オフ",
       "cli": {
         "title": "コマンドライン",
         "description": "ターミナルからライブラリを操作します。PyPIからEchoVault CLIをインストールします。それ以外は外部に送信されません。",
@@ -400,9 +406,11 @@
       }
     },
     "audio": {
-      "title": "オーディオ",
-      "description": "エンジン、出力デバイス、イコライザー、ラウドネス。変更はすぐに反映されます。",
+      "title": "再生",
+      "description": "出力、サウンド、信号経路。変更はすぐに反映されます。",
+      "groups": { "output": "出力", "sound": "サウンド" },
       "signalPath": {
+        "open": "現在の信号経路",
         "title": "シグナルパス",
         "description": "ファイルから出力までの間に、音に何が起きているかを示します。",
         "idle": "曲を再生するとシグナルパスが表示されます。",
@@ -424,6 +432,7 @@
         "fallback": "排他アクセスができなかったため、共有モードで再生しています: {reason}"
       },
       "outputMode": {
+        "title": "出力モード",
         "groupLabel": "出力モード",
         "shared": "共有",
         "sharedHint": "他のアプリも同時に再生できます。システムのミキサーがサンプルレートを変更することがあります。",
@@ -435,7 +444,6 @@
         "dopNote": "DSD を変換せずに DAC へ送ります。DAC が DoP に対応している場合のみオンにしてください（非対応の場合はノイズが出ます）。オンの間、DSD には音量と EQ が効きません。",
         "lineDop": "出力: {line}（DoP）",
         "deviceNoExclusive": "このデバイスは排他アクセスに対応していないため、共有モードで再生されます。",
-        "appleOnMixer": "Apple Music は現在システムミキサー経由で再生されます。この設定はライブラリの曲に適用されます。",
         "line": "出力: {line}",
         "lineBitPerfect": "出力: {line}、ビットパーフェクト",
         "fallback": "共有モードで再生中: {reason}",
@@ -475,6 +483,7 @@
         "playingThrough": "{name}で再生中"
       },
       "equalizer": {
+        "off": "オフ",
         "title": "イコライザー",
         "savePreset": "プリセットとして保存",
         "presetLimit": "保存できるプリセットは{max}件までです。別のプリセットを削除すると保存できます。",
@@ -541,7 +550,7 @@
       }
     },
     "tabs": {
-      "audio": "オーディオ",
+      "playback": "再生",
       "appearance": "外観",
       "connectors": "連携サービス",
       "shortcuts": "ショートカット",
@@ -552,8 +561,7 @@
     "search": {
       "label": "設定を検索",
       "placeholder": "設定を検索",
-      "noResults": "「{query}」に一致する設定はありません",
-      "results": "結果なし | 1件の結果 | {count}件の結果"
+      "noResults": "「{query}」に一致する設定はありません"
     },
     "general": {
       "title": "一般",
@@ -645,6 +653,15 @@
       "updateFailed": "アップデートを確認できませんでした。接続を確認してもう一度お試しください。",
       "openLinkFailed": "ダウンロードリンクを開けませんでした。",
       "attribution": "Echo dotアイコン: {source}の{author}",
+      "updates": "アップデート",
+      "project": "プロジェクト",
+      "openLog": "ログを開く",
+      "openLogFailed": "ログファイルを開けませんでした。",
+      "license": "ライセンス",
+      "roadmap": "ロードマップ",
+      "source": "ソースコード",
+      "builtBy": "開発者",
+      "legal": "EchoVaultはMITライセンスで提供される無料のソフトウェアで、無保証です。",
       "diagnostics": {
         "title": "診断情報",
         "engine": "エンジン",

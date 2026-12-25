@@ -197,7 +197,7 @@ const toggleQueue = () => {
 }
 
 const openEqualizer = () => {
-  router.push({ path: "/settings", query: { tab: "audio" } })
+  router.push({ path: "/settings", query: { tab: "playback" } })
 }
 
 const toggleImmersiveMode = () => {

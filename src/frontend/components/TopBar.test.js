@@ -19,6 +19,7 @@ async function mountBar({ platform = "linux", attach = false } = {}) {
     { path: "/songs", component: page },
     { path: "/artists", component: page },
     { path: "/search", component: page },
+    { path: "/settings", component: page },
   ])
   router.push("/")
   await router.isReady()
@@ -218,5 +219,31 @@ describe("TopBar.vue failed suggestions", () => {
       await flushPromises()
     }
     expect(wrapper.findComponent(CommandMenu).props("open")).toBe(false)
+  })
+
+  it("searches settings on the settings page and jumps there, not to library search", async () => {
+    const { wrapper, router } = await mountBar()
+    await router.push("/settings")
+    await flushPromises()
+    const input = wrapper.find("#global-search-input")
+    expect(input.attributes("placeholder")).toBe("Search settings")
+    await input.trigger("focus")
+    await input.setValue("equalizer")
+    await wait(450)
+    expect(router.currentRoute.value.path).toBe("/settings")
+    await input.trigger("keydown", { key: "Enter" })
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: "playback", view: "equalizer", focus: "equalizer" })
+    expect(input.element.value).toBe("")
+  })
+
+  it("finds settings from anywhere with >, without opening library search", async () => {
+    const { wrapper, router } = await mountBar()
+    const input = wrapper.find("#global-search-input")
+    await input.trigger("focus")
+    await input.setValue("> accent")
+    await wait(450)
+    expect(router.currentRoute.value.path).toBe("/")
+    expect(wrapper.findComponent(CommandMenu).props("items").map((i) => i.id)).toContain("setting-accent")
   })
 })

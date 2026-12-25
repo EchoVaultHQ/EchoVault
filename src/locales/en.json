@@ -284,6 +284,12 @@
     "connectors": {
       "title": "Connectors",
       "description": "Online lookups and scrobbling. Nothing is sent until you turn it on.",
+      "all": "All connectors",
+      "services": "Services",
+      "tools": "Tools",
+      "notConnected": "Not connected",
+      "notInstalled": "Not installed",
+      "scrobblingOff": "Scrobbling off",
       "cli": {
         "title": "Command line",
         "description": "Control your library from a terminal. Installs the EchoVault CLI from PyPI; nothing else leaves your machine.",
@@ -400,9 +406,11 @@
       }
     },
     "audio": {
-      "title": "Audio",
-      "description": "Engine, output device, equalizer and loudness. Changes apply immediately.",
+      "title": "Playback",
+      "description": "Output, sound and signal path. Changes apply immediately.",
+      "groups": { "output": "Output", "sound": "Sound" },
       "signalPath": {
+        "open": "Current signal path",
         "title": "Signal path",
         "description": "What happens to the sound between the file and your output.",
         "idle": "Play a track to see its signal path.",
@@ -424,6 +432,7 @@
         "fallback": "Exclusive access wasn't possible, so this plays in shared mode: {reason}"
       },
       "outputMode": {
+        "title": "Output mode",
         "groupLabel": "Output mode",
         "shared": "Shared",
         "sharedHint": "Other apps can play at the same time. The system mixer may change the sample rate.",
@@ -435,7 +444,6 @@
         "dopNote": "Sends DSD to the DAC unconverted. Turn it on only if your DAC supports DoP; otherwise you will hear noise. Volume and EQ have no effect on DSD while it is on.",
         "lineDop": "Output: {line} (DoP)",
         "deviceNoExclusive": "This device doesn't offer exclusive access, so it will play in shared mode.",
-        "appleOnMixer": "Apple Music plays through the system mixer for now. This choice applies to your library tracks.",
         "line": "Output: {line}",
         "lineBitPerfect": "Output: {line}, bit-perfect",
         "fallback": "Playing in shared mode: {reason}",
@@ -475,6 +483,7 @@
         "playingThrough": "Playing through {name}"
       },
       "equalizer": {
+        "off": "Off",
         "title": "Equalizer",
         "savePreset": "Save as preset",
         "presetLimit": "You can keep {max} saved presets. Delete one to save another.",
@@ -541,7 +550,7 @@
       }
     },
     "tabs": {
-      "audio": "Audio",
+      "playback": "Playback",
       "appearance": "Appearance",
       "connectors": "Connectors",
       "shortcuts": "Shortcuts",
@@ -552,8 +561,7 @@
     "search": {
       "label": "Search settings",
       "placeholder": "Search settings",
-      "noResults": "No settings match “{query}”",
-      "results": "No results | 1 result | {count} results"
+      "noResults": "No settings match “{query}”"
     },
     "general": {
       "title": "General",
@@ -645,6 +653,15 @@
       "updateFailed": "Couldn't check for updates. Check your connection and try again.",
       "openLinkFailed": "Could not open the download link.",
       "attribution": "Echo dot icon by {author} from {source}",
+      "updates": "Updates",
+      "project": "Project",
+      "openLog": "Open log",
+      "openLogFailed": "Could not open the log file.",
+      "license": "License",
+      "roadmap": "Roadmap",
+      "source": "Source code",
+      "builtBy": "Built by",
+      "legal": "EchoVault is free software under the MIT License and comes with no warranty.",
       "diagnostics": {
         "title": "Diagnostics",
         "engine": "Engine",

@@ -4,7 +4,6 @@
     :title="t('settings.language.displayLanguage.title')"
     :description="t('settings.language.displayLanguage.description')"
   >
-    <template #icon><Languages :size="22" /></template>
 
     <OptionList
       :model-value="locale"
@@ -18,7 +17,6 @@
 <script setup>
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
-import { Languages } from "@lucide/vue"
 import SettingCard from "../ui/SettingCard.vue"
 import OptionList from "../ui/OptionList.vue"
 

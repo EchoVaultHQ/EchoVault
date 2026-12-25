@@ -4,7 +4,6 @@
     :title="t('settings.connectors.apple.title')"
     :description="t('settings.connectors.apple.description')"
   >
-    <template #icon><Music2 :size="22" /></template>
 
     <p v-if="!appleStore.drmReady" class="hint" role="status">
       {{ t("settings.connectors.apple.drmUnavailable") }}
@@ -43,7 +42,6 @@
 <script setup>
 import { onMounted } from "vue"
 import { useI18n } from "vue-i18n"
-import { Music2 } from "@lucide/vue"
 import { useAppleStore } from "../../store/apple.js"
 import SettingCard from "../ui/SettingCard.vue"
 import BaseButton from "../ui/BaseButton.vue"

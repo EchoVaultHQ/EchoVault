@@ -1,50 +1,17 @@
 <template>
   <div class="settings-page">
-    <PageHeader :title="t('settings.title')" />
+    <h1 class="sr-only">{{ t("settings.title") }}</h1>
 
-    <div class="settings-layout">
-      <div class="settings-side">
-        <label class="search" :class="{ filled: query }">
-          <Search :size="15" aria-hidden="true" />
-          <input
-            v-model="query"
-            type="search"
-            class="search-input"
-            autocomplete="off"
-            :aria-label="t('settings.search.label')"
-            :placeholder="t('settings.search.placeholder')"
-            @keydown.escape="query = ''"
-          />
-        </label>
-
-        <div v-if="query.trim()" class="results" role="region" :aria-label="t('settings.search.label')">
-          <p class="results-count" role="status">{{ resultsLabel }}</p>
-          <ul v-if="results.length" class="results-list">
-            <li v-for="r in results" :key="r.anchor">
-              <button type="button" class="result" @click="jumpTo(r)">
-                <span class="result-title">{{ r.title }}</span>
-                <span class="result-tab">{{ r.tabLabel }}</span>
-              </button>
-            </li>
-          </ul>
-        </div>
-
-        <div
-          class="settings-rail"
-          role="tablist"
-          aria-orientation="vertical"
-          :aria-label="t('settings.railLabel')"
-          :style="{ '--idx': activeIndex }"
-          @keydown="onRailKey"
-        >
-          <span class="rail-indicator" aria-hidden="true"></span>
+    <div class="settings-header">
+      <div class="settings-tabs" role="tablist" :aria-label="t('settings.railLabel')" @keydown="onRailKey">
           <button
             v-for="tab in SETTINGS_TABS"
             :id="`settings-tab-${tab.id}`"
             :key="tab.id"
             ref="tabEls"
             type="button"
-            class="rail-item"
+            class="tab"
+          :title="t(tab.labelKey)"
             :class="{ active: activeTab === tab.id }"
             role="tab"
             aria-controls="settings-panel"
@@ -52,11 +19,11 @@
             :tabindex="activeTab === tab.id ? 0 : -1"
             @click="selectTab(tab.id)"
           >
-            <component :is="tab.icon" :size="15" class="rail-icon" aria-hidden="true" />
-            <span class="rail-label">{{ t(tab.labelKey) }}</span>
+            <component :is="tab.icon" :size="15" class="tab-icon" aria-hidden="true" />
+            <span class="tab-label">{{ t(tab.labelKey) }}</span>
           </button>
-        </div>
       </div>
+    </div>
 
       <Transition name="panel" mode="out-in">
         <div
@@ -69,19 +36,15 @@
           <component :is="activePanel" />
         </div>
       </Transition>
-    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref } from "vue"
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
-import { Search } from "@lucide/vue"
-import PageHeader from "../ui/PageHeader.vue"
 import {
   SETTINGS_TABS,
-  SETTINGS_INDEX,
   DEFAULT_TAB,
   resolveTab,
   rememberedTab,
@@ -92,7 +55,6 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const tabEls = ref([])
-const query = ref("")
 let flashTimer = null
 let jumpTimer = null
 
@@ -103,7 +65,8 @@ const activePanel = computed(() => SETTINGS_TABS[activeIndex.value].panel)
 
 function selectTab(id) {
   rememberTab(id)
-  router.replace({ query: { ...route.query, tab: id } })
+  const { view, ...query } = route.query // a tab opens on its own front page
+  router.replace({ query: { ...query, tab: id } })
 }
 
 // Tabs pattern: arrows, Home and End move focus and select.
@@ -121,33 +84,19 @@ function onRailKey(e) {
   nextTick(() => tabEls.value[next]?.focus())
 }
 
-// ---- search -------------------------------------------------------------------
-
-const results = computed(() => {
-  const q = query.value.trim().toLowerCase()
-  if (!q) return []
-  return SETTINGS_INDEX.map((e) => ({
-    ...e,
-    title: t(e.title),
-    description: e.desc ? t(e.desc) : "",
-    tabLabel: t(SETTINGS_TABS.find((x) => x.id === e.tab).labelKey),
-  }))
-    .filter((e) => `${e.title} ${e.description} ${e.tabLabel}`.toLowerCase().includes(q))
-    .slice(0, 8)
-})
-
-const resultsLabel = computed(() =>
-  results.value.length
-    ? t("settings.search.results", { count: results.value.length }, results.value.length)
-    : t("settings.search.noResults", { query: query.value.trim() }),
+// The top bar's search opens a setting by sending ?focus=<card>.
+watch(
+  () => route.query.focus,
+  (anchor) => {
+    if (!anchor) return
+    const { focus, ...rest } = route.query
+    rememberTab(activeTab.value)
+    router.replace({ query: rest })
+    clearTimeout(jumpTimer)
+    focusCard(anchor, 0)
+  },
+  { immediate: true },
 )
-
-function jumpTo(entry) {
-  query.value = ""
-  if (entry.tab !== activeTab.value) selectTab(entry.tab)
-  clearTimeout(jumpTimer)
-  focusCard(entry.anchor, 0)
-}
 
 // The panel may still be swapping in, so wait (briefly) for the card to exist,
 // then scroll to it, focus it and flash it.
@@ -174,187 +123,83 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .settings-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  max-width: 45rem;
   min-height: 100%;
+  margin: 0 auto;
   container-type: inline-size;
 }
 
-.settings-layout {
-  --row-h: 40px;
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: var(--space-6);
-  align-items: start;
-}
-
-.settings-side {
+/* The tabs float over the page; rows scroll away beneath them. The negative
+   top cancels the content area's padding so nothing shows above the header. */
+.settings-header {
   position: sticky;
-  top: 0;
+  top: calc(-1 * var(--space-5));
+  z-index: 5;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  justify-content: center;
+  margin-top: calc(-1 * var(--space-5));
+  padding: var(--space-5) 0 var(--space-3);
 }
 
-.search {
+/* The band behind them: the content card's own colour made opaque, bled to the card's
+   edges so it never reads as a box. */
+.settings-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 -100vmax;
+  z-index: -1;
+  background: color-mix(in srgb, var(--surface-1) 86%, var(--surface-0));
+}
+
+.settings-tabs {
+  display: flex;
+  gap: 2px;
+  max-width: 100%;
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+
+.tab {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  height: 32px;
   padding: 0 var(--space-3);
-  height: 36px;
+  border: none;
   border-radius: var(--radius-full);
-  background: var(--surface-1);
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
-  color: var(--text-tertiary);
-}
-
-.search:focus-within {
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-.search-input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: none;
-  outline: none;
   background: transparent;
-  color: var(--text-primary);
-  font-size: var(--font-size-sm);
-}
-
-.search-input::placeholder {
-  color: var(--text-tertiary);
-}
-
-.results {
-  padding: var(--space-2);
-  border-radius: var(--radius-lg);
-  background: var(--surface-1);
-  box-shadow: var(--shadow-raised);
-}
-
-.results-count {
-  margin: 0;
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--font-size-xs);
   color: var(--text-secondary);
-}
-
-.results-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.result {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  padding: var(--space-2);
-  border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-primary);
-  text-align: left;
-  cursor: pointer;
-}
-
-.result:hover,
-.result:focus-visible {
-  background: var(--surface-3);
-}
-
-.result:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.result-title {
-  font-size: var(--font-size-sm);
-}
-
-.result-tab {
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  color: var(--text-tertiary);
-}
-
-.settings-rail {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-1);
-  border-radius: var(--radius-lg);
-  background: var(--surface-1);
-  box-shadow: var(--shadow-raised);
-}
-
-/* One sliding pill behind the active row (transform only) */
-.rail-indicator {
-  position: absolute;
-  top: var(--space-1);
-  left: var(--space-1);
-  right: var(--space-1);
-  height: var(--row-h);
-  border-radius: var(--radius-md);
-  background: var(--surface-3);
-  box-shadow: var(--shadow-raised);
-  transform: translateY(calc(var(--idx, 0) * (var(--row-h) + 2px)));
-  transition: transform var(--dur-base) var(--ease-spring);
-}
-
-.rail-item {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  height: var(--row-h);
-  padding: 0 var(--space-3);
-  border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-tertiary);
   font-size: var(--font-size-sm);
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
-  text-align: left;
-  transition: color var(--dur-fast) var(--ease-out);
+  transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
 }
 
-.rail-item:hover,
-.rail-item.active {
+.tab:hover {
   color: var(--text-primary);
 }
 
-.rail-item:focus-visible {
+.tab.active {
+  background: var(--surface-3);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-raised);
+}
+
+.tab:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
-.rail-icon {
+.tab-icon {
   flex: none;
-}
-
-.rail-item.active .rail-icon {
-  color: var(--accent);
-}
-
-.rail-label {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .settings-panel {
   min-width: 0;
+  padding-top: var(--space-4);
 }
 
 .panel-enter-active {
@@ -368,23 +213,23 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
-@container (max-width: 760px) {
-  .settings-layout {
-    grid-template-columns: minmax(0, 1fr);
+/* a narrow column keeps the icons and leaves the names to the tooltips */
+@container (max-width: 640px) {
+  .tab-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-  .settings-side {
-    position: static;
-  }
-  .settings-rail {
-    flex-direction: row;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .rail-indicator {
-    display: none;
-  }
-  .rail-item.active {
-    background: var(--surface-3);
-  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 </style>

@@ -52,7 +52,7 @@
           id="global-search-input"
           v-model="localQuery"
           type="text"
-          :placeholder="t('search.placeholder')"
+          :placeholder="onSettings ? t('settings.search.placeholder') : t('search.placeholder')"
           class="search-input"
           @focus="searchFocused = true"
           @blur="searchFocused = false"
@@ -73,8 +73,8 @@
           :open="cmdOpen"
           :items="cmdItems"
           :active="cmdActive"
-          :title="cmdMode ? t('command.title') : t('search.suggestions')"
-          :empty="t('command.empty')"
+          :title="menuTitle"
+          :empty="menuEmpty"
           :hint="t('command.hint')"
           @hover="cmdActive = $event"
           @run="runCommand"
@@ -141,6 +141,7 @@ import {
   Search as SearchIcon,
 } from "@lucide/vue"
 import CommandMenu from "./ui/CommandMenu.vue"
+import { searchSettings } from "./settings/settingsSearch.js"
 import { useLayoutStore } from "../store/layout.js"
 import { debounce } from "../../backend/utils/debounce.js"
 import { useSearchStore } from "../store/search.js"
@@ -208,9 +209,30 @@ const allCommands = computed(() => [
   { id: "lyrics", label: t("command.toggleLyrics"), icon: MicVocal, run: () => layout.togglePanel("lyrics") },
 ])
 const cmdMode = computed(() => localQuery.value === "" || localQuery.value.startsWith(">"))
+// On the settings page the box searches settings instead of the library.
+const onSettings = computed(() => route.path === "/settings")
 const cmdOpen = computed(
-  () => searchFocused.value && !cmdDismissed.value && (cmdMode.value || cmdItems.value.length > 0)
+  () => searchFocused.value && !cmdDismissed.value && (cmdMode.value || onSettings.value || cmdItems.value.length > 0)
 )
+const menuTitle = computed(() => {
+  if (cmdMode.value) return t("command.title")
+  return onSettings.value ? t("settings.search.label") : t("search.suggestions")
+})
+const menuEmpty = computed(() =>
+  !cmdMode.value && onSettings.value
+    ? t("settings.search.noResults", { query: localQuery.value.trim() })
+    : t("command.empty"),
+)
+const settingCommands = (q) =>
+  searchSettings(q, t).map((e) => ({
+    id: `setting-${e.anchor}`,
+    label: e.label,
+    hint: e.tabLabel,
+    icon: Cog,
+    run: () => router.push({ path: "/settings", query: { tab: e.tab, ...(e.view && { view: e.view }), focus: e.anchor } }),
+  }))
+// A query typed for one kind of search means nothing to the other.
+watch(onSettings, () => clearSearch())
 
 // With Apple Music connected, the same menu offers its type-ahead terms.
 const appleStore = useAppleStore()
@@ -220,13 +242,14 @@ let suggestSeq = 0
 function dropSuggestions() {
   clearTimeout(suggestTimer)
   suggestSeq++
-  suggestions.value = []
+  // a new empty array would reset the menu's highlight on every keystroke
+  if (suggestions.value.length) suggestions.value = []
 }
 // Fired by typing only, so picking a term does not reopen the menu.
 function onInput() {
   clearTimeout(suggestTimer)
   const q = localQuery.value.trim()
-  if (!appleStore.signedIn || q.length < 2 || q.startsWith(">")) return dropSuggestions()
+  if (onSettings.value || !appleStore.signedIn || q.length < 2 || q.startsWith(">")) return dropSuggestions()
   suggestTimer = setTimeout(async () => {
     const mine = ++suggestSeq
     try {
@@ -249,19 +272,20 @@ watch(suggestions, () => (cmdActive.value = -1)) // the old index points at anot
 
 const cmdItems = computed(() => {
   if (!cmdMode.value) {
+    if (onSettings.value) return settingCommands(localQuery.value)
     if (!appleStore.signedIn) return []
     return suggestions.value.map((term) => ({ id: term, label: term, icon: SearchIcon, run: () => submitSearch(term) }))
   }
   const q = localQuery.value.replace(/^>\s*/, "").trim().toLowerCase()
-  return allCommands.value.filter((c) => c.label.toLowerCase().includes(q))
+  return [...allCommands.value.filter((c) => c.label.toLowerCase().includes(q)), ...settingCommands(q)]
 })
 watch([localQuery, searchFocused], () => {
-  cmdActive.value = cmdMode.value ? 0 : -1 // no suggestion is preselected
+  cmdActive.value = cmdMode.value || onSettings.value ? 0 : -1 // no suggestion is preselected
   cmdDismissed.value = false
 })
 function runCommand(cmd) {
   cmd.run()
-  if (!cmdMode.value) return // a suggestion: the text stays in the box
+  if (!cmdMode.value && !onSettings.value) return // a suggestion: the text stays in the box
   localQuery.value = ""
   cmdDismissed.value = true
   document.getElementById("global-search-input")?.blur()
@@ -269,7 +293,7 @@ function runCommand(cmd) {
 let escClosedSuggestions = false
 function onCmdKey(e) {
   if (e.isComposing) return // Enter and arrows belong to the input method
-  if (e.key === "Enter" && !cmdMode.value && (!cmdOpen.value || cmdActive.value < 0)) {
+  if (e.key === "Enter" && !cmdMode.value && !onSettings.value && (!cmdOpen.value || cmdActive.value < 0)) {
     if (appleStore.signedIn) submitSearch(localQuery.value)
     return
   }
@@ -285,7 +309,7 @@ function onCmdKey(e) {
     e.preventDefault()
     runCommand(cmdItems.value[cmdActive.value])
   } else if (e.key === "Escape") {
-    escClosedSuggestions = !cmdMode.value
+    escClosedSuggestions = !cmdMode.value && !onSettings.value
     cmdDismissed.value = true
   }
 }
@@ -302,6 +326,8 @@ const currentLocale = ref(localStorage.getItem("locale") || "en")
 // search debounce
 const updateSearch = debounce((val) => {
   const trimmed = val.trim()
+  // settings queries and ">" commands stay out of the library search
+  if (onSettings.value || trimmed.startsWith(">")) return
   searchStore.setQuery(trimmed)
   if (trimmed && route.path !== "/search") {
     router.push("/search")
@@ -309,7 +335,7 @@ const updateSearch = debounce((val) => {
 }, 400)
 watch(localQuery, (val) => updateSearch(val))
 
-const clearSearch = () => {
+function clearSearch() {
   dropSuggestions()
   localQuery.value = ""
   searchStore.setQuery("")

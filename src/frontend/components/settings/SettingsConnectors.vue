@@ -1,177 +1,144 @@
 <template>
   <SettingsSection :title="t('settings.connectors.title')" :description="t('settings.connectors.description')">
-    <SettingCard
-      id="setting-lyrics"
-      :title="t('settings.connectors.lyrics.title')"
-      :description="t('settings.connectors.lyrics.description')"
-    >
-      <template #icon><Cloud :size="22" /></template>
-      <div class="row">
-        <span id="lyrics-label">{{ t("settings.connectors.lyrics.toggle") }}</span>
-        <ToggleSwitch labelledby="lyrics-label" :modelValue="fetchLyricsOnline" @update:modelValue="toggleLyrics" />
-      </div>
-    </SettingCard>
+    <!-- one integration, opened from its tile -->
+    <template v-if="open">
+      <BackLink ref="backEl" @click="show('')">{{ t("settings.connectors.all") }}</BackLink>
+      <component :is="open.view" />
+    </template>
 
-    <SettingCard
-      id="setting-motion-art"
-      :title="t('settings.connectors.motionArt.title')"
-      :description="t('settings.connectors.motionArt.description')"
-    >
-      <template #icon><Film :size="22" /></template>
-      <div class="row">
-        <span id="motion-art-label">{{ t("settings.connectors.motionArt.toggle") }}</span>
-        <ToggleSwitch labelledby="motion-art-label" :modelValue="motionArt" @update:modelValue="toggleMotionArt" />
-      </div>
-    </SettingCard>
+    <template v-else>
+      <SettingCard v-for="group in groups" :key="group.id" :title="group.title">
+        <ul class="tiles">
+          <li v-for="item in group.items" :key="item.id">
+            <button :id="`connector-${item.id}`" :data-view="item.id" type="button" class="tile" :class="{ on: item.on }" @click="show(item.id)">
+              <!-- a service shows its own logo, in its colour once connected -->
+              <svg
+                v-if="item.brand"
+                viewBox="0 0 24 24"
+                class="mark brand"
+                :style="{ '--brand': item.brand.color }"
+                aria-hidden="true"
+              >
+                <path :d="item.brand.path" />
+              </svg>
+              <component :is="item.icon" v-else :size="20" class="mark" aria-hidden="true" />
+              <span class="tile-text">
+                <span class="tile-name">{{ item.name }}</span>
+                <span class="tile-status">{{ item.status }}</span>
+              </span>
+              <ChevronRight :size="16" class="chevron" aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
+      </SettingCard>
 
-    <SettingCard
-      id="setting-lastfm"
-      :title="t('settings.connectors.lastfm.title')"
-      :description="t('settings.connectors.lastfm.description')"
-    >
-      <template #icon><img :src="Fm" class="icon" alt="" /></template>
+      <SettingCard
+        id="setting-lyrics"
+        :title="t('settings.connectors.lyrics.title')"
+        :description="t('settings.connectors.lyrics.description')"
+      >
+        <template #actions>
+          <span class="switch-slot">
+            <span id="lyrics-label" class="sr-only">{{ t("settings.connectors.lyrics.toggle") }}</span>
+            <ToggleSwitch labelledby="lyrics-label" :modelValue="fetchLyricsOnline" @update:modelValue="toggleLyrics" />
+          </span>
+        </template>
+      </SettingCard>
 
-      <ol class="steps" :aria-label="t('settings.connectors.lastfm.stepsLabel')">
-        <li
-          v-for="(label, i) in stepLabels"
-          :key="i"
-          class="step"
-          :class="{ done: i < step, current: i === step }"
-          :aria-current="i === step ? 'step' : undefined"
-        >
-          <span class="step-dot" aria-hidden="true"><Check v-if="i < step" :size="12" /><template v-else>{{ i + 1 }}</template></span>
-          {{ label }}
-        </li>
-      </ol>
-
-      <form v-if="step === 0" class="stack" @submit.prevent="saveKeys">
-        <p class="hint">
-          {{ t("settings.connectors.lastfm.credentialsHint") }}
-          <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener noreferrer">last.fm/api/account/create</a>
-        </p>
-        <input
-          v-model="lastfmApiKey"
-          type="text"
-          class="text-input"
-          autocomplete="off"
-          :aria-label="t('settings.connectors.lastfm.apiKeyLabel')"
-          :placeholder="t('settings.connectors.lastfm.apiKeyLabel')"
-        />
-        <input
-          v-model="lastfmApiSecret"
-          type="password"
-          class="text-input"
-          autocomplete="off"
-          :aria-label="t('settings.connectors.lastfm.apiSecretLabel')"
-          :placeholder="t('settings.connectors.lastfm.apiSecretLabel')"
-        />
-        <div class="actions">
-          <BaseButton type="submit" variant="primary" :disabled="!canSave" :loading="busy">
-            {{ busy ? t("settings.connectors.lastfm.saving") : t("settings.connectors.lastfm.saveKeys") }}
-          </BaseButton>
-          <span class="hint">{{ t("settings.connectors.lastfm.keysStored") }}</span>
-        </div>
-      </form>
-
-      <div v-else-if="step === 1" class="stack">
-        <div class="actions">
-          <BaseButton variant="primary" :loading="busy" @click="connect">
-            {{ busy ? t("settings.connectors.lastfm.connecting") : t("settings.connectors.lastfm.connect") }}
-          </BaseButton>
-        </div>
-      </div>
-
-      <div v-else-if="step === 2" class="stack">
-        <p class="hint">{{ t("settings.connectors.lastfm.authorizeHint") }}</p>
-        <div class="actions">
-          <BaseButton variant="primary" :loading="busy" @click="confirmAuth">
-            {{ busy ? t("settings.connectors.lastfm.confirming") : t("settings.connectors.lastfm.confirm") }}
-          </BaseButton>
-        </div>
-      </div>
-
-      <div v-else class="stack">
-        <p class="hint strong">{{ t("settings.connectors.lastfm.connectedAs", { username: lastfmStore.username }) }}</p>
-        <div class="row">
-          <span id="scrobble-label">{{ t("settings.connectors.lastfm.scrobbling") }}</span>
-          <ToggleSwitch labelledby="scrobble-label" :modelValue="lastfmStore.scrobblingEnabled" @update:modelValue="lastfmStore.toggleEnabled" />
-        </div>
-        <div v-if="confirmingDisconnect" class="actions" role="alert">
-          <span class="hint strong">{{ t("settings.connectors.lastfm.confirmDisconnect") }}</span>
-          <BaseButton size="sm" variant="danger" @click="disconnect">{{ t("settings.connectors.lastfm.disconnectYes") }}</BaseButton>
-          <BaseButton size="sm" variant="ghost" @click="confirmingDisconnect = false">{{ t("settings.connectors.lastfm.disconnectNo") }}</BaseButton>
-        </div>
-        <div v-else class="actions">
-          <BaseButton size="sm" variant="ghost" @click="confirmingDisconnect = true">
-            {{ t("settings.connectors.lastfm.disconnect") }}
-          </BaseButton>
-        </div>
-      </div>
-
-      <p v-if="lastfmStore.error" class="hint error" role="alert">
-        {{ t("settings.connectors.lastfm.error", { error: lastfmStore.error }) }}
-      </p>
-    </SettingCard>
-  <AppleMusicCard />
-  <CliCard />
+      <SettingCard
+        id="setting-motion-art"
+        :title="t('settings.connectors.motionArt.title')"
+        :description="t('settings.connectors.motionArt.description')"
+      >
+        <template #actions>
+          <span class="switch-slot">
+            <span id="motion-art-label" class="sr-only">{{ t("settings.connectors.motionArt.toggle") }}</span>
+            <ToggleSwitch labelledby="motion-art-label" :modelValue="motionArt" @update:modelValue="toggleMotionArt" />
+          </span>
+        </template>
+      </SettingCard>
+    </template>
   </SettingsSection>
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from "vue"
+import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
-import { Cloud, Check, Film } from "@lucide/vue"
-import { Fm } from "../../assets/icons/icons.js"
+import { ChevronRight, Terminal } from "@lucide/vue"
+import { BRAND_MARKS } from "./brandMarks.js"
 import { useLastfmStore } from "../../store/lastfm.js"
+import { useAppleStore } from "../../store/apple.js"
 import { isOnlineLyricsEnabled, setOnlineLyricsEnabled } from "../../utils/lyricsOnline.js"
 import { isMotionArtEnabled, setMotionArtEnabled } from "../../utils/motionArtPref.js"
 import SettingsSection from "../ui/SettingsSection.vue"
 import SettingCard from "../ui/SettingCard.vue"
 import ToggleSwitch from "../ui/ToggleSwitch.vue"
-import BaseButton from "../ui/BaseButton.vue"
-import CliCard from "./CliCard.vue"
+import BackLink from "../ui/BackLink.vue"
+import { useSubView } from "./useSubView.js"
+import LastfmCard from "./LastfmCard.vue"
 import AppleMusicCard from "./AppleMusicCard.vue"
+import CliCard from "./CliCard.vue"
 
 const { t } = useI18n()
-const lastfmStore = useLastfmStore()
-const lastfmApiKey = ref("")
-const lastfmApiSecret = ref("")
-const busy = ref(false)
-const confirmingDisconnect = ref(false)
+const { view, show, backEl } = useSubView()
+const lastfm = useLastfmStore()
+const apple = useAppleStore()
+const cli = ref(null)
 
-onMounted(() => lastfmStore.fetchStatus())
-
-const stepLabels = computed(() => ["keys", "connect", "authorize", "done"].map((k) => t(`settings.connectors.lastfm.steps.${k}`)))
-
-// 0 keys -> 1 connect -> 2 authorize in the browser -> 3 connected
-const step = computed(() => {
-  if (lastfmStore.connected) return 3
-  if (lastfmStore.authPending) return 2
-  if (lastfmStore.hasCredentials) return 1
-  return 0
+onMounted(async () => {
+  lastfm.fetchStatus()
+  apple.fetchStatus().catch((err) => window.api?.warn?.(`connectors :: apple status failed: ${err?.message || err}`))
+  try {
+    cli.value = await window.api.cli.status()
+  } catch (err) {
+    window.api?.warn?.(`connectors :: cli status failed: ${err?.message || err}`)
+  }
 })
 
-const canSave = computed(() => lastfmApiKey.value.trim() !== "" && lastfmApiSecret.value.trim() !== "")
+const lastfmStatus = computed(() => {
+  if (!lastfm.connected) return t("settings.connectors.notConnected")
+  const who = t("settings.connectors.lastfm.connectedAs", { username: lastfm.username })
+  return lastfm.scrobblingEnabled ? who : `${who} · ${t("settings.connectors.scrobblingOff")}`
+})
 
-// Every store action is wrapped so the button shows a pending state and can't fire twice.
-async function guarded(fn) {
-  if (busy.value) return
-  busy.value = true
-  try {
-    await fn()
-  } finally {
-    busy.value = false
-  }
-}
+// A new integration is one entry here (plus its view).
+const groups = computed(() => [
+  {
+    id: "services",
+    title: t("settings.connectors.services"),
+    items: [
+      { id: "lastfm", name: "Last.fm", brand: BRAND_MARKS.lastfm, view: LastfmCard, on: lastfm.connected, status: lastfmStatus.value },
+      {
+        id: "apple",
+        name: "Apple Music",
+        brand: BRAND_MARKS.apple,
+        view: AppleMusicCard,
+        on: apple.signedIn,
+        status: apple.signedIn
+          ? t("settings.connectors.apple.connected", { storefront: (apple.storefront || "us").toUpperCase() })
+          : t("settings.connectors.notConnected"),
+      },
+    ],
+  },
+  {
+    id: "tools",
+    title: t("settings.connectors.tools"),
+    items: [
+      {
+        id: "cli",
+        name: t("settings.connectors.cli.title"),
+        icon: Terminal,
+        view: CliCard,
+        on: Boolean(cli.value?.installed),
+        status: cli.value?.installed
+          ? t("settings.connectors.cli.installed", { version: cli.value.version })
+          : t("settings.connectors.notInstalled"),
+      },
+    ],
+  },
+])
 
-const saveKeys = () => canSave.value && guarded(() => lastfmStore.saveCredentials(lastfmApiKey.value.trim(), lastfmApiSecret.value.trim()))
-const connect = () => guarded(() => lastfmStore.connect())
-const confirmAuth = () => guarded(() => lastfmStore.confirmAuth())
-
-async function disconnect() {
-  confirmingDisconnect.value = false
-  await lastfmStore.disconnect()
-}
+const open = computed(() => groups.value.flatMap((g) => g.items).find((i) => i.id === view.value))
 
 const fetchLyricsOnline = ref(isOnlineLyricsEnabled())
 function toggleLyrics(val) {
@@ -187,111 +154,100 @@ function toggleMotionArt(val) {
 </script>
 
 <style scoped>
-.icon {
-  width: 22px;
-  height: 22px;
-  margin-top: var(--space-1);
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-:root[data-scheme="dark"] .icon {
-  filter: invert(100%) brightness(200%);
+.switch-slot {
+  display: inline-flex;
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  font-size: var(--font-size-base);
-  color: var(--text-primary);
-}
-
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.hint {
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-2);
   margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-}
-
-.hint.strong {
-  color: var(--text-primary);
-}
-
-.hint.error {
-  margin-top: var(--space-3);
-  color: var(--danger);
-}
-
-.hint a {
-  color: var(--accent);
-}
-
-.text-input {
-  display: block;
-  width: 100%;
-  max-width: 320px;
-  padding: var(--space-3) var(--space-4);
-  font-size: var(--font-size-sm);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  margin: 0 0 var(--space-4);
   padding: 0;
   list-style: none;
 }
 
-.step {
+.tile {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-xs);
-  color: var(--text-tertiary);
-}
-
-.step.current {
+  gap: var(--space-3);
+  width: 100%;
+  height: 100%;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: transparent;
   color: var(--text-primary);
-  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
 }
 
-.step.done {
+/* solid once it is set up, dashed while it is not */
+.tile.on {
+  border-style: solid;
+  border-color: var(--border-subtle);
+  background: var(--surface-2);
+}
+
+.tile:hover {
+  background: var(--surface-3);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mark {
+  flex: none;
   color: var(--text-secondary);
 }
 
-.step-dot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  font-family: var(--font-mono);
+.tile.on .mark {
+  color: var(--accent);
+}
+
+.brand {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.tile.on .brand {
+  color: var(--brand);
+}
+
+.tile-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tile-name {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.tile-status {
   font-size: var(--font-size-xs);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
-.step.current .step-dot {
-  background: var(--accent);
-  color: var(--accent-contrast);
-  box-shadow: none;
-}
-
-.step.done .step-dot {
-  background: var(--surface-3);
+.chevron {
+  flex: none;
+  color: var(--text-tertiary);
 }
 </style>

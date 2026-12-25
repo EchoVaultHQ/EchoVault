@@ -23,23 +23,19 @@ defineExpose({ focus: () => headingEl.value?.focus() })
 </script>
 
 <style scoped>
-.settings-section {
-  max-width: 900px;
-}
-
 .section-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-1) var(--space-4);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
 }
 
 .section-title {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: var(--font-size-2xl);
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
   line-height: 1.15;
   letter-spacing: -0.01em;
   color: var(--text-primary);
@@ -52,11 +48,11 @@ defineExpose({ focus: () => headingEl.value?.focus() })
 }
 
 .section-description {
-  flex: 1 1 24ch;
+  flex-basis: 100%;
+  order: 1;
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
-  max-width: 64ch;
 }
 
 .section-actions {

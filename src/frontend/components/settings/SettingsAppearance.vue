@@ -5,7 +5,6 @@
       :title="t('settings.appearance.themeMode.title')"
       :description="t('settings.appearance.themeMode.description')"
     >
-      <template #icon><SwatchBook :size="22" /></template>
 
       <div class="theme-grid" role="radiogroup" :aria-label="t('settings.appearance.themeMode.groupLabel')">
         <button
@@ -39,7 +38,6 @@
       :title="t('settings.appearance.accent.title')"
       :description="t('settings.appearance.accent.description')"
     >
-      <template #icon><Pipette :size="22" /></template>
 
       <p v-if="isAlbum" class="note accent-album-note">{{ t("settings.appearance.accent.albumNote") }}</p>
       <div
@@ -84,16 +82,17 @@
       :title="t('settings.appearance.ambient.title')"
       :description="t('settings.appearance.ambient.description')"
     >
-      <template #icon><Sparkles :size="22" /></template>
 
-      <div class="toggle-row ambient-row">
-        <span id="ambient-label">{{ t("settings.appearance.ambient.toggle") }}</span>
-        <ToggleSwitch
-          labelledby="ambient-label"
-          :model-value="dynamicColor.ambientEnabled"
-          @update:model-value="dynamicColor.setAmbient"
-        />
-      </div>
+      <template #actions>
+        <span class="ambient-row switch-slot">
+          <span id="ambient-label" class="sr-only">{{ t("settings.appearance.ambient.toggle") }}</span>
+          <ToggleSwitch
+            labelledby="ambient-label"
+            :model-value="dynamicColor.ambientEnabled"
+            @update:model-value="dynamicColor.setAmbient"
+          />
+        </span>
+      </template>
     </SettingCard>
 
     <SettingCard
@@ -101,7 +100,6 @@
       :title="t('settings.appearance.motion.title')"
       :description="t('settings.appearance.motion.description')"
     >
-      <template #icon><Activity :size="22" /></template>
 
       <div class="toggle-row">
         <span id="motion-label">{{ t("settings.appearance.motion.reduce") }}</span>
@@ -118,7 +116,7 @@
 <script setup>
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
-import { SwatchBook, Pipette, Check, Activity, Sparkles } from "@lucide/vue"
+import { Check } from "@lucide/vue"
 import { useThemeStore } from "../../store/theme.js"
 import { useAccentStore } from "../../store/accent.js"
 import { useMotionStore } from "../../store/motion.js"
@@ -157,6 +155,19 @@ function onSwatch(hex) {
 </script>
 
 <style scoped>
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.switch-slot {
+  display: inline-flex;
+}
+
 .note {
   margin: 0 0 var(--space-3);
   font-size: var(--font-size-sm);
