@@ -286,3 +286,17 @@ changes as `schema.sql`.
 
 Component layout inside the setup view, badge artwork, error wording, and how sync batches its
 database writes.
+
+## The server owns likes, playlists and plays (added 2026-12-25)
+
+This replaces "read-only" above. `sonic.db` is a cache of what the server holds.
+
+- **Likes** of a server song are starred and unstarred on the server; each sync brings the
+  server's stars back. A song that is also a local file shows one like for both.
+- **Plays** are scrobbled to the server, which keeps the count.
+- **Playlists** of the server are shown in EchoVault, marked with its logo, and every change
+  (create, rename, add, remove, delete) is made on the server first. They hold only songs that
+  server has. EchoVault's own playlists stay on this computer and can mix sources.
+- **Offline:** changes to likes and server playlists are refused with a message, not queued.
+- **Disconnect** removes only the cache; nothing on the server changes.
+- A connected server's address and sign-in can be edited from its card.

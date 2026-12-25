@@ -17,7 +17,9 @@ function normalizeUrl(raw) {
 }
 
 function endpoint({ url, username, secret }, name, params = {}) {
-  const query = new URLSearchParams({ u: username, t: secret.t, s: secret.s, v: "1.16.1", c: "EchoVault", f: "json", ...params })
+  const query = new URLSearchParams({ u: username, t: secret.t, s: secret.s, v: "1.16.1", c: "EchoVault", f: "json" })
+  // an array repeats the parameter, as Subsonic expects for several songs
+  for (const [key, value] of Object.entries(params)) for (const one of [value].flat()) query.append(key, one)
   return `${url}/rest/${name}?${query}`
 }
 
@@ -35,6 +37,8 @@ const toTrack = (song) => ({
   bitrate: song.bitRate ? song.bitRate * 1000 : null,
   size: song.size || null,
   coverId: song.coverArt || null,
+  liked: Boolean(song.starred),
+  plays: song.playCount || 0,
 })
 
 export function createSubsonic(fetchImpl = fetch) {
@@ -83,6 +87,42 @@ export function createSubsonic(fetchImpl = fetch) {
 
     coverRequest(account, coverId) {
       return { url: endpoint(account, "getCoverArt", { id: coverId }), headers: {} }
+    },
+
+    async setStar(account, ids, on) {
+      // in batches: every id is part of the URL
+      for (let i = 0; i < ids.length; i += 100) {
+        await call(account, on ? "star" : "unstar", { id: ids.slice(i, i + 100) })
+      }
+    },
+
+    scrobble: (account, remoteId) => call(account, "scrobble", { id: remoteId }),
+
+    async playlists(account) {
+      const found = (await call(account, "getPlaylists")).playlists?.playlist ?? []
+      const lists = []
+      for (const { id, name } of found) {
+        const songs = (await call(account, "getPlaylist", { id })).playlist?.entry ?? []
+        lists.push({ id: String(id), name: name || "", songIds: songs.map((s) => String(s.id)) })
+      }
+      return lists
+    },
+
+    async createPlaylist(account, name) {
+      const id = (await call(account, "createPlaylist", { name })).playlist?.id
+      if (id === undefined) throw new ServerError("failed", "the server did not return the new playlist")
+      return String(id)
+    },
+
+    renamePlaylist: (account, playlistId, name) => call(account, "updatePlaylist", { playlistId, name }),
+    deletePlaylist: (account, playlistId) => call(account, "deletePlaylist", { id: playlistId }),
+    addToPlaylist: (account, playlistId, songId) => call(account, "updatePlaylist", { playlistId, songIdToAdd: songId }),
+
+    // Subsonic removes by position, so the positions are read first.
+    async removeFromPlaylist(account, playlistId, songId) {
+      const songs = (await call(account, "getPlaylist", { id: playlistId })).playlist?.entry ?? []
+      const at = songs.flatMap((s, i) => (String(s.id) === songId ? [i] : []))
+      if (at.length) await call(account, "updatePlaylist", { playlistId, songIndexToRemove: at })
     },
 
     async lyrics(account, remoteId) {

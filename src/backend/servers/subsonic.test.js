@@ -105,3 +105,43 @@ describe("normalizeUrl with an address copied from the browser", () => {
     expect(normalizeUrl("https://h/app")).toBe("https://h/app")
   })
 })
+
+describe("likes and playlists on the server", () => {
+  const account = { url: "http://h", username: "u", secret: { t: "t", s: "s" } }
+  const fake = (bodies = {}) => {
+    const calls = []
+    const adapter = createSubsonic(async (url) => {
+      const parsed = new URL(url)
+      const name = parsed.pathname.split("/").pop()
+      calls.push([name, parsed.searchParams])
+      return new Response(JSON.stringify({ "subsonic-response": { status: "ok", ...bodies[name] } }))
+    })
+    return { adapter, calls }
+  }
+
+  it("reads star and play count from a song", async () => {
+    const { adapter } = fake({ search3: { searchResult3: { song: [{ id: "1", starred: "2026-01-01", playCount: 3 }] } } })
+    const pages = []
+    for await (const page of adapter.listTracks(account)) pages.push(...page)
+    expect(pages[0]).toMatchObject({ liked: true, plays: 3 })
+  })
+
+  it("stars many songs in one call", async () => {
+    const { adapter, calls } = fake()
+    await adapter.setStar(account, ["1", "2"], true)
+    await adapter.setStar(account, ["1"], false)
+    expect(calls.map(([n, q]) => [n, q.getAll("id")])).toEqual([["star", ["1", "2"]], ["unstar", ["1"]]])
+  })
+
+  it("lists playlists with their songs, and removes a song by its position", async () => {
+    const { adapter, calls } = fake({
+      getPlaylists: { playlists: { playlist: [{ id: "p", name: "Road" }] } },
+      getPlaylist: { playlist: { entry: [{ id: "a" }, { id: "b" }, { id: "a" }] } },
+    })
+    expect(await adapter.playlists(account)).toEqual([{ id: "p", name: "Road", songIds: ["a", "b", "a"] }])
+    await adapter.removeFromPlaylist(account, "p", "a")
+    const [name, query] = calls.at(-1)
+    expect(name).toBe("updatePlaylist")
+    expect(query.getAll("songIndexToRemove")).toEqual(["0", "2"])
+  })
+})

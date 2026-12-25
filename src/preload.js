@@ -154,7 +154,7 @@ contextBridge.exposeInMainWorld("api", {
 
   // playlist
   getPlaylists: () => ipcRenderer.invoke("get-playlists"),
-  createPlaylist: (name) => ipcRenderer.invoke("create-playlist", name),
+  createPlaylist: (name, serverId) => ipcRenderer.invoke("create-playlist", name, serverId),
   getPlaylistTracks: (playlistId) =>
     ipcRenderer.invoke("get-playlist-tracks", playlistId),
   getPlaylistIdsForTrack: (trackId) =>

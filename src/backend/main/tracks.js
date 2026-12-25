@@ -1,6 +1,7 @@
 import { isServerPath } from "../../frontend/utils/sourcePath.js"
 import { getServerLyrics } from "../servers/stream.js"
 import { serverService } from "../servers/ipc.js"
+import { createLibraryWriter } from "../servers/library.js"
 import { ipcMain } from "electron"
 import fs from "fs"
 import path from "path"
@@ -148,7 +149,8 @@ export function registerTrackHandlers(mainWindow, db) {
   ipcMain.handle("tracks:get-enhanced-tracks", () => getEnhancedTracks(db))
 
   // like a track
-  ipcMain.handle("tracks:updateLike", (event, trackId, isLiked) => updateLike(db, trackId, isLiked))
+  const writer = createLibraryWriter(db, (id) => serverService()?.accountFor(id) ?? null)
+  ipcMain.handle("tracks:updateLike", (event, trackId, isLiked) => writer.setLike(trackId, isLiked))
 
   // lyrics
   ipcMain.handle("tracks:get-lyrics", (event, filePath, options = {}) =>

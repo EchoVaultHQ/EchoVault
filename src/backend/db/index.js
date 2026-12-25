@@ -77,6 +77,22 @@ export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db"
         FOREIGN KEY (artist_id) REFERENCES artists(id) ON DELETE SET NULL
       );
 
+      CREATE TABLE IF NOT EXISTS playlists (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        cover TEXT,
+        created_at TEXT DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE IF NOT EXISTS playlist_tracks (
+        playlist_id INTEGER NOT NULL,
+        track_id INTEGER NOT NULL,
+        added_at TEXT DEFAULT (datetime('now')),
+        PRIMARY KEY (playlist_id, track_id),
+        FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE,
+        FOREIGN KEY (track_id) REFERENCES tracks(id) ON DELETE CASCADE
+      );
+
       CREATE TABLE IF NOT EXISTS track_locations (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         track_id INTEGER NOT NULL,
@@ -137,6 +153,7 @@ export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db"
   const indexStatements = [
     `CREATE UNIQUE INDEX IF NOT EXISTS idx_tracks_server ON tracks(server_id, remote_id);`,
     `CREATE INDEX IF NOT EXISTS idx_tracks_shadowed ON tracks(shadowed_by);`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_playlists_server ON playlists(server_id, remote_id);`,
     `CREATE INDEX IF NOT EXISTS idx_tracks_title_lower ON tracks(LOWER(title));`,
     `CREATE INDEX IF NOT EXISTS idx_tracks_artist_lower ON tracks(LOWER(artist));`,
     `CREATE INDEX IF NOT EXISTS idx_tracks_album_lower ON tracks(LOWER(album));`,

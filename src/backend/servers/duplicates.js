@@ -27,7 +27,8 @@ export function markDuplicates(db) {
          FROM tracks ORDER BY COALESCE(server_id, 0), id`
       )
       .all()
-    const hide = db.prepare("UPDATE tracks SET shadowed_by = ?, isLiked = 0, noOfPlays = 0 WHERE id = ?")
+    // A hidden server row keeps its star: that is what the server says.
+    const hide = db.prepare("UPDATE tracks SET shadowed_by = ?, noOfPlays = 0 WHERE id = ?")
     const take = db.prepare(
       `UPDATE tracks SET isLiked = MAX(COALESCE(isLiked, 0), ?), noOfPlays = COALESCE(noOfPlays, 0) + ?,
          last_played_at = NULLIF(MAX(COALESCE(last_played_at, ''), ?), '') WHERE id = ?`

@@ -56,7 +56,7 @@ describe("markDuplicates", () => {
     markDuplicates(db)
     markDuplicates(db)
     expect(get(local)).toMatchObject({ isLiked: 1, noOfPlays: 4 })
-    expect(get(remote)).toMatchObject({ isLiked: 0, noOfPlays: 0 })
+    expect(get(remote)).toMatchObject({ isLiked: 1, noOfPlays: 0 }) // the server still has it starred
     expect(inPlaylist()).toEqual([local])
   })
 

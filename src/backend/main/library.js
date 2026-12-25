@@ -1,3 +1,5 @@
+import { createLibraryWriter } from "../servers/library.js"
+import { serverService } from "../servers/ipc.js"
 import fs from "node:fs"
 import path from "node:path"
 import { dialog, ipcMain, shell } from "electron"
@@ -354,7 +356,11 @@ export function registerLibraryHandlers(mainWindow, db) {
   ipcMain.handle("library:get-last-scanned", () => getLastScanned(db))
 
   // Increment play count when a track is played
-  ipcMain.handle("increment-play-count", (event, trackId) => incrementPlayCount(db, trackId))
+  const writer = createLibraryWriter(db, (id) => serverService()?.accountFor(id) ?? null)
+  ipcMain.handle("increment-play-count", (event, trackId) => {
+    void writer.scrobble(trackId)
+    return incrementPlayCount(db, trackId)
+  })
 
   // Get top 10 most played tracks
   ipcMain.handle("get-top-played-tracks", () => getTopPlayedTracks(db))
