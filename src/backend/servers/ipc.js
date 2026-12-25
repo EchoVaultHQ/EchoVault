@@ -98,6 +98,7 @@ export function createServerService({ db, send, credentials, coverDir, adapters 
       log.warn("servers :: sign-in failed ::", err.message)
       return { ok: false, error: err.code || "failed" }
     }
+    address = signedIn.url ?? address
     // Signing in again from a server's card keeps its row, so songs, likes and
     // playlists survive an address change.
     const own = id && rowOf(id)

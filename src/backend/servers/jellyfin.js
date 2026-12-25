@@ -65,8 +65,8 @@ function toTrack(item) {
 }
 
 export function createJellyfin(fetchImpl = fetch) {
-  // Parsed JSON, or null for an empty or non-JSON reply.
-  async function call(account, path, { method = "GET", query, body } = {}) {
+  // Parsed JSON, or null for an empty reply. Anything unreadable is an error.
+  async function call(account, path, { method = "GET", query, body, landed } = {}) {
     let response
     try {
       response = await fetchImpl(endpoint(account, path, query), {
@@ -83,14 +83,25 @@ export function createJellyfin(fetchImpl = fetch) {
       error.status = response.status
       throw error
     }
-    return response.json().catch(() => null)
+    landed?.(response.url)
+    try {
+      const text = await response.text()
+      return text ? JSON.parse(text) : null
+    } catch {
+      throw new ServerError("failed", "the server's reply could not be read")
+    }
   }
 
   const mine = (account) => ({ userId: account.secret.userId })
-  const items = async (account, query) => (await call(account, "/Items", { query: { ...mine(account), recursive: true, ...query } }))?.Items ?? []
+  // A missing list is a fault, not an empty library: sync deletes what is not listed.
+  const list = async (account, path, query) => {
+    const found = (await call(account, path, { query: { ...mine(account), ...query } }))?.Items
+    if (!Array.isArray(found)) throw new ServerError("failed", "the server did not send a list")
+    return found
+  }
+  const items = (account, query) => list(account, "/Items", { recursive: true, ...query })
   const playlistPath = (id) => `/Playlists/${encodeURIComponent(id)}`
-  const playlistItems = async (account, id) =>
-    (await call(account, `${playlistPath(id)}/Items`, { query: mine(account) }))?.Items ?? []
+  const playlistItems = (account, id) => list(account, `${playlistPath(id)}/Items`)
 
   return {
     normalizeUrl,
@@ -99,14 +110,19 @@ export function createJellyfin(fetchImpl = fetch) {
       const deviceId = crypto.createHash("sha1").update(`${os.hostname()}|${url}|${username}`).digest("hex")
       const account = { url, secret: { deviceId } }
       const notJellyfin = () => new ServerError("wrong-type", "not a Jellyfin server")
-      const info = await call(account, "/System/Info/Public").catch((err) => {
+      // A redirected POST loses its body or its token, so sign in where the GET landed.
+      const infoPath = "/System/Info/Public"
+      const landed = (final) => {
+        if (final?.endsWith(infoPath)) account.url = final.slice(0, -infoPath.length)
+      }
+      const info = await call(account, infoPath, { landed }).catch((err) => {
         throw err.code === "unreachable" ? err : notJellyfin()
       })
       if (info?.ProductName !== "Jellyfin Server") throw notJellyfin()
       const reply = await call(account, "/Users/AuthenticateByName", { method: "POST", body: { Username: username, Pw: password } })
       if (!reply?.AccessToken) throw new ServerError("failed", "the server did not return a token")
       const userId = reply.User.Id
-      return { secret: { token: reply.AccessToken, userId, deviceId }, userId, serverName: info.ServerName || new URL(url).hostname }
+      return { secret: { token: reply.AccessToken, userId, deviceId }, userId, serverName: info.ServerName || new URL(account.url).hostname, url: account.url }
     },
 
     async *listTracks(account) {
@@ -127,6 +143,8 @@ export function createJellyfin(fetchImpl = fetch) {
       const converted = needsConversion(track)
       const id = encodeURIComponent(track.remoteId)
       const query = converted ? { static: false, audioCodec: "flac" } : { static: true }
+      // Without a new session id a seek gets the earlier conversion, which starts at 0:00.
+      if (converted) query.playSessionId = crypto.randomUUID()
       if (converted && timeOffset > 0) query.startTimeTicks = Math.floor(timeOffset) * TICKS
       const path = `/Audio/${id}/stream${converted ? ".flac" : ""}`
       return { url: endpoint(account, path, query), headers: headersFor(account), converted }
@@ -145,7 +163,7 @@ export function createJellyfin(fetchImpl = fetch) {
     // Jellyfin counts a play when one is reported as started.
     async scrobble(account, remoteId) {
       await call(account, "/Sessions/Playing", { method: "POST", body: { ItemId: remoteId } })
-      await call(account, "/Sessions/Playing/Stopped", { method: "POST", body: { ItemId: remoteId } })
+      await call(account, "/Sessions/Playing/Stopped", { method: "POST", body: { ItemId: remoteId, PositionTicks: 0 } })
     },
 
     async playlists(account) {
@@ -159,7 +177,7 @@ export function createJellyfin(fetchImpl = fetch) {
     },
 
     async createPlaylist(account, name) {
-      const body = { Name: name, UserId: account.secret.userId, MediaType: "Audio", Ids: [] }
+      const body = { Name: name, UserId: account.secret.userId, MediaType: "Audio", Ids: [], IsPublic: false }
       const id = (await call(account, "/Playlists", { method: "POST", body }))?.Id
       if (!id) throw new ServerError("failed", "the server did not return the new playlist")
       return String(id)

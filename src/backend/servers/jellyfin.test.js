@@ -97,7 +97,11 @@ describe("requests", () => {
     const request = streamRequest(account, { remoteId: "a", container: "m4a", bitDepth: 16 }, { timeOffset: 30.7 })
     const url = new URL(request.url)
     expect(url.pathname).toBe("/Audio/a/stream.flac")
-    expect(Object.fromEntries(url.searchParams)).toEqual({ static: "false", audioCodec: "flac", startTimeTicks: "300000000" })
+    const { playSessionId, ...query } = Object.fromEntries(url.searchParams)
+    expect(query).toEqual({ static: "false", audioCodec: "flac", startTimeTicks: "300000000" })
+    // a new session each time, or Jellyfin answers a seek with the file it already converted
+    const again = new URL(streamRequest(account, { remoteId: "a", container: "m4a", bitDepth: 16 }, { timeOffset: 60 }).url)
+    expect(again.searchParams.get("playSessionId")).not.toBe(playSessionId)
   })
   it("asks for the album image", () => {
     expect(coverRequest(account, "al").url).toBe("http://h/Items/al/Images/Primary")
@@ -146,5 +150,46 @@ describe("likes and playlists", () => {
     await adapter.removeFromPlaylist(account, "p", "a")
     const [method, , query] = calls.at(-1)
     expect([method, query.get("entryIds")]).toEqual(["DELETE", "e1"])
+  })
+})
+
+describe("a reply that cannot be read", () => {
+  const full = () => json({ Items: Array.from({ length: 500 }, (_, i) => item({ Id: `i${i}` })) })
+  const cutOff = () => new Response(new ReadableStream({ start: (c) => c.error(new TypeError("terminated")) }))
+  // Ending the list early would make sync delete every song not yet listed.
+  it.each([
+    ["cut off", cutOff],
+    ["not JSON", () => new Response('{"Items":[')],
+    ["an HTML page", () => new Response("<html>")],
+    ["empty", () => new Response("")],
+    ["without Items", () => json({})],
+  ])("fails the listing when page two is %s", async (_name, second) => {
+    await expect(collect(createJellyfin(fetching(full(), second())))).rejects.toMatchObject({ name: "ServerError" })
+  })
+})
+
+describe("what the server is told", () => {
+  it("reports one play, stopped at the start", async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 204 }))
+    await createJellyfin(fetch).scrobble(account, "a")
+    expect(fetch.mock.calls.map(([url, init]) => [new URL(url).pathname, JSON.parse(init.body)])).toEqual([
+      ["/Sessions/Playing", { ItemId: "a" }],
+      ["/Sessions/Playing/Stopped", { ItemId: "a", PositionTicks: 0 }],
+    ])
+  })
+  it("keeps a new playlist private", async () => {
+    const fetch = vi.fn(async () => json({ Id: "p" }))
+    await createJellyfin(fetch).createPlaylist(account, "Road")
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ Name: "Road", IsPublic: false })
+  })
+})
+
+describe("an address the server redirects", () => {
+  const redirected = (response, url) => Object.defineProperty(response, "url", { value: url })
+  it("signs in at, and returns, the address it landed on", async () => {
+    const fetch = fetching(redirected(info(), "https://h/jf/System/Info/Public"), json({ AccessToken: "TOK", User: { Id: "u1" } }))
+    const result = await createJellyfin(fetch).signIn("http://h/jf", "me", "pw")
+    expect(fetch.mock.calls[1][0]).toBe("https://h/jf/Users/AuthenticateByName")
+    expect(result.url).toBe("https://h/jf")
   })
 })
