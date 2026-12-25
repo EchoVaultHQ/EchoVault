@@ -1,6 +1,7 @@
 import chokidar from "chokidar"
 import { BrowserWindow } from "electron"
 import { syncFiles } from "./scanner.js"
+import { markDuplicates } from "../servers/duplicates.js"
 import { promoteLocationOrDeleteTrack } from "./trackDedupe.js"
 import { GET_FOLDER_PATHS } from "../db/queries.js"
 import log from "../../logger.js"
@@ -32,7 +33,10 @@ function importSoon(db, filePath) {
       flushing = null
       const files = [...pending]
       pending.clear()
-      if (files.length) return syncFiles(db, files).then(libraryChanged)
+      if (files.length) return syncFiles(db, files).then(() => {
+        markDuplicates(db)
+        libraryChanged()
+      })
     })
     .catch((err) => log.warn("watchFolders :: import failed ::", err.message))
   return flushing

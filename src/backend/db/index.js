@@ -154,6 +154,20 @@ export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db"
     db.prepare(stmt).run()
   }
 
+  // A winning copy that goes away hands what the listener did to it back to a
+  // hidden copy, whichever code path deletes it.
+  db.exec(`
+    CREATE TRIGGER IF NOT EXISTS tracks_unshadow BEFORE DELETE ON tracks
+    WHEN EXISTS (SELECT 1 FROM tracks WHERE shadowed_by = OLD.id)
+    BEGIN
+      UPDATE tracks SET isLiked = OLD.isLiked, noOfPlays = OLD.noOfPlays, last_played_at = OLD.last_played_at
+        WHERE id = (SELECT MIN(id) FROM tracks WHERE shadowed_by = OLD.id);
+      INSERT OR IGNORE INTO playlist_tracks (playlist_id, track_id, added_at)
+        SELECT playlist_id, (SELECT MIN(id) FROM tracks WHERE shadowed_by = OLD.id), added_at
+        FROM playlist_tracks WHERE track_id = OLD.id;
+    END;
+  `)
+
   log.info("InitDB :: SQLite initialized at :: End :: ", dbPath)
   return db
 }

@@ -74,6 +74,7 @@ export function mergeTrackIntoCanonical(db, canonical, duplicate) {
     db.prepare(REPOINT_PLAYLIST_TRACKS).run(canonical.id, duplicate.id)
     db.prepare(REPOINT_TRACK_LOCATIONS).run(canonical.id, duplicate.id)
     db.prepare(INSERT_TRACK_LOCATION).run(canonical.id, duplicate.folder_id, duplicate.file_path, duplicate.file_size)
+    db.prepare("UPDATE tracks SET shadowed_by = ? WHERE shadowed_by = ?").run(canonical.id, duplicate.id)
     db.prepare(DELETE_TRACK_BY_ID).run(duplicate.id)
   })
 

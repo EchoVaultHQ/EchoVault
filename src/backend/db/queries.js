@@ -23,7 +23,7 @@ export const GET_FOLDER_REMOVAL_IMPACT = `
   FROM tracks t
   WHERE t.folder_id = (SELECT id FROM folders WHERE path = ?)
 `
-export const GET_TOTAL_TRACK_COUNT = `SELECT COUNT(*) AS total FROM tracks`
+export const GET_TOTAL_TRACK_COUNT = `SELECT COUNT(*) AS total FROM tracks WHERE shadowed_by IS NULL`
 export const UPDATE_FOLDER_LAST_SCANNED = `
   UPDATE folders SET last_scanned_at = datetime('now') WHERE id = ?
 `
@@ -43,11 +43,11 @@ export const GET_FOLDER_ID_BY_PATH = `
 `
 
 //  Tracks
-export const GET_TRACKS = `SELECT * FROM tracks ORDER BY LOWER(title)`
-export const GET_RECENT_TRACKS = `SELECT * FROM tracks ORDER BY id DESC LIMIT 15`
-export const GET_LIKED_TRACKS = `SELECT * FROM tracks WHERE isLiked=1 ORDER BY LOWER(title)`
+export const GET_TRACKS = `SELECT * FROM tracks WHERE shadowed_by IS NULL ORDER BY LOWER(title)`
+export const GET_RECENT_TRACKS = `SELECT * FROM tracks WHERE shadowed_by IS NULL ORDER BY id DESC LIMIT 15`
+export const GET_LIKED_TRACKS = `SELECT * FROM tracks WHERE isLiked=1 AND shadowed_by IS NULL ORDER BY LOWER(title)`
 export const UPDATE_LIKE = `UPDATE tracks SET isLiked = ? WHERE id = ?`
-export const GET_ENHANCED_TRACKS = `SELECT * FROM tracks WHERE isEnhanced=1 ORDER BY LOWER(title)`
+export const GET_ENHANCED_TRACKS = `SELECT * FROM tracks WHERE isEnhanced=1 AND shadowed_by IS NULL ORDER BY LOWER(title)`
 export const MARK_TRACK_ENHANCED = `UPDATE tracks SET isEnhanced = 1 WHERE file_path = ?`
 export const DELETE_TRACK_BY_PATH = `DELETE FROM tracks WHERE file_path=?`
 export const GET_TRACK_PATHS_BY_FOLDER = `
@@ -176,22 +176,24 @@ export const GET_METADATA_DUPLICATE_GROUPS = `
 // queries
 
 export const GET_ORDERED_TRACKS = `
-  SELECT * FROM tracks 
-  ORDER BY title ASC 
+  SELECT * FROM tracks
+  WHERE shadowed_by IS NULL
+  ORDER BY title ASC
   LIMIT ?
 `
 export const SEARCH_TRACKS = `
   SELECT *
   FROM tracks
-  WHERE LOWER(title) LIKE ?
+  WHERE shadowed_by IS NULL
+    AND (LOWER(title) LIKE ?
      OR LOWER(artist) LIKE ?
-     OR LOWER(album) LIKE ?
+     OR LOWER(album) LIKE ?)
   ORDER BY LOWER(title)
 `
 export const SEARCH_TRACKS_BY_ARTIST = `
   SELECT *
   FROM tracks
-  WHERE artist_id = ?
+  WHERE artist_id = ? AND shadowed_by IS NULL
     AND (
       LOWER(title) LIKE ?
       OR LOWER(artist) LIKE ?
@@ -233,13 +235,14 @@ export const GET_ARTISTS = `
     ), 0) AS lossy_count,
     COALESCE(MAX(t.id), 0) AS last_track_id
   FROM artists a
-  LEFT JOIN tracks t ON t.artist_id = a.id
+  LEFT JOIN tracks t ON t.artist_id = a.id AND t.shadowed_by IS NULL
   GROUP BY a.id
+  HAVING COUNT(t.id) > 0 OR NOT EXISTS (SELECT 1 FROM tracks h WHERE h.artist_id = a.id)
   ORDER BY a.name
 `
 export const GET_TRACKS_BY_ARTIST = `
   SELECT * FROM tracks
-  WHERE artist_id = ?
+  WHERE artist_id = ? AND shadowed_by IS NULL
   ORDER BY album, title
 `
 export const INSERT_ARTIST_IF_NOT_EXISTS = `
@@ -269,14 +272,14 @@ export const INCREMENT_PLAY_COUNT = `
 
 export const GET_RECENTLY_PLAYED = `
   SELECT * FROM tracks
-  WHERE last_played_at IS NOT NULL
+  WHERE last_played_at IS NOT NULL AND shadowed_by IS NULL
   ORDER BY last_played_at DESC
   LIMIT 6
 `
 
 export const GET_TOP_PLAYED_TRACKS = `
   SELECT * FROM tracks 
-  WHERE noOfPlays > 0
+  WHERE noOfPlays > 0 AND shadowed_by IS NULL
   ORDER BY noOfPlays DESC 
   LIMIT 10
 `
@@ -287,7 +290,7 @@ export const GET_TOP_PLAYED_ARTISTS = `
     SUM(noOfPlays) as totalPlays,
     COUNT(*) as trackCount
   FROM tracks 
-  WHERE artist IS NOT NULL AND noOfPlays > 0
+  WHERE artist IS NOT NULL AND noOfPlays > 0 AND shadowed_by IS NULL
   GROUP BY artist 
   ORDER BY totalPlays DESC 
   LIMIT 10
