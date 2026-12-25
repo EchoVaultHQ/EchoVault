@@ -282,6 +282,35 @@
   "settings": {
     "title": "Settings",
     "connectors": {
+      "servers": "Music servers",
+      "navidrome": {
+        "title": "Navidrome",
+        "description": "Stream your Navidrome library alongside your local files."
+      },
+      "server": {
+        "address": "Server address",
+        "username": "Username",
+        "password": "Password",
+        "connect": "Connect",
+        "unencrypted": "This address is not HTTPS, so your password is sent unencrypted.",
+        "connected": "Connected to {name} as {username}",
+        "songs": "{count} songs",
+        "lastSync": "Last synced {when}",
+        "neverSynced": "Not synced yet",
+        "syncing": "Syncing… {count} songs",
+        "syncNow": "Sync now",
+        "disconnect": "Disconnect",
+        "confirmDisconnect": "Removes {songs} songs from your library, including {liked} liked and {inPlaylists} in playlists.",
+        "disconnectYes": "Yes, disconnect",
+        "disconnectNo": "Keep it",
+        "signInAgain": "Sign in again",
+        "errors": {
+          "auth": "Wrong username or password.",
+          "unreachable": "The server did not answer. Check the address.",
+          "wrong-type": "That address is not a {type} server.",
+          "failed": "The server reported an error. Try again."
+        }
+      },
       "title": "Connectors",
       "description": "Online lookups and scrobbling. Nothing is sent until you turn it on.",
       "all": "All connectors",
@@ -1234,5 +1263,19 @@
     },
     "emptyHome": "Nothing to show yet",
     "emptyLibrary": "Nothing here yet"
+  },
+  "sources": {
+    "local": "Local files",
+    "songs": "Songs",
+    "albums": "Albums",
+    "artists": "Artists",
+    "syncNow": "Sync now",
+    "offline": "Offline",
+    "signedOut": "Sign in again",
+    "syncing": "Syncing…",
+    "count": "{count} songs",
+    "onServer": "On a music server",
+    "empty": "No songs from this source yet.",
+    "nav": "Sources"
   }
 }

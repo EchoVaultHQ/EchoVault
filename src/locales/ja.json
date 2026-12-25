@@ -282,6 +282,35 @@
   "settings": {
     "title": "設定",
     "connectors": {
+      "servers": "音楽サーバー",
+      "navidrome": {
+        "title": "Navidrome",
+        "description": "Navidrome のライブラリをローカルの曲と一緒に再生します。"
+      },
+      "server": {
+        "address": "サーバーのアドレス",
+        "username": "ユーザー名",
+        "password": "パスワード",
+        "connect": "接続",
+        "unencrypted": "HTTPS ではないため、パスワードは暗号化されずに送信されます。",
+        "connected": "{username} として {name} に接続中",
+        "songs": "{count} 曲",
+        "lastSync": "最終同期 {when}",
+        "neverSynced": "未同期",
+        "syncing": "同期中… {count} 曲",
+        "syncNow": "今すぐ同期",
+        "disconnect": "接続を解除",
+        "confirmDisconnect": "ライブラリから {songs} 曲を削除します（お気に入り {liked} 曲、プレイリスト内 {inPlaylists} 曲を含む）。",
+        "disconnectYes": "解除する",
+        "disconnectNo": "キャンセル",
+        "signInAgain": "もう一度サインインしてください",
+        "errors": {
+          "auth": "ユーザー名またはパスワードが違います。",
+          "unreachable": "サーバーが応答しません。アドレスを確認してください。",
+          "wrong-type": "そのアドレスは {type} サーバーではありません。",
+          "failed": "サーバーでエラーが発生しました。もう一度お試しください。"
+        }
+      },
       "title": "連携サービス",
       "description": "オンライン検索とスクロブル。オンにするまで何も送信されません。",
       "all": "すべてのコネクター",
@@ -1234,5 +1263,19 @@
     },
     "emptyHome": "まだ表示するものがありません",
     "emptyLibrary": "まだ何もありません"
+  },
+  "sources": {
+    "local": "ローカルファイル",
+    "songs": "曲",
+    "albums": "アルバム",
+    "artists": "アーティスト",
+    "syncNow": "今すぐ同期",
+    "offline": "オフライン",
+    "signedOut": "もう一度サインインしてください",
+    "syncing": "同期中…",
+    "count": "{count} 曲",
+    "onServer": "音楽サーバー上の曲",
+    "empty": "このソースの曲はまだありません。",
+    "nav": "ソース"
   }
 }

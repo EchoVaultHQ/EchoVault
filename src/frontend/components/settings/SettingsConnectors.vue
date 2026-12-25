@@ -3,7 +3,7 @@
     <!-- one integration, opened from its tile -->
     <template v-if="open">
       <BackLink ref="backEl" @click="show('')">{{ t("settings.connectors.all") }}</BackLink>
-      <component :is="open.view" />
+      <component :is="open.view" v-bind="open.props" />
     </template>
 
     <template v-else>
@@ -64,7 +64,7 @@
 <script setup>
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
-import { ChevronRight, Terminal } from "@lucide/vue"
+import { ChevronRight, Server, Terminal } from "@lucide/vue"
 import { BRAND_MARKS } from "./brandMarks.js"
 import { useLastfmStore } from "../../store/lastfm.js"
 import { useAppleStore } from "../../store/apple.js"
@@ -78,15 +78,36 @@ import { useSubView } from "./useSubView.js"
 import LastfmCard from "./LastfmCard.vue"
 import AppleMusicCard from "./AppleMusicCard.vue"
 import CliCard from "./CliCard.vue"
+import ServerCard from "./ServerCard.vue"
+import { useSourcesStore } from "../../store/sources.js"
 
 const { t } = useI18n()
 const { view, show, backEl } = useSubView()
 const lastfm = useLastfmStore()
 const apple = useAppleStore()
 const cli = ref(null)
+const sourcesStore = useSourcesStore()
+
+function serverTile(type) {
+  const server = sourcesStore.servers.find((s) => s.type === type)
+  return {
+    id: type,
+    name: t(`settings.connectors.${type}.title`),
+    icon: Server,
+    view: ServerCard,
+    props: { type },
+    on: Boolean(server) && server.status !== "signed-out",
+    status: !server
+      ? t("settings.connectors.notConnected")
+      : server.status === "signed-out"
+        ? t("settings.connectors.server.signInAgain")
+        : server.name,
+  }
+}
 
 onMounted(async () => {
   lastfm.fetchStatus()
+  sourcesStore.load().catch((err) => window.api?.warn?.(`connectors :: server list failed: ${err?.message || err}`))
   apple.fetchStatus().catch((err) => window.api?.warn?.(`connectors :: apple status failed: ${err?.message || err}`))
   try {
     cli.value = await window.api.cli.status()
@@ -103,6 +124,11 @@ const lastfmStatus = computed(() => {
 
 // A new integration is one entry here (plus its view).
 const groups = computed(() => [
+  {
+    id: "servers",
+    title: t("settings.connectors.servers"),
+    items: [serverTile("navidrome")],
+  },
   {
     id: "services",
     title: t("settings.connectors.services"),
