@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from "vitest"
 import { buildServerStreamResponse, getServerLyrics } from "./stream.js"
+import { fetchLyricsFromLrclib } from "../utils/lrclibClient.js"
 import { isServerPath, parseServerPath, serverStreamUrl } from "../../frontend/utils/sourcePath.js"
 
 vi.mock("../utils/lrclibClient.js", () => ({
@@ -64,6 +65,18 @@ describe("getServerLyrics", () => {
     const none = { streamTarget: () => target() }
     expect(await getServerLyrics(none, "server://1/x")).toMatchObject({ text: "online", source: "online" })
     expect(await getServerLyrics(none, "server://1/x", { fetchOnline: false })).toMatchObject({ text: null })
+  })
+
+  it("still looks online when the server's lyrics call fails", async () => {
+    const service = { streamTarget: () => target({ lyrics: async () => { throw new Error("server error 0") } }) }
+    expect(await getServerLyrics(service, "server://1/x")).toMatchObject({ text: "online", source: "online" })
+  })
+
+  it("retries with the first artist when the joined artist string finds nothing", async () => {
+    fetchLyricsFromLrclib.mockResolvedValueOnce({ lyrics: null, reason: "not-found" })
+    const joined = { ...target(), track: { remoteId: "x", title: "T", artist: "A/ B • A" } }
+    expect(await getServerLyrics({ streamTarget: () => joined }, "server://1/x")).toMatchObject({ source: "online" })
+    expect(fetchLyricsFromLrclib).toHaveBeenLastCalledWith(expect.objectContaining({ artist: "A" }))
   })
 })
 

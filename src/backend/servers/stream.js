@@ -108,16 +108,22 @@ export async function getServerLyrics(service, filePath, { fetchOnline = true } 
   try {
     const own = await adapter.lyrics(account, track.remoteId)
     if (own) return { ...own, source: "server" }
-    if (!fetchOnline) return empty
-    const { lyrics, reason } = await fetchLyricsFromLrclib({
-      artist: track.artist,
-      title: track.title,
-      album: track.album,
-      duration: track.duration,
-    })
+  } catch (err) {
+    log.warn("lyrics :: server lookup failed, trying online ::", err.message)
+  }
+  if (!fetchOnline) return empty
+
+  try {
+    const query = { artist: track.artist, title: track.title, album: track.album, duration: track.duration }
+    let { lyrics, reason } = await fetchLyricsFromLrclib(query)
+    // Servers join several artists into one string, which the lookup rarely knows.
+    const first = String(track.artist ?? "").split(/\/\s|\s•\s|;/)[0].trim()
+    if (!lyrics && first && first !== track.artist) {
+      ;({ lyrics, reason } = await fetchLyricsFromLrclib({ ...query, artist: first }))
+    }
     return lyrics ? { ...lyrics, source: "online" } : { ...empty, reason }
   } catch (err) {
-    log.warn("lyrics :: server lookup failed ::", err.message)
+    log.warn("lyrics :: online lookup failed ::", err.message)
     return empty
   }
 }
