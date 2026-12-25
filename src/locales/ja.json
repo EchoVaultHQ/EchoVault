@@ -1322,12 +1322,13 @@
       "unreachable": "YouTube Music に接続できませんでした。接続を確認してください。",
       "failed": "YouTube Music がリクエストを拒否しました。"
     },
-    "signedInHint": "YouTube Music の曲は上の検索バーから検索できます。高く評価した曲とプレイリストは下にあります。",
     "loading": "読み込み中…",
     "signingIn": "開いたブラウザでログインしてください。30秒ほどで自動的に閉じます。YouTube Music が表示されたら手動で閉じてもかまいません。",
     "signInError": {
       "failed": "ログインが完了しませんでした。",
       "no-browser": "ログインには Chrome、Edge、Brave、Chromium、Firefox のいずれかが必要です。"
-    }
+    },
+    "library": "ライブラリ",
+    "play": "再生"
   }
 }

@@ -25,13 +25,15 @@ function artwork(thumbnails = []) {
   return largest ? largest.url.replace(/=w\d+-h\d+/, "=w544-h544") : null
 }
 
+const thumbs = (item) => item.thumbnails ?? item.thumbnail?.contents ?? item.thumbnail
+
 export function toTrack(item) {
-  const cover = artwork(item.thumbnails)
+  const cover = artwork(thumbs(item))
   return {
     file_path: `youtube://${item.id}`,
     source: "youtube",
     video_id: item.id,
-    title: item.title || "",
+    title: String(item.title ?? ""),
     // joined as the music servers join them
     artist: (item.artists ?? item.authors ?? []).map((a) => a.name).join(" • "),
     album: item.album?.name || "",
@@ -39,6 +41,24 @@ export function toTrack(item) {
     cover,
     coverDataUrl: cover, // what the player, queue and mini player draw
   }
+}
+
+// A feed entry as a playable song or an openable card; anything else is null.
+function toEntry(item) {
+  const kind = item.item_type
+  if (!item.id) return null
+  if (kind === "song" || kind === "video") return { kind: "song", ...toTrack(item) }
+  if (kind !== "album" && kind !== "playlist") return null
+  return { kind, id: item.id, title: String(item.title ?? ""), subtitle: String(item.subtitle ?? ""), cover: artwork(thumbs(item)) }
+}
+
+async function allTracks(page) {
+  const tracks = []
+  for (let n = 0; page && n < MAX_PAGES; n++) {
+    tracks.push(...(page.items ?? []).filter((item) => item.id).map(toTrack))
+    page = page.has_continuation ? await page.getContinuation() : null
+  }
+  return tracks
 }
 
 // One session, created on first use. A failed creation is not kept.
@@ -86,18 +106,50 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
       return sections
         .flatMap((section) => section.items ?? section.contents ?? [])
         .filter((item) => item.item_type === "playlist" && item.id && !LIKED.test(item.id))
-        .map((item) => ({ id: item.id, title: item.title.toString() }))
+        .map((item) => ({
+          id: item.id,
+          title: item.title.toString(),
+          subtitle: String(item.subtitle ?? ""),
+          cover: artwork(thumbs(item)),
+        }))
     })
 
-  const playlist = (id) =>
-    asAccount(async (yt) => {
-      let page = await yt.music.getPlaylist(String(id))
-      const tracks = []
-      for (let n = 0; page && n < MAX_PAGES; n++) {
-        tracks.push(...(page.items ?? []).filter((item) => item.id).map(toTrack))
-        page = page.has_continuation ? await page.getContinuation() : null
-      }
-      return tracks
+  const playlist = (id) => asAccount(async (yt) => allTracks(await yt.music.getPlaylist(String(id))))
+
+  async function asGuest(read) {
+    try {
+      return await read(await guest())
+    } catch (err) {
+      throw failure(err)
+    }
+  }
+
+  // What a listener with no library of their own can browse.
+  const explore = () =>
+    asGuest(async (yt) => {
+      const feeds = await Promise.allSettled([yt.music.getHomeFeed(), yt.music.getExplore()])
+      if (feeds.every((f) => f.status === "rejected")) throw feeds[0].reason
+      return feeds
+        .flatMap((f) => f.value?.sections ?? [])
+        .map((section) => ({
+          title: String(section.header?.title ?? ""),
+          items: [...(section.contents ?? [])].map(toEntry).filter(Boolean),
+        }))
+        .filter((section) => section.title && section.items.length)
+    })
+
+  // A public album or playlist from explore.
+  const collection = (id, kind) =>
+    asGuest(async (yt) => {
+      if (kind !== "album") return allTracks(await yt.music.getPlaylist(String(id)))
+      const { header, contents = [] } = await yt.music.getAlbum(String(id))
+      const cover = artwork(header?.thumbnail?.contents)
+      const album = String(header?.title ?? "")
+      const by = String(header?.strapline_text_one ?? "")
+      return [...contents]
+        .filter((item) => item.id)
+        .map(toTrack)
+        .map((track) => ({ ...track, artist: track.artist || by, album, cover, coverDataUrl: cover }))
     })
 
   async function search(query) {
@@ -140,5 +192,5 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
     throw failure(last)
   }
 
-  return { search, resolve, playlists, playlist }
+  return { search, resolve, playlists, playlist, explore, collection }
 }

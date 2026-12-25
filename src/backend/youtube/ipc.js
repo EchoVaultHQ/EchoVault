@@ -51,6 +51,8 @@ export function registerYouTubeHandlers() {
   ipcMain.handle("youtube:sign-out", () => credentials.remove("account"))
   ipcMain.handle("youtube:playlists", () => reply("playlists", () => service.playlists()))
   ipcMain.handle("youtube:playlist", (_e, id) => reply("tracks", () => service.playlist(id)))
+  ipcMain.handle("youtube:explore", () => reply("sections", () => service.explore()))
+  ipcMain.handle("youtube:collection", (_e, id, kind) => reply("tracks", () => service.collection(id, kind)))
   ipcMain.handle("youtube:lyrics", (_e, track, options) => getYouTubeLyrics(track, options))
   ipcMain.handle("youtube:search", async (_e, query) => {
     try {

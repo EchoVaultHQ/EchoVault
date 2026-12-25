@@ -135,7 +135,7 @@ describe("library", () => {
 
   it("lists the account's playlists, without liked songs or albums", async () => {
     const { youtube } = setupSigned()
-    expect(await youtube.playlists()).toEqual([{ id: "VLPL1", title: "Mix" }])
+    expect(await youtube.playlists()).toEqual([expect.objectContaining({ id: "VLPL1", title: "Mix" })])
   })
 
   it("reads every page of the library", async () => {
@@ -172,5 +172,54 @@ describe("library", () => {
     const { youtube, account } = setupSigned()
     account.music.getLibrary.mockRejectedValue(new Error("Request failed with status code 401"))
     await expect(youtube.playlists()).rejects.toMatchObject({ code: "signed-out" })
+  })
+})
+
+describe("createYouTube explore", () => {
+  const thumb = [{ width: 60, url: "https://x/a=w60-h60" }]
+  const song = { item_type: "song", id: "s1", title: "Song", artists: [{ name: "A" }], thumbnails: thumb }
+  const album = { item_type: "album", id: "MPREb1", title: { toString: () => "Album" }, subtitle: { toString: () => "Single • A" }, thumbnail: thumb }
+  const shelf = (title, contents) => ({ header: { title: { toString: () => title } }, contents })
+  const make = (music) => {
+    const createInnertube = vi.fn(async () => ({ music }))
+    return { createInnertube, youtube: createYouTube({ createInnertube, getCookie: () => "c" }) }
+  }
+
+  it("returns the guest shelves of songs, albums and playlists, dropping the rest", async () => {
+    const { youtube, createInnertube } = make({
+      getHomeFeed: async () => ({ sections: [shelf("Mixes", [song]), { contents: [] }] }),
+      getExplore: async () => ({ sections: [shelf("New", [album, { id: undefined }]), shelf("Moods", [{}])] }),
+    })
+    const sections = await youtube.explore()
+    expect(sections.map((s) => s.title)).toEqual(["Mixes", "New"])
+    expect(sections[0].items[0]).toMatchObject({ kind: "song", video_id: "s1", artist: "A" })
+    expect(sections[1].items).toEqual([{ kind: "album", id: "MPREb1", title: "Album", subtitle: "Single • A", cover: "https://x/a=w544-h544" }])
+    expect(createInnertube).toHaveBeenCalledWith() // never the account
+  })
+
+  it("still shows one feed when the other fails", async () => {
+    const { youtube } = make({
+      getHomeFeed: async () => Promise.reject(new Error("no")),
+      getExplore: async () => ({ sections: [shelf("New", [album])] }),
+    })
+    expect(await youtube.explore()).toHaveLength(1)
+  })
+
+  it("opens an album, filling each song from the album's header", async () => {
+    const { youtube } = make({
+      getAlbum: async () => ({
+        header: { title: { toString: () => "Album" }, strapline_text_one: { toString: () => "Band" }, thumbnail: { contents: thumb } },
+        contents: [{ item_type: "video", id: "v1", title: "One", artists: [] }],
+      }),
+    })
+    expect(await youtube.collection("MPREb1", "album")).toEqual([
+      expect.objectContaining({ video_id: "v1", artist: "Band", album: "Album", cover: "https://x/a=w544-h544" }),
+    ])
+  })
+
+  it("opens a public playlist without the account", async () => {
+    const { youtube, createInnertube } = make({ getPlaylist: async () => ({ items: [song], has_continuation: false }) })
+    expect(await youtube.collection("VLx", "playlist")).toHaveLength(1)
+    expect(createInnertube).toHaveBeenCalledWith()
   })
 })

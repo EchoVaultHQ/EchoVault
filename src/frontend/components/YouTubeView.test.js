@@ -11,12 +11,15 @@ let player
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  window.location.hash = "#/"
   window.api.youtube = {
     status: vi.fn(async () => ({ signedIn: false })),
     signIn: vi.fn(async () => ({ ok: true })),
     signOut: vi.fn(async () => {}),
     playlists: vi.fn(async () => ({ ok: true, playlists: [{ id: "VLPL1", title: "Mix" }] })),
     playlist: vi.fn(async () => ({ ok: true, tracks: [song("p")] })),
+    explore: vi.fn(async () => ({ ok: true, sections: [] })),
+    collection: vi.fn(async () => ({ ok: true, tracks: [song("c")] })),
   }
   player = usePlayerStore()
 })
@@ -74,6 +77,9 @@ describe("YouTubeView account", () => {
     const wrapper = mountWithPlugins(YouTubeView)
     await flushPromises()
     await button(wrapper, "Liked songs").trigger("click")
+    await flushPromises()
+    await wrapper.find(".back").trigger("click")
+    await flushPromises()
     await button(wrapper, "Mix").trigger("click")
     await flushPromises()
     late({ ok: true, tracks: [song("x"), song("y")] })
@@ -106,5 +112,53 @@ describe("YouTubeView account", () => {
     await flushPromises()
     expect(window.api.youtube.signOut).toHaveBeenCalled()
     expect(button(wrapper, "Liked songs")).toBeUndefined()
+  })
+})
+
+describe("YouTubeView explore", () => {
+  const sections = [
+    { title: "Trending", items: [{ kind: "song", ...song("a") }, { kind: "song", ...song("b") }] },
+    { title: "New albums", items: [{ kind: "album", id: "MPREb1", title: "Fresh", subtitle: "Single", cover: "" }] },
+  ]
+  beforeEach(() => (window.api.youtube.explore = vi.fn(async () => ({ ok: true, sections }))))
+
+  it("shows a guest the explore shelves, and plays a song shelf from the card", async () => {
+    const play = vi.spyOn(player, "playQueue").mockResolvedValue()
+    const wrapper = mountWithPlugins(YouTubeView)
+    await flushPromises()
+    expect(wrapper.text()).toContain("Trending")
+    expect(wrapper.text()).toContain("New albums")
+    expect(wrapper.text()).not.toContain("Your library")
+    await wrapper.findAll(".entity-card")[1].trigger("click")
+    expect(play).toHaveBeenCalledWith([song("a"), song("b")], 1)
+  })
+
+  it("opens an album card, and comes back", async () => {
+    const wrapper = mountWithPlugins(YouTubeView)
+    await flushPromises()
+    await wrapper.findAll(".entity-card")[2].trigger("click")
+    await flushPromises()
+    expect(window.api.youtube.collection).toHaveBeenCalledWith("MPREb1", "album")
+    expect(wrapper.findAll(".yt-row")).toHaveLength(1)
+    await wrapper.find(".back").trigger("click")
+    await flushPromises()
+    expect(wrapper.text()).toContain("Trending")
+  })
+
+  it("puts the signed-in library above explore", async () => {
+    window.api.youtube.status = vi.fn(async () => ({ signedIn: true }))
+    const wrapper = mountWithPlugins(YouTubeView)
+    await flushPromises()
+    expect(wrapper.findAll("h2").map((h) => h.text())).toEqual(["Your library", "Trending", "New albums"])
+  })
+
+  it("offers a retry when explore cannot be loaded", async () => {
+    window.api.youtube.explore.mockResolvedValueOnce({ ok: false, error: "unreachable" })
+    const wrapper = mountWithPlugins(YouTubeView)
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toContain("Couldn't reach YouTube Music")
+    await wrapper.findAll("button").find((b) => b.text() === "Try again").trigger("click")
+    await flushPromises()
+    expect(wrapper.text()).toContain("Trending")
   })
 })
