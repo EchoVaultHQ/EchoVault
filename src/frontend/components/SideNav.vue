@@ -263,6 +263,7 @@ const appleStore = useAppleStore()
 const STATE_KEYS = { offline: "sources.offline", "signed-out": "sources.signedOut", syncing: "sources.syncing" }
 function sourceMeta(source) {
   if (source.id === "local") return t("sources.onThisComputer")
+  if (source.id === "youtube") return t("youtube.meta")
   if (STATE_KEYS[source.status]) return t(STATE_KEYS[source.status])
   const count = sourcesStore.servers.find((s) => String(s.id) === source.id)?.songCount
   return t("sources.count", { count: count ?? 0 })
@@ -273,7 +274,7 @@ const sourceRows = computed(() => [
     .filter((s) => s.id !== "apple")
     .map((s) => ({
       id: s.id,
-      to: `/source/${s.id}`,
+      to: s.view ?? `/source/${s.id}`,
       label: s.name || t("sources.local"),
       meta: sourceMeta(s),
       ...(s.id === "local" ? { icon: HardDrive } : { icon: BrandMark, iconProps: { type: s.type } }),
@@ -314,7 +315,7 @@ const shownPlaylists = computed(() => {
 
 // The sliding chip follows the page; an open panel only tints its button.
 const activePanel = computed(() => {
-  if (["/source", "/apple", "/media"].some(isActive)) return "sources"
+  if (["/source", "/youtube", "/apple", "/media"].some(isActive)) return "sources"
   return isActive("/playlists") ? "playlists" : null
 })
 

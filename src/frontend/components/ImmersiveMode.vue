@@ -54,6 +54,7 @@
             <MicVocal :size="22" />
           </button>
           <button
+            v-if="player.currentTrack?.source !== 'youtube' || youtube.signedIn"
             type="button"
             class="icon-btn like-btn"
             :class="{ liked: player.currentTrack?.isLiked }"
@@ -93,6 +94,7 @@ import { useI18n } from "vue-i18n"
 import { ChevronDown, Heart, MicVocal, X } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
 import { useLyricsSync, useTrackLike } from "../utils/playerUtils.js"
+import { useYouTubeLibrary } from "../store/youtubeLibrary.js"
 import { useIdle } from "../utils/useIdle.js"
 import ImmersiveStage from "./immersive/ImmersiveStage.vue"
 import ImmersiveControls from "./immersive/ImmersiveControls.vue"
@@ -106,6 +108,7 @@ const player = usePlayerStore()
 
 const { hasLyrics, plainLyricLines, visibleWindow } = useLyricsSync(player, 1)
 const { toggleLikedSong } = useTrackLike(player, t)
+const youtube = useYouTubeLibrary()
 const { idle } = useIdle(3000)
 
 const isSynced = computed(() => Boolean(player.lyrics?.synchronized && player.lyrics.timestamps?.length))

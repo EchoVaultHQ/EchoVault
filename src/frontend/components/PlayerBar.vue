@@ -90,6 +90,7 @@
           <span v-else class="artist-name" :title="artistName">{{ artistName }}</span>
         </div>
         <button
+          v-if="player.currentTrack?.source !== 'youtube' || youtube.signedIn"
           type="button"
           class="icon-btn like-btn"
           :class="{ 'is-liked': player.currentTrack?.isLiked, active: player.currentTrack?.isLiked }"
@@ -100,6 +101,16 @@
           @click="toggleLikedSong()"
         >
           <Heart :size="17" :fill="player.currentTrack?.isLiked ? 'currentColor' : 'none'" aria-hidden="true" />
+        </button>
+        <button
+          v-if="player.currentTrack?.source === 'youtube' && youtube.signedIn"
+          type="button"
+          class="icon-btn add-btn"
+          :aria-label="t('playlistPicker.title')"
+          :title="t('playlistPicker.title')"
+          @click="picker.show(player.currentTrack)"
+        >
+          <ListPlus :size="17" aria-hidden="true" />
         </button>
       </div>
 
@@ -307,6 +318,9 @@
 </template>
 
 <script setup>
+import { ListPlus } from "@lucide/vue"
+import { useYouTubeLibrary } from "../store/youtubeLibrary.js"
+import { usePlaylistPickerStore } from "../store/playlistPicker.js"
 import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue"
 import { usePlayerStore } from "../store/player.js"
 import { useLayoutStore } from "../store/layout.js"
@@ -410,6 +424,8 @@ const {
 } = useProgressBar(player)
 const { togglePlay, playPreviousTrack, playNextTrack } =
   usePlaybackControls(player)
+const youtube = useYouTubeLibrary()
+const picker = usePlaylistPickerStore()
 const { toggleLikedSong } = useTrackLike(player, t)
 const likeLabel = computed(() => {
   const track = player.currentTrack

@@ -45,6 +45,8 @@ export const useSourcesStore = defineStore("sources", () => {
       status: s.status,
       capabilities: ["sync"],
     })),
+    // Always there: searching and playing need no account.
+    { id: "youtube", type: "youtube", name: "YouTube Music", icon: "youtube", status: "ok", capabilities: [], view: "/youtube" },
     ...(useAppleStore().signedIn
       ? [{ id: "apple", type: "apple", name: "Apple Music", icon: "apple", status: "ok", capabilities: [], view: "/apple" }]
       : []),

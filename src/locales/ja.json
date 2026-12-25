@@ -253,6 +253,7 @@
     "clear": "検索をクリア",
     "albums": "アルバム",
     "inLibrary": "ライブラリ内",
+    "youtube": "YouTube Music",
     "appleMusic": "Apple Music",
     "showAll": "すべて表示",
     "appleFailed": "Apple Music の検索に失敗しました",
@@ -390,6 +391,13 @@
         "disconnectYes": "切断",
         "disconnectNo": "接続したまま"
       },
+      "youtube": {
+        "description": "アカウントなしで検索と再生ができます。Google でログインすると、高く評価した曲とプレイリストが追加されます。検索内容は YouTube に送信されます。",
+        "guest": "ゲストとして利用中です。",
+        "signedIn": "ログイン済みです。高く評価した曲とプレイリストは YouTube Music ページにあります。",
+        "guestStatus": "ゲスト（未ログイン）",
+        "signedInStatus": "ログイン済み"
+      },
       "apple": {
         "title": "Apple Music",
         "description": "Apple アカウントでサインインして Apple Music を再生します（AAC 256 kbps）。",
@@ -501,6 +509,7 @@
         "native": "ネイティブエンジン",
         "nativeHint": "別のプログラムがデコードと出力を行うため、ブラウザーによるリサンプリングがありません。初回のみダウンロードします。FLAC、WAV、AIFF、MP3、AAC、Vorbis、Opus、WavPackを再生できます。",
         "switchNote": "切り替えるとエンジンが再起動し、再生は一瞬止まって同じ位置から再開します。",
+        "youtubeWebOnly": "YouTube Music は Chromium のオーディオで再生されます。再生中はネイティブエンジンに切り替えられません。",
         "serverWebOnly": "サーバーの曲は Chromium オーディオで再生します。サーバーの曲の再生中はネイティブエンジンへの切り替えは無効です。",
         "appleWebOnly": "Apple Music は現在 Chromium オーディオのみ対応しています。Apple Music の再生中はネイティブエンジンへの切り替えは無効です。",
         "starting": "エンジンを起動中…",
@@ -1299,5 +1308,46 @@
     "onServer": "音楽サーバー上の曲",
     "empty": "このソースの曲はまだありません。",
     "nav": "ソース"
+  },
+  "youtube": {
+    "title": "YouTube Music",
+    "meta": "ライブラリ",
+    "hint": "YouTube Music の曲は上の検索バーから検索できます。ログインなしで利用できます。高く評価した曲とプレイリストをここに表示するには、設定 → 連携サービスからログインしてください。",
+    "empty": "曲が見つかりません。",
+    "signIn": "Google でログイン",
+    "signOut": "ログアウト",
+    "liked": "高く評価した曲",
+    "error": {
+      "signed-out": "YouTube のログインの有効期限が切れました。設定 → 連携サービスから再度ログインしてください。",
+      "unreachable": "YouTube Music に接続できませんでした。接続を確認してください。",
+      "failed": "YouTube Music がリクエストを拒否しました。"
+    },
+    "loading": "読み込み中…",
+    "signingIn": "開いたブラウザでログインしてください。ログインが完了すると自動的に閉じます。",
+    "signInError": {
+      "failed": "ログインが完了しませんでした。",
+      "no-browser": "ログインには Chrome、Edge、Brave、Chromium、Firefox のいずれかが必要です。"
+    },
+    "library": "ライブラリ",
+    "play": "再生",
+    "newPlaylist": "新しいプレイリスト",
+    "rename": "名前を変更",
+    "deletePlaylist": "プレイリストを削除",
+    "deleteBody": "YouTube アカウントからこのプレイリストを削除します。",
+    "delete": "削除",
+    "save": "保存",
+    "cancel": "キャンセル",
+    "saveAlbum": "ライブラリに保存",
+    "unsaveAlbum": "ライブラリから削除",
+    "follow": "フォロー",
+    "following": "フォロー中",
+    "albums": "アルバム",
+    "artists": "アーティスト",
+    "goToArtist": "アーティストを表示",
+    "remove": "プレイリストから削除",
+    "writeFailed": "YouTube に変更を保存できませんでした。",
+    "likeFailed": "YouTube に高評価を保存できませんでした。",
+    "likedToast": "YouTube で高く評価しました",
+    "unlikedToast": "YouTube の高評価を取り消しました"
   }
 }

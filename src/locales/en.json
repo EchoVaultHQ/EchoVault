@@ -253,6 +253,7 @@
     "clear": "Clear search",
     "albums": "Albums",
     "inLibrary": "In your library",
+    "youtube": "YouTube Music",
     "appleMusic": "Apple Music",
     "showAll": "Show all",
     "appleFailed": "Apple Music search failed",
@@ -390,6 +391,13 @@
         "disconnectYes": "Disconnect",
         "disconnectNo": "Stay connected"
       },
+      "youtube": {
+        "description": "Search and play without an account. Signing in with Google adds your liked songs and playlists. Searches are sent to YouTube.",
+        "guest": "Playing as a guest.",
+        "signedIn": "Signed in. Your liked songs and playlists are on the YouTube Music page.",
+        "guestStatus": "Guest, not signed in",
+        "signedInStatus": "Signed in"
+      },
       "apple": {
         "title": "Apple Music",
         "description": "Sign in with your Apple Account to stream Apple Music (AAC 256 kbps).",
@@ -501,6 +509,7 @@
         "native": "Native engine",
         "nativeHint": "A separate program decodes and outputs audio, so there is no browser resampling. Plays FLAC, WAV, AIFF, MP3, AAC, Vorbis, Opus and WavPack.",
         "switchNote": "Switching restarts the engine. Playback pauses briefly and resumes where it was.",
+        "youtubeWebOnly": "YouTube Music plays through Chromium audio. Switching to the native engine is disabled while one is active.",
         "serverWebOnly": "Server songs play through Chromium audio. Switching to the native engine is disabled while one is active.",
         "appleWebOnly": "Apple Music currently uses Chromium audio only. Switching to the native engine is disabled while an Apple Music track is active.",
         "starting": "Starting the engine…",
@@ -1299,5 +1308,46 @@
     "onServer": "On a music server",
     "empty": "No songs from this source yet.",
     "nav": "Sources"
+  },
+  "youtube": {
+    "title": "YouTube Music",
+    "meta": "Your library",
+    "hint": "Search YouTube Music from the search bar at the top. It works without signing in. To see your liked songs and playlists here, sign in from Settings → Connectors.",
+    "empty": "No songs found.",
+    "signIn": "Sign in with Google",
+    "signOut": "Sign out",
+    "liked": "Liked songs",
+    "error": {
+      "signed-out": "Your YouTube sign-in has expired. Sign in again in Settings → Connectors.",
+      "unreachable": "Couldn't reach YouTube Music. Check your connection.",
+      "failed": "YouTube Music refused the request."
+    },
+    "loading": "Loading…",
+    "signingIn": "Sign in in the browser window that opened. It closes by itself once you are signed in.",
+    "signInError": {
+      "failed": "Sign-in did not finish.",
+      "no-browser": "Signing in needs Chrome, Edge, Brave, Chromium or Firefox."
+    },
+    "library": "Your library",
+    "play": "Play",
+    "newPlaylist": "New playlist",
+    "rename": "Rename",
+    "deletePlaylist": "Delete playlist",
+    "deleteBody": "This deletes the playlist from your YouTube account.",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saveAlbum": "Save to library",
+    "unsaveAlbum": "Remove from library",
+    "follow": "Follow",
+    "following": "Following",
+    "albums": "Albums",
+    "artists": "Artists",
+    "goToArtist": "Go to artist",
+    "remove": "Remove from playlist",
+    "writeFailed": "YouTube didn't save that change.",
+    "likeFailed": "YouTube didn't save that like.",
+    "likedToast": "Liked on YouTube",
+    "unlikedToast": "Removed from your YouTube likes"
   }
 }

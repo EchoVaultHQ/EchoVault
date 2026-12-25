@@ -247,3 +247,21 @@ describe("TopBar.vue failed suggestions", () => {
     expect(wrapper.findComponent(CommandMenu).props("items").map((i) => i.id)).toContain("setting-accent")
   })
 })
+
+describe("TopBar YouTube suggestions", () => {
+  it("suggests YouTube searches without an Apple sign-in", async () => {
+    vi.useFakeTimers()
+    setActivePinia(createPinia())
+    window.api.youtube = { suggest: vi.fn(async () => ({ ok: true, data: ["coldplay yellow"] })) }
+    const wrapper = mountWithPlugins(TopBar, { attachTo: document.body })
+    const input = wrapper.find("#global-search-input")
+    await input.trigger("focus")
+    await input.setValue("cold")
+    await input.trigger("input")
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(document.body.textContent).toContain("coldplay yellow")
+    wrapper.unmount()
+    delete window.api.youtube
+    vi.useRealTimers()
+  })
+})

@@ -1,4 +1,4 @@
-import { isServerPath } from "./sourcePath.js"
+import { isServerPath, isYouTubePath } from "./sourcePath.js"
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { usePlayerStore } from "../store/player.js"
@@ -40,7 +40,7 @@ export function useSignalStages() {
       eqPreset: player.eqPreset === "Custom" ? t("signal.customEq") : player.eqPreset,
       outputName: outputName.value,
       outputRate: player.outputSampleRate,
-      engine: isApple ? "apple-web" : isServerPath(trk?.file_path) ? "web" : player.playbackEngine,
+      engine: isApple ? "apple-web" : isServerPath(trk?.file_path) || isYouTubePath(trk?.file_path) ? "web" : player.playbackEngine,
       engineVersion: player.engineInfo?.version || "",
       gain: { volumePct: Math.round((player.volume ?? 1) * 100), normalized: !!player.normalizationEnabled },
     })

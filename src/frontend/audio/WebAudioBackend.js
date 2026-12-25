@@ -1,4 +1,4 @@
-import { isServerPath, serverStreamUrl } from "../utils/sourcePath.js"
+import { isServerPath, isYouTubePath, serverStreamUrl, youtubeStreamUrl } from "../utils/sourcePath.js"
 import { EQ_BANDS } from "../utils/eqPresets.js"
 import { PlaybackBackend } from "./PlaybackBackend.js"
 
@@ -12,6 +12,7 @@ function volumeToGain(volume) {
 // like a local file. Catalog tracks play on AppleEmeBackend.
 function toStreamUrl(filePath) {
   if (isServerPath(filePath)) return serverStreamUrl(filePath)
+  if (isYouTubePath(filePath)) return youtubeStreamUrl(filePath)
   if (typeof filePath === "string" && filePath.startsWith("apple://")) {
     const id = filePath.slice("apple://".length)
     return `echovault-audio://apple/${encodeURIComponent(id)}`

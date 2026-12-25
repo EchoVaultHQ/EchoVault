@@ -14,7 +14,7 @@ export default defineConfig({
   server: {
     headers: {
       "Content-Security-Policy":
-        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: echovault-cover:; media-src 'self' echovault-cover: echovault-audio: blob: file: https://mvod.itunes.apple.com; connect-src 'self' echovault-audio:;",
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: echovault-cover: https://*.googleusercontent.com https://i.ytimg.com; media-src 'self' echovault-cover: echovault-audio: blob: file: https://mvod.itunes.apple.com; connect-src 'self' echovault-audio:;",
     },
   },
   plugins: [

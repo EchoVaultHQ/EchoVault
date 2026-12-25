@@ -24,7 +24,7 @@
       </div>
 
       <template v-else>
-        <section v-if="tracks.length || showAppleSongs" class="results-section">
+        <section v-if="tracks.length || showAppleSongs || showYouTube" class="results-section">
           <div class="section-header">
             <h3>{{ t('search.songs') }}</h3>
             <router-link v-if="tracks.length" to="/songs" class="see-all-link">
@@ -32,7 +32,7 @@
             </router-link>
           </div>
           <template v-if="tracks.length">
-            <h4 v-if="connected" class="source-label">{{ t('search.inLibrary') }}</h4>
+            <h4 v-if="connected || showYouTube" class="source-label">{{ t('search.inLibrary') }}</h4>
             <TrackList
               :tracks="tracks"
               :currentTrack="player.currentTrack"
@@ -59,6 +59,39 @@
                 {{ t('search.showAll') }}
               </BaseButton>
             </template>
+          </template>
+          <template v-if="showYouTube">
+            <h4 class="source-label">{{ t('search.youtube') }}</h4>
+            <p v-if="youtubeLoading" class="stream-note" role="status">{{ t('youtube.loading') }}</p>
+            <div v-else-if="youtubeFailed" class="apple-failed" role="alert">
+              <span>{{ t(`youtube.error.${youtubeFailed}`) }}</span>
+              <BaseButton size="sm" variant="ghost" @click="retryYouTube">{{ t('apple.retry') }}</BaseButton>
+            </div>
+            <template v-else>
+              <YouTubeTrackList :tracks="youtubeShown" @play="playYouTube" />
+              <BaseButton
+                v-if="!showAllYouTube && youtubeSongs.length > APPLE_PREVIEW"
+                class="show-all"
+                size="sm"
+                variant="ghost"
+                @click="showAllYouTube = true"
+              >
+                {{ t('search.showAll') }}
+              </BaseButton>
+            </template>
+            <Shelf v-for="shelf in youtubeShelves" :key="shelf.title" :title="shelf.title">
+              <EntityCard
+                v-for="(item, i) in shelf.items"
+                :key="item.id"
+                :index="i"
+                :title="item.title"
+                :subtitle="item.subtitle"
+                :cover="item.cover || ''"
+                :round="item.kind === 'artist'"
+                :playable="false"
+                @open="openYouTube(item)"
+              />
+            </Shelf>
           </template>
         </section>
 
@@ -182,6 +215,9 @@ import { onBeforeRouteLeave, useRouter } from "vue-router"
 import { useSearchStore } from "../store/search.js"
 import { useAppleStore } from "../store/apple.js"
 import { useAppleSearch } from "../utils/useAppleSearch.js"
+import { useYouTubeSearch } from "../utils/useYouTubeSearch.js"
+import YouTubeTrackList from "./YouTubeTrackList.vue"
+import Shelf from "./ui/Shelf.vue"
 import { playAppleCard } from "../utils/applePlay.js"
 import { usePlayerStore } from "../store/player.js"
 import { attachCoverUrl, formatDurationVerbose } from "../utils/trackFormat.js"
@@ -212,6 +248,8 @@ const {
   retry: retryApple,
 } = useAppleSearch(query)
 
+const { songs: youtubeSongs, albums: youtubeAlbums, artists: youtubeArtists, loading: youtubeLoading, failed: youtubeFailed, retry: retryYouTube } = useYouTubeSearch(query)
+
 const APPLE_PREVIEW = 5
 // Albums are not part of the local search result; the matching songs carry them.
 const localAlbums = computed(() => {
@@ -224,18 +262,33 @@ const localAlbums = computed(() => {
 })
 
 const showAll = ref(false)
-watch(query, () => (showAll.value = false))
+const showAllYouTube = ref(false)
+watch(query, () => (showAll.value = showAllYouTube.value = false))
+const youtubeShown = computed(() => (showAllYouTube.value ? youtubeSongs.value : youtubeSongs.value.slice(0, APPLE_PREVIEW)))
+const youtubeShelves = computed(() =>
+  [
+    { title: t("youtube.albums"), items: youtubeAlbums.value },
+    { title: t("youtube.artists"), items: youtubeArtists.value },
+  ].filter((shelf) => shelf.items.length)
+)
+const openYouTube = (item) =>
+  router.push({
+    path: "/youtube",
+    query: item.kind === "artist" ? { artist: item.id } : { list: item.id, kind: item.kind, title: item.title },
+  })
+const showYouTube = computed(() => youtubeLoading.value || Boolean(youtubeFailed.value) || youtubeSongs.value.length + youtubeShelves.value.length > 0)
 const appleSongs = computed(() => (showAll.value ? apple.value.songs : apple.value.songs.slice(0, APPLE_PREVIEW)))
 const showAppleSongs = computed(() => appleLoading.value || appleFailed.value || apple.value.songs.length > 0)
 
 const localLoading = ref(false)
-const pending = computed(() => localLoading.value || appleLoading.value || appleFailed.value)
+const pending = computed(() => localLoading.value || appleLoading.value || appleFailed.value || showYouTube.value)
 const totalCount = computed(
   () =>
     tracks.value.length +
     artists.value.length +
     playlists.value.length +
     localAlbums.value.length +
+    youtubeSongs.value.length +
     Object.values(apple.value).reduce((n, list) => n + (list?.length || 0), 0)
 )
 const hasResults = computed(() => totalCount.value > 0)
@@ -277,6 +330,12 @@ function playCurrentTrack(track) {
 // The full list, so an index from the 5-song preview still points at the same song.
 function playApple(index) {
   player.playQueue(apple.value.songs, index)
+  player.queueSource = "search"
+}
+
+// The full list, as above. Plain copies: the queue is saved and sent across processes.
+function playYouTube(index) {
+  player.playQueue(youtubeSongs.value.map((song) => ({ ...song })), index)
   player.queueSource = "search"
 }
 
@@ -438,6 +497,10 @@ function openPlaylist(playlist) {
   margin: var(--space-3) 0 var(--space-2);
   font-size: var(--font-size-xs);
   font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.stream-note {
   color: var(--text-secondary);
 }
 

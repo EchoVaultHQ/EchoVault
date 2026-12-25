@@ -1,5 +1,5 @@
 import "../store/player.audio-mocks.js"
-import { describe, it, expect, beforeEach, vi } from "vitest"
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
 import { flushPromises } from "@vue/test-utils"
 import { mountWithPlugins, createTestRouter } from "../test-helpers.js"
@@ -247,5 +247,76 @@ describe("SearchResults.vue polish", () => {
     expect(cards.map((c) => c.props("title"))).toEqual(["Blue Train"])
     cards[0].vm.$emit("open")
     expect(push).toHaveBeenCalledWith("/library/album/Blue%20Train")
+  })
+})
+
+describe("SearchResults.vue YouTube Music", () => {
+  const song = (id) => ({ file_path: `youtube://${id}`, source: "youtube", video_id: id, title: `Tube ${id}`, artist: "A", album: "Al", duration: 61 })
+  const none = { tracks: [], artists: [], playlists: [] }
+  const seven = [..."abcdefg"].map(song)
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    delete window.api.apple
+    window.api.youtube = { search: vi.fn(async () => ({ ok: true, tracks: seven })) }
+  })
+  afterEach(() => delete window.api.youtube)
+
+  it("lists YouTube songs beside the library, signed in or not", async () => {
+    const w = await mountSearch("hey", { tracks: [track], artists: [], playlists: [] })
+    expect(window.api.youtube.search).toHaveBeenCalledWith("hey")
+    expect(w.text()).toContain("In your library")
+    expect(w.text()).toContain("YouTube Music")
+    expect(w.findAll(".yt-row")).toHaveLength(5)
+    await w.findAll("button").find((b) => b.text() === "Show all").trigger("click")
+    expect(w.findAll(".yt-row")).toHaveLength(7)
+  })
+
+  it("plays from the clicked result", async () => {
+    const w = await mountSearch("hey", none)
+    const play = vi.spyOn(usePlayerStore(), "playQueue").mockResolvedValue()
+    await w.findAll(".yt-row")[2].trigger("click")
+    expect(play).toHaveBeenCalledWith(seven, 2)
+  })
+
+  it("shows a failure with a retry, not 'no results'", async () => {
+    window.api.youtube.search.mockResolvedValueOnce({ ok: false, error: "unreachable" })
+    const w = await mountSearch("hey", none)
+    expect(w.find('[role="alert"]').text()).toContain("Couldn't reach YouTube Music")
+    expect(w.text()).not.toContain("No results")
+    await w.findAll("button").find((b) => b.text() === "Try again").trigger("click")
+    await flushPromises()
+    expect(w.findAll(".yt-row")).toHaveLength(5)
+  })
+
+  it("ignores a late reply to an older query", async () => {
+    let late
+    window.api.youtube.search.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)))
+    const w = await mountSearch("old", none)
+    useSearchStore().query = "new"
+    await flushPromises()
+    late({ ok: true, tracks: [song("z")] })
+    await flushPromises()
+    expect(w.text()).not.toContain("Tube z")
+    expect(w.findAll(".yt-row")).toHaveLength(5)
+  })
+})
+
+describe("SearchResults.vue YouTube albums and artists", () => {
+  it("shows them under the songs and opens the artist", async () => {
+    setActivePinia(createPinia())
+    window.api.youtube = {
+      search: vi.fn(async () => ({ ok: true, tracks: [] })),
+      searchOthers: vi.fn(async () => ({ ok: true, data: { albums: [{ kind: "album", id: "MPRE1", title: "YT Album", cover: "" }], artists: [{ kind: "artist", id: "UC1", title: "YT Artist", cover: "" }] } })),
+    }
+    useSearchStore().setQuery("abc")
+    const router = createTestRouter()
+    const wrapper = mountWithPlugins(SearchResults, { router })
+    await flushPromises()
+    expect(wrapper.text()).toContain("YT Album")
+    await wrapper.findAll(".entity-card").find((c) => c.text().includes("YT Artist")).trigger("click")
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe("/youtube?artist=UC1")
+    delete window.api.youtube
   })
 })

@@ -3,7 +3,7 @@
 // from the extension and bitrate is averaged from size/duration. bitDepth,
 // sampleRate and bitrate are honoured when a track carries them.
 
-import { isServerPath } from "./sourcePath.js"
+import { isServerPath, isYouTubePath } from "./sourcePath.js"
 
 const LOSSLESS = { flac: "FLAC", wav: "WAV", alac: "ALAC", aiff: "AIFF", aif: "AIFF" }
 const LOSSY = { mp3: "MP3", aac: "AAC", ogg: "OGG", opus: "Opus" }
@@ -33,6 +33,9 @@ export function isAppleCatalogPath(filePath) {
 export function describeFormat(track) {
   // The web player's Widevine streams top out at AAC 256, whatever the catalog advertises.
   if (track && isAppleTrack(track)) return { label: "Lossy", tier: "lossy", detail: "256 kbps", codec: "AAC" }
+
+  // The guest clients serve AAC 128 (itag 140).
+  if (isYouTubePath(track?.file_path)) return { label: "Lossy", tier: "lossy", detail: "128 kbps", codec: "AAC" }
 
   const ext = isServerPath(track?.file_path) ? String(track.container || "").toLowerCase() : extOf(track?.file_path)
   if (ext === "dsf" || ext === "dff") {

@@ -27,6 +27,13 @@ export function serverStreamUrl(filePath) {
   return `echovault-audio://server/${serverId}/${encodeURIComponent(remoteId)}`
 }
 
-// Apple and server songs are not files: nothing that reads the disk applies.
+// YouTube Music songs are addressed as youtube://<video id>.
+export const isYouTubePath = (filePath) => typeof filePath === "string" && filePath.startsWith("youtube://")
+
+export const youtubeStreamUrl = (filePath) =>
+  `echovault-audio://youtube/${encodeURIComponent(filePath.slice("youtube://".length))}`
+
+// Apple, server and YouTube songs are not files: nothing that reads the disk applies.
 export const isRemotePath = (filePath) =>
-  typeof filePath === "string" && (filePath.startsWith("apple://") || isServerPath(filePath))
+  typeof filePath === "string" &&
+  (filePath.startsWith("apple://") || isServerPath(filePath) || isYouTubePath(filePath))
