@@ -100,6 +100,17 @@ describe("session", () => {
   })
 })
 
+describe("a session YouTube has capped", () => {
+  it("is replaced once, however many streams report it", async () => {
+    const { youtube, createInnertube } = make()
+    const capped = await youtube.resolve("abcdefghijk")
+    const next = await youtube.resolve("abcdefghijk", { stale: capped.session })
+    await youtube.resolve("abcdefghijk", { stale: capped.session })
+    expect(createInnertube).toHaveBeenCalledTimes(2)
+    expect(next.session).not.toBe(capped.session)
+  })
+})
+
 describe("library", () => {
   const two = (id, title, type = "playlist") => ({ id, title: { toString: () => title }, item_type: type })
   const signed = () => ({

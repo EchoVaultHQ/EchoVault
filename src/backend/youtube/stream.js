@@ -7,6 +7,8 @@ import { parseRange } from "../utils/httpRange.js"
 const CHUNK = 1024 * 1024
 const TIMEOUT_MS = 30_000
 const CACHE_LIMIT = 64
+// Sessions to try per client. Roughly three in eight are capped.
+const ATTEMPTS = 5
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/
 const formats = new Map()
 
@@ -15,8 +17,8 @@ function keep(id, format) {
   formats.set(id, format)
 }
 
-// Reads one video. A refused url is asked for again from the same client once
-// (it may only have expired), then from the next one.
+// Reads one video. A refused url usually means the session is capped (or the url
+// expired): ask again on a fresh session, and only then from the next client.
 function reader(id, first, { resolve, fetchImpl }) {
   let format = first
   const skip = []
@@ -46,8 +48,11 @@ function reader(id, first, { resolve, fetchImpl }) {
         log.warn(`youtube :: reading ${id} failed at byte ${from} :: ${err.name}`)
       }
       formats.delete(id)
-      if (++failures > 1) skip.push(format.client)
-      const renewed = await resolve(id, { skip: [...skip] })
+      if (++failures >= ATTEMPTS) {
+        skip.push(format.client)
+        failures = 0
+      }
+      const renewed = await resolve(id, { skip: [...skip], stale: format.session })
       // Another file cannot carry on from the same byte.
       if (renewed.length !== first.length) throw new Error("the stream changed")
       format = renewed

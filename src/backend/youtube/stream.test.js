@@ -54,12 +54,26 @@ describe("buildYouTubeStreamResponse", () => {
     expect(asked(fetchImpl)[0][0]).toBe(2000000)
   })
 
-  it("asks the same client again, then the next one, from the same byte", async () => {
+  it("moves to a fresh session when this one is capped at the first chunk", async () => {
+    let sessions = 0
+    const resolve = vi.fn(async (_id, { stale } = {}) => {
+      if (stale === undefined || stale === sessions) sessions++
+      return { url: `https://cdn/${sessions}`, userAgent: "ua", length: file.length, mime: "audio/mp4", client: "VISIONOS", session: sessions }
+    })
+    // the first three sessions only serve the first chunk
+    const fetchImpl = host((from, url) => from >= MIB && Number(url.split("/").pop()) <= 3)
+    const res = await buildYouTubeStreamResponse(next(), "bytes=0-", { resolve, fetchImpl })
+    expect((await bytes(res)).equals(file)).toBe(true)
+    expect(sessions).toBe(4)
+    expect(resolve.mock.calls.every(([, o]) => !o?.skip?.length)).toBe(true)
+  })
+
+  it("asks fresh sessions of the same client, then the next one, from the same byte", async () => {
     const resolve = resolver()
     const fetchImpl = host((from, url) => from >= MIB && url.endsWith("VISIONOS"))
     const res = await buildYouTubeStreamResponse(next(), "bytes=0-", { resolve, fetchImpl })
     expect((await bytes(res)).equals(file)).toBe(true)
-    expect(resolve.mock.calls.map(([, o]) => o?.skip ?? [])).toEqual([[], [], ["VISIONOS"]])
+    expect(resolve.mock.calls.map(([, o]) => o?.skip ?? [])).toEqual([[], [], [], [], [], ["VISIONOS"]])
   })
 
   it("fails the stream when the renewed file differs", async () => {
@@ -73,7 +87,7 @@ describe("buildYouTubeStreamResponse", () => {
     const fetchImpl = host((from) => from >= MIB)
     const res = await buildYouTubeStreamResponse(next(), "bytes=0-", { resolve: resolver(), fetchImpl })
     await expect(res.arrayBuffer()).rejects.toThrow()
-    expect(fetchImpl.mock.calls.length).toBeLessThanOrEqual(6)
+    expect(fetchImpl.mock.calls.length).toBeLessThanOrEqual(12)
   })
 
   it("answers 502 when nothing resolves", async () => {

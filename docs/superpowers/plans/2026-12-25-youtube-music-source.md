@@ -33,6 +33,8 @@ Rows 1 and 2 only (`VISIONOS`, then `IOS`). They need no player script, no JavaS
 
 Sonora is GPL-3.0 and EchoVault is MIT: **take the design only, never code** (same rule as the servers spec).
 
+**Found while building:** about 3 in 8 guest sessions get only the first 1 MiB from `VISIONOS`, for every song. A refused stream is therefore resolved again on a fresh session (up to 5) before moving to the next client.
+
 ### Out of scope, each its own later plan
 
 1. **Fallback clients:** `TV` and embedded. `youtubei.js` needs a JS evaluator for these; run it in a sandbox (`quickjs-emscripten`), never `new Function` in the main process, since the code comes from the network.

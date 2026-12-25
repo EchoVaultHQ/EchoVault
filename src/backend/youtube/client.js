@@ -50,7 +50,11 @@ function once(create) {
 }
 
 export function createYouTube({ createInnertube = createSession, getCookie = () => null } = {}) {
-  const guest = once(() => createInnertube())
+  // YouTube caps some guest sessions at the first megabyte of every stream, so
+  // a refused stream can ask for the session to be replaced.
+  const newGuest = () => once(() => createInnertube())
+  let guest = newGuest()
+  let generation = 0
   let account = null // { cookie, session }
 
   // Only the library is read as the account: searching and playing stay guest.
@@ -103,7 +107,11 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
     }
   }
 
-  async function resolve(videoId, { skip = [] } = {}) {
+  async function resolve(videoId, { skip = [], stale } = {}) {
+    if (stale === generation) {
+      generation++
+      guest = newGuest()
+    }
     let last = new Error("no client left to ask")
     for (const client of CLIENTS.filter((c) => !skip.includes(c))) {
       try {
@@ -116,6 +124,7 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
           length: format.content_length,
           mime: format.mime_type.split(";")[0],
           client,
+          session: generation,
         }
       } catch (err) {
         last = err
