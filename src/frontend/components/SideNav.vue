@@ -118,8 +118,8 @@
             @contextmenu.prevent="openMenuAt($event, p)"
           >
             <Cover v-if="p.coverUrl" class="lib-cover" :src="p.coverUrl" :size="40" radius="md" :thumb-width="96" />
-            <BrandMark v-if="p.server_id" class="lib-server" :type="serverType(p.server_id)" :size="14" />
             <span v-else class="lib-cover lib-cover-default"><Music :size="16" aria-hidden="true" /></span>
+            <BrandMark v-if="p.server_id" class="lib-server" :type="serverType(p.server_id)" :size="14" />
           </router-link>
         </li>
 

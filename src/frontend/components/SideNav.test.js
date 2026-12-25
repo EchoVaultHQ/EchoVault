@@ -200,3 +200,22 @@ describe("SideNav service logos", () => {
     expect(wrapper.find('[aria-label="Apple Music"] .brand-mark').exists()).toBe(true)
   })
 })
+
+describe("SideNav playlist covers", () => {
+  beforeEach(() => {
+    document.body.innerHTML = ""
+    setActivePinia(createPinia())
+  })
+
+  it("draws one thing per playlist: its cover, or the placeholder, plus the server logo", async () => {
+    window.api.getPlaylists.mockResolvedValue([
+      { id: 1, name: "With cover", cover: "/c/a.jpg", track_count: 1 },
+      { id: 2, name: "Bare", track_count: 0 },
+      { id: 3, name: "On server", cover: "/c/b.jpg", server_id: 2, track_count: 1 },
+    ])
+    const { wrapper } = await mountNav()
+    const items = wrapper.findAll(".lib-item").slice(1)
+    expect(items.map((i) => i.find(".lib-cover-default").exists())).toEqual([false, true, false])
+    expect(items.map((i) => i.find(".lib-server").exists())).toEqual([false, false, true])
+  })
+})
