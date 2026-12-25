@@ -1,0 +1,101 @@
+// @vitest-environment node
+import { describe, it, expect, vi } from "vitest"
+import { createYouTube, CLIENTS } from "./client.js"
+
+const item = (over = {}) => ({
+  id: "abcdefghijk",
+  title: "Song",
+  artists: [{ name: "A" }, { name: "B" }],
+  album: { name: "Al" },
+  duration: { seconds: 200 },
+  thumbnails: [
+    { url: "https://yt3.googleusercontent.com/x=w120-h120-l90-rj", width: 120 },
+    { url: "https://yt3.googleusercontent.com/x=w60-h60-l90-rj", width: 60 },
+  ],
+  ...over,
+})
+const format = { url: "https://cdn/v", content_length: 10, mime_type: "audio/mp4" }
+const fake = ({ results = [item()], info = async () => ({ chooseFormat: () => format }) } = {}) => ({
+  music: { search: vi.fn(async () => ({ contents: [{ contents: results }] })) },
+  getBasicInfo: vi.fn(info),
+})
+const make = (yt = fake()) => {
+  const createInnertube = vi.fn(async () => yt)
+  return { createInnertube, youtube: createYouTube({ createInnertube }) }
+}
+
+describe("search", () => {
+  it("maps songs and drops entries without an id", async () => {
+    const { youtube } = make(fake({ results: [item(), item({ id: undefined })] }))
+    expect(await youtube.search("q")).toEqual([
+      {
+        file_path: "youtube://abcdefghijk",
+        source: "youtube",
+        video_id: "abcdefghijk",
+        title: "Song",
+        artist: "A • B",
+        album: "Al",
+        duration: 200,
+        cover: "https://yt3.googleusercontent.com/x=w544-h544-l90-rj",
+      },
+    ])
+  })
+
+  it("does nothing for a blank query", async () => {
+    const { youtube, createInnertube } = make()
+    expect(await youtube.search("  ")).toEqual([])
+    expect(createInnertube).not.toHaveBeenCalled()
+  })
+})
+
+describe("resolve", () => {
+  it("returns the first client's stream", async () => {
+    const { youtube } = make()
+    expect(await youtube.resolve("abcdefghijk")).toMatchObject({
+      url: "https://cdn/v",
+      length: 10,
+      mime: "audio/mp4",
+      client: CLIENTS[0],
+      userAgent: expect.any(String),
+    })
+  })
+
+  it("leaves out skipped clients", async () => {
+    const { youtube } = make()
+    expect((await youtube.resolve("abcdefghijk", { skip: ["VISIONOS"] })).client).toBe("IOS")
+  })
+
+  it("moves on when a client fails", async () => {
+    const info = async (_id, { client }) => {
+      if (client === "VISIONOS") throw new Error("no")
+      return { chooseFormat: () => format }
+    }
+    const { youtube } = make(fake({ info }))
+    expect((await youtube.resolve("abcdefghijk")).client).toBe("IOS")
+  })
+
+  it("rejects as unavailable when every client refuses", async () => {
+    const { youtube } = make(fake({ info: async () => { throw new Error("gated") } }))
+    await expect(youtube.resolve("abcdefghijk")).rejects.toMatchObject({ code: "unavailable" })
+  })
+
+  it("rejects as unreachable when the network is down", async () => {
+    const { youtube } = make(fake({ info: async () => { throw new TypeError("fetch failed") } }))
+    await expect(youtube.resolve("abcdefghijk")).rejects.toMatchObject({ code: "unreachable" })
+  })
+})
+
+describe("session", () => {
+  it("creates one Innertube for concurrent calls", async () => {
+    const { youtube, createInnertube } = make()
+    await Promise.all([youtube.search("a"), youtube.search("b")])
+    expect(createInnertube).toHaveBeenCalledTimes(1)
+  })
+
+  it("tries again after a failed creation", async () => {
+    const createInnertube = vi.fn().mockRejectedValueOnce(new TypeError("fetch failed")).mockResolvedValue(fake())
+    const youtube = createYouTube({ createInnertube })
+    await expect(youtube.search("a")).rejects.toMatchObject({ code: "unreachable" })
+    expect(await youtube.search("a")).toHaveLength(1)
+  })
+})
