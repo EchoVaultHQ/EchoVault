@@ -2,12 +2,20 @@
 .home { --line: color-mix(in srgb, var(--text-primary) 10%, transparent); --fill: color-mix(in srgb, var(--surface-2) 62%, transparent); }
 .home h1, .home h2, .home h3, .home h4 { font-family: var(--font-ui); text-wrap: balance; }
 
-/* Ambient light: the Now Playing screenshot, blurred until only its colour is left */
-.h-glow { position: absolute; inset: 0 0 auto; height: 1100px; z-index: -1; overflow: hidden; pointer-events: none;
-  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
-.h-glow::before { content: ""; position: absolute; inset: -20%; background: url("./assets/screenshots/now-playing.webp") center / cover;
-  filter: blur(110px) saturate(2.2); opacity: .34; }
-:root[data-theme="paper"] .h-glow::before { opacity: .2; }
+/* Ambient light: the app's AmbientBackground gradient (accent from the top right, bottom left), following the picked theme */
+.h-glow { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(70% 55% at 78% -5%, color-mix(in srgb, var(--accent) var(--glow, 22%), transparent), transparent 70%),
+    radial-gradient(55% 45% at -5% 105%, color-mix(in srgb, var(--accent) calc(var(--glow, 22%) / 2), transparent), transparent 70%); }
+:root[data-theme="obsidian"] { --glow: 11%; }
+/* Obsidian, the default: blacks and greys, layered from the app's surface ramp and a step lighter */
+:root[data-theme="obsidian"] .h-glow {
+  background:
+    radial-gradient(80% 60% at 82% -8%, #2b2b2b, transparent 68%),
+    radial-gradient(60% 55% at -8% 38%, #1c1c1c, transparent 70%),
+    radial-gradient(75% 55% at 60% 112%, #222222, transparent 70%),
+    linear-gradient(160deg, #101010 0%, #000000 38%, #0c0c0c 68%, #000000 100%); }
+:root[data-theme="paper"] { --glow: 16%; }
 
 /* Nav: flat, no floating pill */
 .home .site-nav { position: absolute; top: 8px; width: min(1192px, calc(100% - 28px)); background: none; border-color: transparent;
@@ -122,3 +130,8 @@
 .home .rel-title { font-family: var(--font-ui); font-weight: 600; }
 .changelog .rel.is-latest, .changelog .rel-card { border-radius: var(--radius-md); }
 body.home.changelog { background: transparent; } /* html paints the base; an opaque body would hide the glow */
+
+/* Footer finale: the name built from level-meter bars (footer.js) */
+.wave-stage { position: relative; overflow: hidden; cursor: pointer; touch-action: pan-y;
+  background: radial-gradient(60% 75% at 50% 100%, color-mix(in srgb, var(--accent) calc(var(--glow, 22%) * .8), transparent), transparent 70%); }
+.wave-stage canvas { display: block; width: 100%; aspect-ratio: 100 / 27; }
