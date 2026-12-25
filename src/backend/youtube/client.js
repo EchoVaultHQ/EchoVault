@@ -6,7 +6,11 @@ import { Constants, Innertube } from "youtubei.js"
 // start when VISIONOS refuses it.
 export const CLIENTS = ["VISIONOS", "IOS"]
 
-const createGuest = () => Innertube.create({ retrieve_player: false })
+// Without a cookie the session is a guest one.
+const createSession = (cookie) => Innertube.create({ retrieve_player: false, ...(cookie ? { cookie } : {}) })
+
+const LIKED = /^(VL)?(LM|SE)$/ // liked songs have their own button; SE is saved episodes
+const MAX_PAGES = 50
 
 function failure(err) {
   const offline = err?.name === "TimeoutError" || (err instanceof TypeError && /fetch/i.test(err.message))
@@ -45,8 +49,45 @@ function once(create) {
     }))
 }
 
-export function createYouTube({ createInnertube = createGuest } = {}) {
-  const guest = once(createInnertube)
+export function createYouTube({ createInnertube = createSession, getCookie = () => null } = {}) {
+  const guest = once(() => createInnertube())
+  let account = null // { cookie, session }
+
+  // Only the library is read as the account: searching and playing stay guest.
+  async function asAccount(read) {
+    const cookie = getCookie()
+    if (!cookie) {
+      account = null
+      throw Object.assign(new Error("not signed in"), { code: "signed-out" })
+    }
+    if (account?.cookie !== cookie) account = { cookie, session: once(() => createInnertube(cookie)) }
+    try {
+      return await read(await account.session())
+    } catch (err) {
+      if (/status code 40[13]/.test(err?.message)) throw Object.assign(new Error(err.message), { code: "signed-out" })
+      throw failure(err)
+    }
+  }
+
+  const playlists = () =>
+    asAccount(async (yt) => {
+      const library = await yt.music.getLibrary()
+      return (library.contents ?? [])
+        .flatMap((section) => section.items ?? section.contents ?? [])
+        .filter((item) => item.item_type === "playlist" && item.id && !LIKED.test(item.id))
+        .map((item) => ({ id: item.id, title: item.title.toString() }))
+    })
+
+  const playlist = (id) =>
+    asAccount(async (yt) => {
+      let page = await yt.music.getPlaylist(String(id))
+      const tracks = []
+      for (let n = 0; page && n < MAX_PAGES; n++) {
+        tracks.push(...(page.items ?? []).filter((item) => item.id).map(toTrack))
+        page = page.has_continuation ? await page.getContinuation() : null
+      }
+      return tracks
+    })
 
   async function search(query) {
     const text = String(query ?? "").trim()
@@ -83,5 +124,5 @@ export function createYouTube({ createInnertube = createGuest } = {}) {
     throw failure(last)
   }
 
-  return { search, resolve }
+  return { search, resolve, playlists, playlist }
 }

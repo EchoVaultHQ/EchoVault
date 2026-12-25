@@ -1308,7 +1308,12 @@
     "hint": "曲名やアーティスト名を入力してください。",
     "searching": "検索中…",
     "empty": "曲が見つかりません。",
+    "signIn": "Google でログイン",
+    "signOut": "ログアウト",
+    "liked": "高く評価した曲",
+    "signInFailed": "ログインが完了しませんでした。",
     "error": {
+      "signed-out": "ログインの有効期限が切れました。もう一度ログインしてください。",
       "unreachable": "YouTube Music に接続できませんでした。接続を確認してください。",
       "failed": "YouTube Music がリクエストを拒否しました。"
     }

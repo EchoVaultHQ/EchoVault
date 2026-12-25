@@ -13,7 +13,14 @@ beforeEach(() => {
   vi.useFakeTimers()
   setActivePinia(createPinia())
   search = vi.fn(async () => ({ ok: true, tracks: [song("a"), song("b"), song("c")] }))
-  window.api.youtube = { search }
+  window.api.youtube = {
+    search,
+    status: vi.fn(async () => ({ signedIn: false })),
+    signIn: vi.fn(async () => ({ ok: true })),
+    signOut: vi.fn(async () => {}),
+    playlists: vi.fn(async () => ({ ok: true, playlists: [{ id: "VLPL1", title: "Mix" }] })),
+    playlist: vi.fn(async () => ({ ok: true, tracks: [song("p")] })),
+  }
   player = usePlayerStore()
 })
 afterEach(() => vi.useRealTimers())
@@ -63,5 +70,43 @@ describe("YouTubeView", () => {
     await type(wrapper, "y")
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.text()).toContain("No songs found")
+  })
+})
+
+describe("YouTubeView account", () => {
+  const button = (wrapper, text) => wrapper.findAll("button").find((b) => b.text() === text)
+
+  it("signs in and shows liked songs and playlists", async () => {
+    const wrapper = mountWithPlugins(YouTubeView)
+    await flushPromises()
+    await button(wrapper, "Sign in with Google").trigger("click")
+    await flushPromises()
+    expect(button(wrapper, "Liked songs")).toBeTruthy()
+    await button(wrapper, "Mix").trigger("click")
+    await flushPromises()
+    expect(window.api.youtube.playlist).toHaveBeenCalledWith("VLPL1")
+    expect(wrapper.findAll(".yt-row")).toHaveLength(1)
+  })
+
+  it("keeps a playlist's songs when it replaces a search", async () => {
+    window.api.youtube.status = vi.fn(async () => ({ signedIn: true }))
+    const wrapper = mountWithPlugins(YouTubeView)
+    await flushPromises()
+    await type(wrapper, "daft")
+    await button(wrapper, "Liked songs").trigger("click")
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    expect(window.api.youtube.playlist).toHaveBeenCalledWith("LM")
+    expect(wrapper.findAll(".yt-row")).toHaveLength(1)
+  })
+
+  it("forgets the library on sign-out", async () => {
+    window.api.youtube.status = vi.fn(async () => ({ signedIn: true }))
+    const wrapper = mountWithPlugins(YouTubeView)
+    await flushPromises()
+    await button(wrapper, "Sign out").trigger("click")
+    await flushPromises()
+    expect(window.api.youtube.signOut).toHaveBeenCalled()
+    expect(button(wrapper, "Liked songs")).toBeUndefined()
   })
 })

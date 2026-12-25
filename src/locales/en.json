@@ -1308,7 +1308,12 @@
     "hint": "Type a song or artist name.",
     "searching": "Searching…",
     "empty": "No songs found.",
+    "signIn": "Sign in with Google",
+    "signOut": "Sign out",
+    "liked": "Liked songs",
+    "signInFailed": "Sign-in did not finish.",
     "error": {
+      "signed-out": "Your sign-in expired. Sign in again.",
       "unreachable": "Couldn't reach YouTube Music. Check your connection.",
       "failed": "YouTube Music refused the request."
     }

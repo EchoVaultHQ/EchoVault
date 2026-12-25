@@ -269,6 +269,11 @@ contextBridge.exposeInMainWorld("api", {
   // YouTube Music (see src/backend/youtube/ipc.js)
   youtube: {
     search: (query) => ipcRenderer.invoke("youtube:search", query),
+    status: () => ipcRenderer.invoke("youtube:status"),
+    signIn: () => ipcRenderer.invoke("youtube:sign-in"),
+    signOut: () => ipcRenderer.invoke("youtube:sign-out"),
+    playlists: () => ipcRenderer.invoke("youtube:playlists"),
+    playlist: (id) => ipcRenderer.invoke("youtube:playlist", id),
     lyrics: (track, options) => ipcRenderer.invoke("youtube:lyrics", track, options),
   },
 

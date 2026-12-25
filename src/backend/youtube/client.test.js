@@ -99,3 +99,55 @@ describe("session", () => {
     expect(await youtube.search("a")).toHaveLength(1)
   })
 })
+
+describe("library", () => {
+  const two = (id, title, type = "playlist") => ({ id, title: { toString: () => title }, item_type: type })
+  const signed = () => ({
+    music: {
+      getLibrary: vi.fn(async () => ({ contents: [{ items: [two("VLLM", "Liked Music"), two("VLPL1", "Mix"), two("MPRE1", "An album", "album")] }] })),
+      getPlaylist: vi.fn(async () => ({
+        items: [item()],
+        has_continuation: true,
+        getContinuation: async () => ({ items: [item({ id: "bbbbbbbbbbb" }), {}], has_continuation: false }),
+      })),
+    },
+  })
+  const setupSigned = (cookie = "SAPISID=1") => {
+    const account = signed()
+    const guest = fake()
+    let current = cookie
+    const createInnertube = vi.fn(async (c) => (c ? account : guest))
+    const youtube = createYouTube({ createInnertube, getCookie: () => current })
+    return { youtube, createInnertube, account, forget: () => (current = null) }
+  }
+
+  it("lists the account's playlists, without liked songs or albums", async () => {
+    const { youtube } = setupSigned()
+    expect(await youtube.playlists()).toEqual([{ id: "VLPL1", title: "Mix" }])
+  })
+
+  it("reads every page of a playlist", async () => {
+    const { youtube } = setupSigned()
+    expect((await youtube.playlist("LM")).map((t) => t.video_id)).toEqual(["abcdefghijk", "bbbbbbbbbbb"])
+  })
+
+  it("never sends the cookie to search or resolve", async () => {
+    const { youtube, createInnertube } = setupSigned()
+    await youtube.search("a")
+    await youtube.resolve("abcdefghijk")
+    expect(createInnertube.mock.calls).toEqual([[]])
+  })
+
+  it("refuses the library once signed out", async () => {
+    const { youtube, forget } = setupSigned()
+    await youtube.playlists()
+    forget()
+    await expect(youtube.playlists()).rejects.toMatchObject({ code: "signed-out" })
+  })
+
+  it("reports a rejected cookie as signed out", async () => {
+    const { youtube, account } = setupSigned()
+    account.music.getLibrary.mockRejectedValue(new Error("Request failed with status code 401"))
+    await expect(youtube.playlists()).rejects.toMatchObject({ code: "signed-out" })
+  })
+})

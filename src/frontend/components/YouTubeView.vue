@@ -1,6 +1,25 @@
 <template>
   <div class="youtube-view">
-    <PageHeader :title="t('youtube.title')" />
+    <PageHeader :title="t('youtube.title')">
+      <template #actions>
+        <BaseButton v-if="signedIn" size="sm" @click="signOut">{{ t("youtube.signOut") }}</BaseButton>
+        <BaseButton v-else size="sm" :loading="signingIn" @click="signIn">{{ t("youtube.signIn") }}</BaseButton>
+      </template>
+    </PageHeader>
+
+    <p v-if="signInFailed" class="yt-note" role="alert">{{ t("youtube.signInFailed") }}</p>
+
+    <div v-if="signedIn" class="yt-library">
+      <BaseButton
+        v-for="list in library"
+        :key="list.id"
+        size="sm"
+        :aria-pressed="open === list.id ? 'true' : 'false'"
+        @click="openPlaylist(list.id)"
+      >
+        {{ list.title }}
+      </BaseButton>
+    </div>
 
     <input
       v-model="query"
@@ -38,9 +57,10 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, ref, watch } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import PageHeader from "./ui/PageHeader.vue"
+import BaseButton from "./ui/BaseButton.vue"
 import Cover from "./ui/Cover.vue"
 import { usePlayerStore } from "../store/player.js"
 import { formatTime } from "../utils/playerUtils.js"
@@ -65,7 +85,8 @@ async function load(request) {
   loading.value = false
   searched.value = true
   tracks.value = reply.ok ? reply.tracks : []
-  error.value = reply.ok ? "" : reply.error === "unreachable" ? "unreachable" : "failed"
+  error.value = reply.ok ? "" : ["unreachable", "signed-out"].includes(reply.error) ? reply.error : "failed"
+  if (reply.error === "signed-out") signedIn.value = false
 }
 
 function clear() {
@@ -75,10 +96,56 @@ function clear() {
   error.value = ""
 }
 
-watch(query, (value) => {
+const signedIn = ref(false)
+const signingIn = ref(false)
+const signInFailed = ref(false)
+const playlists = ref([])
+const open = ref(null) // the playlist on screen, instead of a search
+const library = computed(() => [{ id: "LM", title: t("youtube.liked") }, ...playlists.value])
+
+async function loadPlaylists() {
+  const reply = await window.api.youtube.playlists().catch(() => ({ ok: false }))
+  if (reply.ok) playlists.value = reply.playlists
+}
+
+async function signIn() {
+  signingIn.value = true
+  signInFailed.value = false
+  const reply = await window.api.youtube.signIn().catch(() => ({ ok: false }))
+  signingIn.value = false
+  signedIn.value = reply.ok
+  signInFailed.value = !reply.ok
+  if (reply.ok) await loadPlaylists()
+}
+
+async function signOut() {
+  await window.api.youtube.signOut()
+  signedIn.value = false
+  playlists.value = []
+  open.value = null
+  query.value = ""
+  clear()
+}
+
+function openPlaylist(id) {
   clearTimeout(timer)
+  open.value = id
+  query.value = ""
+  load(() => window.api.youtube.playlist(id))
+}
+
+onMounted(async () => {
+  signedIn.value = Boolean((await window.api.youtube.status().catch(() => null))?.signedIn)
+  if (signedIn.value) await loadPlaylists()
+})
+
+watch(query, (value) => {
   const text = value.trim()
+  // Emptying the box to show a playlist must not clear the playlist.
+  if (!text && open.value) return
+  clearTimeout(timer)
   if (!text) return clear()
+  open.value = null
   timer = setTimeout(() => load(() => window.api.youtube.search(text)), 300)
 })
 onBeforeUnmount(() => clearTimeout(timer))
@@ -102,6 +169,16 @@ const play = (index) => player.playQueue(tracks.value.map((track) => ({ ...track
   background: var(--surface-1);
   color: var(--text-primary);
   font: inherit;
+}
+
+.yt-library {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.yt-library [aria-pressed="true"] {
+  color: var(--accent);
 }
 
 .yt-note {
