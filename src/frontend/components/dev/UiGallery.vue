@@ -71,10 +71,26 @@
         <template #actions><BaseButton variant="primary">Browse library</BaseButton></template>
       </EmptyState>
     </section>
+    <section class="gallery-section">
+      <SectionHeader title="Headers, sizes and dialog">
+        <template #actions><BaseButton size="sm" @click="dialogOpen = true">Open dialog</BaseButton></template>
+      </SectionHeader>
+      <BaseButton size="sm">sm</BaseButton> <BaseButton size="md">md</BaseButton> <BaseButton size="lg">lg</BaseButton>
+      <DetailHeader title="Detail header" kicker="Album" subtitle="Artist">
+        <template #meta>12 tracks · 48m</template>
+        <template #actions><BaseButton variant="primary" size="lg">Play</BaseButton></template>
+      </DetailHeader>
+      <Dialog v-if="dialogOpen" title="Dialog" @close="dialogOpen = false">
+        <template #actions><BaseButton variant="primary" @click="dialogOpen = false">Done</BaseButton></template>
+      </Dialog>
+    </section>
   </div>
 </template>
 
 <script setup>
+import SectionHeader from "../ui/SectionHeader.vue"
+import DetailHeader from "../ui/DetailHeader.vue"
+import Dialog from "../ui/Dialog.vue"
 import { computed, ref } from "vue"
 import { THEMES } from "../../utils/themes.js"
 import { useThemeStore } from "../../store/theme.js"
@@ -91,6 +107,7 @@ import Popover from "../ui/Popover.vue"
 import Select from "../ui/Select.vue"
 import EmptyState from "../ui/EmptyState.vue"
 
+const dialogOpen = ref(false)
 const themeStore = useThemeStore()
 const shuffle = ref(false)
 const chip = ref("All")
