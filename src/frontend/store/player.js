@@ -7,8 +7,18 @@ import { WebAudioBackend } from "../audio/WebAudioBackend.js"
 import { EngineBackend } from "../audio/EngineBackend.js"
 import { AppleEmeBackend } from "../audio/AppleEmeBackend.js"
 import { isAppleCatalogPath } from "../utils/audioFormat.js"
+import { isRemotePath, isServerPath, needsConversion } from "../utils/sourcePath.js"
 import { describePlaybackFailure, mediaErrorLabel } from "../utils/playbackErrors.js"
 import { filterEngineDevices } from "../utils/engineDevices.js"
+
+// What the web player cannot learn from the stream itself.
+function streamOptions(filePath, track) {
+  if (!isRemotePath(filePath)) return { knownDuration: undefined }
+  return {
+    knownDuration: track?.duration,
+    converted: isServerPath(filePath) && needsConversion(track ?? {}),
+  }
+}
 
 // Identifies the most recent playTrack() call. backend.load() aborts any
 // in-flight play() promise, so a rapid skip makes the previous call fail; each
@@ -322,7 +332,7 @@ export const usePlayerStore = defineStore("player", {
       let next = chosen
       if (isAppleCatalogPath(filePath)) {
         next = appleBackend ??= new AppleEmeBackend({ volume: this.volume })
-      } else if (typeof filePath === "string" && filePath.startsWith("apple://")) {
+      } else if (isRemotePath(filePath)) {
         next = webBackend
       }
       if (next === backend) return
@@ -350,7 +360,7 @@ export const usePlayerStore = defineStore("player", {
       try {
         window.api.info(`player :: playing ${filePath}`)
 
-        const isAppleStream = typeof filePath === "string" && filePath.startsWith("apple://")
+        const isRemote = isRemotePath(filePath)
         this.routeBackend(filePath)
 
         // Drop the previous track's handler so its late events can't act on
@@ -359,7 +369,7 @@ export const usePlayerStore = defineStore("player", {
         this.bindAudioOutputEvents()
         // Only the native engine looks anything up; the web path stays synchronous.
         const replayGain =
-          !isAppleStream && this.playbackEngine === "native"
+          !isRemote && this.playbackEngine === "native"
             ? await this.replayGainFor(filePath)
             : undefined
         if (requestId !== playRequestId) return false
@@ -367,7 +377,7 @@ export const usePlayerStore = defineStore("player", {
         backend.load(filePath, {
           normalize: this.normalizationEnabled,
           replayGain,
-          knownDuration: isAppleStream ? this.currentTrack?.duration : undefined,
+          ...streamOptions(filePath, this.currentTrack),
         })
 
         if (backend.outputState === "suspended") await backend.resumeOutput()
@@ -548,7 +558,7 @@ export const usePlayerStore = defineStore("player", {
       // The element reports a missing file the same way as an undecodable
       // one, so ask the main process whether the file is still readable.
       let missing = false
-      const isStream = typeof filePath === "string" && filePath.startsWith("apple://")
+      const isStream = isRemotePath(filePath)
       if (filePath && !isStream) {
         try {
           await window.api.getFileSize(filePath)
@@ -645,7 +655,7 @@ export const usePlayerStore = defineStore("player", {
     async syncNextTrack() {
       if (!backend.supportsGapless) return
       const rawNext = this.peekNext()?.track.file_path ?? null
-      const wanted = rawNext && rawNext.startsWith("apple://") ? null : rawNext
+      const wanted = isRemotePath(rawNext) ? null : rawNext
       if (wanted === lastQueuedPath) return
       lastQueuedPath = wanted
       const target = backend
@@ -1051,7 +1061,7 @@ export const usePlayerStore = defineStore("player", {
     async loadWaveform(filePath) {
       this.waveform = []
       if (!this.engineFeatures.phase4 || typeof backend.waveform !== "function") return
-      if (!filePath || filePath.startsWith("apple://")) return
+      if (!filePath || isRemotePath(filePath)) return
       const peaks = await backend.waveform(filePath, WAVEFORM_POINTS)
       if (this.currentTrack?.file_path === filePath) this.waveform = peaks
     },
@@ -1101,11 +1111,12 @@ export const usePlayerStore = defineStore("player", {
       const isAppleActive =
         !startup &&
         (this.currentTrack?.source === "apple" ||
-          (typeof this.currentTrack?.file_path === "string" &&
-            this.currentTrack.file_path.startsWith("apple://")))
+          isRemotePath(this.currentTrack?.file_path))
       if (mode === "native" && isAppleActive) {
         window.api.showToast?.(
-          "Apple Music currently uses Chromium audio only. Play a local track to switch to the native engine.",
+          isServerPath(this.currentTrack?.file_path)
+            ? "Server songs use Chromium audio only. Play a local track to switch to the native engine."
+            : "Apple Music currently uses Chromium audio only. Play a local track to switch to the native engine.",
           "info"
         )
         return false
@@ -1248,7 +1259,7 @@ export const usePlayerStore = defineStore("player", {
       if (!track) return
       // An Apple track has its own route. Load nothing: the next play goes
       // through playTrack, from here.
-      if (!wasPlaying && track.startsWith("apple://")) {
+      if (!wasPlaying && isRemotePath(track)) {
         needsLoad = true
         this.resumeAt = position
         return
@@ -1266,7 +1277,7 @@ export const usePlayerStore = defineStore("player", {
         backend.onError(null)
         this.bindAudioOutputEvents()
         const replayGain = await this.replayGainFor(track)
-        backend.load(track, { normalize: this.normalizationEnabled, replayGain })
+        backend.load(track, { normalize: this.normalizationEnabled, replayGain, ...streamOptions(track, this.currentTrack) })
         this.bindTrackEvents(playRequestId)
         if (position > 0) backend.seek(position)
         this.syncNextTrack()

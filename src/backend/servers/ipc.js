@@ -45,6 +45,13 @@ export function createServerService({ db, send, credentials, coverDir, adapters 
     return { server, adapter, account: { url: server.url, username: server.username, secret } }
   }
 
+  // Only songs that are in the library can be asked for.
+  function streamTarget(serverId, remoteId) {
+    const found = accountFor(serverId)
+    const row = found && db.prepare("SELECT * FROM tracks WHERE server_id = ? AND remote_id = ?").get(serverId, remoteId)
+    return row ? { ...found, track: { ...row, remoteId: row.remote_id } } : null
+  }
+
   const saveCover = (serverId) => async (request, key) => {
     const hash = crypto.createHash("sha1").update(String(key)).digest("hex")
     const file = path.join(coverDir, `server-${serverId}-${hash}.jpg`)
@@ -124,7 +131,7 @@ export function createServerService({ db, send, credentials, coverDir, adapters 
   const list = () => db.prepare("SELECT * FROM servers ORDER BY id").all().map(info)
   const syncAll = () => Promise.all(db.prepare("SELECT id FROM servers").all().map((s) => sync(s.id)))
 
-  return { list, connect, disconnect, impact, sync, syncAll, accountFor }
+  return { list, connect, disconnect, impact, sync, syncAll, accountFor, streamTarget }
 }
 
 let service = null

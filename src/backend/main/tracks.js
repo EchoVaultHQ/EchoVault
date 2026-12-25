@@ -1,3 +1,6 @@
+import { isServerPath } from "../../frontend/utils/sourcePath.js"
+import { getServerLyrics } from "../servers/stream.js"
+import { serverService } from "../servers/ipc.js"
 import { ipcMain } from "electron"
 import fs from "fs"
 import path from "path"
@@ -132,5 +135,7 @@ export function registerTrackHandlers(mainWindow, db) {
   ipcMain.handle("tracks:updateLike", (event, trackId, isLiked) => updateLike(db, trackId, isLiked))
 
   // lyrics
-  ipcMain.handle("tracks:get-lyrics", (event, filePath, options = {}) => getLyrics(filePath, options))
+  ipcMain.handle("tracks:get-lyrics", (event, filePath, options = {}) =>
+    isServerPath(filePath) ? getServerLyrics(serverService(), filePath, options) : getLyrics(filePath, options)
+  )
 }

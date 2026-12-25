@@ -62,3 +62,26 @@ describe("WebAudioBackend", () => {
     })
   })
 })
+
+describe("WebAudioBackend server streams", () => {
+  it("streams a server path through the proxy and seeks a raw one on the element", () => {
+    const backend = create()
+    backend.load("server://2/a b")
+    expect(backend.el.src).toBe("echovault-audio://server/2/a%20b")
+    backend.seek(42)
+    expect(backend.el.currentTime).toBe(42)
+  })
+
+  it("restarts a converted stream at the seek position", () => {
+    const backend = create()
+    backend.load("server://2/x", { converted: true, knownDuration: 200 })
+    expect(backend.duration).toBe(200)
+    backend.seek(60.7)
+    expect(backend.el.src).toBe("echovault-audio://server/2/x?t=60")
+    backend.el.currentTime = 5
+    expect(backend.currentTime).toBe(65)
+    backend.load("/music/a.flac")
+    backend.el.currentTime = 5
+    expect(backend.currentTime).toBe(5)
+  })
+})

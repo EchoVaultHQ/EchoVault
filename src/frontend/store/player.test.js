@@ -1276,6 +1276,18 @@ describe("Apple Music routing", () => {
     expect(store.appleEncrypted).toBe(false)
   })
 
+  it("streams a server song on the web backend, with no gapless join or waveform", async () => {
+    store.currentTrack = catalog()
+    await store.playTrack("apple://123")
+    store.currentTrack = { file_path: "server://1/x", container: "m4a", bitDepth: 16, duration: 90 }
+    await store.playTrack("server://1/x")
+    expect(webSrc()).toContain("echovault-audio://server/1/x")
+    expect(store.appleEncrypted).toBe(false)
+    // converted by the server, so the length comes from the song record
+    expect(store.duration).toBe(90)
+    expect(store.waveform).toEqual([])
+  })
+
   it("goes back to the web backend for a local file and releases the Apple one", async () => {
     store.currentTrack = catalog()
     await store.playTrack("apple://123")
