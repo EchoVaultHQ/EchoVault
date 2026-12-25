@@ -129,8 +129,8 @@ const description = computed(() => t(`enhanceStudio.engine.${props.state}.desc`,
 }
 .title {
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
+  font-family: var(--font-ui);
+  font-weight: 600;
   font-size: var(--font-size-lg);
   line-height: 1.2;
   color: var(--text-primary);
