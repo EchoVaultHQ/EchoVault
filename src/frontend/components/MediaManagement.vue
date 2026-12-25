@@ -2,13 +2,13 @@
   <div class="media-page">
     <PageHeader :title="t('media.title')" :meta="meta">
       <template #actions>
-        <BaseButton v-if="scanStore.isScanning" variant="ghost" size="sm" data-action="cancel-scan" :disabled="canceling" @click="cancelScan">
+        <BaseButton v-if="scanStore.isScanning" variant="ghost" data-action="cancel-scan" :disabled="canceling" @click="cancelScan">
           {{ canceling ? t("media.canceling") : t("media.cancelScan") }}
         </BaseButton>
-        <BaseButton v-if="folders.length" variant="secondary" size="sm" data-action="rescan-all" :disabled="scanStore.isScanning" @click="rescanLibrary">
+        <BaseButton v-if="folders.length" variant="secondary" data-action="rescan-all" :disabled="scanStore.isScanning" @click="rescanLibrary">
           {{ t("media.rescanAll") }}
         </BaseButton>
-        <BaseButton variant="primary" size="md" data-action="add-folder" :disabled="scanStore.isScanning" @click="addFolder">
+        <BaseButton variant="primary" data-action="add-folder" :disabled="scanStore.isScanning" @click="addFolder">
           <Plus :size="16" aria-hidden="true" />
           {{ t("home.import.addFolder") }}
         </BaseButton>
@@ -470,7 +470,7 @@ onBeforeUnmount(() => clearInterval(tick))
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-6, 24px) var(--space-8, 32px);
+  padding-bottom: var(--space-8);
   min-width: 0;
 }
 .media-page :deep(.page-header) {

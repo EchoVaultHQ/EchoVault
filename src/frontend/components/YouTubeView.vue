@@ -17,12 +17,12 @@
     <PageHeader v-else :title="heading">
       <template #actions>
         <template v-if="open">
-          <BaseButton v-if="tracks.length" size="sm" variant="primary" @click="play(0)">{{ t("youtube.play") }}</BaseButton>
+          <BaseButton v-if="tracks.length" variant="primary" @click="play(0)">{{ t("youtube.play") }}</BaseButton>
           <template v-if="ownList">
-            <BaseButton size="sm" @click="dialog = 'rename'">{{ t("youtube.rename") }}</BaseButton>
-            <BaseButton size="sm" variant="ghost" @click="dialog = 'delete'">{{ t("youtube.deletePlaylist") }}</BaseButton>
+            <BaseButton @click="dialog = 'rename'">{{ t("youtube.rename") }}</BaseButton>
+            <BaseButton variant="ghost" @click="dialog = 'delete'">{{ t("youtube.deletePlaylist") }}</BaseButton>
           </template>
-          <BaseButton v-if="signedIn && open.kind === 'album'" size="sm" @click="toggleSaved">
+          <BaseButton v-if="signedIn && open.kind === 'album'" @click="toggleSaved">
             {{ t(albumSaved ? "youtube.unsaveAlbum" : "youtube.saveAlbum") }}
           </BaseButton>
         </template>

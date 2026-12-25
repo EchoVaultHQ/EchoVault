@@ -30,7 +30,7 @@
 
       <template v-else>
         <section v-if="showSmartLists" class="grid-section" :aria-label="t('playlist.smartLists')">
-          <h2 class="section-title">{{ t("playlist.smartLists") }}</h2>
+          <SectionHeader :title="t('playlist.smartLists')" />
           <div class="playlists-container">
             <EntityCard
               v-if="smartMatches('liked')"
@@ -64,7 +64,7 @@
         </section>
 
         <section class="grid-section" :aria-label="t('playlist.yourPlaylists')">
-          <h2 class="section-title">{{ t("playlist.yourPlaylists") }}</h2>
+          <SectionHeader :title="t('playlist.yourPlaylists')" />
           <div v-if="visiblePlaylists.length" class="playlists-container">
             <EntityCard
               v-for="(p, i) in visiblePlaylists"
@@ -230,6 +230,7 @@ let playlistsGridSeen = false
 </script>
 
 <script setup>
+import SectionHeader from "./ui/SectionHeader.vue"
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
@@ -665,16 +666,6 @@ onUnmounted(() => {
 
 .grid-section {
   margin-bottom: var(--space-6);
-}
-
-.section-title {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
 }
 
 .playlists-container {

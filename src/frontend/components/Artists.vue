@@ -882,8 +882,8 @@ onBeforeUnmount(() => {
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-family: var(--font-display);
-  font-size: var(--font-size-lg);
+  font-weight: 600;
+  font-size: var(--font-size-sm);
   line-height: 1.15;
   letter-spacing: -0.01em;
   overflow-wrap: break-word;

@@ -404,6 +404,7 @@ onMounted(async () => {
   flex-direction: column;
   gap: var(--space-5);
   min-height: 100%;
+  margin: 0 calc(var(--space-3) * -1); /* shelves inset their cards by this much */
 }
 
 .home-header {

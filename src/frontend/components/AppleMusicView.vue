@@ -46,7 +46,7 @@
 
         <section v-if="detailTracks.length" class="block">
           <div class="block-head">
-            <h2 v-if="detail.kind === 'artist'" class="section-title">{{ t("apple.topSongs") }}</h2>
+            <SectionHeader v-if="detail.kind === 'artist'" :title="t('apple.topSongs')" />
             <!-- Sorting waits for the whole list, so queued order stays right. -->
             <span v-if="detail.loadingMore" class="loading-more" role="status">
               {{ t("apple.loadingMore", { count: detailTracks.length }) }}
@@ -169,6 +169,7 @@
 </template>
 
 <script setup>
+import SectionHeader from "./ui/SectionHeader.vue"
 import { computed, nextTick, onActivated, onMounted, ref, watch } from "vue"
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Cable, CircleAlert, ChevronLeft, ChevronRight } from "@lucide/vue"
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router"
@@ -672,14 +673,6 @@ function goToSettings() {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-}
-
-.section-title {
-  margin: 0;
-  font-weight: 600;
-  font-size: var(--font-size-lg);
-  letter-spacing: -0.01em;
-  color: var(--text-primary);
 }
 
 .card-grid {
