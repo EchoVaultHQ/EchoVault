@@ -124,7 +124,7 @@ watch(
 )
 
 const unencrypted = computed(() => url.value.trim() !== "" && !/^https:/i.test(url.value.trim()))
-const canConnect = computed(() => url.value.trim() !== "" && username.value.trim() !== "" && password.value !== "")
+const canConnect = computed(() => url.value.trim() !== "" && username.value.trim() !== "")
 const error = computed(() => failed.value || (server.value?.status === "signed-out" ? null : server.value?.error))
 const errorText = computed(() =>
   t(`settings.connectors.server.errors.${error.value}`, { type: t(`settings.connectors.${props.type}.title`) }),

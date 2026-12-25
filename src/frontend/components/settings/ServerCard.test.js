@@ -44,6 +44,17 @@ describe("ServerCard", () => {
     expect(api.connect).toHaveBeenCalledWith({ type: "navidrome", url: "h:4533", username: "me", password: "pw" })
   })
 
+  it("lets a Jellyfin user with no password connect", async () => {
+    const wrapper = mountWithPlugins(ServerCard, { props: { type: "jellyfin" } })
+    await flushPromises()
+    const [address, user] = wrapper.findAll("input")
+    await address.setValue("h:8096")
+    await user.setValue("me")
+    expect(wrapper.find('button[type="submit"]').attributes("disabled")).toBeUndefined()
+    await wrapper.find("form").trigger("submit")
+    expect(api.connect).toHaveBeenCalledWith({ type: "jellyfin", url: "h:8096", username: "me", password: "" })
+  })
+
   it("warns that a plain HTTP address sends the password unencrypted", async () => {
     const wrapper = await mount()
     await fill(wrapper, "http://h")

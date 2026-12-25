@@ -283,6 +283,11 @@
     "title": "Settings",
     "connectors": {
       "servers": "Music servers",
+      "jellyfin": {
+        "addressExample": "http://192.168.1.10:8096",
+        "title": "Jellyfin",
+        "description": "Stream your Jellyfin library alongside your local files."
+      },
       "navidrome": {
         "addressExample": "http://192.168.1.10:4533",
         "title": "Navidrome",

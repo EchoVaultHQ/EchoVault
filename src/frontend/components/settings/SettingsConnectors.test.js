@@ -50,6 +50,15 @@ describe("SettingsConnectors.vue", () => {
     expect(wrapper.find("#connector-apple").exists()).toBe(true)
   })
 
+  it("offers Jellyfin beside Navidrome, each with its own state", async () => {
+    window.api.servers = { list: vi.fn(async () => [{ id: 1, type: "navidrome", username: "me", status: "ok" }]), onStatus: vi.fn() }
+    const { wrapper } = await mountAt()
+    expect(wrapper.find("#connector-jellyfin").text()).toContain("Jellyfin")
+    expect(wrapper.find("#connector-jellyfin").text()).toContain("Not connected")
+    expect(wrapper.find("#connector-navidrome").text()).toContain("Connected as me")
+    delete window.api.servers
+  })
+
   it("offers Navidrome, and shows the server name once connected", async () => {
     let { wrapper, router } = await mountAt()
     expect(wrapper.find("#connector-navidrome").text()).toContain("Not connected")
