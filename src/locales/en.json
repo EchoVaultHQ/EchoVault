@@ -284,6 +284,7 @@
     "connectors": {
       "servers": "Music servers",
       "navidrome": {
+        "addressExample": "http://192.168.1.10:4533",
         "title": "Navidrome",
         "description": "Stream your Navidrome library alongside your local files."
       },
@@ -292,6 +293,11 @@
         "username": "Username",
         "password": "Password",
         "connect": "Connect",
+        "addressHelp": "The address you open it with in a browser: IP and port such as http://192.168.1.10:4533, or a domain such as https://music.example.com",
+        "showPassword": "Show password",
+        "hidePassword": "Hide password",
+        "connecting": "Connecting…",
+        "privacy": "Your password is not saved. EchoVault keeps only a sign-in token.",
         "unencrypted": "This address is not HTTPS, so your password is sent unencrypted.",
         "connected": "Connected to {name} as {username}",
         "songs": "{count} songs",

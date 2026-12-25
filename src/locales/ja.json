@@ -284,6 +284,7 @@
     "connectors": {
       "servers": "音楽サーバー",
       "navidrome": {
+        "addressExample": "http://192.168.1.10:4533",
         "title": "Navidrome",
         "description": "Navidrome のライブラリをローカルの曲と一緒に再生します。"
       },
@@ -292,6 +293,11 @@
         "username": "ユーザー名",
         "password": "パスワード",
         "connect": "接続",
+        "addressHelp": "ブラウザで開くときのアドレスです。http://192.168.1.10:4533 のような IP とポート、または https://music.example.com のようなドメインを入力します。",
+        "showPassword": "パスワードを表示",
+        "hidePassword": "パスワードを隠す",
+        "connecting": "接続中…",
+        "privacy": "パスワードは保存しません。EchoVault はサインイン用のトークンだけを保持します。",
         "unencrypted": "HTTPS ではないため、パスワードは暗号化されずに送信されます。",
         "connected": "{username} として {name} に接続中",
         "songs": "{count} 曲",

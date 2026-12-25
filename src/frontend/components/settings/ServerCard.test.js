@@ -98,4 +98,21 @@ describe("ServerCard", () => {
     await button(wrapper, "Yes, disconnect").trigger("click")
     expect(api.disconnect).toHaveBeenCalledWith(1)
   })
+
+  it("labels each field and shows what an address looks like", async () => {
+    const wrapper = await mount()
+    expect(wrapper.findAll("label").map((l) => l.text())).toEqual(["Server address", "Username", "Password"])
+    expect(wrapper.find("input").attributes("placeholder")).toBe("http://192.168.1.10:4533")
+    expect(wrapper.text()).toContain("https://music.example.com")
+  })
+
+  it("can show the typed password and hide it again", async () => {
+    const wrapper = await mount()
+    const password = () => wrapper.findAll("input")[2].attributes("type")
+    expect(password()).toBe("password")
+    await wrapper.find('[aria-label="Show password"]').trigger("click")
+    expect(password()).toBe("text")
+    await wrapper.find('[aria-label="Hide password"]').trigger("click")
+    expect(password()).toBe("password")
+  })
 })
