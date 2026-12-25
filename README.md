@@ -4,8 +4,8 @@
 
 # EchoVault
 
-**A free, open-source music player for your own music collection.**<br>
-FLAC, WAV, MP3 and more, on Windows, macOS and Linux. No account, no ads, no tracking.
+**One music player for all your music. Free and open source.**<br>
+Your own files and Apple Music today, more sources in progress. Windows, macOS and Linux. No ads, no tracking.
 
 [**⬇ Download**](https://github.com/EchoVaultHQ/EchoVault/releases/latest) · [Website](https://echovaulthq.github.io/EchoVault/) · [What's new](https://echovaulthq.github.io/EchoVault/changelog/) · [Roadmap](https://echovaulthq.github.io/EchoVault/roadmap/) · [Report a problem](https://github.com/EchoVaultHQ/EchoVault/issues)
 
@@ -18,7 +18,7 @@ FLAC, WAV, MP3 and more, on Windows, macOS and Linux. No account, no ads, no tra
 
 </div>
 
-Point EchoVault at your music folders and it builds a library with cover art, artists, albums and playlists. Your files stay on your computer.
+Point EchoVault at your music folders and it builds a library with cover art, artists, albums and playlists. Your files stay on your computer. Connect Apple Music to play your subscription alongside them.
 
 ## Install
 

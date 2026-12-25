@@ -23,7 +23,7 @@
 /* Hero */
 .h-hero { min-height: min(760px, 88svh); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 120px 24px 56px; }
 .h-icon { border-radius: 14px; box-shadow: 0 12px 30px -8px rgba(0, 0, 0, .7); }
-.h-hero h1 { font-size: clamp(3.5rem, 11vw, 8.25rem); font-weight: 600; letter-spacing: -.04em; line-height: 1; margin: 2rem 0 1.5rem; }
+.h-hero h1 { max-width: 11ch; font-size: clamp(3rem, 9vw, 6rem); font-weight: 600; letter-spacing: -.04em; line-height: 1; margin: 2rem 0 1.5rem; }
 .h-lead { color: var(--text-secondary); font-size: var(--fs-title); line-height: 1.6; max-width: 48ch; }
 .h-hero .cta-row { margin-top: 2.25rem; }
 .h-hero .cta-meta { margin-top: 1.5rem; font-size: var(--fs-caption); }
@@ -46,6 +46,10 @@
 .h-one { padding: 10rem 24px; text-align: center; }
 .h-formats { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem 2.5rem; margin-bottom: 2rem; color: var(--text-secondary); font-size: var(--fs-title); font-weight: 500; }
 .h-one h2 { font-size: clamp(2.75rem, 7vw, 5rem); font-weight: 600; letter-spacing: -.04em; line-height: 1.05; }
+.h-one p { max-width: 48ch; margin: 1.5rem auto 0; color: var(--text-secondary); font-size: var(--fs-title); line-height: 1.6; text-wrap: balance; }
+.h-one ul.rm-integrations { display: flex; flex-wrap: wrap; justify-content: center; max-width: 640px; margin: 3rem auto 0; }
+.h-one .rm-integrations li { width: 108px; }
+.h-one p a { color: var(--text-primary); text-underline-offset: 3px; }
 
 /* Sections */
 .h-wrap { max-width: 1192px; margin: 0 auto 8rem; padding: 0 24px; }
