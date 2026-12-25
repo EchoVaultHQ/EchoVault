@@ -102,8 +102,8 @@ const { hasLyrics, plainLyricLines, visibleWindow } = useLyricsSync(player, 9)
 }
 
 .lyrics-close-btn {
-  width: 32px;
-  height: 32px;
+  width: var(--control-md);
+  height: var(--control-md);
   display: flex;
   align-items: center;
   justify-content: center;

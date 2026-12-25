@@ -15,14 +15,14 @@
         <span>{{ t(`sort.${sortField}`) }}</span>
         <ChevronDown :size="14" />
       </button>
-      <div v-if="fieldOpen" class="sort-menu" role="menu" @focusout="onMenuFocusOut($event, 'field')" @keydown="onMenuKey($event, 'field')">
+      <div v-if="fieldOpen" class="sort-menu menu-panel" role="menu" @focusout="onMenuFocusOut($event, 'field')" @keydown="onMenuKey($event, 'field')">
         <button
           v-for="field in SORT_FIELDS"
           :key="field"
           type="button"
           role="menuitemradio"
           :aria-checked="field === sortField"
-          class="sort-menu-item"
+          class="sort-menu-item menu-item"
           :class="{ active: field === sortField }"
           @click="selectField(field)"
         >
@@ -46,12 +46,12 @@
         <span>{{ t(`sort.${sortDirection === 'desc' ? 'descending' : 'ascending'}`) }}</span>
         <ChevronDown :size="14" />
       </button>
-      <div v-if="directionOpen" class="sort-menu" role="menu" @focusout="onMenuFocusOut($event, 'direction')" @keydown="onMenuKey($event, 'direction')">
+      <div v-if="directionOpen" class="sort-menu menu-panel" role="menu" @focusout="onMenuFocusOut($event, 'direction')" @keydown="onMenuKey($event, 'direction')">
         <button
           type="button"
           role="menuitemradio"
           :aria-checked="sortDirection === 'asc'"
-          class="sort-menu-item"
+          class="sort-menu-item menu-item"
           :class="{ active: sortDirection === 'asc' }"
           @click="selectDirection('asc')"
         >
@@ -61,7 +61,7 @@
           type="button"
           role="menuitemradio"
           :aria-checked="sortDirection === 'desc'"
-          class="sort-menu-item"
+          class="sort-menu-item menu-item"
           :class="{ active: sortDirection === 'desc' }"
           @click="selectDirection('desc')"
         >
@@ -176,7 +176,8 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", onOutsidePoint
   color: var(--text-secondary);
   box-shadow: inset 0 0 0 1px var(--border-strong);
   border-radius: var(--radius-full);
-  padding: 6px 14px;
+  height: var(--control-md);
+  padding: 0 var(--space-3);
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   cursor: pointer;
@@ -196,16 +197,8 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", onOutsidePoint
   position: absolute;
   right: 0;
   top: calc(100% + 4px);
-  min-width: 160px;
-  background: var(--surface-glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-float);
-  padding: 6px;
   z-index: 20;
   transform-origin: top right;
-  animation: rise-in var(--dur-fast) var(--ease-out);
 }
 
 .sort-menu-item:focus-visible,
@@ -214,26 +207,4 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", onOutsidePoint
   outline-offset: 1px;
 }
 
-.sort-menu-item {
-  display: block;
-  width: 100%;
-  border: none;
-  background: none;
-  color: inherit;
-  font-family: inherit;
-  text-align: left;
-  padding: 7px 10px;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-
-.sort-menu-item:hover {
-  background: var(--surface-3);
-}
-
-.sort-menu-item.active {
-  color: var(--accent);
-  font-weight: 600;
-}
 </style>

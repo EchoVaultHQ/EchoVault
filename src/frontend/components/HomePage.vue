@@ -66,11 +66,11 @@
             <h2 class="featured-title t-display-lg">{{ featured.track.title }}</h2>
             <p class="featured-artist">{{ featured.track.artist || t("labels.unknownArtist") }}</p>
             <div class="featured-actions">
-              <button class="featured-play" type="button" @click="onFeaturedClick">
+              <BaseButton class="featured-play" variant="primary" size="lg" @click="onFeaturedClick">
                 <Pause v-if="featuredIsPlaying" :size="18" fill="currentColor" />
                 <Play v-else :size="18" fill="currentColor" />
                 <span>{{ featuredIsPlaying ? t("home.pause") : t("playlist.play") }}</span>
-              </button>
+              </BaseButton>
               <FormatBadge :track="featured.track" />
               <span class="featured-source">{{ featuredLabel }}</span>
             </div>
@@ -539,34 +539,6 @@ onMounted(async () => {
 .featured-source {
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
-}
-
-.featured-play {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 44px;
-  padding: 0 var(--space-4);
-  border: none;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-
-.featured-play:hover {
-  transform: scale(1.04);
-}
-
-.featured-play:active {
-  transform: scale(0.97);
-}
-
-.featured-play:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
 }
 
 .home-body {

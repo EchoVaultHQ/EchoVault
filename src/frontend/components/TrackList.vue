@@ -158,7 +158,7 @@
     <div
       v-if="menuTrack"
       ref="menuEl"
-      class="dropdown-menu"
+      class="dropdown-menu menu-panel"
       role="menu"
       :style="{ top: menuPos.y + 'px', right: menuPos.x + 'px' }"
       @click.stop
@@ -169,7 +169,7 @@
         :key="item.key"
         type="button"
         role="menuitem"
-        class="dropdown-item"
+        class="dropdown-item menu-item"
         :class="{ danger: item.danger, disabled: item.disabled }"
         :aria-disabled="item.disabled ? 'true' : undefined"
         :title="item.disabledReason || undefined"
@@ -972,50 +972,7 @@ th.duration-col {
 
 .dropdown-menu {
   position: fixed;
-  min-width: 200px;
-  background: var(--surface-glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border-radius: var(--radius-md);
-  padding: 6px;
-  box-shadow: var(--shadow-float);
   z-index: 9999;
-  animation: rise-in var(--dur-fast) var(--ease-out);
-}
-
-.dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 10px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.dropdown-item:hover,
-.dropdown-item:focus-visible {
-  background: var(--hover-bg);
-  outline: none;
-}
-
-.dropdown-item:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--focus-ring);
-}
-
-.dropdown-item.danger {
-  color: var(--danger);
-}
-
-.dropdown-item.disabled {
-  color: var(--text-tertiary);
-  cursor: not-allowed;
 }
 
 .dropdown-label {

@@ -1,0 +1,54 @@
+/* One look for every dropdown and context menu. Position and width stay with the caller. */
+.menu-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+  box-shadow: var(--shadow-float), inset 0 0 0 1px var(--border-strong);
+  animation: rise-in var(--dur-fast) var(--ease-out);
+}
+
+.menu-item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-md);
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-item:hover:not(:disabled, .disabled),
+.menu-item:focus-visible {
+  background: var(--surface-2);
+  outline: none;
+}
+
+.menu-item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+
+.menu-item:disabled,
+.menu-item.disabled {
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+.menu-item.danger {
+  color: var(--danger);
+}
+
+.menu-item.active {
+  color: var(--accent);
+  font-weight: 600;
+}

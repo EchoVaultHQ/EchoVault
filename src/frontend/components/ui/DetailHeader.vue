@@ -49,6 +49,7 @@ watch(
 .detail-header {
   --hero-tint: 120, 120, 120;
   position: relative;
+  z-index: 6; /* its menus must paint over the sticky list headers below */
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;

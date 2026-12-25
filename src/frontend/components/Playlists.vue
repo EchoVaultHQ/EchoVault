@@ -141,11 +141,11 @@
               >
                 <Ellipsis :size="18" aria-hidden="true" />
               </button>
-              <div v-if="heroMenuOpen" ref="heroMenuEl" class="hero-menu" role="menu" @keydown="onHeroMenuKey">
-                <button type="button" role="menuitem" class="dropdown-item" @click="openRename">
+              <div v-if="heroMenuOpen" ref="heroMenuEl" class="hero-menu menu-panel" role="menu" @keydown="onHeroMenuKey">
+                <button type="button" role="menuitem" class="dropdown-item menu-item" @click="openRename">
                   <PencilLine :size="16" aria-hidden="true" /><span>{{ t("playlist.rename") }}</span>
                 </button>
-                <button type="button" role="menuitem" class="dropdown-item danger" @click="openDelete">
+                <button type="button" role="menuitem" class="dropdown-item danger menu-item" @click="openDelete">
                   <Trash2 :size="16" aria-hidden="true" /><span>{{ t("playlist.delete") }}</span>
                 </button>
               </div>
@@ -649,7 +649,7 @@ onUnmounted(() => {
 
 .grid-filter {
   width: 200px;
-  height: 36px;
+  height: var(--control-md);
   padding: 0 var(--space-3);
   border: none;
   border-radius: var(--radius-full);
@@ -769,8 +769,8 @@ onUnmounted(() => {
 .more-options-btn {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--control-lg);
+  height: var(--control-lg);
   border: none;
   border-radius: var(--radius-full);
   background: transparent;
@@ -793,39 +793,6 @@ onUnmounted(() => {
   top: calc(100% + var(--space-2));
   left: 0;
   z-index: 30;
-  display: flex;
-  flex-direction: column;
-  min-width: 200px;
-  padding: var(--space-1);
-  border-radius: var(--radius-md);
-  background: var(--surface-3);
-  box-shadow: var(--shadow-float), inset 0 0 0 1px var(--border-strong);
-}
-
-.dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.dropdown-item:hover,
-.dropdown-item:focus-visible {
-  background: var(--surface-2);
-  outline: none;
-}
-
-.dropdown-item.danger {
-  color: var(--danger);
 }
 
 .playlist-tracks {

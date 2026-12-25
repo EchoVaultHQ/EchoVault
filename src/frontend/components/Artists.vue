@@ -192,16 +192,16 @@
       <div
         v-if="menu"
         ref="menuEl"
-        class="tile-menu"
+        class="tile-menu menu-panel"
         role="menu"
         :aria-label="menu.artist.name"
         :style="{ left: menu.x + 'px', top: menu.y + 'px' }"
         @keydown="onMenuKeydown"
       >
-        <button type="button" role="menuitem" class="tile-menu-item" @click="menuAction('open')">{{ t("artists.menuOpen") }}</button>
-        <button type="button" role="menuitem" class="tile-menu-item" @click="menuAction('play')">{{ t("artists.playNow") }}</button>
-        <button type="button" role="menuitem" class="tile-menu-item" @click="menuAction('shuffle')">{{ t("artists.shuffle") }}</button>
-        <button type="button" role="menuitem" class="tile-menu-item" @click="menuAction('playlist')">{{ t("artists.addToPlaylist") }}</button>
+        <button type="button" role="menuitem" class="tile-menu-item menu-item" @click="menuAction('open')">{{ t("artists.menuOpen") }}</button>
+        <button type="button" role="menuitem" class="tile-menu-item menu-item" @click="menuAction('play')">{{ t("artists.playNow") }}</button>
+        <button type="button" role="menuitem" class="tile-menu-item menu-item" @click="menuAction('shuffle')">{{ t("artists.shuffle") }}</button>
+        <button type="button" role="menuitem" class="tile-menu-item menu-item" @click="menuAction('playlist')">{{ t("artists.addToPlaylist") }}</button>
       </div>
     </Teleport>
   </div>
@@ -908,7 +908,6 @@ onBeforeUnmount(() => {
   aspect-ratio: 1 / 1;
 }
 
-
 .artist-kicker {
   color: inherit;
   text-decoration: none;
@@ -943,33 +942,6 @@ onBeforeUnmount(() => {
 .tile-menu {
   position: fixed;
   z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  min-width: 200px;
-  padding: var(--space-1);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface-3);
-  box-shadow: var(--shadow-float);
-}
-
-.tile-menu-item {
-  display: flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.tile-menu-item:hover {
-  background: var(--surface-2);
 }
 
 @media (prefers-reduced-motion: reduce) {
