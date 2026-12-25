@@ -74,8 +74,8 @@ export function createSubsonic(fetchImpl = fetch) {
       }
     },
 
-    streamRequest(account, track, { timeOffset, convert } = {}) {
-      const converted = convert || needsConversion(track)
+    streamRequest(account, track, { timeOffset } = {}) {
+      const converted = needsConversion(track)
       const params = { id: track.remoteId, format: converted ? "flac" : "raw" }
       if (converted && timeOffset > 0) params.timeOffset = Math.floor(timeOffset)
       return { url: endpoint(account, "stream", params), headers: {}, converted }

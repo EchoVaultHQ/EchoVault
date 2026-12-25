@@ -67,12 +67,45 @@ describe("getServerLyrics", () => {
   })
 })
 
-describe("a forced conversion", () => {
-  it("is passed on to the adapter", async () => {
-    const streamRequest = vi.fn(() => ({ url: "http://h/x", headers: {} }))
-    const resolve = () => ({ adapter: { streamRequest }, account: {}, track: {} })
-    const fetchImpl = async () => new Response("a", { headers: { "content-type": "audio/flac" } })
-    await buildServerStreamResponse("echovault-audio://server/1/x?convert=1", null, { resolve, fetchImpl })
-    expect(streamRequest).toHaveBeenCalledWith({}, {}, { timeOffset: 0, convert: true })
+describe("a FLAC with an embedded picture Chromium cannot read", () => {
+  const block = (type, body, last = false) =>
+    Buffer.concat([Buffer.from([(last ? 0x80 : 0) | type, body.length >> 16, (body.length >> 8) & 255, body.length & 255]), body])
+  const info = Buffer.alloc(34, 1)
+  const frames = Buffer.from("0123456789".repeat(50))
+  const file = Buffer.concat([Buffer.from("fLaC"), block(0, info), block(6, Buffer.alloc(200_000), true), frames])
+  const clean = Buffer.concat([Buffer.from("fLaC"), block(0, info, true), frames])
+
+  const upstream = vi.fn(async (url, { headers }) => {
+    const [, from, to] = /bytes=(\d+)-(\d*)/.exec(headers.Range ?? "bytes=0-")
+    const end = Math.min(to ? Number(to) : file.length - 1, file.length - 1)
+    return new Response(file.subarray(Number(from), end + 1), {
+      status: headers.Range ? 206 : 200,
+      headers: { "content-type": "audio/flac", "content-range": `bytes ${from}-${end}/${file.length}` },
+    })
+  })
+  const resolve = () => ({
+    adapter: { streamRequest: () => ({ url: "http://h/x", headers: {}, converted: false }) },
+    account: {},
+    track: { container: "flac", file_size: file.length },
+  })
+  const get = async (range) => {
+    const res = await buildServerStreamResponse("echovault-audio://server/1/pic", range, { resolve, fetchImpl: upstream })
+    return { res, body: Buffer.from(await res.arrayBuffer()) }
+  }
+
+  it("is served without the picture", async () => {
+    const { res, body } = await get(null)
+    expect(res.status).toBe(200)
+    expect(res.headers.get("content-length")).toBe(String(clean.length))
+    expect(body.equals(clean)).toBe(true)
+  })
+
+  it("answers ranges in the cleaned file's positions", async () => {
+    for (const [from, to] of [[0, 9], [30, 60], [100, 120]]) {
+      const { res, body } = await get(`bytes=${from}-${to}`)
+      expect(res.status).toBe(206)
+      expect(res.headers.get("content-range")).toBe(`bytes ${from}-${to}/${clean.length}`)
+      expect(body.equals(clean.subarray(from, to + 1))).toBe(true)
+    }
   })
 })

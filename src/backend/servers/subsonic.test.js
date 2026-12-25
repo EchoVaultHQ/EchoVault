@@ -105,12 +105,3 @@ describe("normalizeUrl with an address copied from the browser", () => {
     expect(normalizeUrl("https://h/app")).toBe("https://h/app")
   })
 })
-
-describe("streamRequest with a forced conversion", () => {
-  it("asks for FLAC even for a format the browser normally plays", () => {
-    const account = { url: "http://h", username: "u", secret: { t: "t", s: "s" } }
-    const { url, converted } = createSubsonic().streamRequest(account, { remoteId: "1", container: "flac" }, { convert: true })
-    expect(url).toContain("format=flac")
-    expect(converted).toBe(true)
-  })
-})

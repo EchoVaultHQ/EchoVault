@@ -50,6 +50,57 @@ export function getSanitizedFlacLayout(filePath) {
   return layout
 }
 
+// The header without picture and padding blocks, or null to serve as-is.
+function cleanHeader(blocks, readBody) {
+  if (!blocks.some((b) => b.type === BLOCK_PICTURE)) return null
+  const kept = blocks.filter((b) => b.type !== BLOCK_PICTURE && b.type !== BLOCK_PADDING)
+  // A valid FLAC starts with STREAMINFO; if that's not what's left, bail
+  // out and let the file play (or fail) exactly as it does today.
+  if (kept.length === 0 || kept[0].type !== BLOCK_STREAMINFO) return null
+
+  const parts = [FLAC_MARKER]
+  kept.forEach((b, i) => {
+    const isLast = i === kept.length - 1
+    parts.push(
+      Buffer.from([
+        (isLast ? LAST_BLOCK_FLAG : 0) | b.type,
+        (b.length >> 16) & 0xff,
+        (b.length >> 8) & 0xff,
+        b.length & 0xff,
+      ]),
+      readBody(b)
+    )
+  })
+  return Buffer.concat(parts)
+}
+
+/**
+ * The same plan for a file that is only partly in hand, such as one streamed
+ * from a server: `prefix` is its first bytes. Returns `{ need }` when at least
+ * that many are required, else `{ layout }` (null: serve as-is).
+ */
+export function layoutFromPrefix(prefix, fileSize) {
+  if (prefix.length < FLAC_MARKER.length) return { need: FLAC_MARKER.length }
+  if (!prefix.subarray(0, FLAC_MARKER.length).equals(FLAC_MARKER)) return { layout: null }
+  const blocks = []
+  let pos = FLAC_MARKER.length
+  for (;;) {
+    if (pos + BLOCK_HEADER_BYTES > fileSize) return { layout: null }
+    if (pos + BLOCK_HEADER_BYTES > prefix.length) return { need: pos + BLOCK_HEADER_BYTES }
+    const h = prefix[pos]
+    const length = prefix.readUIntBE(pos + 1, 3)
+    const end = pos + BLOCK_HEADER_BYTES + length
+    if (end > fileSize) return { layout: null }
+    blocks.push({ type: h & 0x7f, pos, length })
+    pos = end
+    if (h & LAST_BLOCK_FLAG) break
+  }
+  if (!blocks.some((b) => b.type === BLOCK_PICTURE)) return { layout: null }
+  if (pos > prefix.length) return { need: pos }
+  const header = cleanHeader(blocks, (b) => prefix.subarray(b.pos + BLOCK_HEADER_BYTES, b.pos + BLOCK_HEADER_BYTES + b.length))
+  return { layout: header && { header, sourceOffset: pos, size: header.length + (fileSize - pos) } }
+}
+
 function buildLayout(filePath, fileSize) {
   let fd
   try {
@@ -74,32 +125,12 @@ function buildLayout(filePath, fileSize) {
       if (h[0] & LAST_BLOCK_FLAG) break
     }
 
-    if (!blocks.some((b) => b.type === BLOCK_PICTURE)) return null
-
-    const kept = blocks.filter(
-      (b) => b.type !== BLOCK_PICTURE && b.type !== BLOCK_PADDING
-    )
-    // A valid FLAC starts with STREAMINFO; if that's not what's left, bail
-    // out and let the file play (or fail) exactly as it does today.
-    if (kept.length === 0 || kept[0].type !== BLOCK_STREAMINFO) return null
-
-    const parts = [FLAC_MARKER]
-    kept.forEach((b, i) => {
+    const header = cleanHeader(blocks, (b) => {
       const body = Buffer.alloc(b.length)
       fs.readSync(fd, body, 0, b.length, b.pos + BLOCK_HEADER_BYTES)
-      const isLast = i === kept.length - 1
-      parts.push(
-        Buffer.from([
-          (isLast ? LAST_BLOCK_FLAG : 0) | b.type,
-          (b.length >> 16) & 0xff,
-          (b.length >> 8) & 0xff,
-          b.length & 0xff,
-        ]),
-        body
-      )
+      return body
     })
-
-    const header = Buffer.concat(parts)
+    if (!header) return null
     return { header, sourceOffset: pos, size: header.length + (fileSize - pos) }
   } catch {
     return null

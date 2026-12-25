@@ -144,9 +144,9 @@ export class WebAudioBackend extends PlaybackBackend {
   // length: seeking restarts it at a time offset.
   #converted = null
 
-  load(filePath, { normalize = this.normalizationEnabled, converted = false, forceConvert = false, knownDuration = 0 } = {}) {
+  load(filePath, { normalize = this.normalizationEnabled, converted = false, knownDuration = 0 } = {}) {
     this.normalizationEnabled = normalize
-    const url = toStreamUrl(filePath) + (forceConvert ? "?convert=1" : "")
+    const url = toStreamUrl(filePath)
     this.#converted = converted ? { url, duration: knownDuration, offset: 0 } : null
     this.el.pause()
     this.el.src = url
@@ -176,7 +176,7 @@ export class WebAudioBackend extends PlaybackBackend {
     const offset = Math.max(0, Math.floor(seconds))
     const wasPlaying = !this.el.paused
     this.#converted.offset = offset
-    this.el.src = `${this.#converted.url}${this.#converted.url.includes("?") ? "&" : "?"}t=${offset}`
+    this.el.src = `${this.#converted.url}?t=${offset}`
     this.el.load()
     if (wasPlaying) this.el.play().catch(() => {})
   }
