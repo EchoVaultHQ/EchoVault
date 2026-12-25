@@ -282,6 +282,43 @@
   "settings": {
     "title": "Settings",
     "connectors": {
+      "servers": "Music servers",
+      "navidrome": {
+        "addressExample": "http://192.168.1.10:4533",
+        "title": "Navidrome",
+        "description": "Stream your Navidrome library alongside your local files."
+      },
+      "server": {
+        "address": "Server address",
+        "username": "Username",
+        "password": "Password",
+        "connect": "Connect",
+        "addressHelp": "The address you open it with in a browser: IP and port such as http://192.168.1.10:4533, or a domain such as https://music.example.com",
+        "showPassword": "Show password",
+        "hidePassword": "Hide password",
+        "connecting": "Connecting…",
+        "privacy": "Your password is not saved. EchoVault keeps only a sign-in token.",
+        "unencrypted": "This address is not HTTPS, so your password is sent unencrypted.",
+        "connected": "Connected to {name} as {username}",
+        "songs": "{count} songs",
+        "lastSync": "Last synced {when}",
+        "neverSynced": "Not synced yet",
+        "syncing": "Syncing… {count} songs",
+        "syncNow": "Sync now",
+        "disconnect": "Disconnect",
+        "confirmDisconnect": "Removes this server's {songs} songs from EchoVault. Nothing on the server changes, but {inPlaylists} of them in playlists here will leave those.",
+        "edit": "Edit",
+        "connectedAs": "Connected as {username}",
+        "disconnectYes": "Yes, disconnect",
+        "disconnectNo": "Keep it",
+        "signInAgain": "Sign in again",
+        "errors": {
+          "auth": "Wrong username or password.",
+          "unreachable": "The server did not answer. Check the address.",
+          "wrong-type": "That address is not a {type} server.",
+          "failed": "The server reported an error. Try again."
+        }
+      },
       "title": "Connectors",
       "description": "Online lookups and scrobbling. Nothing is sent until you turn it on.",
       "all": "All connectors",
@@ -459,6 +496,7 @@
         "native": "Native engine",
         "nativeHint": "A separate program decodes and outputs audio, so there is no browser resampling. Plays FLAC, WAV, AIFF, MP3, AAC, Vorbis, Opus and WavPack.",
         "switchNote": "Switching restarts the engine. Playback pauses briefly and resumes where it was.",
+        "serverWebOnly": "Server songs play through Chromium audio. Switching to the native engine is disabled while one is active.",
         "appleWebOnly": "Apple Music currently uses Chromium audio only. Switching to the native engine is disabled while an Apple Music track is active.",
         "starting": "Starting the engine…",
         "failed": "Couldn't start the native engine: {error}"
@@ -687,7 +725,7 @@
     },
     "folders": {
       "title": "Start with your folders",
-      "body": "Library folders is where you point EchoVault at your collection. It reads three levels deep and picks up new files on its own."
+      "body": "Open Sources, then the folder button beside Local files, to point EchoVault at your collection. It picks up new files on its own."
     },
     "enhance": {
       "title": "Enhance Studio",
@@ -699,7 +737,7 @@
     },
     "playlists": {
       "title": "Playlists and Liked Songs",
-      "body": "Your playlists sit here as covers. Press + to start one, or right-click a cover to rename or delete it."
+      "body": "Your playlists open from here. Make a new one at the bottom, or right-click one to rename or delete it."
     },
     "player": {
       "title": "Playback, queue and lyrics",
@@ -1006,6 +1044,9 @@
     "dismiss": "Dismiss"
   },
   "playlistPicker": {
+    "notOnServer": "That song is not on that server, so it can't go in its playlist.",
+    "saveOn": "Save on",
+    "thisComputer": "This computer",
     "addNamed": "Add “{name}” to playlist",
     "capped": "Showing the first {count} matches. Narrow your search to see more.",
     "title": "Add to playlist",
@@ -1234,5 +1275,24 @@
     },
     "emptyHome": "Nothing to show yet",
     "emptyLibrary": "Nothing here yet"
+  },
+  "sources": {
+    "connect": "Connect a source",
+    "seeAll": "See all",
+    "findPlaylist": "Find a playlist",
+    "connected": "Connected",
+    "onThisComputer": "Files on this computer",
+    "local": "Local files",
+    "songs": "Songs",
+    "albums": "Albums",
+    "artists": "Artists",
+    "syncNow": "Sync now",
+    "offline": "Offline",
+    "signedOut": "Sign in again",
+    "syncing": "Syncing…",
+    "count": "{count} songs",
+    "onServer": "On a music server",
+    "empty": "No songs from this source yet.",
+    "nav": "Sources"
   }
 }

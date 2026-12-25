@@ -35,3 +35,18 @@ export const MTIME_COLUMNS = [
   "ALTER TABLE tracks ADD COLUMN file_mtime INTEGER",
   "ALTER TABLE track_locations ADD COLUMN file_mtime INTEGER",
 ]
+
+// A song on a music server has server_id set and no file. shadowed_by points at
+// the copy of the same song (from another source) that is shown in its place.
+export const SERVER_COLUMNS = [
+  "ALTER TABLE tracks ADD COLUMN server_id INTEGER REFERENCES servers(id) ON DELETE CASCADE",
+  "ALTER TABLE tracks ADD COLUMN remote_id TEXT",
+  "ALTER TABLE tracks ADD COLUMN container TEXT",
+  "ALTER TABLE tracks ADD COLUMN codec TEXT",
+  "ALTER TABLE tracks ADD COLUMN shadowed_by INTEGER REFERENCES tracks(id) ON DELETE SET NULL",
+  // A server's playlists are cached beside the local ones. owns_likes: likes made
+  // before the server held them have been sent to it.
+  "ALTER TABLE playlists ADD COLUMN server_id INTEGER REFERENCES servers(id) ON DELETE CASCADE",
+  "ALTER TABLE playlists ADD COLUMN remote_id TEXT",
+  "ALTER TABLE servers ADD COLUMN owns_likes INTEGER NOT NULL DEFAULT 0",
+]

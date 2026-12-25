@@ -49,4 +49,24 @@ describe("SettingsConnectors.vue", () => {
     await flushPromises()
     expect(wrapper.find("#connector-apple").exists()).toBe(true)
   })
+
+  it("offers Navidrome, and shows the server name once connected", async () => {
+    let { wrapper, router } = await mountAt()
+    expect(wrapper.find("#connector-navidrome").text()).toContain("Not connected")
+    await wrapper.find("#connector-navidrome").trigger("click")
+    await flushPromises()
+    expect(router.currentRoute.value.query.view).toBe("navidrome")
+    expect(wrapper.find("#setting-navidrome").exists()).toBe(true)
+
+    setActivePinia(createPinia())
+    window.api.servers = { list: vi.fn(async () => [{ id: 1, type: "navidrome", name: "Home box", username: "me", status: "ok" }]), onStatus: vi.fn() }
+    ;({ wrapper } = await mountAt())
+    expect(wrapper.find("#connector-navidrome").text()).toContain("Connected as me")
+
+    setActivePinia(createPinia())
+    window.api.servers.list = vi.fn(async () => [{ id: 1, type: "navidrome", username: "me", status: "offline" }])
+    ;({ wrapper } = await mountAt())
+    expect(wrapper.find("#connector-navidrome").text()).toContain("Offline")
+    delete window.api.servers
+  })
 })

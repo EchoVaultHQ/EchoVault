@@ -1,3 +1,4 @@
+import { isServerPath, serverStreamUrl } from "../utils/sourcePath.js"
 import { EQ_BANDS } from "../utils/eqPresets.js"
 import { PlaybackBackend } from "./PlaybackBackend.js"
 
@@ -10,6 +11,7 @@ function volumeToGain(volume) {
 // "i.…" Apple library uploads are proxied with real Range support, so they seek
 // like a local file. Catalog tracks play on AppleEmeBackend.
 function toStreamUrl(filePath) {
+  if (isServerPath(filePath)) return serverStreamUrl(filePath)
   if (typeof filePath === "string" && filePath.startsWith("apple://")) {
     const id = filePath.slice("apple://".length)
     return `echovault-audio://apple/${encodeURIComponent(id)}`
@@ -138,10 +140,16 @@ export class WebAudioBackend extends PlaybackBackend {
 
   // --- transport -----------------------------------------------------------
 
-  load(filePath, { normalize = this.normalizationEnabled } = {}) {
+  // A stream the server converts as it sends ignores byte ranges and has no
+  // length: seeking restarts it at a time offset.
+  #converted = null
+
+  load(filePath, { normalize = this.normalizationEnabled, converted = false, knownDuration = 0 } = {}) {
     this.normalizationEnabled = normalize
+    const url = toStreamUrl(filePath)
+    this.#converted = converted ? { url, duration: knownDuration, offset: 0 } : null
     this.el.pause()
-    this.el.src = toStreamUrl(filePath)
+    this.el.src = url
     this.el.load()
 
     this.#beginNormalization(filePath)
@@ -161,7 +169,16 @@ export class WebAudioBackend extends PlaybackBackend {
   seek(seconds) {
     // Setting currentTime on a native media element preserves play/pause
     // state on its own — no manual "was it playing" bookkeeping needed.
-    this.el.currentTime = seconds
+    if (!this.#converted) {
+      this.el.currentTime = seconds
+      return
+    }
+    const offset = Math.max(0, Math.floor(seconds))
+    const wasPlaying = !this.el.paused
+    this.#converted.offset = offset
+    this.el.src = `${this.#converted.url}?t=${offset}`
+    this.el.load()
+    if (wasPlaying) this.el.play().catch(() => {})
   }
 
   // Seeking the element needs no waiting.
@@ -190,11 +207,11 @@ export class WebAudioBackend extends PlaybackBackend {
   // --- position ------------------------------------------------------------
 
   get currentTime() {
-    return this.el.currentTime
+    return (this.#converted?.offset ?? 0) + this.el.currentTime
   }
 
   get duration() {
-    return this.el.duration
+    return this.#converted ? this.#converted.duration : this.el.duration
   }
 
   poll({ normalize = this.normalizationEnabled } = {}) {

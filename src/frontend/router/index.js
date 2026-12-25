@@ -14,6 +14,7 @@ import SearchResults from "../components/SearchResults.vue"
 import EnhanceStudio from "../components/EnhanceStudio.vue"
 import SettingsPage from "../components/settings/SettingsPage.vue"
 import AppleMusicView from "../components/AppleMusicView.vue"
+import SourceView from "../components/SourceView.vue"
 
 const routes = [
   { path: "/", component: Home },
@@ -29,6 +30,7 @@ const routes = [
   { path: "/search", component: SearchResults },
   { path: "/settings", component: SettingsPage },
   { path: "/apple", component: AppleMusicView },
+  { path: "/source/:id", component: SourceView },
 ]
 
 // Design-system gallery: dev builds only

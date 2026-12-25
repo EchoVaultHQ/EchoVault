@@ -3,6 +3,8 @@
 // from the extension and bitrate is averaged from size/duration. bitDepth,
 // sampleRate and bitrate are honoured when a track carries them.
 
+import { isServerPath } from "./sourcePath.js"
+
 const LOSSLESS = { flac: "FLAC", wav: "WAV", alac: "ALAC", aiff: "AIFF", aif: "AIFF" }
 const LOSSY = { mp3: "MP3", aac: "AAC", ogg: "OGG", opus: "Opus" }
 
@@ -32,7 +34,7 @@ export function describeFormat(track) {
   // The web player's Widevine streams top out at AAC 256, whatever the catalog advertises.
   if (track && isAppleTrack(track)) return { label: "Lossy", tier: "lossy", detail: "256 kbps", codec: "AAC" }
 
-  const ext = extOf(track?.file_path)
+  const ext = isServerPath(track?.file_path) ? String(track.container || "").toLowerCase() : extOf(track?.file_path)
   if (ext === "dsf" || ext === "dff") {
     // One bit per sample: the rate says what kind of DSD it is.
     const rate = track.sampleRate

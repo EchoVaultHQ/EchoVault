@@ -4,6 +4,8 @@ import fs from "node:fs"
 import { Readable } from "node:stream"
 import started from "electron-squirrel-startup"
 import log from "electron-log/main"
+import { buildServerStreamResponse } from "./backend/servers/stream.js"
+import { serverService } from "./backend/servers/ipc.js"
 import { initDB } from "./backend/db/index.js"
 import { registerAllHandlers } from "./backend/main/ipcHandlers.js"
 import { cancelEnhanceQueue } from "./backend/main/enhanceQueueHandlers.js"
@@ -232,6 +234,12 @@ app.whenReady().then(() => {
   // cover URLs above do use an empty host and work, but a real host
   // segment avoids relying on that.)
   protocol.handle("echovault-audio", async (request) => {
+    if (request.url.startsWith("echovault-audio://server/")) {
+      return buildServerStreamResponse(request.url, request.headers.get("range"), {
+        resolve: (serverId, remoteId) => serverService()?.streamTarget(serverId, remoteId) ?? null,
+      })
+    }
+
     if (request.url.startsWith("echovault-audio://apple-enc/")) {
       return buildAppleEncResponse(request.url, request.headers.get("range"), {
         playback: getApplePlayback(),

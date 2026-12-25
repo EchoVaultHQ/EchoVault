@@ -282,6 +282,43 @@
   "settings": {
     "title": "設定",
     "connectors": {
+      "servers": "音楽サーバー",
+      "navidrome": {
+        "addressExample": "http://192.168.1.10:4533",
+        "title": "Navidrome",
+        "description": "Navidrome のライブラリをローカルの曲と一緒に再生します。"
+      },
+      "server": {
+        "address": "サーバーのアドレス",
+        "username": "ユーザー名",
+        "password": "パスワード",
+        "connect": "接続",
+        "addressHelp": "ブラウザで開くときのアドレスです。http://192.168.1.10:4533 のような IP とポート、または https://music.example.com のようなドメインを入力します。",
+        "showPassword": "パスワードを表示",
+        "hidePassword": "パスワードを隠す",
+        "connecting": "接続中…",
+        "privacy": "パスワードは保存しません。EchoVault はサインイン用のトークンだけを保持します。",
+        "unencrypted": "HTTPS ではないため、パスワードは暗号化されずに送信されます。",
+        "connected": "{username} として {name} に接続中",
+        "songs": "{count} 曲",
+        "lastSync": "最終同期 {when}",
+        "neverSynced": "未同期",
+        "syncing": "同期中… {count} 曲",
+        "syncNow": "今すぐ同期",
+        "disconnect": "接続を解除",
+        "confirmDisconnect": "このサーバーの {songs} 曲を EchoVault から外します。サーバー上は何も変わりませんが、ここのプレイリストにある {inPlaylists} 曲は外れます。",
+        "edit": "編集",
+        "connectedAs": "{username} として接続中",
+        "disconnectYes": "解除する",
+        "disconnectNo": "キャンセル",
+        "signInAgain": "もう一度サインインしてください",
+        "errors": {
+          "auth": "ユーザー名またはパスワードが違います。",
+          "unreachable": "サーバーが応答しません。アドレスを確認してください。",
+          "wrong-type": "そのアドレスは {type} サーバーではありません。",
+          "failed": "サーバーでエラーが発生しました。もう一度お試しください。"
+        }
+      },
       "title": "連携サービス",
       "description": "オンライン検索とスクロブル。オンにするまで何も送信されません。",
       "all": "すべてのコネクター",
@@ -459,6 +496,7 @@
         "native": "ネイティブエンジン",
         "nativeHint": "別のプログラムがデコードと出力を行うため、ブラウザーによるリサンプリングがありません。初回のみダウンロードします。FLAC、WAV、AIFF、MP3、AAC、Vorbis、Opus、WavPackを再生できます。",
         "switchNote": "切り替えるとエンジンが再起動し、再生は一瞬止まって同じ位置から再開します。",
+        "serverWebOnly": "サーバーの曲は Chromium オーディオで再生します。サーバーの曲の再生中はネイティブエンジンへの切り替えは無効です。",
         "appleWebOnly": "Apple Music は現在 Chromium オーディオのみ対応しています。Apple Music の再生中はネイティブエンジンへの切り替えは無効です。",
         "starting": "エンジンを起動中…",
         "failed": "ネイティブエンジンを起動できませんでした: {error}"
@@ -686,8 +724,8 @@
       "body": "手元の音楽ファイルを、マスタリングされたままの音で。ローカルのファイルならアカウントは不要で、有効にしない限りデータが PC の外へ出ることはありません。ツアーは約 1 分です。"
     },
     "folders": {
-      "title": "まずはフォルダから",
-      "body": "ライブラリのフォルダで、コレクションの場所を指定します。3 階層まで読み込み、新しいファイルは自動で取り込まれます。"
+      "title": "まずはフォルダーから",
+      "body": "「ソース」を開き、ローカルファイルの横のフォルダーボタンで音楽の場所を指定します。新しいファイルは自動で追加されます。"
     },
     "enhance": {
       "title": "エンハンススタジオ",
@@ -699,7 +737,7 @@
     },
     "playlists": {
       "title": "プレイリストとお気に入り",
-      "body": "プレイリストはここにカバーで並びます。+ で新規作成、カバーを右クリックすると名前の変更や削除ができます。"
+      "body": "プレイリストはここから開きます。下部で新規作成、右クリックで名前の変更や削除ができます。"
     },
     "player": {
       "title": "再生、キュー、歌詞",
@@ -1006,6 +1044,9 @@
     "dismiss": "閉じる"
   },
   "playlistPicker": {
+    "notOnServer": "この曲はそのサーバーにないため、プレイリストに追加できません。",
+    "saveOn": "保存先",
+    "thisComputer": "このコンピューター",
     "addNamed": "「{name}」をプレイリストに追加",
     "capped": "最初の {count} 件を表示しています。絞り込むと他の曲も見られます。",
     "title": "プレイリストに追加",
@@ -1234,5 +1275,24 @@
     },
     "emptyHome": "まだ表示するものがありません",
     "emptyLibrary": "まだ何もありません"
+  },
+  "sources": {
+    "connect": "ソースを接続",
+    "seeAll": "すべて表示",
+    "findPlaylist": "プレイリストを検索",
+    "connected": "接続済み",
+    "onThisComputer": "このコンピューターのファイル",
+    "local": "ローカルファイル",
+    "songs": "曲",
+    "albums": "アルバム",
+    "artists": "アーティスト",
+    "syncNow": "今すぐ同期",
+    "offline": "オフライン",
+    "signedOut": "もう一度サインインしてください",
+    "syncing": "同期中…",
+    "count": "{count} 曲",
+    "onServer": "音楽サーバー上の曲",
+    "empty": "このソースの曲はまだありません。",
+    "nav": "ソース"
   }
 }

@@ -1,3 +1,7 @@
+import { isServerPath } from "../../frontend/utils/sourcePath.js"
+import { getServerLyrics } from "../servers/stream.js"
+import { serverService } from "../servers/ipc.js"
+import { createLibraryWriter } from "../servers/library.js"
 import { ipcMain } from "electron"
 import fs from "fs"
 import path from "path"
@@ -37,6 +41,21 @@ export function getLikedTracks(db) {
 
 export function getEnhancedTracks(db) {
   return db.prepare(GET_ENHANCED_TRACKS).all()
+}
+
+// What one source has. Where another source holds the winning copy of a song,
+// that copy is the row listed, so likes and playlists stay right.
+export function getSourceTracks(db, sourceId) {
+  if (sourceId === "local") {
+    return db.prepare("SELECT * FROM tracks WHERE server_id IS NULL AND shadowed_by IS NULL ORDER BY LOWER(title)").all()
+  }
+  return db
+    .prepare(
+      `SELECT * FROM tracks WHERE shadowed_by IS NULL
+         AND (server_id = @id OR id IN (SELECT shadowed_by FROM tracks WHERE server_id = @id))
+       ORDER BY LOWER(title)`
+    )
+    .all({ id: Number(sourceId) || 0 })
 }
 
 export function updateLike(db, trackId, isLiked) {
@@ -120,6 +139,7 @@ export async function getLyrics(filePath, options = {}) {
 export function registerTrackHandlers(mainWindow, db) {
   // tracks
   ipcMain.handle("tracks:get-tracks", () => getTracks(db))
+  ipcMain.handle("tracks:get-by-source", (event, sourceId) => getSourceTracks(db, sourceId))
   ipcMain.handle("tracks:get-recent", () => getRecentTracks(db))
 
   // liked
@@ -129,8 +149,11 @@ export function registerTrackHandlers(mainWindow, db) {
   ipcMain.handle("tracks:get-enhanced-tracks", () => getEnhancedTracks(db))
 
   // like a track
-  ipcMain.handle("tracks:updateLike", (event, trackId, isLiked) => updateLike(db, trackId, isLiked))
+  const writer = createLibraryWriter(db, (id) => serverService()?.accountFor(id) ?? null)
+  ipcMain.handle("tracks:updateLike", (event, trackId, isLiked) => writer.setLike(trackId, isLiked))
 
   // lyrics
-  ipcMain.handle("tracks:get-lyrics", (event, filePath, options = {}) => getLyrics(filePath, options))
+  ipcMain.handle("tracks:get-lyrics", (event, filePath, options = {}) =>
+    isServerPath(filePath) ? getServerLyrics(serverService(), filePath, options) : getLyrics(filePath, options)
+  )
 }

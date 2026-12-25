@@ -1,4 +1,6 @@
 import { ipcMain } from "electron"
+import { createLibraryWriter } from "../servers/library.js"
+import { serverService } from "../servers/ipc.js"
 
 export function getPlaylists(db) {
   try {
@@ -141,18 +143,27 @@ export function getPlaylistIdsForTrack(db, trackId) {
 }
 
 export function registerPlaylistHandlers(mainWindow, db) {
+  // A server's playlist is changed on the server; the local ones only here.
+  const writer = createLibraryWriter(db, (id) => serverService()?.accountFor(id) ?? null)
+  const route = (playlistId, remote, local) => (writer.isRemotePlaylist(playlistId) ? remote() : local())
   ipcMain.handle("get-playlists", async () => getPlaylists(db))
-  ipcMain.handle("create-playlist", async (event, name) => createPlaylist(db, name))
+  ipcMain.handle("create-playlist", async (event, name, serverId) =>
+    serverId ? writer.createPlaylist(serverId, name) : createPlaylist(db, name)
+  )
   ipcMain.handle("get-playlist-tracks", async (event, playlistId) => getPlaylistTracks(db, playlistId))
   ipcMain.handle("get-playlist-ids-for-track", async (event, trackId) =>
     getPlaylistIdsForTrack(db, trackId)
   )
   ipcMain.handle("add-track-to-playlist", async (event, playlistId, trackId) =>
-    addTrackToPlaylist(db, playlistId, trackId)
+    route(playlistId, () => writer.addTrack(playlistId, trackId), () => addTrackToPlaylist(db, playlistId, trackId))
   )
   ipcMain.handle("remove-track-from-playlist", async (event, playlistId, trackId) =>
-    removeTrackFromPlaylist(db, playlistId, trackId)
+    route(playlistId, () => writer.removeTrack(playlistId, trackId), () => removeTrackFromPlaylist(db, playlistId, trackId))
   )
-  ipcMain.handle("delete-playlist", async (event, playlistId) => deletePlaylist(db, playlistId))
-  ipcMain.handle("update-playlist", async (event, playlistId, name) => updatePlaylist(db, playlistId, name))
+  ipcMain.handle("delete-playlist", async (event, playlistId) =>
+    route(playlistId, () => writer.deletePlaylist(playlistId), () => deletePlaylist(db, playlistId))
+  )
+  ipcMain.handle("update-playlist", async (event, playlistId, name) =>
+    route(playlistId, () => writer.renamePlaylist(playlistId, name), () => updatePlaylist(db, playlistId, name))
+  )
 }

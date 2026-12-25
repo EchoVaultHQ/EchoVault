@@ -26,7 +26,7 @@ export function searchTracks(db, payload) {
   if (!q) {
     if (artistId) {
       return db
-        .prepare(`SELECT * FROM tracks WHERE artist_id = ? ORDER BY LOWER(title)`)
+        .prepare(`SELECT * FROM tracks WHERE artist_id = ? AND shadowed_by IS NULL ORDER BY LOWER(title)`)
         .all(artistId)
     }
     return db.prepare(GET_TRACKS).all()

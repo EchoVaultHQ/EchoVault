@@ -55,7 +55,7 @@ import { useI18n } from "vue-i18n"
 import { Search, Plus, Check, X } from "@lucide/vue"
 import Cover from "./ui/Cover.vue"
 import FormatBadge from "./ui/FormatBadge.vue"
-import { usePlaylistsStore } from "../store/playlists.js"
+import { usePlaylistsStore, isNotOnServer } from "../store/playlists.js"
 
 const props = defineProps({
   playlistId: { type: [Number, String], required: true },
@@ -122,7 +122,7 @@ async function add(track) {
     // roll back the optimistic state so the row can be tried again
     justAdded.value = new Set([...justAdded.value].filter((id) => id !== track.id))
     window.api.error?.(`PlaylistSongFinder :: add failed: ${err?.message ?? err}`)
-    window.api.showToast?.(t("nav.playlistFailed"), "error")
+    window.api.showToast?.(t(isNotOnServer(err) ? "playlistPicker.notOnServer" : "nav.playlistFailed"), "error")
   }
 }
 

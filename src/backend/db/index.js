@@ -3,7 +3,7 @@ import fs from "fs"
 import path from "path"
 import Database from "better-sqlite3"
 import log from "../../logger"
-import { addColumnIfMissing, AUDIO_COLUMNS, LOUDNESS_COLUMNS, MTIME_COLUMNS } from "./migrations.js"
+import { addColumnIfMissing, AUDIO_COLUMNS, LOUDNESS_COLUMNS, MTIME_COLUMNS, SERVER_COLUMNS } from "./migrations.js"
 
 export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db")) {
   log.info("InitDB :: Start")
@@ -45,6 +45,18 @@ export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db"
         cover TEXT
       );
 
+      CREATE TABLE IF NOT EXISTS servers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        type TEXT NOT NULL,
+        url TEXT NOT NULL,
+        name TEXT,
+        user_id TEXT,
+        username TEXT,
+        device_id TEXT,
+        last_synced_at TEXT,
+        UNIQUE (type, url)
+      );
+
       CREATE TABLE IF NOT EXISTS tracks (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         folder_id INTEGER,
@@ -63,6 +75,22 @@ export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db"
         content_hash TEXT,
         FOREIGN KEY (folder_id) REFERENCES folders(id) ON DELETE CASCADE,
         FOREIGN KEY (artist_id) REFERENCES artists(id) ON DELETE SET NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS playlists (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        cover TEXT,
+        created_at TEXT DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE IF NOT EXISTS playlist_tracks (
+        playlist_id INTEGER NOT NULL,
+        track_id INTEGER NOT NULL,
+        added_at TEXT DEFAULT (datetime('now')),
+        PRIMARY KEY (playlist_id, track_id),
+        FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE,
+        FOREIGN KEY (track_id) REFERENCES tracks(id) ON DELETE CASCADE
       );
 
       CREATE TABLE IF NOT EXISTS track_locations (
@@ -120,8 +148,12 @@ export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db"
   for (const ddl of AUDIO_COLUMNS) addColumnIfMissing(db, ddl)
   for (const ddl of LOUDNESS_COLUMNS) addColumnIfMissing(db, ddl)
   for (const ddl of MTIME_COLUMNS) addColumnIfMissing(db, ddl)
+  for (const ddl of SERVER_COLUMNS) addColumnIfMissing(db, ddl)
 
   const indexStatements = [
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_tracks_server ON tracks(server_id, remote_id);`,
+    `CREATE INDEX IF NOT EXISTS idx_tracks_shadowed ON tracks(shadowed_by);`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_playlists_server ON playlists(server_id, remote_id);`,
     `CREATE INDEX IF NOT EXISTS idx_tracks_title_lower ON tracks(LOWER(title));`,
     `CREATE INDEX IF NOT EXISTS idx_tracks_artist_lower ON tracks(LOWER(artist));`,
     `CREATE INDEX IF NOT EXISTS idx_tracks_album_lower ON tracks(LOWER(album));`,
@@ -138,6 +170,20 @@ export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db"
   for (const stmt of indexStatements) {
     db.prepare(stmt).run()
   }
+
+  // A winning copy that goes away hands what the listener did to it back to a
+  // hidden copy, whichever code path deletes it.
+  db.exec(`
+    CREATE TRIGGER IF NOT EXISTS tracks_unshadow BEFORE DELETE ON tracks
+    WHEN EXISTS (SELECT 1 FROM tracks WHERE shadowed_by = OLD.id)
+    BEGIN
+      UPDATE tracks SET isLiked = OLD.isLiked, noOfPlays = OLD.noOfPlays, last_played_at = OLD.last_played_at
+        WHERE id = (SELECT MIN(id) FROM tracks WHERE shadowed_by = OLD.id);
+      INSERT OR IGNORE INTO playlist_tracks (playlist_id, track_id, added_at)
+        SELECT playlist_id, (SELECT MIN(id) FROM tracks WHERE shadowed_by = OLD.id), added_at
+        FROM playlist_tracks WHERE track_id = OLD.id;
+    END;
+  `)
 
   log.info("InitDB :: SQLite initialized at :: End :: ", dbPath)
   return db

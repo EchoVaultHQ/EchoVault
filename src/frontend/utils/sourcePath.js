@@ -1,0 +1,32 @@
+// Songs on a music server are addressed as server://<servers.id>/<remote id>.
+// Used by both processes, so keep it free of imports.
+
+const RAW = new Set(["flac", "mp3", "ogg", "opus", "wav"])
+
+// Whether the server has to convert a song before <audio> can decode it.
+// An m4a with a bit depth is ALAC, which Chromium cannot play; AAC has none.
+export function needsConversion({ container, bitDepth } = {}) {
+  const type = String(container || "").toLowerCase()
+  if (RAW.has(type)) return false
+  if (type === "m4a" || type === "aac") return bitDepth > 0
+  return true
+}
+
+const PATH = /^server:\/\/(\d+)\/(.+)$/s
+
+export const isServerPath = (filePath) => typeof filePath === "string" && PATH.test(filePath)
+
+/** Everything after the server id is the remote id, slashes and all. */
+export function parseServerPath(filePath) {
+  const match = typeof filePath === "string" ? PATH.exec(filePath) : null
+  return match ? { serverId: Number(match[1]), remoteId: match[2] } : null
+}
+
+export function serverStreamUrl(filePath) {
+  const { serverId, remoteId } = parseServerPath(filePath)
+  return `echovault-audio://server/${serverId}/${encodeURIComponent(remoteId)}`
+}
+
+// Apple and server songs are not files: nothing that reads the disk applies.
+export const isRemotePath = (filePath) =>
+  typeof filePath === "string" && (filePath.startsWith("apple://") || isServerPath(filePath))

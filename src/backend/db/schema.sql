@@ -8,6 +8,19 @@ CREATE TABLE IF NOT EXISTS folders (
   last_scanned_at TEXT
 );
 
+-- Music servers (Navidrome, ...); their songs are tracks rows with server_id set.
+CREATE TABLE IF NOT EXISTS servers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  type TEXT NOT NULL,
+  url TEXT NOT NULL,
+  name TEXT,
+  user_id TEXT,
+  username TEXT,
+  device_id TEXT,
+  last_synced_at TEXT,
+  UNIQUE (type, url)
+);
+
 CREATE TABLE IF NOT EXISTS tracks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   folder_id INTEGER,

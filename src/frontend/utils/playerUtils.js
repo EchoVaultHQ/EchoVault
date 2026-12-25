@@ -352,8 +352,16 @@ export function useTrackLike(player, t = null) {
       player.currentTrack.isLiked = newStatus
     }
 
-    // send same to db
-    await window.api.toggleLike(track.id, newStatus)
+    // send same to db; a server song's like has to reach its server first
+    try {
+      await window.api.toggleLike(track.id, newStatus)
+    } catch (err) {
+      window.api.error?.(`playerUtils :: like failed: ${err?.message ?? err}`)
+      track.isLiked = !newStatus
+      if (player.currentTrack?.id === track.id) player.currentTrack.isLiked = !newStatus
+      window.api.showToast?.("Couldn't reach the music server, so the like was not saved.", "error")
+      return
+    }
 
     // notify listeners so other open views resync isLiked
     player.notifyLikedChange()
