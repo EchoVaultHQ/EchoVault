@@ -1300,5 +1300,17 @@
     "onServer": "音楽サーバー上の曲",
     "empty": "このソースの曲はまだありません。",
     "nav": "ソース"
+  },
+  "youtube": {
+    "title": "YouTube Music",
+    "meta": "検索して再生",
+    "search": "YouTube Music の曲を検索",
+    "hint": "曲名やアーティスト名を入力してください。",
+    "searching": "検索中…",
+    "empty": "曲が見つかりません。",
+    "error": {
+      "unreachable": "YouTube Music に接続できませんでした。接続を確認してください。",
+      "failed": "YouTube Music がリクエストを拒否しました。"
+    }
   }
 }

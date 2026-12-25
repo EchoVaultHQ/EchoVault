@@ -11,7 +11,8 @@ beforeEach(() => {
 
 describe("useSourcesStore", () => {
   it("has only local files until something is connected", () => {
-    expect(useSourcesStore().sources.map((s) => s.id)).toEqual(["local"])
+    expect(useSourcesStore().sources.map((s) => s.id)).toEqual(["local", "youtube"])
+    expect(useSourcesStore().sources[1]).toMatchObject({ type: "youtube", view: "/youtube", status: "ok" })
   })
 
   it("describes each server, with string ids, and follows status events", async () => {

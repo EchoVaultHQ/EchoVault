@@ -1300,5 +1300,17 @@
     "onServer": "On a music server",
     "empty": "No songs from this source yet.",
     "nav": "Sources"
+  },
+  "youtube": {
+    "title": "YouTube Music",
+    "meta": "Search and play",
+    "search": "Search songs on YouTube Music",
+    "hint": "Type a song or artist name.",
+    "searching": "Searching…",
+    "empty": "No songs found.",
+    "error": {
+      "unreachable": "Couldn't reach YouTube Music. Check your connection.",
+      "failed": "YouTube Music refused the request."
+    }
   }
 }
