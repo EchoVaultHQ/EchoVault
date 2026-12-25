@@ -46,10 +46,10 @@
 .h-preview iframe { background: #000; color-scheme: dark; display: block; width: 100%; height: 100%; border: 0; }
 /* Loader over the live demo while it starts (loader.js) */
 .h-preview .window.is-live { position: relative; }
-.h-loader { position: absolute; inset: 0; background: #000; transition: opacity .6s ease-out; }
+.h-loader { position: absolute; inset: 0; background: var(--surface-0); transition: opacity .6s ease-out; }
 .h-loader.is-gone { opacity: 0; pointer-events: none; }
 .h-loader canvas { display: block; width: 100%; height: 100%; }
-.h-loader p { position: absolute; inset: auto 0 1.5rem; text-align: center; font-size: var(--fs-small); color: #a8a8a8; transition: opacity .3s ease-out; }
+.h-loader p { position: absolute; inset: auto 0 1.5rem; text-align: center; font-size: var(--fs-small); color: var(--text-secondary); transition: opacity .3s ease-out; }
 .h-loader.is-landing p { opacity: 0; }
 .h-caption { font-size: var(--fs-caption); color: var(--text-secondary); text-align: center; }
 .h-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 24px; }
@@ -96,7 +96,6 @@
 /* Boxes: one hairline frame, cells split by hairlines */
 .h-box { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
 .h-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.h-community { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .h-cell { background: color-mix(in srgb, var(--surface-2) 62%, var(--surface-0)); padding: 24px; }
 .h-cell h3 { font-size: var(--fs-small); font-weight: 600; margin-bottom: 1rem; }
 .h-cell ul { list-style: none; display: flex; flex-direction: column; gap: .6rem; }
@@ -108,11 +107,22 @@
 .h-cell .theme-chips button { padding: .4rem .7rem .4rem .45rem; font-size: var(--fs-caption); gap: .4rem; }
 .h-cell .theme-chips i { width: 16px; height: 16px; border-width: 3px; }
 .h-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.5rem; }
-.h-team li { display: grid; grid-template-columns: 40px 1fr; column-gap: .9rem; align-items: center; padding: .6rem 0; }
-.h-team li + li { border-top: 1px solid var(--line); }
-.h-team img { grid-row: span 2; border-radius: 50%; }
-.h-team h4 { font-size: var(--fs-small); font-weight: 600; }
-.h-team .team-links { margin: 0; }
+/* Team: one face per person; the whole tile links to their portfolio, or GitHub without one */
+.h-community { grid-template-columns: minmax(0, 1fr); }
+#about { max-width: 808px; }
+.h-community .h-cell { text-align: center; padding-block: 32px; }
+.h-community .h-cell > p { margin-inline: auto; }
+.h-community .h-links { justify-content: center; }
+.h-cell ul.h-team { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.5rem; }
+.h-team li { flex: 0 0 180px; display: flex; }
+.h-team a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 1rem .5rem; border-radius: var(--radius-md); text-align: center; color: var(--text-primary); text-decoration: none; }
+.h-team img { width: 56px; height: 56px; border-radius: 50%; outline: 1px solid var(--border-strong); outline-offset: 4px; margin-bottom: .5rem; filter: grayscale(1);
+  transition: filter var(--dur-base), transform var(--dur-base) var(--ease-out), outline-color var(--dur-base); }
+.h-team a:is(:hover, :focus-visible) img { filter: none; transform: scale(1.35); outline-color: var(--accent); }
+.h-team strong { font-size: var(--fs-small); overflow-wrap: anywhere; }
+/* touch has no hover, so show the faces in colour */
+@media (hover: none) { .h-team img { filter: none; } }
+@media (prefers-reduced-motion: reduce) { .h-team img { transition: none; } .h-team a:is(:hover, :focus-visible) img { transform: none; } }
 
 .home .site-footer .footer-inner { padding-top: 4rem; }
 .home .footer-name { font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-title); }
@@ -122,7 +132,6 @@
   .home .nav-links a { font-size: var(--fs-body); }
   .h-os { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .h-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .h-community { grid-template-columns: minmax(0, 1fr); }
   .h-one { padding-block: 6rem; }
   .h-wrap { margin-bottom: 5rem; }
 }

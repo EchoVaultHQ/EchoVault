@@ -1,7 +1,7 @@
-// The wait for the live demo: the recordings' "sound" drifts in from every side, turns like a record
-// with a level meter for a rim, then flies into place as the app's home screen and hands over to the
-// real one. Returns ready(), to be called once the demo has painted.
-function demoLoader(host, shot) {
+// The wait for the live demo: dots drift in from every side, form the EchoVault mark (two rings) in the
+// theme's colours, then burst outward to uncover the live app. It never imitates the app: that reflows
+// with window size and time of day. Returns ready(), to be called once the demo has painted.
+function demoLoader(host) {
   const box = document.createElement("div")
   box.className = "h-loader"
   box.setAttribute("role", "status")
@@ -27,109 +27,77 @@ function demoLoader(host, shot) {
   const H = (canvas.height = host.clientHeight)
   const frame = ctx.createImageData(W, H)
   const buf = new Uint32Array(frame.data.buffer)
-  const rgb = (r, g, b) => (255 << 24) | (b << 16) | (g << 8) | r
-  // Apple Music, YouTube Music, Jellyfin, Navidrome, and your own files
-  const sources = [rgb(250, 60, 80), rgb(255, 40, 40), rgb(170, 92, 195), rgb(40, 140, 255), rgb(237, 237, 237)]
 
-  const STEP = Math.max(4, Math.round(Math.sqrt((W * H) / 36000)))
-  const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.3
-  const dots = []
-  for (let y = 0; y < H; y += STEP)
-    for (let x = 0; x < W; x += STEP) {
-      const s = Math.floor(Math.random() * sources.length)
-      const from = (s / sources.length) * Math.PI * 2 + (Math.random() - 0.5) * 0.7
-      const far = Math.max(W, H) * (0.6 + Math.random() * 0.5)
-      const rim = Math.random() < 0.3
-      dots.push({
-        tx: x, ty: y, target: 0, tint: sources[s], rim,
-        sx: cx + Math.cos(from) * far, sy: cy + Math.sin(from) * far,
-        a: Math.random() * Math.PI * 2,
-        r: rim ? 1.06 : 0.22 + 0.74 * Math.sqrt(Math.random()), // the disc, or its meter rim
-        lift: Math.random(), delay: Math.random(),
-      })
+  // background, outer ring and the dimmer inner ring, re-read if the theme is switched while waiting
+  let theme, back, inks
+  const paint = () => {
+    const css = getComputedStyle(document.documentElement)
+    const hex = (name) => parseInt(css.getPropertyValue(name).trim().slice(1), 16)
+    const bg = hex("--surface-0"), ink = hex("--accent")
+    const pack = (t) => {
+      const c = (s) => Math.round(((bg >> s) & 255) * (1 - t) + ((ink >> s) & 255) * t)
+      return (255 << 24) | (c(0) << 16) | (c(8) << 8) | c(16)
     }
+    back = pack(0)
+    inks = [pack(1), pack(0.65)]
+  }
 
-  // colour each dot from the screenshot it will become (same-origin, so the canvas stays readable)
-  const image = new Image()
-  image.src = shot
-  let painted = false
-  image.decode().then(() => {
-    shotLayer.width = W
-    shotLayer.height = H
-    const o = shotLayer.getContext("2d", { willReadFrequently: true })
-    const k = Math.max(W / image.width, H / image.height) // object-fit: cover, pinned to the top
-    o.drawImage(image, (W - image.width * k) / 2, 0, image.width * k, image.height * k)
-    const px = new Uint32Array(o.getImageData(0, 0, W, H).data.buffer)
-    const half = STEP >> 1 // the colour from the middle of the square it will cover
-    for (const d of dots) d.target = px[Math.min(d.ty + half, H - 1) * W + Math.min(d.tx + half, W - 1)]
-    painted = true
-  }).catch(() => {}) // no screenshot: the record just fades out
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.3
+  // the app icon's proportions, as fractions of the outer radius: [radius, stroke]
+  const rings = [[1, 0.11], [0.57, 0.16]]
+  const dots = []
+  const total = 14000
+  const outerShare = (rings[0][0] * rings[0][1]) / (rings[0][0] * rings[0][1] + rings[1][0] * rings[1][1])
+  for (let i = 0; i < total; i++) {
+    const ring = i < total * outerShare ? 0 : 1
+    const [radius, stroke] = rings[ring]
+    const from = Math.random() * Math.PI * 2
+    const far = Math.max(W, H) * (0.6 + Math.random() * 0.5)
+    dots.push({
+      ring,
+      sx: cx + Math.cos(from) * far, sy: cy + Math.sin(from) * far,
+      a: Math.random() * Math.PI * 2,
+      r: radius + (Math.random() - 0.5) * stroke,
+      lift: Math.random(), delay: Math.random(),
+    })
+  }
 
   const ease = (t) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 4)
-  // both ends and the middle of each channel, with no allocation per dot
-  const mix = (a, b, t) => {
-    const k = (t * 256) | 0, j = 256 - k
-    const rb = (((a & 0xff00ff) * j + (b & 0xff00ff) * k) >>> 8) & 0xff00ff
-    const g = (((a & 0x00ff00) * j + (b & 0x00ff00) * k) >>> 8) & 0x00ff00
-    return 0xff000000 | rb | g
-  }
-  const glide = (t) => {
-    const c = Math.min(Math.max(t, 0), 1)
-    return c * c * c * (c * (c * 6 - 15) + 10) // smootherstep: no jerk leaving, no long crawl arriving
-  }
-  const shotLayer = document.createElement("canvas")
 
   let start = 0, landing = 0, raf = 0, wantsLanding = false
   const draw = (now) => {
     start ||= now
     const t = (now - start) / 1000
-    if (wantsLanding && !landing && t > 2.2 && painted) landing = now
+    if (wantsLanding && !landing && t > 2.2) landing = now
     const l = landing ? (now - landing) / 1000 : 0
-    buf.fill(rgb(0, 0, 0))
+    if (theme !== document.documentElement.dataset.theme) {
+      theme = document.documentElement.dataset.theme
+      paint()
+    }
+    buf.fill(back)
+    // an echo travels from the inner ring to the outer one
+    const pulse = [1 + 0.035 * Math.sin(t * 3.2 - 1.4), 1 + 0.035 * Math.sin(t * 3.2)]
     for (const d of dots) {
       const arrive = ease((t - d.delay * 0.7) / 1.3)
-      const spin = d.a + t * (d.rim ? 0.25 : 1.25 - d.r * 0.7) // inner grooves turn faster
-      let radius = d.r
-      if (d.rim) {
-        // the rim moves like a level meter: 48 bars around the record
-        const bar = Math.floor(((d.a / (Math.PI * 2)) * 48) % 48)
-        const level = Math.abs(Math.sin(bar * 1.7 + t * 3.1) * Math.sin(bar * 0.53 - t * 2.3))
-        radius += d.lift * level * 0.55
-      }
-      let x = d.sx + (cx + Math.cos(spin) * radius * R - d.sx) * arrive
-      let y = d.sy + (cy + Math.sin(spin) * radius * R - d.sy) * arrive
-      let color = d.tint
-      let size = 2
-      if (landing) {
-        // left to right, like a scan
-        const p = glide((l - (d.tx / W) * 0.4 - d.delay * 0.15) / 1.05)
-        x += (d.tx - x) * p
-        y += (d.ty - y) * p - Math.sin(p * Math.PI) * d.lift * 60
-        color = mix(d.tint, d.target, p)
-        size = 2 + Math.round((STEP - 2) * p * p) // grows as it lands, no pop
-      }
-      const ix = x | 0, iy = y | 0
-      if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue
-      const w = Math.min(size, W - ix), h = Math.min(size, H - iy)
-      for (let row = 0; row < h; row++) buf.fill(color, (iy + row) * W + ix, (iy + row) * W + ix + w)
+      const spin = d.a + t * (d.ring ? -0.5 : 0.3) // the rings counter-turn
+      let radius = d.r * pulse[d.ring]
+      if (landing) radius *= 1 + 5 * Math.pow(Math.min(l / 0.9, 1), 2) * (0.5 + d.lift) // the burst
+      const ix = (d.sx + (cx + Math.cos(spin) * radius * R - d.sx) * arrive) | 0
+      const iy = (d.sy + (cy + Math.sin(spin) * radius * R - d.sy) * arrive) | 0
+      if (ix < 0 || iy < 0 || ix >= W - 1 || iy >= H - 1) continue
+      const at = iy * W + ix, color = inks[d.ring]
+      buf[at] = buf[at + 1] = buf[at + W] = buf[at + W + 1] = color
     }
     ctx.putImageData(frame, 0, 0)
-    // the sharp picture develops over the dots, so the live app has nothing to jump from
-    const sharp = glide((l - 1.05) / 0.7)
-    if (sharp) {
-      ctx.globalAlpha = sharp
-      ctx.drawImage(shotLayer, 0, 0)
-      ctx.globalAlpha = 1
-    }
     if (landing) box.classList.add("is-landing")
-    if (l > 1.8 && !done) finish()
-    if (!done) raf = requestAnimationFrame(draw)
+    if (l > 0.25 && !done) finish()
+    if (box.isConnected) raf = requestAnimationFrame(draw)
   }
 
   // only spend frames while the window is on screen
   const seen = new IntersectionObserver(([entry]) => {
     cancelAnimationFrame(raf)
-    if (done) return seen.disconnect()
+    if (!box.isConnected) return seen.disconnect()
     if (entry.isIntersecting) raf = requestAnimationFrame(draw)
     else if (wantsLanding) finish()
   })
@@ -138,7 +106,5 @@ function demoLoader(host, shot) {
   return () => {
     clearTimeout(giveUp)
     wantsLanding = true
-    // the screenshot itself must not hold the demo back
-    setTimeout(() => done || landing || finish(), 4000)
   }
 }

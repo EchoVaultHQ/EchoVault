@@ -47,10 +47,14 @@ if (window.matchMedia("(min-width: 900px)").matches) {
   const figure = document.querySelector(".h-preview .window")
   figure.classList.add("is-live")
   figure.replaceChildren(frame)
-  const ready = demoLoader(figure, "./assets/screenshots/loader.jpg")
+  const ready = demoLoader(figure)
   addEventListener("message", (e) => {
     if (e.source !== frame.contentWindow) return
-    if (e.data?.evReady) return ready()
+    if (e.data?.evReady) {
+      frame.contentWindow.postMessage({ evTheme: root.dataset.theme }, location.origin)
+      return ready()
+    }
+    if (e.data?.evTheme) return applyTheme(e.data.evTheme)
     if (typeof e.data?.evMini !== "number") return
     figure.classList.toggle("is-mini", e.data.evMini > 0)
     figure.style.height = e.data.evMini ? e.data.evMini + "px" : ""
@@ -120,16 +124,22 @@ $$("[data-year]").forEach((el) => (el.textContent = String(new Date().getFullYea
 // ---------- Theme preview (same themes as the app) ----------
 const chips = $$("[data-theme-pick]")
 const themeColors = { obsidian: "#000000", paper: "#f6f3ee", amber: "#0d0906", midnight: "#0a0e17", oled: "#000000" }
+function applyTheme(id) {
+  if (!themeColors[id]) return // the app has themes this page does not, such as Album
+  root.dataset.theme = id
+  chips.forEach((c) => {
+    const on = c.dataset.themePick === id
+    c.setAttribute("aria-checked", String(on))
+    c.tabIndex = on ? 0 : -1
+  })
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", themeColors[id])
+}
 chips.forEach((chip, i) => {
   chip.tabIndex = chip.getAttribute("aria-checked") === "true" ? 0 : -1
   chip.addEventListener("click", () => {
     const id = chip.dataset.themePick
-    root.dataset.theme = id
-    chips.forEach((c) => {
-      c.setAttribute("aria-checked", String(c === chip))
-      c.tabIndex = c === chip ? 0 : -1
-    })
-    document.querySelector('meta[name="theme-color"]').setAttribute("content", themeColors[id])
+    applyTheme(id)
+    document.querySelector(".h-preview iframe")?.contentWindow.postMessage({ evTheme: id }, location.origin)
   })
   chip.addEventListener("keydown", (e) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]

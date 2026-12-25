@@ -13,7 +13,8 @@ const nested = (html) =>
     .replace(/href="#(?!top")/g, 'href="../#')
     .replace(/(href|src)="\.\//g, '$1="../')
 const header = nested(part(/<header class="site-nav">[\s\S]*?<\/header>/))
-const footer = nested(part(/<footer class="site-footer"[\s\S]*?<\/footer>/))
+// the footer finale is home only: it needs footer.js
+const footer = nested(part(/<footer class="site-footer"[\s\S]*?<\/footer>/).replace(/\s*<div class="wave-stage"[\s\S]*?<\/div>/, ""))
 
 export function siteShell(page, section) {
   return page
