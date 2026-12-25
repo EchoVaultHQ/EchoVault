@@ -1,11 +1,20 @@
 import "../../store/player.audio-mocks.js"
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
-import { mountWithPlugins } from "../../test-helpers.js"
+import { flushPromises } from "@vue/test-utils"
+import { mountWithPlugins, createTestRouter } from "../../test-helpers.js"
+import Select from "../ui/Select.vue"
 import { usePlayerStore } from "../../store/player.js"
-import SettingsAudio from "./SettingsAudio.vue"
+import SettingsPlayback from "./SettingsPlayback.vue"
 
-describe("SettingsAudio.vue playback engine", () => {
+async function mountView(view) {
+  const router = createTestRouter()
+  router.push(`/settings?view=${view}`)
+  await router.isReady()
+  return mountWithPlugins(SettingsPlayback, { router })
+}
+
+describe("SettingsPlayback.vue playback engine", () => {
   let player
   beforeEach(() => {
     localStorage.clear()
@@ -18,7 +27,7 @@ describe("SettingsAudio.vue playback engine", () => {
   const options = (wrapper) => wrapper.findAll('[aria-label="Playback engine"] [role="radio"]')
 
   it("offers the standard player and the native engine, with the current one marked", () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     const [web, native] = options(wrapper)
     expect(web.text()).toContain("Standard")
     expect(native.text()).toContain("Native engine")
@@ -28,7 +37,7 @@ describe("SettingsAudio.vue playback engine", () => {
   })
 
   it("asks the store to switch when an option is clicked", async () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     const spy = vi.spyOn(player, "setPlaybackEngine").mockResolvedValue(true)
     await options(wrapper)[1].trigger("click")
     expect(spy).toHaveBeenCalledWith("native")
@@ -39,27 +48,45 @@ describe("SettingsAudio.vue playback engine", () => {
   it("disables switching to native engine and explains Chromium-only mode during Apple Music playback", async () => {
     player.currentTrack = { source: "apple", file_path: "apple://12345" }
     player.appleEncrypted = true
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     const [web, native] = options(wrapper)
     expect(web.attributes("disabled")).toBeUndefined()
     expect(native.attributes("disabled")).toBeDefined()
     expect(wrapper.text()).toContain("Apple Music currently uses Chromium audio only")
-    expect(wrapper.text()).toContain("Widevine → Chromium audio")
-    expect(wrapper.text()).toContain("not applied to Apple Music")
+    expect((await mountView("signal-path")).text()).toContain("Widevine → Chromium audio")
+    expect((await mountView("equalizer")).text()).toContain("not applied to Apple Music")
+  })
+
+  it("shows Standard while Apple Music plays, without forgetting a native choice", async () => {
+    player.playbackEngine = "native"
+    player.currentTrack = { source: "apple", file_path: "apple://12345" }
+    const wrapper = mountWithPlugins(SettingsPlayback)
+    const spy = vi.spyOn(player, "setPlaybackEngine").mockResolvedValue(true)
+    const [web, native] = options(wrapper)
+    expect(web.attributes("aria-checked")).toBe("true")
+    expect(native.attributes("aria-checked")).toBe("false")
+    await web.trigger("click")
+    expect(spy).not.toHaveBeenCalled()
+    // the native engine's own rows go with it
+    expect(wrapper.find('[aria-label="Output mode"]').exists()).toBe(false)
+
+    player.currentTrack = { file_path: "/music/a.flac" }
+    await wrapper.vm.$nextTick()
+    expect(options(wrapper)[1].attributes("aria-checked")).toBe("true")
   })
 
   it("shows why the engine could not start", async () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     player.engineSwitch = { phase: "failed", pct: null, error: "binary missing" }
     await wrapper.vm.$nextTick()
-    const status = wrapper.find(".note[role='status']")
+    const status = wrapper.findAll(".note[role='status']").find((n) => n.text().includes("binary missing"))
     expect(status.text()).toContain("binary missing")
     expect(status.classes()).toContain("error")
     expect(options(wrapper).every((o) => o.attributes("disabled") === undefined)).toBe(true)
   })
 
   it("says how normalization works for the engine in use", async () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     expect(wrapper.text()).toContain("measures each track as it starts")
     expect(wrapper.text()).not.toContain("applies ReplayGain tags")
     player.playbackEngine = "native"
@@ -68,8 +95,8 @@ describe("SettingsAudio.vue playback engine", () => {
     expect(options(wrapper)[1].attributes("aria-checked")).toBe("true")
   })
 
-  it("says outright that the standard engine is not a bit-perfect path", () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
+  it("says outright that the standard engine is not a bit-perfect path", async () => {
+    const wrapper = await mountView("signal-path")
     expect(wrapper.text()).toContain("not a bit-perfect path")
   })
 
@@ -78,7 +105,7 @@ describe("SettingsAudio.vue playback engine", () => {
     player.eqEnabled = false
     player.normalizationEnabled = false
     player.volume = 1
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = await mountView("signal-path")
     expect(wrapper.text()).toContain("Unaltered: no equalizer, gain or volume change")
     player.volume = 0.8
     player.normalizationEnabled = true
@@ -88,7 +115,7 @@ describe("SettingsAudio.vue playback engine", () => {
   })
 })
 
-describe("SettingsAudio.vue loudness scan", () => {
+describe("SettingsPlayback.vue loudness scan", () => {
   let loudness
   beforeEach(async () => {
     localStorage.clear()
@@ -109,14 +136,14 @@ describe("SettingsAudio.vue loudness scan", () => {
   const buttons = (wrapper) => wrapper.findAll(".loudness-actions button")
 
   it("says how much of the library is measured and offers to scan the rest", () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     expect(wrapper.text()).toContain("4 of 10 songs measured")
     expect(buttons(wrapper)[0].text()).toBe("Scan the rest")
   })
 
   it("offers a full scan when nothing is measured yet, and says so when everything is", async () => {
     loudness.library = { total: 10, scanned: 0, measured: 0 }
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     expect(buttons(wrapper)[0].text()).toBe("Scan library")
     expect(buttons(wrapper)[1].attributes("disabled")).toBeDefined() // nothing to clear
     loudness.library = { total: 10, scanned: 10, measured: 10 }
@@ -126,14 +153,14 @@ describe("SettingsAudio.vue loudness scan", () => {
   })
 
   it("starts the scan from the button", async () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     const spy = vi.spyOn(loudness, "start").mockResolvedValue(true)
     await buttons(wrapper)[0].trigger("click")
     expect(spy).toHaveBeenCalled()
   })
 
   it("shows the progress with the song being measured, and Stop instead of Scan", async () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     loudness.scan = { phase: "scanning", total: 8, done: 2, title: "Some Song", error: null }
     await wrapper.vm.$nextTick()
     expect(wrapper.text()).toContain("Measured 2 of 8: Some Song")
@@ -150,7 +177,7 @@ describe("SettingsAudio.vue loudness scan", () => {
   })
 
   it("shows why a scan could not start or stopped", async () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     loudness.message = "HTTP 404"
     await wrapper.vm.$nextTick()
     expect(wrapper.find('[role="alert"]').text()).toContain("Couldn't measure loudness: HTTP 404")
@@ -161,7 +188,7 @@ describe("SettingsAudio.vue loudness scan", () => {
   })
 
   it("asks before clearing the results", async () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     const spy = vi.spyOn(loudness, "reset").mockResolvedValue(true)
     await buttons(wrapper)[1].trigger("click")
     expect(wrapper.text()).toContain("Clear every loudness measurement?")
@@ -176,14 +203,14 @@ describe("SettingsAudio.vue loudness scan", () => {
 
   it("is not shown on a computer the engine has no build for", async () => {
     loudness.engineSupported = false
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     expect(wrapper.text()).not.toContain("Loudness scan")
   })
 
   it("loads the status and listens for progress when it opens, and stops listening when it closes", () => {
     const off = vi.fn()
     window.api.loudness.onProgress.mockReturnValue(off)
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     expect(window.api.loudness.status).toHaveBeenCalled()
     expect(window.api.loudness.onProgress).toHaveBeenCalled()
     wrapper.unmount()
@@ -191,7 +218,7 @@ describe("SettingsAudio.vue loudness scan", () => {
   })
 })
 
-describe("SettingsAudio.vue output device", () => {
+describe("SettingsPlayback.vue output device", () => {
   let player
   beforeEach(() => {
     localStorage.clear()
@@ -207,39 +234,37 @@ describe("SettingsAudio.vue output device", () => {
     player.outputDeviceId = ""
   })
 
-  const devices = (wrapper) => wrapper.findAll('[aria-label="Output device"] [role="radio"]')
+  const select = (wrapper) => wrapper.findComponent(Select)
 
-  it("lists the system default and each device, marking the selected one", () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
-    const rows = devices(wrapper)
-    expect(rows.map((r) => r.text())).toEqual(["System default", "Speakers", "USB DAC Default"])
-    expect(rows[0].attributes("aria-checked")).toBe("true")
+  it("lists the system default and each device, showing the selected one", () => {
+    const wrapper = mountWithPlugins(SettingsPlayback)
+    expect(select(wrapper).props("options").map((o) => o.label)).toEqual(["System default", "Speakers", "USB DAC (Default)"])
+    expect(select(wrapper).find('[aria-label="Output device"]').text()).toBe("System default")
   })
 
-  it("switches the device and only then shows it as selected", async () => {
+  it("switches to the chosen device", async () => {
     const spy = vi.spyOn(player, "setOutputDevice").mockResolvedValue(true)
-    const wrapper = mountWithPlugins(SettingsAudio)
-    await devices(wrapper)[1].trigger("click")
+    const wrapper = mountWithPlugins(SettingsPlayback)
+    select(wrapper).vm.$emit("update:modelValue", "a")
     expect(spy).toHaveBeenCalledWith("a")
   })
 
   it("shows why a switch failed instead of silently keeping the old device", async () => {
     player.outputDeviceError = "device busy"
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     expect(wrapper.find('[role="alert"]').text()).toContain("Couldn't switch to that device: device busy")
   })
 
   it("keeps a saved device that is no longer connected visible as unavailable", () => {
     player.outputDeviceId = "gone"
-    const wrapper = mountWithPlugins(SettingsAudio)
-    const rows = devices(wrapper)
-    expect(rows.at(-1).text()).toContain("not connected")
+    const wrapper = mountWithPlugins(SettingsPlayback)
+    expect(select(wrapper).props("options").at(-1).label).toContain("not connected")
     expect(wrapper.text()).toContain("saved device isn't connected")
   })
 
   it("explains the permission prompt and what a refusal means", async () => {
     player.outputDevices = [{ deviceId: "a", label: "", kind: "audiooutput" }]
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     expect(wrapper.text()).toContain("EchoVault never records audio")
     player.deviceLabelsDenied = true
     await wrapper.vm.$nextTick()
@@ -249,7 +274,7 @@ describe("SettingsAudio.vue output device", () => {
   it("offers a retry when the devices cannot be listed", async () => {
     player.outputDevices = []
     player.outputDevicesStatus = "error"
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     expect(wrapper.find('[role="alert"]').text()).toContain("Couldn't list the output devices")
     await wrapper.find('[role="alert"] button').trigger("click")
     expect(player.refreshOutputDevices).toHaveBeenCalled()
@@ -258,12 +283,12 @@ describe("SettingsAudio.vue output device", () => {
   it("shows a loading line while the first listing is in flight", () => {
     player.outputDevices = []
     player.outputDevicesStatus = "loading"
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     expect(wrapper.text()).toContain("Looking for output devices")
   })
 })
 
-describe("SettingsAudio.vue equalizer", () => {
+describe("SettingsPlayback.vue equalizer", () => {
   let player
   beforeEach(() => {
     localStorage.clear()
@@ -276,7 +301,7 @@ describe("SettingsAudio.vue equalizer", () => {
     player.eqBands = [0, 0, 6, 0, 0, 0, 0, 0, 0, 0]
     player.eqPreset = "Custom"
     const spy = vi.spyOn(player, "applyEQPreset").mockImplementation(() => {})
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = await mountView("equalizer")
     expect(wrapper.text()).toContain("can clip loud tracks")
     await wrapper.findAll("button").find((b) => b.text().includes("Reset to flat")).trigger("click")
     expect(spy).toHaveBeenCalledWith("Flat")
@@ -285,23 +310,36 @@ describe("SettingsAudio.vue equalizer", () => {
     expect(wrapper.text()).not.toContain("can clip loud tracks")
   })
 
-  it("labels each slider with its frequency and its dB value", () => {
+  it("labels each slider with its frequency and its dB value", async () => {
     player.eqEnabled = true
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = await mountView("equalizer")
     const first = wrapper.find(".eq-slider")
     expect(first.attributes("aria-label")).toMatch(/Hz$/)
     expect(first.attributes("aria-valuetext")).toMatch(/dB$/)
   })
 
+  it("opens the equalizer from its row, which says when it is off", async () => {
+    player.eqEnabled = false
+    const router = createTestRouter()
+    router.push("/settings")
+    await router.isReady()
+    const wrapper = mountWithPlugins(SettingsPlayback, { router })
+    const row = wrapper.find('[data-view="equalizer"]')
+    expect(row.text()).toContain("Off")
+    await row.trigger("click")
+    await flushPromises()
+    expect(wrapper.find("#setting-equalizer").exists()).toBe(true)
+  })
+
   it("labels the switches by their visible text", () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     for (const sw of wrapper.findAll('[role="switch"]')) {
       expect(sw.attributes("aria-labelledby")).toBeTruthy()
     }
   })
 })
 
-describe("SettingsAudio.vue DSD", () => {
+describe("SettingsPlayback.vue DSD", () => {
   let player
   beforeEach(() => {
     localStorage.clear()
@@ -314,7 +352,7 @@ describe("SettingsAudio.vue DSD", () => {
   })
 
   it("offers DoP in exclusive mode on an engine that has it", async () => {
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     const spy = vi.spyOn(player, "setDop").mockResolvedValue(true)
     await wrapper.find('[aria-labelledby="dop-label"]').trigger("click")
     expect(spy).toHaveBeenCalledWith(true)
@@ -325,7 +363,7 @@ describe("SettingsAudio.vue DSD", () => {
 
   it("says when DoP is in use", async () => {
     player.outputInfo = { sampleRate: 176400, bitDepth: 24, mode: "exclusive", dop: true, bitPerfect: true }
-    const wrapper = mountWithPlugins(SettingsAudio)
+    const wrapper = mountWithPlugins(SettingsPlayback)
     expect(wrapper.find(".output-line").text()).toContain("DoP")
   })
 })

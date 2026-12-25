@@ -4,7 +4,6 @@
     :title="t('settings.profile.title')"
     :description="t('settings.profile.description')"
   >
-    <template #icon><User :size="22" /></template>
 
     <div class="name-row">
       <input
@@ -37,7 +36,7 @@
 <script setup>
 import { onBeforeUnmount, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
-import { User, CircleUser } from "@lucide/vue"
+import { CircleUser } from "@lucide/vue"
 import { useProfileStore } from "../../store/profile.js"
 import SettingCard from "../ui/SettingCard.vue"
 import BaseButton from "../ui/BaseButton.vue"

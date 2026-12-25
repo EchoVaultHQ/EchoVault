@@ -4,7 +4,6 @@
     :title="t('settings.connectors.cli.title')"
     :description="t('settings.connectors.cli.description')"
   >
-    <template #icon><Terminal :size="22" /></template>
 
     <p class="requires">
       <span class="tag">{{ t("settings.connectors.cli.requiresTag") }}</span>
@@ -63,7 +62,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
-import { Terminal, Copy, Check } from "@lucide/vue"
+import { Copy, Check } from "@lucide/vue"
 import SettingCard from "../ui/SettingCard.vue"
 import BaseButton from "../ui/BaseButton.vue"
 

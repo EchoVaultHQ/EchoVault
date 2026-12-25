@@ -3,12 +3,18 @@ import { checkForUpdates } from "./updateCheck.js"
 import log from "../../logger.js"
 
 const CHECK_DELAY_MS = 5000
-// Only ever open GitHub release links — renderer-supplied URLs are otherwise untrusted.
-const ALLOWED_HOSTS = new Set(["github.com"])
+// Only ever open our GitHub and project site links — renderer-supplied URLs are otherwise untrusted.
+const ALLOWED_HOSTS = new Set(["github.com", "echovaulthq.github.io"])
 
 export function registerUpdateHandlers(mainWindow) {
   ipcMain.handle("update:check", () => checkForUpdates())
   ipcMain.handle("app:get-version", () => app.getVersion())
+  // openPath resolves "" on success, or why it could not
+  ipcMain.handle("app:open-log", async () => {
+    const error = await shell.openPath(log.transports.file.getFile().path)
+    if (error) log.warn(`update :: could not open the log: ${error}`)
+    return { success: !error }
+  })
 
   ipcMain.handle("update:open-external", (_event, url) => {
     try {

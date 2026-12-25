@@ -1,27 +1,18 @@
 <template>
-  <section
+  <SettingCard
     id="setting-signal-path"
-    class="hero card"
-    :class="verdict.tone"
-    :aria-label="t('settings.audio.signalPath.title')"
+    :title="t('settings.audio.signalPath.title')"
+    :description="nowLine || t('settings.audio.signalPath.description')"
   >
-    <header class="hero-head">
-      <div class="hero-titles">
-        <h3 class="verdict">{{ t("settings.audio.signalPath.title") }}</h3>
-        <p class="hero-sub">{{ nowLine || t("settings.audio.signalPath.description") }}</p>
+    <dl v-if="stages.length" class="stages">
+      <div v-for="s in stages" :key="s.id" class="stage">
+        <dt>{{ t(s.labelKey) }}</dt>
+        <dd>
+          {{ s.value }}
+          <span v-if="s.note" class="stage-note">{{ s.note }}</span>
+        </dd>
       </div>
-      <FormatBadge v-if="stages.length" :track="player.currentTrack" codec />
-    </header>
-
-    <ol v-if="stages.length" class="chain" :class="{ live: player.isPlaying }" :style="{ '--n': stages.length }">
-      <li class="trace" aria-hidden="true"></li>
-      <li v-for="s in stages" :key="s.id" class="stage">
-        <span class="node" aria-hidden="true"></span>
-        <span class="stage-label">{{ t(s.labelKey) }}</span>
-        <span class="stage-value" :title="s.value">{{ s.value }}</span>
-        <span v-if="s.note" class="stage-note">{{ s.note }}</span>
-      </li>
-    </ol>
+    </dl>
     <p v-else class="idle">{{ t("settings.audio.signalPath.idle") }}</p>
 
     <ul class="integrity" :aria-label="t('settings.audio.signalPath.integrity')">
@@ -30,7 +21,7 @@
         <span>{{ line.text }}</span>
       </li>
     </ul>
-  </section>
+  </SettingCard>
 </template>
 
 <script setup>
@@ -38,7 +29,7 @@ import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { Check, TriangleAlert } from "@lucide/vue"
 import { usePlayerStore } from "../../store/player.js"
-import FormatBadge from "../ui/FormatBadge.vue"
+import SettingCard from "../ui/SettingCard.vue"
 import { buildSignalPath } from "../../utils/signalPath.js"
 
 const { t } = useI18n()
@@ -136,169 +127,44 @@ const nowLine = computed(() => {
   if (!trk?.title) return ""
   return [trk.title, trk.artist].filter(Boolean).join(" — ")
 })
-
-// Only the trace colour comes from this: green when nothing touches the signal,
-// amber when EQ / gain / volume do, grey otherwise.
-const verdict = computed(() => {
-  const ids = integrity.value.map((l) => l.id)
-  if (!stages.value.length) return { tone: "idle" }
-  if (ids.includes("mixer")) return { tone: "mixed" }
-  if (ids.includes("altered")) return { tone: "processed" }
-  if (ids.includes("bitPerfect") || ids.includes("unaltered")) return { tone: "ok" }
-  return { tone: "mixed" }
-})
 </script>
 
 <style scoped>
-.hero {
-  position: relative;
-  padding: var(--space-6) var(--space-6) var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--surface-1);
-  box-shadow: var(--shadow-raised);
-  scroll-margin-top: var(--space-4);
-  overflow: hidden;
-  animation: rise-in var(--dur-slow) var(--ease-out) backwards;
-  --signal: var(--text-tertiary);
-}
-.hero.ok { --signal: var(--meter-low); }
-.hero.processed { --signal: var(--meter-mid); }
-.hero:focus { outline: none; }
-
-/* a quiet wash of the signal colour */
-.hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(45% 70% at 12% 0%, color-mix(in srgb, var(--signal) 14%, transparent), transparent 70%);
-}
-.hero > * { position: relative; z-index: 1; }
-
-.hero.flash { animation: hero-flash 1.2s var(--ease-out); }
-@keyframes hero-flash { 0% { box-shadow: var(--shadow-raised), 0 0 0 2px var(--accent); } 100% { box-shadow: var(--shadow-raised), 0 0 0 2px transparent; } }
-
-.hero-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-.hero-titles { min-width: 0; }
-
-/* the card's one editorial moment: the serif title */
-.verdict {
+.stages {
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(2rem, 3.4vw, 3rem);
-  line-height: 1.05;
-  letter-spacing: -0.015em;
-  color: var(--text-primary);
-  text-wrap: balance;
-}
-.hero.idle .verdict { color: var(--text-secondary); }
-
-.hero-sub {
-  margin: var(--space-2) 0 0;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.02em;
-  color: var(--text-tertiary);
-}
-
-/* source -> engine -> processing -> output: one continuous trace that
-   gathers colour as the signal arrives at the output */
-.chain {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  row-gap: var(--space-5);
-  margin: var(--space-6) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.trace {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  right: calc(100% / var(--n) - 6px);
-  height: 2px;
-  border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--border-strong), var(--signal));
-  overflow: hidden;
-}
-
-/* while audio plays, a bright band runs the length of the trace: transform only */
-.chain.live .trace::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 38%,
-    color-mix(in srgb, var(--signal) 40%, var(--text-primary)) 50%,
-    transparent 62%
-  );
-  animation: flow 3.4s var(--ease-in-out) infinite;
-}
-@keyframes flow {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(100%); }
 }
 
 .stage {
-  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  font-size: var(--font-size-sm);
+}
+
+.stage dt {
+  color: var(--text-secondary);
+}
+
+.stage dd {
+  margin: 0;
   min-width: 0;
-  padding-right: var(--space-4);
-}
-
-.node {
-  position: relative;
-  z-index: 1;
-  width: 12px;
-  height: 12px;
-  margin-bottom: var(--space-3);
-  border-radius: 50%;
-  background: var(--surface-1);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--signal) 55%, var(--border-strong));
-}
-.stage:last-child .node {
-  background: var(--signal);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 22%, transparent);
-}
-
-.stage-label {
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-tertiary);
-}
-
-.stage-value {
+  text-align: right;
   font-family: var(--font-mono);
-  font-size: var(--font-size-base);
-  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  line-height: 1.35;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
 .stage-note {
-  font-family: var(--font-mono);
+  display: block;
   font-size: var(--font-size-xs);
-  line-height: 1.5;
   color: var(--text-tertiary);
 }
 
 .idle {
-  margin: var(--space-5) 0 0;
+  margin: 0;
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }
@@ -307,9 +173,8 @@ const verdict = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: var(--space-5) 0 0;
-  padding: var(--space-4) 0 0;
-  border-top: 1px solid var(--border-subtle);
+  margin: var(--space-3) 0 0;
+  padding: 0;
   list-style: none;
 }
 .integrity:empty { display: none; }
@@ -318,26 +183,11 @@ const verdict = computed(() => {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
-  max-width: 78ch;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   line-height: 1.5;
   color: var(--text-secondary);
 }
-.integrity svg { flex: none; margin-top: 3px; }
+.integrity svg { flex: none; margin-top: 2px; }
 .integrity .ok svg { color: var(--meter-low); }
 .integrity .warn svg { color: var(--meter-mid); }
-
-@media (prefers-reduced-motion: reduce) {
-  .hero, .hero.flash { animation: none; }
-  .chain.live .trace::after { animation: none; display: none; }
-}
-:root[data-motion="reduced"] .hero,
-:root[data-motion="reduced"] .hero.flash { animation: none; }
-:root[data-motion="reduced"] .chain.live .trace::after { animation: none; display: none; }
-
-/* too narrow for one row: two columns, no trace */
-@container (max-width: 760px) {
-  .chain { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .trace { display: none; }
-}
 </style>

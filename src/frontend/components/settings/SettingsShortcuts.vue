@@ -19,7 +19,6 @@
       :title="t('settings.shortcuts.playback.title')"
       :description="t('settings.shortcuts.playback.description')"
     >
-      <template #icon><Keyboard :size="22" /></template>
 
       <ShortcutRow
         v-for="actionId in playbackActions"
@@ -41,7 +40,6 @@
       :title="t('settings.shortcuts.navigation.title')"
       :description="t('settings.shortcuts.navigation.description')"
     >
-      <template #icon><MousePointer2 :size="22" /></template>
 
       <ShortcutRow
         v-for="actionId in navigationActions"
@@ -63,7 +61,7 @@
 <script setup>
 import { ref } from "vue"
 import { useI18n } from "vue-i18n"
-import { Keyboard, MousePointer2, RotateCcw } from "@lucide/vue"
+import { RotateCcw } from "@lucide/vue"
 import { useShortcutsStore } from "../../store/shortcuts.js"
 import { normalizeKeyEvent } from "../../utils/keyCombo.js"
 import SettingsSection from "../ui/SettingsSection.vue"

@@ -195,6 +195,7 @@ contextBridge.exposeInMainWorld("api", {
   openExternal: (url) => ipcRenderer.invoke("update:open-external", url),
   checkForUpdates: () => ipcRenderer.invoke("update:check"),
   getAppVersion: () => ipcRenderer.invoke("app:get-version"),
+  openLog: () => ipcRenderer.invoke("app:open-log"),
 
   // covers
   getCoverPixels: (coverPath) => ipcRenderer.invoke("cover:pixels", coverPath),

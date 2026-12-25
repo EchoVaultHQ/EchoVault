@@ -1,14 +1,16 @@
 <template>
   <div class="setting-card">
     <div class="setting-label">
-      <slot name="icon" />
-      <div>
-        <h3>{{ title }}</h3>
-        <p v-if="description">{{ description }}</p>
-      </div>
-      <slot name="actions" />
+      <h3>{{ title }}</h3>
+      <span v-if="readout" class="setting-readout">{{ readout }}</span>
     </div>
-    <slot />
+    <div class="setting-body">
+      <div v-if="description || $slots.actions" class="setting-intro">
+        <p v-if="description">{{ description }}</p>
+        <div v-if="$slots.actions" class="setting-actions"><slot name="actions" /></div>
+      </div>
+      <slot />
+    </div>
   </div>
 </template>
 
@@ -16,26 +18,37 @@
 defineProps({
   title: { type: String, required: true },
   description: { type: String, default: "" },
+  readout: { type: String, default: "" },
 })
 </script>
 
 <style scoped>
+/* One group of a settings page: no surface, just its name beside its body and a
+   hairline against the group above. */
 .setting-card {
-  background: var(--surface-1);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-raised);
-  padding: var(--space-4) var(--space-5);
-  margin-bottom: var(--space-3);
-  scroll-margin-top: var(--space-4);
   position: relative;
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-5) 0;
+  scroll-margin-top: 6rem; /* clear the floating header */
 }
 
+.setting-card + .setting-card {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.setting-card:focus {
+  outline: none;
+}
+
+/* lights the group a search result opened, reaching a little past the column */
 .setting-card.flash::after {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 0 2px var(--accent);
+  inset: var(--space-1) calc(-1 * var(--space-3));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   pointer-events: none;
   animation: card-flash 1.2s var(--ease-out) forwards;
 }
@@ -52,39 +65,56 @@ defineProps({
 
 .setting-label {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-/* icon becomes a tinted chip */
-.setting-label :deep(svg) {
-  box-sizing: content-box;
-  padding: 8px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface-0));
-  color: var(--accent);
-  flex-shrink: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
 }
 
 .setting-label h3 {
-  font-size: var(--font-size-base);
+  margin: 0;
+  font-size: var(--font-size-sm);
   font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  line-height: 1.5;
   color: var(--text-primary);
-  margin: 0 0 0.25rem 0;
 }
 
-.setting-label p {
+.setting-readout {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+
+.setting-body {
+  min-width: 0;
+}
+
+.setting-intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.setting-intro:not(:last-child) {
+  margin-bottom: var(--space-3);
+}
+
+.setting-intro p {
+  margin: 0;
   font-size: var(--font-size-sm);
   line-height: 1.5;
   color: var(--text-secondary);
-  margin: 0;
 }
 
-.setting-label > :last-child:not(div) {
+.setting-actions {
+  flex: none;
   margin-left: auto;
-  align-self: center;
+}
+
+@container (max-width: 640px) {
+  .setting-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

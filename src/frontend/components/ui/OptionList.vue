@@ -7,7 +7,7 @@
       ref="els"
       type="button"
       class="option-row"
-      :class="{ selected: opt.value === modelValue, unavailable: opt.unavailable }"
+      :class="{ selected: opt.value === modelValue, unavailable: opt.unavailable, blocked: opt.disabled }"
       role="radio"
       :aria-checked="opt.value === modelValue ? 'true' : 'false'"
       :tabindex="tabbable === i ? 0 : -1"
@@ -116,6 +116,11 @@ function onKey(e) {
 .option-row:disabled {
   opacity: 0.6;
   cursor: progress;
+}
+
+/* this choice cannot be taken at all, as opposed to the list being busy */
+.option-row.blocked:disabled {
+  cursor: not-allowed;
 }
 
 .option-row.unavailable .option-label {
