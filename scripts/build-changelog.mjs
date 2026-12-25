@@ -287,7 +287,7 @@ function renderPage(releases) {
       <div class="cl-footer-bar">
         <div class="footer-brand">
           <a href="../" class="footer-name">EchoVault</a>
-          <span class="footer-tag">Free, open source and local-first.</span>
+          <span class="footer-tag">One music player for all your music. Free and open source.</span>
         </div>
         <nav class="footer-links" aria-label="Footer">
           <a class="foot-btn" href="https://github.com/${REPO}" target="_blank" rel="noopener"><span>GitHub</span></a>
