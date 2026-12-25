@@ -59,7 +59,7 @@
               @focus="focusTip($event, { name: item.label })"
               @blur="hideTip"
             >
-              <component :is="item.icon" class="nav-icon" :size="20" aria-hidden="true" />
+              <component :is="item.icon" v-bind="item.iconProps" class="nav-icon" :size="20" aria-hidden="true" />
             </router-link>
           </li>
         </ul>
@@ -217,7 +217,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
-import { Home, Music, Music2, User, Library, ListMusic, FolderCog, Heart, Sparkles, Plus, RotateCcw, HardDrive, Server } from "@lucide/vue"
+import { Home, Music, Music2, User, Library, ListMusic, FolderCog, Heart, Sparkles, Plus, RotateCcw, HardDrive } from "@lucide/vue"
 import { usePlaylistsStore } from "../store/playlists.js"
 import { usePlayerStore } from "../store/player.js"
 import { useShortcutsStore } from "../store/shortcuts.js"
@@ -226,6 +226,7 @@ import { useLibraryScanStore } from "../store/libraryScan.js"
 import { useSourcesStore } from "../store/sources.js"
 import { formatCombo } from "../utils/keyCombo.js"
 import Cover from "./ui/Cover.vue"
+import BrandMark from "./ui/BrandMark.vue"
 import PromptDialog from "./ui/PromptDialog.vue"
 
 const { t } = useI18n()
@@ -260,7 +261,7 @@ const sourceItems = computed(() =>
   sourcesStore.servers.length
     ? sourcesStore.sources
         .filter((s) => !browseItems.some((item) => item.to === s.view))
-        .map((s) => ({ to: s.view || `/source/${s.id}`, label: s.name || t("sources.local"), icon: s.id === "local" ? HardDrive : Server }))
+        .map((s) => ({ to: s.view || `/source/${s.id}`, label: s.name || t("sources.local"), ...(s.id === "local" ? { icon: HardDrive } : { icon: BrandMark, iconProps: { type: s.type } }) }))
     : [],
 )
 

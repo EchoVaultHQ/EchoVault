@@ -89,8 +89,9 @@
                 />
               </div>
               <div class="track-title" :title="displayTitle(track)">{{ displayTitle(track) }}</div>
-              <Server
+              <BrandMark
                 v-if="isServerPath(track.file_path)"
+                :type="serverType(track)"
                 :size="12"
                 class="server-badge"
                 role="img"
@@ -190,6 +191,7 @@ import { useEnhanceQueueStore } from "../store/enhanceQueue.js"
 import { getEnhanceEligibility } from "../../shared/enhanceEligibility.js"
 import { isServerPath, parseServerPath } from "../utils/sourcePath.js"
 import { useSourcesStore } from "../store/sources.js"
+import BrandMark from "./ui/BrandMark.vue"
 import { usePlayerStore } from "../store/player.js"
 import { useTrackLike } from "../utils/playerUtils.js"
 import { describeFormat } from "../utils/audioFormat.js"
@@ -198,7 +200,6 @@ import defaultCover from "../assets/images/default-cover.svg"
 import {
   Ellipsis, Heart, Sparkles, ListPlus, Trash2, AudioLines, Clock, Play, Star, Download,
   TriangleAlert, Disc3, User, FolderOpen,
-  Server,
 } from "@lucide/vue"
 import FormatBadge from "./ui/FormatBadge.vue"
 import { usePlaylistPickerStore } from "../store/playlistPicker.js"
@@ -208,9 +209,15 @@ const router = useRouter()
 const enhanceStore = useEnhanceStore()
 const sourcesStore = useSourcesStore()
 
-function isOffline(track) {
+function serverOf(track) {
   const parsed = parseServerPath(track.file_path)
-  const status = parsed && sourcesStore.servers.find((s) => s.id === parsed.serverId)?.status
+  return parsed && sourcesStore.servers.find((s) => s.id === parsed.serverId)
+}
+
+const serverType = (track) => serverOf(track)?.type || "server"
+
+function isOffline(track) {
+  const status = serverOf(track)?.status
   return status === "offline" || status === "signed-out"
 }
 const enhanceQueue = useEnhanceQueueStore()

@@ -12,15 +12,7 @@
           <li v-for="item in group.items" :key="item.id">
             <button :id="`connector-${item.id}`" :data-view="item.id" type="button" class="tile" :class="{ on: item.on }" @click="show(item.id)">
               <!-- a service shows its own logo, in its colour once connected -->
-              <svg
-                v-if="item.brand"
-                viewBox="0 0 24 24"
-                class="mark brand"
-                :style="{ '--brand': item.brand.color }"
-                aria-hidden="true"
-              >
-                <path :d="item.brand.path" />
-              </svg>
+              <BrandMark v-if="item.brand" :type="item.brand" :on="item.on" :size="22" />
               <component :is="item.icon" v-else :size="20" class="mark" aria-hidden="true" />
               <span class="tile-text">
                 <span class="tile-name">{{ item.name }}</span>
@@ -64,8 +56,8 @@
 <script setup>
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
-import { ChevronRight, Server, Terminal } from "@lucide/vue"
-import { BRAND_MARKS } from "./brandMarks.js"
+import { ChevronRight, Terminal } from "@lucide/vue"
+import BrandMark from "../ui/BrandMark.vue"
 import { useLastfmStore } from "../../store/lastfm.js"
 import { useAppleStore } from "../../store/apple.js"
 import { isOnlineLyricsEnabled, setOnlineLyricsEnabled } from "../../utils/lyricsOnline.js"
@@ -93,7 +85,7 @@ function serverTile(type) {
   return {
     id: type,
     name: t(`settings.connectors.${type}.title`),
-    icon: Server,
+    brand: type,
     view: ServerCard,
     props: { type },
     on: Boolean(server) && server.status !== "signed-out",
@@ -133,11 +125,11 @@ const groups = computed(() => [
     id: "services",
     title: t("settings.connectors.services"),
     items: [
-      { id: "lastfm", name: "Last.fm", brand: BRAND_MARKS.lastfm, view: LastfmCard, on: lastfm.connected, status: lastfmStatus.value },
+      { id: "lastfm", name: "Last.fm", brand: "lastfm", view: LastfmCard, on: lastfm.connected, status: lastfmStatus.value },
       {
         id: "apple",
         name: "Apple Music",
-        brand: BRAND_MARKS.apple,
+        brand: "apple",
         view: AppleMusicCard,
         on: apple.signedIn,
         status: apple.signedIn
@@ -242,16 +234,6 @@ function toggleMotionArt(val) {
 
 .tile.on .mark {
   color: var(--accent);
-}
-
-.brand {
-  width: 22px;
-  height: 22px;
-  fill: currentColor;
-}
-
-.tile.on .brand {
-  color: var(--brand);
 }
 
 .tile-text {
