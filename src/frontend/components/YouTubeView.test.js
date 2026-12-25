@@ -100,6 +100,23 @@ describe("YouTubeView account", () => {
     expect(wrapper.findAll(".yt-row")).toHaveLength(1)
   })
 
+  it("says when the playlists cannot be read", async () => {
+    window.api.youtube.status = vi.fn(async () => ({ signedIn: true }))
+    window.api.youtube.playlists = vi.fn(async () => ({ ok: false, error: "unreachable" }))
+    const wrapper = mountWithPlugins(YouTubeView)
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toContain("Couldn't reach YouTube Music")
+  })
+
+  it("drops an expired sign-in found while reading playlists", async () => {
+    window.api.youtube.status = vi.fn(async () => ({ signedIn: true }))
+    window.api.youtube.playlists = vi.fn(async () => ({ ok: false, error: "signed-out" }))
+    const wrapper = mountWithPlugins(YouTubeView)
+    await flushPromises()
+    expect(button(wrapper, "Sign in with Google")).toBeTruthy()
+    expect(wrapper.find('[role="alert"]').text()).toContain("Sign in again")
+  })
+
   it("forgets the library on sign-out", async () => {
     window.api.youtube.status = vi.fn(async () => ({ signedIn: true }))
     const wrapper = mountWithPlugins(YouTubeView)

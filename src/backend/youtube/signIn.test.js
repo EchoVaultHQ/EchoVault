@@ -10,6 +10,7 @@ function setup({ cookies = [], url = "https://music.youtube.com/" } = {}) {
     cookies: { get: vi.fn(async () => jar.cookies) },
     clearStorageData: vi.fn(async () => {}),
     webRequest: { onBeforeSendHeaders: vi.fn() },
+    setPermissionRequestHandler: vi.fn(),
   }
   const handlers = {}
   let win
@@ -21,7 +22,7 @@ function setup({ cookies = [], url = "https://music.youtube.com/" } = {}) {
       isDestroyed: () => win.destroyed,
       destroy: () => (win.destroyed = true),
       loadURL: vi.fn(async () => {}),
-      webContents: { getURL: () => url },
+      webContents: { getURL: () => url, setWindowOpenHandler: vi.fn() },
     }
     return win
   }
@@ -43,6 +44,16 @@ describe("signInWithWindow", () => {
     expect(s.win().destroyed).toBe(true)
     // throwaway: not a persistent partition
     expect(s.session.fromPartition.mock.calls[0][0]).not.toMatch(/^persist:/)
+  })
+
+  it("lets the sign-in page open no windows and have no permissions", () => {
+    const s = setup()
+    const open = s.win().webContents.setWindowOpenHandler.mock.calls[0]?.[0]
+    expect(open?.({ url: "https://example.com" })).toEqual({ action: "deny" })
+    const answer = vi.fn()
+    s.ses.setPermissionRequestHandler.mock.calls[0]?.[0](null, "media", answer)
+    expect(answer).toHaveBeenCalledWith(false)
+    s.handlers.closed()
   })
 
   it("waits while signed out, and resolves null when the window closes", async () => {

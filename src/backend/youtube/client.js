@@ -77,8 +77,13 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
 
   const playlists = () =>
     asAccount(async (yt) => {
-      const library = await yt.music.getLibrary()
-      return (library.contents ?? [])
+      let page = await yt.music.getLibrary()
+      const sections = []
+      for (let n = 0; page && n < MAX_PAGES; n++) {
+        sections.push(...[].concat(page.contents ?? []))
+        page = page.has_continuation ? await page.getContinuation() : null
+      }
+      return sections
         .flatMap((section) => section.items ?? section.contents ?? [])
         .filter((item) => item.item_type === "playlist" && item.id && !LIKED.test(item.id))
         .map((item) => ({ id: item.id, title: item.title.toString() }))

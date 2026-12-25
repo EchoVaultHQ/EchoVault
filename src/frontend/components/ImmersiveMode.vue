@@ -54,6 +54,7 @@
             <MicVocal :size="22" />
           </button>
           <button
+            v-if="player.currentTrack?.source !== 'youtube'"
             type="button"
             class="icon-btn like-btn"
             :class="{ liked: player.currentTrack?.isLiked }"

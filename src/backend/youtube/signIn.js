@@ -29,6 +29,9 @@ export function signInWithWindow({ BrowserWindow, session, parent, pollMs = 500 
     autoHideMenuBar: true,
     webPreferences: { session: ses, sandbox: true },
   })
+  // A remote page holding a Google sign-in: no extra windows, no permissions.
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }))
+  ses.setPermissionRequestHandler((_contents, _permission, answer) => answer(false))
 
   return new Promise((resolve) => {
     let done = false

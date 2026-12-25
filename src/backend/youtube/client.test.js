@@ -138,6 +138,17 @@ describe("library", () => {
     expect(await youtube.playlists()).toEqual([{ id: "VLPL1", title: "Mix" }])
   })
 
+  it("reads every page of the library", async () => {
+    const { youtube, account } = setupSigned()
+    account.music.getLibrary.mockResolvedValue({
+      contents: [{ items: [two("VLPL1", "Mix")] }],
+      has_continuation: true,
+      // a continuation page holds one section, not a list
+      getContinuation: async () => ({ contents: { items: [two("VLPL2", "More")] }, has_continuation: false }),
+    })
+    expect((await youtube.playlists()).map((p) => p.id)).toEqual(["VLPL1", "VLPL2"])
+  })
+
   it("reads every page of a playlist", async () => {
     const { youtube } = setupSigned()
     expect((await youtube.playlist("LM")).map((t) => t.video_id)).toEqual(["abcdefghijk", "bbbbbbbbbbb"])

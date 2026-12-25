@@ -8,6 +8,7 @@
     </PageHeader>
 
     <p v-if="signInFailed" class="yt-note" role="alert">{{ t("youtube.signInFailed") }}</p>
+    <p v-if="libraryError" class="yt-note" role="alert">{{ t(`youtube.error.${libraryError}`) }}</p>
 
     <div v-if="signedIn" class="yt-library">
       <BaseButton
@@ -76,6 +77,8 @@ const error = ref("")
 let timer = null
 let latest = 0 // only the newest request may write
 
+const errorKey = (code) => (["unreachable", "signed-out"].includes(code) ? code : "failed")
+
 async function load(request) {
   const mine = ++latest
   loading.value = true
@@ -85,7 +88,7 @@ async function load(request) {
   loading.value = false
   searched.value = true
   tracks.value = reply.ok ? reply.tracks : []
-  error.value = reply.ok ? "" : ["unreachable", "signed-out"].includes(reply.error) ? reply.error : "failed"
+  error.value = reply.ok ? "" : errorKey(reply.error)
   if (reply.error === "signed-out") signedIn.value = false
 }
 
@@ -100,17 +103,21 @@ const signedIn = ref(false)
 const signingIn = ref(false)
 const signInFailed = ref(false)
 const playlists = ref([])
+const libraryError = ref("")
 const open = ref(null) // the playlist on screen, instead of a search
 const library = computed(() => [{ id: "LM", title: t("youtube.liked") }, ...playlists.value])
 
 async function loadPlaylists() {
   const reply = await window.api.youtube.playlists().catch(() => ({ ok: false }))
+  libraryError.value = reply.ok ? "" : errorKey(reply.error)
   if (reply.ok) playlists.value = reply.playlists
+  if (reply.error === "signed-out") signedIn.value = false
 }
 
 async function signIn() {
   signingIn.value = true
   signInFailed.value = false
+  libraryError.value = ""
   const reply = await window.api.youtube.signIn().catch(() => ({ ok: false }))
   signingIn.value = false
   signedIn.value = reply.ok
@@ -122,6 +129,7 @@ async function signOut() {
   await window.api.youtube.signOut()
   signedIn.value = false
   playlists.value = []
+  libraryError.value = ""
   open.value = null
   query.value = ""
   clear()

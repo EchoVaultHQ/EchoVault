@@ -41,6 +41,14 @@ describe("ImmersiveMode.vue", () => {
   })
   const mount = () => (wrapper = mountWithPlugins(ImmersiveMode))
 
+  it("has no like button for a YouTube song", async () => {
+    player.currentTrack = { title: "T", artist: "A", file_path: "youtube://abcdefghijk", source: "youtube" }
+    mount()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find(".immersive-queue, .chrome").exists()).toBe(true)
+    expect(wrapper.find(".like-btn").exists()).toBe(false)
+  })
+
   it("shows no lyric area and no apology when there are no lyrics", () => {
     mount()
     expect(wrapper.find(".lyrics").exists()).toBe(false)
