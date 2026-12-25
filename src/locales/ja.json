@@ -253,6 +253,7 @@
     "clear": "検索をクリア",
     "albums": "アルバム",
     "inLibrary": "ライブラリ内",
+    "youtube": "YouTube Music",
     "appleMusic": "Apple Music",
     "showAll": "すべて表示",
     "appleFailed": "Apple Music の検索に失敗しました",
@@ -1303,10 +1304,8 @@
   },
   "youtube": {
     "title": "YouTube Music",
-    "meta": "検索して再生",
-    "search": "YouTube Music の曲を検索",
-    "hint": "曲名やアーティスト名を入力してください。",
-    "searching": "検索中…",
+    "meta": "ライブラリ",
+    "hint": "YouTube Music の曲は上の検索バーから検索できます。ログインなしで利用できます。Google でログインすると、高く評価した曲とプレイリストがここに表示されます。",
     "empty": "曲が見つかりません。",
     "signIn": "Google でログイン",
     "signOut": "ログアウト",
@@ -1316,6 +1315,8 @@
       "signed-out": "ログインの有効期限が切れました。もう一度ログインしてください。",
       "unreachable": "YouTube Music に接続できませんでした。接続を確認してください。",
       "failed": "YouTube Music がリクエストを拒否しました。"
-    }
+    },
+    "signedInHint": "YouTube Music の曲は上の検索バーから検索できます。高く評価した曲とプレイリストは下にあります。",
+    "loading": "読み込み中…"
   }
 }

@@ -253,6 +253,7 @@
     "clear": "Clear search",
     "albums": "Albums",
     "inLibrary": "In your library",
+    "youtube": "YouTube Music",
     "appleMusic": "Apple Music",
     "showAll": "Show all",
     "appleFailed": "Apple Music search failed",
@@ -1303,10 +1304,8 @@
   },
   "youtube": {
     "title": "YouTube Music",
-    "meta": "Search and play",
-    "search": "Search songs on YouTube Music",
-    "hint": "Type a song or artist name.",
-    "searching": "Searching…",
+    "meta": "Your library",
+    "hint": "Search YouTube Music from the search bar at the top. It works without signing in. Sign in with Google to see your liked songs and playlists here.",
     "empty": "No songs found.",
     "signIn": "Sign in with Google",
     "signOut": "Sign out",
@@ -1316,6 +1315,8 @@
       "signed-out": "Your sign-in expired. Sign in again.",
       "unreachable": "Couldn't reach YouTube Music. Check your connection.",
       "failed": "YouTube Music refused the request."
-    }
+    },
+    "signedInHint": "Search YouTube Music from the search bar at the top. Your liked songs and playlists are below.",
+    "loading": "Loading…"
   }
 }
