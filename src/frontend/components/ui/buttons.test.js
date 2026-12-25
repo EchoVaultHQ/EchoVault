@@ -45,6 +45,11 @@ describe("IconButton", () => {
     expect(w.classes()).toContain("active")
   })
 
+  it("defaults to the md control size and accepts another", () => {
+    expect(mount(IconButton, { props: { label: "x" } }).classes()).toContain("size-md")
+    expect(mount(IconButton, { props: { label: "x", size: "lg" } }).classes()).toContain("size-lg")
+  })
+
   it("emits click", async () => {
     const w = mount(IconButton, { props: { label: "x" } })
     await w.trigger("click")

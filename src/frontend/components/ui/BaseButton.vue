@@ -53,9 +53,9 @@ function onClick(e) {
   cursor: default;
 }
 
-.size-sm { padding: 6px 12px; font-size: var(--font-size-xs); }
-.size-md { padding: 9px 18px; font-size: var(--font-size-sm); }
-.size-lg { padding: 12px 26px; font-size: var(--font-size-base); }
+.size-sm { height: var(--control-sm); padding: 0 var(--space-3); font-size: var(--font-size-xs); }
+.size-md { height: var(--control-md); padding: 0 var(--space-4); font-size: var(--font-size-sm); }
+.size-lg { height: var(--control-lg); padding: 0 var(--space-5); font-size: var(--font-size-base); }
 
 .variant-primary {
   background: var(--accent);

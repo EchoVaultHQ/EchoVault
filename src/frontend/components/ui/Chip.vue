@@ -36,7 +36,8 @@ defineEmits(["click", "remove"])
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 6px 14px;
+  height: var(--control-md);
+  padding: 0 var(--space-3);
   border-radius: var(--radius-full);
   background: var(--surface-2);
   border: 1px solid var(--border-subtle);

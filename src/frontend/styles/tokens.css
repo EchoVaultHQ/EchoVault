@@ -29,6 +29,11 @@
   /* Gap between the floating shell cards and the window edge */
   --gutter: 8px;
 
+  /* Height of every button, chip, tab and select */
+  --control-sm: 28px;
+  --control-md: 36px;
+  --control-lg: 44px;
+
   /* Corner radius */
   --radius-sm: 6px;
   --radius-md: 10px;
