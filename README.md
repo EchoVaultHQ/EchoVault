@@ -5,7 +5,7 @@
 # EchoVault
 
 **One music player for all your music. Free and open source.**<br>
-Your FLAC, WAV and MP3 files and Apple Music, on Windows, macOS and Linux. No ads, no tracking.
+Your own files and Apple Music today, more sources in progress. Windows, macOS and Linux. No ads, no tracking.
 
 [**⬇ Download**](https://github.com/EchoVaultHQ/EchoVault/releases/latest) · [Website](https://echovaulthq.github.io/EchoVault/) · [What's new](https://echovaulthq.github.io/EchoVault/changelog/) · [Roadmap](https://echovaulthq.github.io/EchoVault/roadmap/) · [Report a problem](https://github.com/EchoVaultHQ/EchoVault/issues)
 

@@ -47,6 +47,8 @@
 .h-formats { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem 2.5rem; margin-bottom: 2rem; color: var(--text-secondary); font-size: var(--fs-title); font-weight: 500; }
 .h-one h2 { font-size: clamp(2.75rem, 7vw, 5rem); font-weight: 600; letter-spacing: -.04em; line-height: 1.05; }
 .h-one p { max-width: 48ch; margin: 1.5rem auto 0; color: var(--text-secondary); font-size: var(--fs-title); line-height: 1.6; text-wrap: balance; }
+.h-one ul.rm-integrations { display: flex; flex-wrap: wrap; justify-content: center; max-width: 640px; margin: 3rem auto 0; }
+.h-one .rm-integrations li { width: 108px; }
 .h-one p a { color: var(--text-primary); text-underline-offset: 3px; }
 
 /* Sections */
