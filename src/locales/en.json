@@ -308,6 +308,7 @@
         "disconnect": "Disconnect",
         "confirmDisconnect": "Removes this server's {songs} songs from EchoVault. Nothing on the server changes, but {inPlaylists} of them in playlists here will leave those.",
         "edit": "Edit",
+        "connectedAs": "Connected as {username}",
         "disconnectYes": "Yes, disconnect",
         "disconnectNo": "Keep it",
         "signInAgain": "Sign in again",

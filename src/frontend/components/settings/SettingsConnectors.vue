@@ -93,7 +93,11 @@ function serverTile(type) {
       ? t("settings.connectors.notConnected")
       : server.status === "signed-out"
         ? t("settings.connectors.server.signInAgain")
-        : server.name,
+        : server.status === "offline"
+          ? t("sources.offline")
+          : server.status === "syncing"
+            ? t("sources.syncing")
+            : t("settings.connectors.server.connectedAs", { username: server.username }),
   }
 }
 

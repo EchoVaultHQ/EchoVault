@@ -308,6 +308,7 @@
         "disconnect": "接続を解除",
         "confirmDisconnect": "このサーバーの {songs} 曲を EchoVault から外します。サーバー上は何も変わりませんが、ここのプレイリストにある {inPlaylists} 曲は外れます。",
         "edit": "編集",
+        "connectedAs": "{username} として接続中",
         "disconnectYes": "解除する",
         "disconnectNo": "キャンセル",
         "signInAgain": "もう一度サインインしてください",

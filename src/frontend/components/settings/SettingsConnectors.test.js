@@ -59,9 +59,14 @@ describe("SettingsConnectors.vue", () => {
     expect(wrapper.find("#setting-navidrome").exists()).toBe(true)
 
     setActivePinia(createPinia())
-    window.api.servers = { list: vi.fn(async () => [{ id: 1, type: "navidrome", name: "Home box", status: "ok" }]), onStatus: vi.fn() }
+    window.api.servers = { list: vi.fn(async () => [{ id: 1, type: "navidrome", name: "Home box", username: "me", status: "ok" }]), onStatus: vi.fn() }
     ;({ wrapper } = await mountAt())
-    expect(wrapper.find("#connector-navidrome").text()).toContain("Home box")
+    expect(wrapper.find("#connector-navidrome").text()).toContain("Connected as me")
+
+    setActivePinia(createPinia())
+    window.api.servers.list = vi.fn(async () => [{ id: 1, type: "navidrome", username: "me", status: "offline" }])
+    ;({ wrapper } = await mountAt())
+    expect(wrapper.find("#connector-navidrome").text()).toContain("Offline")
     delete window.api.servers
   })
 })
