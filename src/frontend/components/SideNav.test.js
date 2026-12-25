@@ -191,3 +191,12 @@ describe("SideNav sources", () => {
     delete window.api.servers
   })
 })
+
+describe("SideNav service logos", () => {
+  it("shows Apple Music's own logo on its rail link", async () => {
+    setActivePinia(createPinia())
+    window.api.getPlaylists.mockResolvedValue([])
+    const { wrapper } = await mountNav()
+    expect(wrapper.find('[aria-label="Apple Music"] .brand-mark').exists()).toBe(true)
+  })
+})

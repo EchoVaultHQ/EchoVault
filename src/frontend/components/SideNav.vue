@@ -16,7 +16,7 @@
             @focus="focusTip($event, itemTip(item))"
             @blur="hideTip"
           >
-            <component :is="item.icon" class="nav-icon" :size="20" aria-hidden="true" />
+            <component :is="item.icon" v-bind="item.iconProps" class="nav-icon" :size="20" aria-hidden="true" />
           </router-link>
         </li>
       </ul>
@@ -37,7 +37,7 @@
             @focus="focusTip($event, itemTip(item))"
             @blur="hideTip"
           >
-            <component :is="item.icon" class="nav-icon" :size="20" aria-hidden="true" />
+            <component :is="item.icon" v-bind="item.iconProps" class="nav-icon" :size="20" aria-hidden="true" />
             <span v-if="isBusy(item)" class="status-dot" aria-hidden="true"></span>
           </router-link>
         </li>
@@ -217,7 +217,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
-import { Home, Music, Music2, User, Library, ListMusic, FolderCog, Heart, Sparkles, Plus, RotateCcw, HardDrive } from "@lucide/vue"
+import { Home, Music, User, Library, ListMusic, FolderCog, Heart, Sparkles, Plus, RotateCcw, HardDrive } from "@lucide/vue"
 import { usePlaylistsStore } from "../store/playlists.js"
 import { usePlayerStore } from "../store/player.js"
 import { useShortcutsStore } from "../store/shortcuts.js"
@@ -246,7 +246,7 @@ const browseItems = [
   { to: "/songs", labelKey: "nav.allSongs", icon: Music, action: "goToSongs" },
   { to: "/library", labelKey: "nav.library", icon: Library, action: "goToLibrary" },
   { to: "/artists", labelKey: "nav.artists", icon: User, action: "goToArtists" },
-  { to: "/apple", labelKey: "nav.apple", icon: Music2, action: "goToApple" },
+  { to: "/apple", labelKey: "nav.apple", icon: BrandMark, iconProps: { type: "apple" }, action: "goToApple" },
 ]
 const toolItems = [
   { to: "/enhance", tour: "enhance", labelKey: "nav.enhance", icon: Sparkles, statusKey: "nav.enhanceBusy", busy: () => !!enhanceQueue.running },
