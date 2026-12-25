@@ -32,7 +32,7 @@ export const GET_LAST_SCANNED_AT = `
 `
 export const DELETE_FOLDER = `DELETE FROM folders WHERE path=?`
 export const CLEAN_ORPHAN_TRACKS = `
-  DELETE FROM tracks WHERE folder_id NOT IN (SELECT id FROM folders)
+  DELETE FROM tracks WHERE server_id IS NULL AND folder_id NOT IN (SELECT id FROM folders)
 `
 export const GET_FOLDER_PATHS = `SELECT path FROM folders`
 export const INSERT_FOLDER_IF_NOT_EXISTS = `
@@ -85,6 +85,7 @@ export const UPDATE_TRACK_AUDIO = `
 export const GET_LOUDNESS_CANDIDATES = `
   SELECT id, file_path, title, album, artist, folder_id, loudness_scanned_at
   FROM tracks
+  WHERE server_id IS NULL
   ORDER BY folder_id, LOWER(COALESCE(album, '')), id
 `
 export const GET_LOUDNESS_COUNTS = `
@@ -92,6 +93,7 @@ export const GET_LOUDNESS_COUNTS = `
          COALESCE(SUM(CASE WHEN loudness_scanned_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS scanned,
          COALESCE(SUM(CASE WHEN track_gain_db IS NOT NULL THEN 1 ELSE 0 END), 0) AS measured
   FROM tracks
+  WHERE server_id IS NULL
 `
 export const UPDATE_TRACK_LOUDNESS = `
   UPDATE tracks
@@ -167,6 +169,7 @@ export const UPDATE_TRACK_MERGED_STATS = `
 export const GET_METADATA_DUPLICATE_GROUPS = `
   SELECT GROUP_CONCAT(id) as ids
   FROM tracks
+  WHERE server_id IS NULL
   GROUP BY LOWER(TRIM(title)), LOWER(TRIM(album)), artist_id
   HAVING COUNT(*) > 1
 `
@@ -306,7 +309,7 @@ export const UPSERT_PROFILE_AVATAR = `
 `
 
 // Library scan
-export const GET_KNOWN_TRACKS = `SELECT file_path, file_size, file_mtime, content_hash, sampleRate FROM tracks`
+export const GET_KNOWN_TRACKS = `SELECT file_path, file_size, file_mtime, content_hash, sampleRate FROM tracks WHERE server_id IS NULL`
 export const GET_KNOWN_LOCATIONS = `SELECT file_path, file_size, file_mtime FROM track_locations`
 export const SET_TRACK_MTIME = `UPDATE tracks SET file_mtime = ? WHERE file_path = ?`
 export const SET_LOCATION_SEEN = `UPDATE track_locations SET file_size = ?, file_mtime = ? WHERE file_path = ?`
@@ -316,4 +319,4 @@ export const DELETE_EMPTY_FOLDER = `
     AND NOT EXISTS (SELECT 1 FROM track_locations WHERE folder_id = folders.id)
 `
 export const DELETE_TRACK_LOCATIONS_BY_FOLDER = `DELETE FROM track_locations WHERE folder_id = ?`
-export const GET_UNPROBED_PATHS = `SELECT file_path FROM tracks WHERE sampleRate IS NULL`
+export const GET_UNPROBED_PATHS = `SELECT file_path FROM tracks WHERE sampleRate IS NULL AND server_id IS NULL`

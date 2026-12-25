@@ -3,7 +3,7 @@ import fs from "fs"
 import path from "path"
 import Database from "better-sqlite3"
 import log from "../../logger"
-import { addColumnIfMissing, AUDIO_COLUMNS, LOUDNESS_COLUMNS, MTIME_COLUMNS } from "./migrations.js"
+import { addColumnIfMissing, AUDIO_COLUMNS, LOUDNESS_COLUMNS, MTIME_COLUMNS, SERVER_COLUMNS } from "./migrations.js"
 
 export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db")) {
   log.info("InitDB :: Start")
@@ -43,6 +43,18 @@ export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db"
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT UNIQUE,
         cover TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS servers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        type TEXT NOT NULL,
+        url TEXT NOT NULL,
+        name TEXT,
+        user_id TEXT,
+        username TEXT,
+        device_id TEXT,
+        last_synced_at TEXT,
+        UNIQUE (type, url)
       );
 
       CREATE TABLE IF NOT EXISTS tracks (
@@ -120,8 +132,11 @@ export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db"
   for (const ddl of AUDIO_COLUMNS) addColumnIfMissing(db, ddl)
   for (const ddl of LOUDNESS_COLUMNS) addColumnIfMissing(db, ddl)
   for (const ddl of MTIME_COLUMNS) addColumnIfMissing(db, ddl)
+  for (const ddl of SERVER_COLUMNS) addColumnIfMissing(db, ddl)
 
   const indexStatements = [
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_tracks_server ON tracks(server_id, remote_id);`,
+    `CREATE INDEX IF NOT EXISTS idx_tracks_shadowed ON tracks(shadowed_by);`,
     `CREATE INDEX IF NOT EXISTS idx_tracks_title_lower ON tracks(LOWER(title));`,
     `CREATE INDEX IF NOT EXISTS idx_tracks_artist_lower ON tracks(LOWER(artist));`,
     `CREATE INDEX IF NOT EXISTS idx_tracks_album_lower ON tracks(LOWER(album));`,
