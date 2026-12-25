@@ -306,7 +306,8 @@
         "syncing": "同期中… {count} 曲",
         "syncNow": "今すぐ同期",
         "disconnect": "接続を解除",
-        "confirmDisconnect": "ライブラリから {songs} 曲を削除します（お気に入り {liked} 曲、プレイリスト内 {inPlaylists} 曲を含む）。",
+        "confirmDisconnect": "このサーバーの {songs} 曲を EchoVault から外します。サーバー上は何も変わりませんが、ここのプレイリストにある {inPlaylists} 曲は外れます。",
+        "edit": "編集",
         "disconnectYes": "解除する",
         "disconnectNo": "キャンセル",
         "signInAgain": "もう一度サインインしてください",
@@ -1042,6 +1043,9 @@
     "dismiss": "閉じる"
   },
   "playlistPicker": {
+    "notOnServer": "この曲はそのサーバーにないため、プレイリストに追加できません。",
+    "saveOn": "保存先",
+    "thisComputer": "このコンピューター",
     "addNamed": "「{name}」をプレイリストに追加",
     "capped": "最初の {count} 件を表示しています。絞り込むと他の曲も見られます。",
     "title": "プレイリストに追加",

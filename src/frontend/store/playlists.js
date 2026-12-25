@@ -1,5 +1,21 @@
 import { defineStore } from "pinia"
 import { ref } from "vue"
+import { parseServerPath } from "../utils/sourcePath.js"
+
+// A new playlist goes to the server that has every picked song, else stays here.
+export function homeFor(tracks) {
+  const homes = new Set(tracks.map((t) => parseServerPath(t.file_path)?.serverId))
+  return homes.size === 1 ? [...homes][0] : undefined
+}
+
+// Where a new, empty playlist can be saved; the server first, as it keeps things safe.
+export function saveOn(servers, hereLabel) {
+  const up = servers.filter((s) => s.status === "ok" || s.status === "syncing")
+  return up.length ? [...up.map((s) => ({ value: s.id, label: s.name })), { value: 0, label: hereLabel }] : []
+}
+
+// The main process refuses songs a server's playlist cannot hold.
+export const isNotOnServer = (err) => /not-on-server/.test(err?.message ?? "")
 
 export const usePlaylistsStore = defineStore("playlists", () => {
   const playlists = ref([])
@@ -49,8 +65,8 @@ export const usePlaylistsStore = defineStore("playlists", () => {
   // Bumped on every membership change so open pages can refetch their tracks.
   const version = ref(0)
 
-  async function createPlaylist(name) {
-    const created = await window.api.createPlaylist(name)
+  async function createPlaylist(name, serverId) {
+    const created = await (serverId ? window.api.createPlaylist(name, serverId) : window.api.createPlaylist(name))
     await loadPlaylists(true)
     return created
   }
@@ -67,8 +83,8 @@ export const usePlaylistsStore = defineStore("playlists", () => {
     version.value++
   }
 
-  async function createAndAdd(name, track) {
-    const created = await createPlaylist(name)
+  async function createAndAdd(name, track, serverId) {
+    const created = await createPlaylist(name, serverId)
     await addTrack(created.id, track)
     return created
   }

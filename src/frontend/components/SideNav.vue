@@ -118,6 +118,7 @@
             @contextmenu.prevent="openMenuAt($event, p)"
           >
             <Cover v-if="p.coverUrl" class="lib-cover" :src="p.coverUrl" :size="40" radius="md" :thumb-width="96" />
+            <BrandMark v-if="p.server_id" class="lib-server" :type="serverType(p.server_id)" :size="14" />
             <span v-else class="lib-cover lib-cover-default"><Music :size="16" aria-hidden="true" /></span>
           </router-link>
         </li>
@@ -206,6 +207,8 @@
       :confirm-label="dialogConfirmLabel"
       :cancel-label="t('common.cancel')"
       :danger="dialog?.mode === 'delete'"
+      :choices="dialog?.mode === 'create' ? saveChoices : []"
+      :choice-label="t('playlistPicker.saveOn')"
       @confirm="onDialogConfirm"
       @cancel="dialog = null"
     />
@@ -218,7 +221,7 @@ import { storeToRefs } from "pinia"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
 import { Home, Music, User, Library, ListMusic, FolderCog, Heart, Sparkles, Plus, RotateCcw, HardDrive } from "@lucide/vue"
-import { usePlaylistsStore } from "../store/playlists.js"
+import { usePlaylistsStore, saveOn } from "../store/playlists.js"
 import { usePlayerStore } from "../store/player.js"
 import { useShortcutsStore } from "../store/shortcuts.js"
 import { useEnhanceQueueStore } from "../store/enhanceQueue.js"
@@ -264,6 +267,13 @@ const sourceItems = computed(() =>
         .map((s) => ({ to: s.view || `/source/${s.id}`, label: s.name || t("sources.local"), ...(s.id === "local" ? { icon: HardDrive } : { icon: BrandMark, iconProps: { type: s.type } }) }))
     : [],
 )
+
+const saveChoices = computed(() => saveOn(sourcesStore.servers, t("playlistPicker.thisComputer")))
+// a sync may have changed the server's playlists
+let stopLibrary = null
+onMounted(() => (stopLibrary = window.api.onLibraryChanged?.(() => playlistsStore.loadPlaylists(true))))
+onBeforeUnmount(() => stopLibrary?.())
+const serverType = (id) => sourcesStore.servers.find((s) => s.id === id)?.type || "server"
 
 function isActive(to) {
   return to === "/" ? route.path === "/" : route.path === to || route.path.startsWith(`${to}/`)
@@ -528,13 +538,13 @@ const dialogConfirmLabel = computed(() => {
   return t("nav.dialogCreate")
 })
 
-async function onDialogConfirm(value) {
+async function onDialogConfirm(value, serverId) {
   const d = dialog.value
   dialog.value = null
   if (!d) return
   try {
     if (d.mode === "create") {
-      const created = await playlistsStore.createPlaylist(value)
+      const created = await playlistsStore.createPlaylist(value, serverId)
       toast(t("nav.created", { name: value }))
       if (created?.id != null) router.push(`/playlists/${created.id}`)
     } else if (d.mode === "rename") {
@@ -1006,5 +1016,10 @@ watch(() => [playlists.value.length, sourceItems.value.length, t("nav.home")], (
 }
 :root[data-motion="reduced"] .lib-row.fresh {
   animation: none;
+}
+.lib-server {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
 }
 </style>

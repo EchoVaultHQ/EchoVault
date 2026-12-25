@@ -235,13 +235,20 @@ function addSelectedToPlaylist() {
 
 async function likeSelected() {
   const todo = selectedTracks.value.filter((x) => !x.isLiked)
-  for (const track of todo) {
-    track.isLiked = true
-    await window.api.toggleLike(track.id, true)
+  let done = 0
+  try {
+    for (const track of todo) {
+      await window.api.toggleLike(track.id, true)
+      track.isLiked = true
+      done++
+    }
+  } catch (err) {
+    window.api.error?.(`AllSongs :: like failed: ${err?.message ?? err}`)
+    window.api.showToast?.(t("nav.playlistFailed"), "error")
   }
-  if (todo.length) {
+  if (done) {
     player.notifyLikedChange()
-    window.api.showToast?.(t("home.likedCount", { count: todo.length }), "success")
+    window.api.showToast?.(t("home.likedCount", { count: done }), "success")
   }
 }
 

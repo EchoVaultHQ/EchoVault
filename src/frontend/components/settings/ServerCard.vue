@@ -12,7 +12,7 @@
         <span class="end"><BrandMark :type="type" :size="34" :on="linkState !== 'idle'" /></span>
       </div>
 
-      <form v-if="!server || server.status === 'signed-out'" class="stack" @submit.prevent="connect">
+      <form v-if="showForm" class="stack" @submit.prevent="connect">
         <p v-if="server" class="hint strong">{{ t("settings.connectors.server.signInAgain") }}</p>
 
         <div class="field">
@@ -50,6 +50,7 @@
         <BaseButton class="submit" type="submit" variant="primary" size="lg" :disabled="!canConnect" :loading="busy">
           {{ t(`settings.connectors.server.${busy ? 'connecting' : 'connect'}`) }}
         </BaseButton>
+        <BaseButton v-if="editing" variant="ghost" size="sm" @click="editing = false">{{ t("common.cancel") }}</BaseButton>
         <p class="hint centre">{{ t("settings.connectors.server.privacy") }}</p>
       </form>
 
@@ -61,7 +62,7 @@
         <p v-if="error" class="hint error centre" role="alert">{{ errorText }}</p>
       </div>
 
-      <template v-if="server">
+      <template v-if="server && !editing">
         <div v-if="impact" class="actions" role="alert">
           <span class="hint strong">{{ t("settings.connectors.server.confirmDisconnect", impact) }}</span>
           <BaseButton size="sm" variant="danger" @click="disconnect">{{ t("settings.connectors.server.disconnectYes") }}</BaseButton>
@@ -69,6 +70,7 @@
         </div>
         <div v-else class="actions">
           <BaseButton v-if="server.status !== 'signed-out'" size="sm" :loading="server.status === 'syncing'" @click="store.sync(server.id)">{{ t("settings.connectors.server.syncNow") }}</BaseButton>
+          <BaseButton v-if="server.status !== 'signed-out'" size="sm" variant="ghost" @click="edit">{{ t("settings.connectors.server.edit") }}</BaseButton>
           <BaseButton size="sm" variant="ghost" @click="askDisconnect">{{ t("settings.connectors.server.disconnect") }}</BaseButton>
         </div>
       </template>
@@ -98,6 +100,16 @@ const busy = ref(false)
 const failed = ref(null)
 const impact = ref(null)
 const reveal = ref(false)
+const editing = ref(false)
+const showForm = computed(() => !server.value || server.value.status === "signed-out" || editing.value)
+
+function edit() {
+  url.value = server.value.url || ""
+  username.value = server.value.username || ""
+  password.value = ""
+  failed.value = null
+  editing.value = true
+}
 
 onMounted(() => store.load())
 // Signing in again starts from the address and name already known.
@@ -140,6 +152,7 @@ async function connect() {
     if (result.ok) {
       password.value = ""
       reveal.value = false
+      editing.value = false
     }
     else failed.value = result.error
   } finally {

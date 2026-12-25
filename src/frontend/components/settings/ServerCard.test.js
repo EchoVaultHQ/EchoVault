@@ -77,8 +77,8 @@ describe("ServerCard", () => {
     await button(wrapper, "Disconnect").trigger("click")
     await flushPromises()
     expect(api.disconnect).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain("2 liked")
-    expect(wrapper.text()).toContain("5 in playlists")
+    expect(wrapper.text()).toContain("388 songs")
+    expect(wrapper.text()).toContain("5 of them in playlists")
     await button(wrapper, "Yes, disconnect").trigger("click")
     expect(api.disconnect).toHaveBeenCalledWith(1)
   })
@@ -114,5 +114,27 @@ describe("ServerCard", () => {
     expect(password()).toBe("text")
     await wrapper.find('[aria-label="Hide password"]').trigger("click")
     expect(password()).toBe("password")
+  })
+})
+
+describe("ServerCard editing a connection", () => {
+  it("lets a connected server's address be changed", async () => {
+    list = [info]
+    const wrapper = await mount()
+    await button(wrapper, "Edit").trigger("click")
+    expect(wrapper.find("input").element.value).toBe("http://h")
+    await fill(wrapper, "http://moved")
+    await wrapper.find("form").trigger("submit")
+    await flushPromises()
+    expect(api.connect).toHaveBeenCalledWith({ type: "navidrome", url: "http://moved", username: "me", password: "pw", id: 1 })
+    expect(wrapper.find("form").exists()).toBe(false)
+  })
+
+  it("can be cancelled", async () => {
+    list = [info]
+    const wrapper = await mount()
+    await button(wrapper, "Edit").trigger("click")
+    await button(wrapper, "Cancel").trigger("click")
+    expect(wrapper.find("form").exists()).toBe(false)
   })
 })

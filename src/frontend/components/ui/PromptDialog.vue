@@ -24,6 +24,12 @@
             :aria-label="label"
             :placeholder="label"
           />
+          <fieldset v-if="choices.length" class="prompt-choices">
+            <legend>{{ choiceLabel }}</legend>
+            <label v-for="c in choices" :key="c.value">
+              <input v-model="choice" type="radio" :value="c.value" />{{ c.label }}
+            </label>
+          </fieldset>
           <div class="prompt-actions">
             <BaseButton variant="ghost" @click="$emit('cancel')">{{ cancelLabel }}</BaseButton>
             <BaseButton type="submit" :variant="danger ? 'danger' : 'primary'" :disabled="label && !value.trim()">
@@ -49,6 +55,8 @@ const props = defineProps({
   confirmLabel: { type: String, required: true },
   cancelLabel: { type: String, required: true },
   danger: { type: Boolean, default: false },
+  choices: { type: Array, default: () => [] }, // [{ value, label }]; the first is preselected
+  choiceLabel: { type: String, default: "" },
 })
 const emit = defineEmits(["confirm", "cancel"])
 
@@ -56,6 +64,7 @@ const id = useId()
 const titleId = `prompt-title-${id}`
 const bodyId = `prompt-body-${id}`
 const value = ref("")
+const choice = ref(null)
 const dialogEl = ref(null)
 const inputEl = ref(null)
 let returnTo = null
@@ -66,6 +75,7 @@ watch(
     if (isOpen) {
       returnTo = document.activeElement
       value.value = props.initial
+      choice.value = props.choices[0]?.value ?? null
       await nextTick()
       const target = inputEl.value || dialogEl.value?.querySelector("button:last-of-type")
       target?.focus()
@@ -80,7 +90,7 @@ watch(
 
 function submit() {
   if (props.label && !value.value.trim()) return
-  emit("confirm", props.label ? value.value.trim() : undefined)
+  props.choices.length ? emit("confirm", props.label ? value.value.trim() : undefined, choice.value) : emit("confirm", props.label ? value.value.trim() : undefined)
 }
 
 // Escape cancels; Tab stays inside the dialog.
@@ -159,5 +169,28 @@ function onKey(e) {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-3);
+}
+
+.prompt-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+}
+
+.prompt-choices legend {
+  margin-bottom: var(--space-2);
+  color: var(--text-secondary);
+}
+
+.prompt-choices label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  accent-color: var(--accent);
 }
 </style>

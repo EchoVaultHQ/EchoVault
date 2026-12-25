@@ -306,7 +306,8 @@
         "syncing": "Syncing… {count} songs",
         "syncNow": "Sync now",
         "disconnect": "Disconnect",
-        "confirmDisconnect": "Removes {songs} songs from your library, including {liked} liked and {inPlaylists} in playlists.",
+        "confirmDisconnect": "Removes this server's {songs} songs from EchoVault. Nothing on the server changes, but {inPlaylists} of them in playlists here will leave those.",
+        "edit": "Edit",
         "disconnectYes": "Yes, disconnect",
         "disconnectNo": "Keep it",
         "signInAgain": "Sign in again",
@@ -1042,6 +1043,9 @@
     "dismiss": "Dismiss"
   },
   "playlistPicker": {
+    "notOnServer": "That song is not on that server, so it can't go in its playlist.",
+    "saveOn": "Save on",
+    "thisComputer": "This computer",
     "addNamed": "Add “{name}” to playlist",
     "capped": "Showing the first {count} matches. Narrow your search to see more.",
     "title": "Add to playlist",

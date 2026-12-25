@@ -75,7 +75,10 @@
         >
           <Cover class="row-art" :src="p.coverUrl || ''" :alt="p.name" :size="40" :thumb-width="96" />
           <span class="row-text">
-            <span class="row-name">{{ p.name }}</span>
+            <span class="row-name">
+              <BrandMark v-if="p.server_id" :type="serverType(p.server_id)" :size="12" />
+              {{ p.name }}
+            </span>
             <span class="row-meta t-mono">{{ p.track_count }} {{ t("playlist.tracks") }}</span>
           </span>
           <span class="row-check" aria-hidden="true"><Check :size="14" /></span>
@@ -96,12 +99,16 @@ import { ref, computed, watch, nextTick } from "vue"
 import { useI18n } from "vue-i18n"
 import { Search, Plus, Heart, Check } from "@lucide/vue"
 import Cover from "./ui/Cover.vue"
+import BrandMark from "./ui/BrandMark.vue"
+import { useSourcesStore } from "../store/sources.js"
 import { usePlaylistPickerStore } from "../store/playlistPicker.js"
-import { usePlaylistsStore } from "../store/playlists.js"
+import { usePlaylistsStore, homeFor, isNotOnServer } from "../store/playlists.js"
 import { usePlayerStore } from "../store/player.js"
 import { useTrackLike } from "../utils/playerUtils.js"
 
 const { t } = useI18n()
+const sources = useSourcesStore()
+const serverType = (id) => sources.servers.find((s) => s.id === id)?.type || "server"
 const picker = usePlaylistPickerStore()
 const playlistsStore = usePlaylistsStore()
 const player = usePlayerStore()
@@ -154,27 +161,27 @@ function toast(message) {
   window.api.showToast?.(message, "success")
 }
 
+function failed(err) {
+  window.api.error?.(`PlaylistPicker :: ${err?.message ?? err}`)
+  window.api.showToast?.(t(isNotOnServer(err) ? "playlistPicker.notOnServer" : "nav.playlistFailed"), "error")
+}
+
 async function toggle(p) {
   const track = picker.track
-  const next = new Set(member.value)
-  if (multi.value) {
-    // bulk: always adds every selected song; removing is done per song
-    next.add(p.id)
-    member.value = next
-    for (const t of picker.tracks) await playlistsStore.addTrack(p.id, t)
-    toast(t("playlistPicker.added", { name: p.name }))
-    return
-  }
-  if (next.has(p.id)) {
-    next.delete(p.id)
-    member.value = next
-    await playlistsStore.removeTrack(p.id, track)
-    toast(t("playlistPicker.removed", { name: p.name }))
-  } else {
-    next.add(p.id)
-    member.value = next
-    await playlistsStore.addTrack(p.id, track)
-    toast(t("playlistPicker.added", { name: p.name }))
+  const before = new Set(member.value)
+  const next = new Set(before)
+  // bulk: always adds every selected song; removing is done per song
+  const removing = !multi.value && next.has(p.id)
+  if (removing) next.delete(p.id)
+  else next.add(p.id)
+  member.value = next
+  try {
+    if (removing) await playlistsStore.removeTrack(p.id, track)
+    else for (const one of multi.value ? picker.tracks : [track]) await playlistsStore.addTrack(p.id, one)
+    toast(t(removing ? "playlistPicker.removed" : "playlistPicker.added", { name: p.name }))
+  } catch (err) {
+    member.value = before
+    failed(err)
   }
 }
 
@@ -192,12 +199,16 @@ async function startCreate() {
 async function createWithSong() {
   const name = newName.value.trim()
   if (!name) return
-  const created = await playlistsStore.createAndAdd(name, picker.track)
-  for (const extra of picker.tracks.slice(1)) await playlistsStore.addTrack(created.id, extra)
-  member.value = new Set([...member.value, created.id])
-  creating.value = false
-  newName.value = ""
-  toast(t("playlistPicker.created", { name }))
+  try {
+    const created = await playlistsStore.createAndAdd(name, picker.track, homeFor(picker.tracks))
+    for (const extra of picker.tracks.slice(1)) await playlistsStore.addTrack(created.id, extra)
+    member.value = new Set([...member.value, created.id])
+    creating.value = false
+    newName.value = ""
+    toast(t("playlistPicker.created", { name }))
+  } catch (err) {
+    failed(err)
+  }
 }
 </script>
 

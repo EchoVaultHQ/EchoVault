@@ -172,4 +172,14 @@ describe("PlaylistPicker", () => {
       expect(window.api.removeTrackFromPlaylist).not.toHaveBeenCalled()
     })
   })
+
+  it("unticks the playlist and says why when the server lacks the song", async () => {
+    window.api.addTrackToPlaylist.mockRejectedValue(new Error("ServerError: not-on-server"))
+    const wrapper = await open()
+    const row = wrapper.findAll(".picker-row").find((r) => r.text().includes("Chill"))
+    await row.trigger("click")
+    await flushPromises()
+    expect(row.attributes("aria-pressed")).toBe("false")
+    expect(window.api.showToast).toHaveBeenCalledWith(expect.stringContaining("not on that server"), "error")
+  })
 })

@@ -71,7 +71,7 @@
               :key="p.id"
               :cover="p.coverUrl || ''"
               :title="p.name"
-              :subtitle="countLabel(p.track_count)"
+              :subtitle="p.server_id ? `${countLabel(p.track_count)} · ${serverName(p.server_id)}` : countLabel(p.track_count)"
               :play-label="t('playlist.play')"
               :animate="!seen"
               :index="i + 2"
@@ -106,7 +106,10 @@
         </div>
         <div class="hero-info">
           <p class="playlist-type">{{ kicker }}</p>
-          <h1 :title="currentPlaylistName">{{ currentPlaylistName }}</h1>
+          <h1 :title="currentPlaylistName">
+            <BrandMark v-if="currentServer" :type="currentServer.type" :size="22" :title="currentServer.name" />
+            {{ currentPlaylistName }}
+          </h1>
           <p class="playlist-meta">
             {{ metaLine }}
             <span v-if="playingFromHere" class="now-playing">{{ t("playlist.nowPlaying") }}</span>
@@ -215,6 +218,8 @@
       :confirm-label="dialogConfirmLabel"
       :cancel-label="t('common.cancel')"
       :danger="dialog?.mode === 'delete'"
+      :choices="dialog?.mode === 'create' ? saveChoices : []"
+      :choice-label="t('playlistPicker.saveOn')"
       @confirm="onDialogConfirm"
       @cancel="dialog = null"
     />
@@ -232,7 +237,9 @@ import { useRoute, useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
 import { Play, Shuffle, Sparkles, ListMusic, Ellipsis, PencilLine, Trash2, Plus, Heart, Music } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
-import { usePlaylistsStore } from "../store/playlists.js"
+import { usePlaylistsStore, saveOn } from "../store/playlists.js"
+import { useSourcesStore } from "../store/sources.js"
+import BrandMark from "./ui/BrandMark.vue"
 import { useEnhanceStore } from "../store/enhance.js"
 import PageHeader from "./ui/PageHeader.vue"
 import BaseButton from "./ui/BaseButton.vue"
@@ -486,6 +493,15 @@ async function removeSelected() {
   }
 }
 
+const sourcesStore = useSourcesStore()
+sourcesStore.load()?.catch?.(() => {})
+const saveChoices = computed(() => saveOn(sourcesStore.servers, t("playlistPicker.thisComputer")))
+const serverName = (id) => sourcesStore.servers.find((s) => s.id === id)?.name || ""
+const currentServer = computed(() => {
+  const open = playlists.value.find((p) => String(p.id) === String(selectedPlaylist.value))
+  return sourcesStore.servers.find((s) => s.id === open?.server_id)
+})
+
 const dialog = ref(null)
 const dialogTitle = computed(() => {
   if (dialog.value?.mode === "rename") return t("playlist.renameTitle")
@@ -507,13 +523,13 @@ function openDelete() {
   dialog.value = { mode: "delete", id: selectedPlaylist.value, name: currentPlaylistName.value }
 }
 
-async function onDialogConfirm(value) {
+async function onDialogConfirm(value, serverId) {
   const d = dialog.value
   dialog.value = null
   if (!d) return
   try {
     if (d.mode === "create") {
-      const created = await playlistsStore.createPlaylist(value)
+      const created = await playlistsStore.createPlaylist(value, serverId)
       // Land inside the new playlist, where the song finder is waiting.
       if (created?.id != null) router.push(`/playlists/${created.id}`)
     } else if (d.mode === "rename") {
