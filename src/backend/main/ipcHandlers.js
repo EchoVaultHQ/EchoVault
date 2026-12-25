@@ -17,6 +17,7 @@ import { registerLoudnessHandlers } from "./loudnessHandlers";
 import { registerCliHandlers } from "./cliHandlers";
 import { registerAppleHandlers } from "./apple";
 import { registerServerHandlers } from "../servers/ipc";
+import { registerYouTubeHandlers } from "../youtube/ipc";
 
 export function registerAllHandlers(mainWindow, db) {
   registerArtistHandlers(db);
@@ -38,4 +39,5 @@ export function registerAllHandlers(mainWindow, db) {
   registerCliHandlers(mainWindow);
   registerAppleHandlers(mainWindow);
   registerServerHandlers(mainWindow, db);
+  registerYouTubeHandlers();
 }

@@ -266,6 +266,11 @@ contextBridge.exposeInMainWorld("api", {
     },
   },
 
+  // YouTube Music (see src/backend/youtube/ipc.js)
+  youtube: {
+    search: (query) => ipcRenderer.invoke("youtube:search", query),
+  },
+
   // Apple Music
   apple: {
     motionArt: (query) => ipcRenderer.invoke("apple:motion-art", query),

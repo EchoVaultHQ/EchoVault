@@ -6,6 +6,8 @@ import started from "electron-squirrel-startup"
 import log from "electron-log/main"
 import { buildServerStreamResponse } from "./backend/servers/stream.js"
 import { serverService } from "./backend/servers/ipc.js"
+import { buildYouTubeStreamResponse } from "./backend/youtube/stream.js"
+import { youtubeService } from "./backend/youtube/ipc.js"
 import { initDB } from "./backend/db/index.js"
 import { registerAllHandlers } from "./backend/main/ipcHandlers.js"
 import { cancelEnhanceQueue } from "./backend/main/enhanceQueueHandlers.js"
@@ -237,6 +239,12 @@ app.whenReady().then(() => {
     if (request.url.startsWith("echovault-audio://server/")) {
       return buildServerStreamResponse(request.url, request.headers.get("range"), {
         resolve: (serverId, remoteId) => serverService()?.streamTarget(serverId, remoteId) ?? null,
+      })
+    }
+
+    if (request.url.startsWith("echovault-audio://youtube/")) {
+      return buildYouTubeStreamResponse(request.url, request.headers.get("range"), {
+        resolve: (videoId, options) => youtubeService().resolve(videoId, options),
       })
     }
 
