@@ -28,45 +28,40 @@
       </EmptyState>
 
       <template v-else>
-        <section class="artist-hero">
-          <Cover
-            class="artist-cover"
-            :src="selectedArtist.coverDataUrl"
-            alt=""
-            :size="168"
-            radius="lg"
-            :thumb-width="384"
-          />
-          <div class="artist-info">
+        <DetailHeader class="artist-hero" title-class="artist-name" :title="selectedArtist.name" :cover="heroCover">
+          <template #art>
+            <Cover :src="selectedArtist.coverDataUrl" alt="" :size="232" radius="lg" :thumb-width="384" />
+          </template>
+          <template #kicker>
             <RouterLink to="/artists" custom v-slot="{ href }">
               <a class="artist-kicker" :href="href" @click.prevent="goBack">{{ t("nav.artists") }}</a>
             </RouterLink>
-            <h1 ref="titleEl" class="artist-name t-display-lg" tabindex="-1">{{ selectedArtist.name }}</h1>
-            <p class="artist-meta">{{ heroMeta }}</p>
-            <div class="artist-actions">
-              <button
-                class="artist-play"
-                type="button"
-                :disabled="!allTracks.length"
-                :title="allTracks.length ? '' : t('artists.noTracks')"
-                @click="onHeroPlay"
-              >
-                <component :is="artistIsPlaying ? Pause : Play" :size="18" fill="currentColor" aria-hidden="true" />
-                <span>{{ artistIsPlaying ? t("artists.pause") : t("playlist.play") }}</span>
-              </button>
-              <button
-                class="artist-shuffle"
-                type="button"
-                :disabled="!allTracks.length"
-                :title="allTracks.length ? '' : t('artists.noTracks')"
-                @click="shuffleDetail"
-              >
-                <Shuffle :size="18" aria-hidden="true" />
-                <span>{{ t("artists.shuffle") }}</span>
-              </button>
-            </div>
-          </div>
-        </section>
+          </template>
+          <template #meta><span class="artist-meta">{{ heroMeta }}</span></template>
+          <template #actions>
+            <BaseButton
+              class="artist-play"
+              variant="primary"
+              size="lg"
+              :disabled="!allTracks.length"
+              :title="allTracks.length ? '' : t('artists.noTracks')"
+              @click="onHeroPlay"
+            >
+              <component :is="artistIsPlaying ? Pause : Play" :size="18" fill="currentColor" aria-hidden="true" />
+              <span>{{ artistIsPlaying ? t("artists.pause") : t("playlist.play") }}</span>
+            </BaseButton>
+            <BaseButton
+              class="artist-shuffle"
+              size="lg"
+              :disabled="!allTracks.length"
+              :title="allTracks.length ? '' : t('artists.noTracks')"
+              @click="shuffleDetail"
+            >
+              <Shuffle :size="18" aria-hidden="true" />
+              <span>{{ t("artists.shuffle") }}</span>
+            </BaseButton>
+          </template>
+        </DetailHeader>
 
         <Shelf v-if="albums.length > 1" :title="t('artists.albumsShelf')" class="albums-shelf">
           <EntityCard
@@ -242,6 +237,7 @@ import {
 } from "../utils/artistFacts.js"
 import TrackList from "./TrackList.vue"
 import BaseButton from "./ui/BaseButton.vue"
+import DetailHeader from "./ui/DetailHeader.vue"
 import Cover from "./ui/Cover.vue"
 import EmptyState from "./ui/EmptyState.vue"
 import EntityCard from "./ui/EntityCard.vue"
@@ -263,7 +259,6 @@ const allTracks = ref([]) // every track by the open artist
 const searchedTracks = ref(null) // null = no search; otherwise the matching tracks
 const loaded = ref(cachedArtists.length > 0)
 const loadError = ref(false)
-const titleEl = ref(null)
 const pageEl = ref(null)
 
 const SORT_STORE_KEY = "artistsSort"
@@ -285,6 +280,8 @@ const selectedArtist = computed(
   () => artists.value.find((a) => String(a.id) === String(artistId.value)) || null
 )
 const query = computed(() => (search.query || "").trim())
+
+const heroCover = computed(() => selectedArtist.value?.cover || "")
 
 // ---------- grid data ----------
 const filteredArtists = computed(() =>
@@ -911,100 +908,15 @@ onBeforeUnmount(() => {
   aspect-ratio: 1 / 1;
 }
 
-/* ---- detail hero: a flat card, colour comes only from the cover ---- */
-.artist-hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-5);
-  padding: var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--surface-1);
-  border: 1px solid var(--border-subtle);
-}
-
-.artist-cover {
-  flex: none;
-  box-shadow: var(--shadow-raised);
-}
-
-.artist-info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  flex: 1 1 280px;
-  min-width: 0;
-}
 
 .artist-kicker {
-  align-self: flex-start;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
+  color: inherit;
   text-decoration: none;
 }
 
 .artist-kicker:hover {
   color: var(--text-primary);
   text-decoration: underline;
-}
-
-.artist-name {
-  margin: 0;
-  overflow-wrap: break-word;
-  outline: none;
-}
-
-.artist-meta {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.04em;
-  color: var(--text-secondary);
-}
-
-.artist-actions {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.artist-play,
-.artist-shuffle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 44px;
-  padding: 0 var(--space-4);
-  border: none;
-  border-radius: var(--radius-full);
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-
-.artist-play {
-  background: var(--accent);
-  color: var(--accent-contrast);
-}
-
-.artist-shuffle {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-  color: var(--text-primary);
-}
-
-.artist-play:hover:not(:disabled),
-.artist-shuffle:hover:not(:disabled) {
-  transform: scale(1.04);
-}
-
-.artist-play:disabled,
-.artist-shuffle:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 /* ---- filter bar ---- */
