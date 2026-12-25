@@ -231,3 +231,15 @@ describe("YouTubeView managing the library", () => {
     expect(wrapper.text()).toContain("Following")
   })
 })
+
+describe("YouTubeView new playlist", () => {
+  it("is a card at the end of the library, and asks for a name", async () => {
+    window.api.youtube.status = vi.fn(async () => ({ signedIn: true }))
+    const wrapper = mountWithPlugins(YouTubeView, { global: { stubs: { teleport: true } } })
+    await flushPromises()
+    const cards = wrapper.find('.shelf[aria-label="Your library"]').findAll(".entity-card")
+    expect(cards.at(-1).text()).toContain("New playlist")
+    await cards.at(-1).trigger("click")
+    expect(wrapper.find('[role="dialog"] input').exists()).toBe(true)
+  })
+})

@@ -43,7 +43,7 @@
         <p v-if="!signedIn" class="yt-note">{{ t("youtube.hint") }}</p>
         <p v-if="youtube.error" class="yt-note" role="alert">{{ t(`youtube.error.${errorKey(youtube.error)}`) }}</p>
 
-        <Shelf v-if="signedIn" :title="t('youtube.library')" :action-label="t('youtube.newPlaylist')" @action="dialog = 'new'">
+        <Shelf v-if="signedIn" :title="t('youtube.library')">
           <EntityCard
             v-for="(list, i) in library"
             :key="list.id"
@@ -57,6 +57,12 @@
           >
             <template v-if="list.id === 'LM'" #art>
               <span class="yt-liked"><Heart :size="44" fill="currentColor" aria-hidden="true" /></span>
+            </template>
+          </EntityCard>
+          <!-- beside the playlists, not out in the header -->
+          <EntityCard :index="library.length" :title="t('youtube.newPlaylist')" :playable="false" @open="dialog = 'new'">
+            <template #art>
+              <span class="yt-liked yt-new"><Plus :size="44" aria-hidden="true" /></span>
             </template>
           </EntityCard>
         </Shelf>
@@ -108,7 +114,7 @@
 import { computed, onMounted, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
-import { Heart } from "@lucide/vue"
+import { Heart, Plus } from "@lucide/vue"
 import PageHeader from "./ui/PageHeader.vue"
 import Cover from "./ui/Cover.vue"
 import BaseButton from "./ui/BaseButton.vue"
@@ -287,6 +293,12 @@ onMounted(() => youtube.load(true))
   border-radius: var(--radius-md);
   background: var(--surface-3);
   color: var(--accent);
+}
+
+.yt-new {
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-secondary);
 }
 
 .yt-failed {

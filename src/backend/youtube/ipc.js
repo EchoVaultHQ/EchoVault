@@ -3,6 +3,7 @@ import { execFile, spawn } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import { promisify } from "node:util"
+import { Parser } from "youtubei.js"
 import log from "../../logger.js"
 import { createCredentials } from "../servers/credentials.js"
 import { findBrowser } from "./browser.js"
@@ -25,6 +26,8 @@ const findSystemBrowser = () =>
   })
 
 export function registerYouTubeHandlers() {
+  // YouTube adds page elements the library doesn't know yet; it copes, so one line is enough.
+  Parser.setParserErrorHandler(({ error_type, classname }) => log.info(`youtube :: parser :: ${error_type} ${classname}`))
   // The cookie is the sign-in: kept encrypted here, never sent to the renderer.
   const credentials = createCredentials({ safeStorage, filePath: path.join(app.getPath("userData"), "youtube-auth.json") })
   const getCookie = () => credentials.load("account")?.cookie ?? null
