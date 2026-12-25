@@ -17,13 +17,13 @@ colors:
   peak-coral: "#e5594a"
 typography:
   display-xl:
-    fontFamily: "Iowan Old Style, Charter, Georgia, Noto Sans JP, Yu Gothic UI, Meiryo, system-ui, serif"
+    fontFamily: "Iowan Old Style, Charter, Georgia, Noto Serif, Noto Sans JP, Yu Gothic UI, Meiryo, serif"
     fontSize: "clamp(2.75rem, 5vw, 4.5rem)"
     fontWeight: 400
     lineHeight: 1.02
     letterSpacing: "-0.02em"
   display-lg:
-    fontFamily: "Iowan Old Style, Charter, Georgia, Noto Sans JP, Yu Gothic UI, Meiryo, system-ui, serif"
+    fontFamily: "Iowan Old Style, Charter, Georgia, Noto Serif, Noto Sans JP, Yu Gothic UI, Meiryo, serif"
     fontSize: "clamp(2rem, 3.4vw, 3rem)"
     fontWeight: 400
     lineHeight: 1.08
