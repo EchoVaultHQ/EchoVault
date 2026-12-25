@@ -83,6 +83,40 @@ function chromiumSignedIn(dir) {
   return Boolean(rows?.some(ofYouTube))
 }
 
+// The session file records a page within seconds; cookies follow up to half a
+// minute later. The sign-in page names the stop as "continue=…", which is not it.
+const LANDED = /(?<!continue=)https:\/\/music\.youtube\.com\//
+function chromiumLanded(dir) {
+  const sessions = path.join(dir, "Default", "Sessions")
+  if (!fs.existsSync(sessions)) return false
+  return fs.readdirSync(sessions).some((file) => LANDED.test(fs.readFileSync(path.join(sessions, file), "latin1")))
+}
+
+// Chromium's own process id, from the lock it keeps in its profile.
+function browserPid(dir) {
+  try {
+    return Number(fs.readlinkSync(path.join(dir, "SingletonLock")).split("-").pop()) || 0
+  } catch {
+    return 0
+  }
+}
+
+// Signalling the whole group would stop the network process before the cookies
+// are saved, so the browser is asked to quit first.
+async function quit(dir) {
+  const pid = browserPid(dir)
+  if (pid <= 1) return
+  try {
+    process.kill(pid, "SIGTERM")
+    for (let waited = 0; waited < 5000; waited += 100) {
+      await sleep(100)
+      process.kill(pid, 0)
+    }
+  } catch {
+    // gone
+  }
+}
+
 // Reopens the profile out of sight and asks for the decrypted cookies.
 async function chromiumCookies(browser, dir, spawn) {
   const args = [`--user-data-dir=${dir}`, "--headless=new", "--remote-debugging-pipe", "--no-first-run", ...STORE, "about:blank"]
@@ -142,7 +176,8 @@ function launch(browser, dir, spawn) {
   const args = [`--user-data-dir=${dir}`, "--no-first-run", "--no-default-browser-check", ...STORE, URL_SIGN_IN]
   return {
     child: spawn(browser.command, args, { stdio: "ignore", detached: OWN_GROUP }),
-    signedIn: async () => chromiumSignedIn(dir),
+    // Windows cannot be asked to quit this way, so there the cookie file is awaited.
+    signedIn: async () => chromiumSignedIn(dir) || (OWN_GROUP && chromiumLanded(dir)),
     read: async () => (chromiumSignedIn(dir) ? chromiumCookies(browser, dir, spawn) : null),
   }
 }
@@ -151,7 +186,7 @@ function launch(browser, dir, spawn) {
  * Opens Google's sign-in page in the listener's browser and resolves with the
  * account's youtube.com Cookie header, or null if the browser was closed.
  */
-export function signInWithBrowser({ browser, spawn, pollMs = 1000, settleMs = 3000, timeoutMs = TIMEOUT_MS }) {
+export function signInWithBrowser({ browser, spawn, pollMs = 1000, settleMs = 1500, timeoutMs = TIMEOUT_MS }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "echovault-signin-"))
   return new Promise((resolve) => {
     let started
@@ -166,7 +201,10 @@ export function signInWithBrowser({ browser, spawn, pollMs = 1000, settleMs = 30
       clearTimeout(deadline)
       let cookie = null
       try {
-        if (started) await close(started.child)
+        if (started) {
+          if (OWN_GROUP) await quit(dir)
+          await close(started.child)
+        }
         if (started && read) cookie = await started.read()
       } catch (err) {
         log.warn("youtube :: reading the sign-in failed ::", err.message)

@@ -131,6 +131,45 @@ describe("signInWithBrowser with a Chromium browser", () => {
     kill.mockRestore()
   })
 
+  // Cookies reach the disk up to half a minute late; the session file within seconds.
+  const writeSession = (dir, text) => {
+    fs.mkdirSync(path.join(dir, "Default", "Sessions"), { recursive: true })
+    fs.writeFileSync(path.join(dir, "Default", "Sessions", "Session_1"), `\x00\x1a${text}\x00`)
+  }
+
+  it.skipIf(process.platform === "win32")("does not wait for the cookie file once YouTube Music is reached", async () => {
+    const fake = fakeBrowser({
+      cookies: signedIn,
+      onWindow: ({ dir, child }) => {
+        child.pid = 4444
+        fs.symlinkSync("host-name-5555", path.join(dir, "SingletonLock"))
+        later(() => writeSession(dir, "https://music.youtube.com/"))
+      },
+    })
+    const alive = new Set([5555, -4444])
+    const kill = vi.spyOn(process, "kill").mockImplementation((pid, signal) => {
+      if (!alive.has(pid)) throw new Error("ESRCH")
+      if (signal === "SIGTERM") {
+        writeChromiumCookies(fake.state.dir, ["SAPISID"]) // saved on the way out
+        alive.clear()
+      }
+      return true
+    })
+    expect(await run(fake)).toBe("SAPISID=v; PREF=v")
+    // the browser itself is asked to quit, so that it saves its cookies first
+    expect(kill.mock.calls[0]).toEqual([5555, "SIGTERM"])
+    kill.mockRestore()
+  })
+
+  it("is not fooled by the sign-in page naming YouTube Music as the next stop", async () => {
+    const fake = fakeBrowser({
+      cookies: signedIn,
+      onWindow: ({ dir }) => writeSession(dir, "https://accounts.google.com/v3?continue=https://music.youtube.com/&x=1"),
+    })
+    expect(await run(fake, { timeoutMs: 60 })).toBeNull()
+    expect(fake.state.readers).toHaveLength(0)
+  })
+
   it("resolves null when the browser cannot be started", async () => {
     const fake = fakeBrowser({ onWindow: ({ child }) => later(() => child.emit("error", new Error("ENOENT"))) })
     expect(await run(fake)).toBeNull()

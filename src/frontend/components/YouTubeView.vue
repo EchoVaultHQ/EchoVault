@@ -4,15 +4,8 @@
     <PageHeader :title="open ? open.title : t('youtube.title')">
       <template #actions>
         <BaseButton v-if="open && tracks.length" size="sm" variant="primary" @click="play(0)">{{ t("youtube.play") }}</BaseButton>
-        <template v-if="!open">
-          <BaseButton v-if="signedIn" size="sm" @click="signOut">{{ t("youtube.signOut") }}</BaseButton>
-          <BaseButton v-else size="sm" :loading="signingIn" @click="signIn">{{ t("youtube.signIn") }}</BaseButton>
-        </template>
       </template>
     </PageHeader>
-
-    <p v-if="signInError" class="yt-note" role="alert">{{ t(`youtube.signInError.${signInError}`) }}</p>
-    <p v-if="signingIn" class="yt-note" role="status">{{ t("youtube.signingIn") }}</p>
 
     <!-- one playlist or album -->
     <template v-if="open">
@@ -131,8 +124,6 @@ async function loadExplore() {
 }
 
 const signedIn = ref(false)
-const signingIn = ref(false)
-const signInError = ref("") // "" | "failed" | "no-browser"
 const playlists = ref([])
 const libraryError = ref("")
 const library = computed(() => [{ id: "LM", title: t("youtube.liked") }, ...playlists.value])
@@ -142,24 +133,6 @@ async function loadPlaylists() {
   libraryError.value = reply.ok ? "" : errorKey(reply.error)
   if (reply.ok) playlists.value = reply.playlists
   if (reply.error === "signed-out") signedIn.value = false
-}
-
-async function signIn() {
-  signingIn.value = true
-  signInError.value = ""
-  libraryError.value = ""
-  const reply = await window.api.youtube.signIn().catch(() => ({ ok: false }))
-  signingIn.value = false
-  signedIn.value = reply.ok
-  signInError.value = reply.ok ? "" : reply.error === "no-browser" ? "no-browser" : "failed"
-  if (reply.ok) await loadPlaylists()
-}
-
-async function signOut() {
-  await window.api.youtube.signOut()
-  signedIn.value = false
-  playlists.value = []
-  libraryError.value = ""
 }
 
 // Plain copies: the queue is saved and sent across processes.

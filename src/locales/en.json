@@ -1312,18 +1312,18 @@
   "youtube": {
     "title": "YouTube Music",
     "meta": "Your library",
-    "hint": "Search YouTube Music from the search bar at the top. It works without signing in. Sign in with Google to see your liked songs and playlists here.",
+    "hint": "Search YouTube Music from the search bar at the top. It works without signing in. To see your liked songs and playlists here, sign in from Settings → Connectors.",
     "empty": "No songs found.",
     "signIn": "Sign in with Google",
     "signOut": "Sign out",
     "liked": "Liked songs",
     "error": {
-      "signed-out": "Your sign-in expired. Sign in again.",
+      "signed-out": "Your YouTube sign-in has expired. Sign in again in Settings → Connectors.",
       "unreachable": "Couldn't reach YouTube Music. Check your connection.",
       "failed": "YouTube Music refused the request."
     },
     "loading": "Loading…",
-    "signingIn": "Sign in in the browser window that opened. It closes by itself within half a minute, or you can close it once YouTube Music appears.",
+    "signingIn": "Sign in in the browser window that opened. It closes by itself once you are signed in.",
     "signInError": {
       "failed": "Sign-in did not finish.",
       "no-browser": "Signing in needs Chrome, Edge, Brave, Chromium or Firefox."

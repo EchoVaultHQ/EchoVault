@@ -37,19 +37,20 @@ describe("YouTubeView", () => {
 describe("YouTubeView account", () => {
   const button = (wrapper, text) => wrapper.findAll("button").find((b) => b.text() === text)
 
-  it("says which browsers it needs when there is none", async () => {
-    window.api.youtube.signIn = vi.fn(async () => ({ ok: false, error: "no-browser" }))
-    const wrapper = mountWithPlugins(YouTubeView)
-    await flushPromises()
-    await button(wrapper, "Sign in with Google").trigger("click")
-    await flushPromises()
-    expect(wrapper.find('[role="alert"]').text()).toContain("Chrome, Edge, Brave, Chromium or Firefox")
+  it("leaves signing in and out to Settings", async () => {
+    for (const signedIn of [false, true]) {
+      window.api.youtube.status = vi.fn(async () => ({ signedIn }))
+      const wrapper = mountWithPlugins(YouTubeView)
+      await flushPromises()
+      expect(button(wrapper, "Sign in with Google")).toBeUndefined()
+      expect(button(wrapper, "Sign out")).toBeUndefined()
+      expect(wrapper.text().includes("Settings → Connectors")).toBe(!signedIn)
+    }
   })
 
-  it("signs in and shows liked songs and playlists", async () => {
+  it("shows liked songs and playlists when signed in", async () => {
+    window.api.youtube.status = vi.fn(async () => ({ signedIn: true }))
     const wrapper = mountWithPlugins(YouTubeView)
-    await flushPromises()
-    await button(wrapper, "Sign in with Google").trigger("click")
     await flushPromises()
     expect(button(wrapper, "Liked songs")).toBeTruthy()
     await button(wrapper, "Mix").trigger("click")
@@ -100,18 +101,8 @@ describe("YouTubeView account", () => {
     window.api.youtube.playlists = vi.fn(async () => ({ ok: false, error: "signed-out" }))
     const wrapper = mountWithPlugins(YouTubeView)
     await flushPromises()
-    expect(button(wrapper, "Sign in with Google")).toBeTruthy()
-    expect(wrapper.find('[role="alert"]').text()).toContain("Sign in again")
-  })
-
-  it("forgets the library on sign-out", async () => {
-    window.api.youtube.status = vi.fn(async () => ({ signedIn: true }))
-    const wrapper = mountWithPlugins(YouTubeView)
-    await flushPromises()
-    await button(wrapper, "Sign out").trigger("click")
-    await flushPromises()
-    expect(window.api.youtube.signOut).toHaveBeenCalled()
     expect(button(wrapper, "Liked songs")).toBeUndefined()
+    expect(wrapper.find('[role="alert"]').text()).toContain("Sign in again")
   })
 })
 

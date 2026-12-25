@@ -1312,18 +1312,18 @@
   "youtube": {
     "title": "YouTube Music",
     "meta": "ライブラリ",
-    "hint": "YouTube Music の曲は上の検索バーから検索できます。ログインなしで利用できます。Google でログインすると、高く評価した曲とプレイリストがここに表示されます。",
+    "hint": "YouTube Music の曲は上の検索バーから検索できます。ログインなしで利用できます。高く評価した曲とプレイリストをここに表示するには、設定 → 連携サービスからログインしてください。",
     "empty": "曲が見つかりません。",
     "signIn": "Google でログイン",
     "signOut": "ログアウト",
     "liked": "高く評価した曲",
     "error": {
-      "signed-out": "ログインの有効期限が切れました。もう一度ログインしてください。",
+      "signed-out": "YouTube のログインの有効期限が切れました。設定 → 連携サービスから再度ログインしてください。",
       "unreachable": "YouTube Music に接続できませんでした。接続を確認してください。",
       "failed": "YouTube Music がリクエストを拒否しました。"
     },
     "loading": "読み込み中…",
-    "signingIn": "開いたブラウザでログインしてください。30秒ほどで自動的に閉じます。YouTube Music が表示されたら手動で閉じてもかまいません。",
+    "signingIn": "開いたブラウザでログインしてください。ログインが完了すると自動的に閉じます。",
     "signInError": {
       "failed": "ログインが完了しませんでした。",
       "no-browser": "ログインには Chrome、Edge、Brave、Chromium、Firefox のいずれかが必要です。"
