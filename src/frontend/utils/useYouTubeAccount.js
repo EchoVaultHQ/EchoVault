@@ -1,4 +1,5 @@
 import { ref } from "vue"
+import { useYouTubeLibrary } from "../store/youtubeLibrary.js"
 
 // Shared so the Connectors tile and its card agree.
 const signedIn = ref(false)
@@ -15,10 +16,12 @@ export function useYouTubeAccount() {
     const reply = await window.api.youtube.signIn().catch(() => ({ ok: false }))
     signingIn.value = false
     signedIn.value = reply.ok
+    if (reply.ok) useYouTubeLibrary().load(true)
     error.value = reply.ok ? "" : reply.error === "no-browser" ? "no-browser" : "failed"
   }
   async function signOut() {
     await window.api.youtube.signOut()
+    useYouTubeLibrary().reset()
     signedIn.value = false
   }
   return { signedIn, signingIn, error, refresh, signIn, signOut }

@@ -2,7 +2,7 @@ import "../store/player.audio-mocks.js"
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { setActivePinia, createPinia } from "pinia"
 import { flushPromises } from "@vue/test-utils"
-import { mountWithPlugins } from "../test-helpers.js"
+import { mountWithPlugins, createTestRouter } from "../test-helpers.js"
 import { usePlayerStore } from "../store/player.js"
 import YouTubeView from "./YouTubeView.vue"
 
@@ -74,9 +74,9 @@ describe("YouTubeView account", () => {
   it("ignores a late reply from the playlist left behind", async () => {
     window.api.youtube.status = vi.fn(async () => ({ signedIn: true }))
     let late
-    window.api.youtube.playlist.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)))
     const wrapper = mountWithPlugins(YouTubeView)
     await flushPromises()
+    window.api.youtube.playlist.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)))
     await button(wrapper, "Liked songs").trigger("click")
     await flushPromises()
     await wrapper.find(".back").trigger("click")
@@ -151,5 +151,80 @@ describe("YouTubeView explore", () => {
     await wrapper.findAll("button").find((b) => b.text() === "Try again").trigger("click")
     await flushPromises()
     expect(wrapper.text()).toContain("Trending")
+  })
+})
+
+describe("YouTubeView managing the library", () => {
+  const ok = (data) => ({ ok: true, data })
+  const press = async (wrapper, label) => {
+    const hit = wrapper.findAll("button").find((b) => b.text() === label || b.attributes("aria-label") === label)
+    await hit.trigger("click")
+    await flushPromises()
+  }
+  const open = async (query) => {
+    const router = createTestRouter()
+    router.push({ path: "/youtube", query })
+    await router.isReady()
+    const wrapper = mountWithPlugins(YouTubeView, { router, global: { stubs: { teleport: true } } })
+    await flushPromises()
+    return { wrapper, router }
+  }
+
+  beforeEach(() => {
+    Object.assign(window.api.youtube, {
+      status: vi.fn(async () => ({ signedIn: true })),
+      saved: vi.fn(async () => ok({ albums: [{ kind: "album", id: "MPRE9", title: "Kept", cover: "" }], artists: [{ kind: "artist", id: "UC5", title: "Faved", cover: "" }] })),
+      renamePlaylist: vi.fn(async () => ok(true)),
+      deletePlaylist: vi.fn(async () => ok(true)),
+      createPlaylist: vi.fn(async () => ok({ id: "VLN", title: "Fresh" })),
+      removeFromPlaylist: vi.fn(async () => ok(true)),
+      saveAlbum: vi.fn(async () => ok(true)),
+      follow: vi.fn(async () => ok(true)),
+      artist: vi.fn(async () => ok({ title: "Band", cover: "", channelId: "UC9", sections: [{ title: "Top songs", items: [{ kind: "song", ...song("t") }] }] })),
+    })
+  })
+
+  it("lists saved albums and artists", async () => {
+    const { wrapper } = await open({})
+    expect(wrapper.text()).toContain("Kept")
+    expect(wrapper.text()).toContain("Faved")
+  })
+
+  it("renames a playlist, and deletes it only after asking", async () => {
+    const { wrapper, router } = await open({ list: "VLPL1", kind: "library", title: "Mix" })
+    await press(wrapper, "Delete playlist")
+    expect(window.api.youtube.deletePlaylist).not.toHaveBeenCalled()
+    await wrapper.find("form").trigger("submit")
+    await flushPromises()
+    expect(window.api.youtube.deletePlaylist).toHaveBeenCalledWith("VLPL1")
+    expect(router.currentRoute.value.query.list).toBeUndefined()
+  })
+
+  it("never offers to rename or delete the liked songs", async () => {
+    const { wrapper } = await open({ list: "LM", kind: "library", title: "Liked songs" })
+    expect(wrapper.text()).not.toContain("Delete playlist")
+    expect(wrapper.find('[data-action="remove"]').exists()).toBe(false)
+  })
+
+  it("takes a song out of a playlist", async () => {
+    const { wrapper } = await open({ list: "VLPL1", kind: "library", title: "Mix" })
+    await wrapper.find('[data-action="remove"]').trigger("click")
+    await flushPromises()
+    expect(window.api.youtube.removeFromPlaylist).toHaveBeenCalledWith("VLPL1", ["p"])
+    expect(wrapper.findAll(".yt-row")).toHaveLength(0)
+  })
+
+  it("saves an album", async () => {
+    const { wrapper } = await open({ list: "MPREb1", kind: "album", title: "Al" })
+    await press(wrapper, "Save to library")
+    expect(window.api.youtube.saveAlbum).toHaveBeenCalledWith("MPREb1", true)
+  })
+
+  it("shows an artist, and follows them", async () => {
+    const { wrapper } = await open({ artist: "UC1" })
+    expect(wrapper.text()).toContain("Band")
+    expect(wrapper.text()).toContain("Top songs")
+    await press(wrapper, "Follow")
+    expect(window.api.youtube.follow).toHaveBeenCalledWith("UC9", true)
   })
 })

@@ -1,5 +1,6 @@
 import { defineStore } from "pinia"
 import { isOnlineLyricsEnabled } from "../utils/lyricsOnline.js"
+import { useYouTubeLibrary } from "./youtubeLibrary.js"
 import { useAppleStore } from "./apple.js"
 import { toRaw, watch } from "vue"
 import { EQ_BANDS, EQ_PRESETS, MAX_USER_PRESETS } from "../utils/eqPresets.js"
@@ -256,6 +257,13 @@ export const usePlayerStore = defineStore("player", {
       const clonedTrack = { ...track } // Make a copy
       // Apple tracks carry the account's favorite flag from the API, plus this session's favorites.
       if (clonedTrack.source === "apple") clonedTrack.isLiked = useAppleStore().isLoved(clonedTrack)
+      if (clonedTrack.source === "youtube") {
+        const library = useYouTubeLibrary()
+        clonedTrack.isLiked = library.isLiked(clonedTrack)
+        library.load().then(() => {
+          if (this.currentTrack?.file_path === clonedTrack.file_path) this.currentTrack.isLiked = library.isLiked(clonedTrack)
+        })
+      }
       this.currentTrack = clonedTrack
       this.resumeAt = 0
       this.lyrics = null // Reset lyrics
@@ -283,6 +291,7 @@ export const usePlayerStore = defineStore("player", {
       // The queue may just have changed (a view replaced it, or this track
       // was appended); make sure shuffle positions still describe it.
       this.syncShuffleOrder()
+      if (clonedTrack.source === "youtube") this.extendRadio()
 
       // Play track. Stats below are only for tracks that actually started:
       // a failed, skipped-past or replaced track must not be counted.
@@ -1361,8 +1370,25 @@ export const usePlayerStore = defineStore("player", {
       await this.setTrack(this.queue[startIndex], false) // false = don't re-add to queue
     },
 
+    // Past the last YouTube song the queue carries on with similar ones.
+    async extendRadio() {
+      const order = this.shuffleEnabled ? this.shuffleOrder : this.queue
+      const last = this.queue[this.queue.length - 1]
+      if (this.repeatMode !== "off" || this.currentIndex < order.length - 1 || !window.api.youtube?.radio) return
+      const queue = toRaw(this.queue)
+      const reply = await window.api.youtube.radio(this.currentTrack.video_id).catch(() => null)
+      // the queue may have been replaced or added to meanwhile
+      if (!reply?.ok || toRaw(this.queue) !== queue || this.queue[this.queue.length - 1] !== last) return
+      const queued = new Set(this.queue.map((t) => t.file_path))
+      this.appendToQueue(reply.data.filter((t) => !queued.has(t.file_path)))
+    },
+
     extendQueue(sourceId, tracks) {
       if (queueSource?.id !== sourceId || toRaw(this.queue) !== queueSource.queue) return
+      this.appendToQueue(tracks)
+    },
+
+    appendToQueue(tracks) {
       const oldLength = this.queue.length
       this.queue.push(...tracks)
 
@@ -1493,6 +1519,8 @@ export const usePlayerStore = defineStore("player", {
           ) {
             this.scrobbleSent = true
             window.api.lastfmScrobble({ artist, title, album, duration: this.duration })
+            // the same point counts as a play in the listener's YouTube history
+            if (this.currentTrack.source === "youtube") window.api.youtube?.reportPlay?.(this.currentTrack.video_id)
           }
         }
       }, 200)

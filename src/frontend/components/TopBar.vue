@@ -249,11 +249,15 @@ function dropSuggestions() {
 function onInput() {
   clearTimeout(suggestTimer)
   const q = localQuery.value.trim()
-  if (onSettings.value || !appleStore.signedIn || q.length < 2 || q.startsWith(">")) return dropSuggestions()
+  // Apple Music's when signed in there, otherwise YouTube Music's
+  const from = appleStore.signedIn
+    ? (text) => window.api.apple.getSuggestions(text)
+    : window.api.youtube?.suggest && (async (text) => (await window.api.youtube.suggest(text)).data)
+  if (onSettings.value || !from || q.length < 2 || q.startsWith(">")) return dropSuggestions()
   suggestTimer = setTimeout(async () => {
     const mine = ++suggestSeq
     try {
-      const terms = await window.api.apple.getSuggestions(q)
+      const terms = await from(q)
       if (mine === suggestSeq) suggestions.value = (terms || []).slice(0, 7)
     } catch (err) {
       if (mine === suggestSeq) suggestions.value = []
@@ -273,7 +277,6 @@ watch(suggestions, () => (cmdActive.value = -1)) // the old index points at anot
 const cmdItems = computed(() => {
   if (!cmdMode.value) {
     if (onSettings.value) return settingCommands(localQuery.value)
-    if (!appleStore.signedIn) return []
     return suggestions.value.map((term) => ({ id: term, label: term, icon: SearchIcon, run: () => submitSearch(term) }))
   }
   const q = localQuery.value.replace(/^>\s*/, "").trim().toLowerCase()
@@ -294,7 +297,7 @@ let escClosedSuggestions = false
 function onCmdKey(e) {
   if (e.isComposing) return // Enter and arrows belong to the input method
   if (e.key === "Enter" && !cmdMode.value && !onSettings.value && (!cmdOpen.value || cmdActive.value < 0)) {
-    if (appleStore.signedIn) submitSearch(localQuery.value)
+    if (appleStore.signedIn || window.api.youtube) submitSearch(localQuery.value)
     return
   }
   if (!cmdOpen.value) return

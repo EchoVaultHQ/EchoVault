@@ -223,3 +223,124 @@ describe("createYouTube explore", () => {
     expect(createInnertube).toHaveBeenCalledWith()
   })
 })
+
+describe("createYouTube account actions", () => {
+  const make = (cookie = "c") => {
+    const addToWatchHistory = vi.fn(async () => {})
+    const yt = {
+      actions: { execute: vi.fn(async () => ({})) },
+      playlist: {
+        addVideos: vi.fn(async () => ({})),
+        removeVideos: vi.fn(async () => ({})),
+        create: vi.fn(async () => ({ playlist_id: "PLnew" })),
+        setName: vi.fn(async () => ({})),
+        delete: vi.fn(async () => ({})),
+        addToLibrary: vi.fn(async () => ({})),
+        removeFromLibrary: vi.fn(async () => ({})),
+      },
+      interact: { subscribe: vi.fn(async () => ({})), unsubscribe: vi.fn(async () => ({})) },
+      music: {
+        getInfo: vi.fn(async () => ({ addToWatchHistory })),
+        getAlbum: vi.fn(async () => ({ url: "https://music.youtube.com/playlist?list=OLAK1", contents: [] })),
+      },
+    }
+    const youtube = createYouTube({ createInnertube: vi.fn(async () => yt), getCookie: () => cookie })
+    return { yt, youtube, addToWatchHistory }
+  }
+
+  it("likes and unlikes as the Music web client", async () => {
+    const { youtube, yt } = make()
+    await youtube.rate("v1", true)
+    await youtube.rate("v1", false)
+    expect(yt.actions.execute.mock.calls).toEqual([
+      ["/like/like", { client: "YTMUSIC", target: { videoId: "v1" } }],
+      ["/like/removelike", { client: "YTMUSIC", target: { videoId: "v1" } }],
+    ])
+  })
+
+  it("edits playlists by their bare id", async () => {
+    const { youtube, yt } = make()
+    await youtube.addToPlaylist("VLPL1", ["a"])
+    await youtube.removeFromPlaylist("VLPL1", ["a"])
+    await youtube.renamePlaylist("VLPL1", " New ")
+    await youtube.deletePlaylist("VLPL1")
+    expect(yt.playlist.addVideos).toHaveBeenCalledWith("PL1", ["a"])
+    expect(yt.playlist.removeVideos).toHaveBeenCalledWith("PL1", ["a"])
+    expect(yt.playlist.setName).toHaveBeenCalledWith("PL1", "New")
+    expect(yt.playlist.delete).toHaveBeenCalledWith("PL1")
+    expect(await youtube.createPlaylist("Mix", ["a"])).toEqual({ id: "VLPLnew", title: "Mix" })
+  })
+
+  it("never writes to the liked list as a playlist, or without a sign-in", async () => {
+    const { youtube, yt } = make()
+    await expect(youtube.deletePlaylist("LM")).rejects.toMatchObject({ code: "unavailable" })
+    expect(yt.playlist.delete).not.toHaveBeenCalled()
+    await expect(make(null).youtube.rate("v1", true)).rejects.toMatchObject({ code: "signed-out" })
+  })
+
+  it("saves an album by its playlist, and follows a channel", async () => {
+    const { youtube, yt } = make()
+    await youtube.saveAlbum("MPRE1", true)
+    await youtube.saveAlbum("MPRE1", false)
+    await youtube.follow("UC1", true)
+    await youtube.follow("UC1", false)
+    expect(yt.playlist.addToLibrary).toHaveBeenCalledWith("OLAK1")
+    expect(yt.playlist.removeFromLibrary).toHaveBeenCalledWith("OLAK1")
+    expect(yt.interact.subscribe).toHaveBeenCalledWith("UC1")
+    expect(yt.interact.unsubscribe).toHaveBeenCalledWith("UC1")
+  })
+
+  it("records a play in the history only when signed in", async () => {
+    const signed = make()
+    await signed.youtube.reportPlay("v1")
+    expect(signed.addToWatchHistory).toHaveBeenCalled()
+    const guest = make(null)
+    await guest.youtube.reportPlay("v1")
+    expect(guest.yt.music.getInfo).not.toHaveBeenCalled()
+  })
+})
+
+describe("createYouTube browsing", () => {
+  const thumb = [{ width: 60, url: "https://x/a=w60-h60" }]
+  const make = (music) => createYouTube({ createInnertube: vi.fn(async () => ({ music })) })
+
+  it("builds a radio from a song, without repeating it", async () => {
+    const video = (video_id) => ({ video_id, title: { toString: () => video_id }, artists: [{ name: "A", channel_id: "UC1" }], thumbnail: thumb, duration: { seconds: 5 } })
+    const youtube = make({ getUpNext: async () => ({ contents: [video("seed"), video("n1"), { primary: video("n2") }] }) })
+    const tracks = await youtube.radio("seed")
+    expect(tracks.map((t) => [t.video_id, t.title, t.artist_id])).toEqual([["n1", "n1", "UC1"], ["n2", "n2", "UC1"]])
+  })
+
+  it("reads an artist page", async () => {
+    const youtube = make({
+      getArtist: async () => ({
+        header: { title: { toString: () => "Band" }, thumbnail: { contents: thumb }, subscription_button: { channel_id: "UC9", subscribed: false } },
+        sections: [
+          { title: { toString: () => "Top songs" }, contents: [{ item_type: "song", id: "s1", title: "S" }] },
+          { header: { title: { toString: () => "Fans" } }, contents: [{ item_type: "artist", id: "UC2", title: { toString: () => "Other" }, thumbnail: thumb }] },
+        ],
+      }),
+    })
+    const artist = await youtube.artist("UC1")
+    expect(artist).toMatchObject({ title: "Band", channelId: "UC9" })
+    expect(artist.sections.map((s) => [s.title, s.items[0].kind])).toEqual([["Top songs", "song"], ["Fans", "artist"]])
+  })
+
+  it("finds albums and artists, and suggests searches", async () => {
+    const youtube = make({
+      search: async (_q, { type }) => ({ contents: [{ contents: [{ item_type: type, id: `${type}1`, title: type === "album" ? "Al" : undefined, name: "Ar", thumbnails: thumb }] }] }),
+      getSearchSuggestions: async () => [{ contents: [{ suggestion: { toString: () => "coldplay" } }, {}] }],
+    })
+    const { albums, artists } = await youtube.searchOthers("x")
+    expect([albums[0].title, artists[0].title]).toEqual(["Al", "Ar"])
+    expect(await youtube.suggest("col")).toEqual(["coldplay"])
+  })
+
+  it("lists saved albums and artists through the library's filters", async () => {
+    const page = (item_type) => ({ contents: [{ items: [{ item_type, id: `${item_type}1`, title: "T", thumbnail: thumb }] }] })
+    const library = { filters: ["Albums", "Artists"], applyFilter: vi.fn(async (f) => page(f === "Albums" ? "album" : "artist")) }
+    const youtube = createYouTube({ createInnertube: async () => ({ music: { getLibrary: async () => library } }), getCookie: () => "c" })
+    const saved = await youtube.saved()
+    expect([saved.albums[0].kind, saved.artists[0].kind]).toEqual(["album", "artist"])
+  })
+})

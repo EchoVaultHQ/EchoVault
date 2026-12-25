@@ -79,7 +79,7 @@
               <BrandMark v-if="p.server_id" :type="serverType(p.server_id)" :size="12" />
               {{ p.name }}
             </span>
-            <span class="row-meta t-mono">{{ p.track_count }} {{ t("playlist.tracks") }}</span>
+            <span v-if="p.track_count != null" class="row-meta t-mono">{{ p.track_count }} {{ t("playlist.tracks") }}</span>
           </span>
           <span class="row-check" aria-hidden="true"><Check :size="14" /></span>
         </button>
@@ -105,12 +105,18 @@ import { usePlaylistPickerStore } from "../store/playlistPicker.js"
 import { usePlaylistsStore, homeFor, isNotOnServer } from "../store/playlists.js"
 import { usePlayerStore } from "../store/player.js"
 import { useTrackLike } from "../utils/playerUtils.js"
+import { useYouTubeLibrary } from "../store/youtubeLibrary.js"
 
 const { t } = useI18n()
 const sources = useSourcesStore()
 const serverType = (id) => sources.servers.find((s) => s.id === id)?.type || "server"
 const picker = usePlaylistPickerStore()
 const playlistsStore = usePlaylistsStore()
+const youtube = useYouTubeLibrary()
+// YouTube songs go to the playlists on the listener's YouTube account.
+const remote = computed(() => picker.tracks.length > 0 && picker.tracks.every((s) => s.source === "youtube"))
+const store = computed(() => (remote.value ? youtube : playlistsStore))
+const lists = computed(() => (remote.value ? youtube.pickable : playlistsStore.playlists))
 const player = usePlayerStore()
 const { toggleLikedSong } = useTrackLike(player)
 
@@ -131,7 +137,7 @@ const songCover = computed(() => {
 
 const visible = computed(() => {
   const q = query.value.trim().toLowerCase()
-  const all = playlistsStore.playlists
+  const all = lists.value
   return q ? all.filter((p) => p.name.toLowerCase().includes(q)) : all
 })
 
@@ -148,10 +154,10 @@ watch(
     creating.value = false
     newName.value = ""
     member.value = new Set()
-    liked.value = !!track?.isLiked
+    liked.value = track?.source === "youtube" ? youtube.isLiked(track) : !!track?.isLiked
     if (!track) return
-    await playlistsStore.loadPlaylists()
-    if (picker.count === 1) member.value = await playlistsStore.membershipFor(track)
+    await store.value.loadPlaylists()
+    if (picker.count === 1) member.value = await store.value.membershipFor(track)
     await nextTick()
     searchEl.value?.focus()
   }
@@ -176,8 +182,8 @@ async function toggle(p) {
   else next.add(p.id)
   member.value = next
   try {
-    if (removing) await playlistsStore.removeTrack(p.id, track)
-    else for (const one of multi.value ? picker.tracks : [track]) await playlistsStore.addTrack(p.id, one)
+    if (removing) await store.value.removeTrack(p.id, track)
+    else for (const one of multi.value ? picker.tracks : [track]) await store.value.addTrack(p.id, one)
     toast(t(removing ? "playlistPicker.removed" : "playlistPicker.added", { name: p.name }))
   } catch (err) {
     member.value = before
@@ -200,8 +206,9 @@ async function createWithSong() {
   const name = newName.value.trim()
   if (!name) return
   try {
-    const created = await playlistsStore.createAndAdd(name, picker.track, homeFor(picker.tracks))
-    for (const extra of picker.tracks.slice(1)) await playlistsStore.addTrack(created.id, extra)
+    const to = store.value
+    const created = await to.createAndAdd(name, picker.track, remote.value ? undefined : homeFor(picker.tracks))
+    for (const extra of picker.tracks.slice(1)) await to.addTrack(created.id, extra)
     member.value = new Set([...member.value, created.id])
     creating.value = false
     newName.value = ""

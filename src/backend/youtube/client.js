@@ -29,7 +29,9 @@ const thumbs = (item) => item.thumbnails ?? item.thumbnail?.contents ?? item.thu
 
 export function toTrack(item) {
   const cover = artwork(thumbs(item))
+  const artistId = (item.artists ?? item.authors ?? []).find((a) => a.channel_id)?.channel_id
   return {
+    ...(artistId ? { artist_id: artistId } : {}),
     file_path: `youtube://${item.id}`,
     source: "youtube",
     video_id: item.id,
@@ -48,9 +50,25 @@ function toEntry(item) {
   const kind = item.item_type
   if (!item.id) return null
   if (kind === "song" || kind === "video") return { kind: "song", ...toTrack(item) }
-  if (kind !== "album" && kind !== "playlist") return null
-  return { kind, id: item.id, title: String(item.title ?? ""), subtitle: String(item.subtitle ?? ""), cover: artwork(thumbs(item)) }
+  if (!["album", "playlist", "artist"].includes(kind)) return null
+  return { kind, id: item.id, title: String(item.title ?? item.name ?? ""), subtitle: String(item.subtitle ?? ""), cover: artwork(thumbs(item)) }
 }
+
+// Playlist ids are read with a "VL" prefix and written without it.
+function editable(id) {
+  const bare = String(id).replace(/^VL/, "")
+  if (/^(LM|SE)$/.test(bare)) throw Object.assign(new Error("that list cannot be edited"), { code: "unavailable" })
+  return bare
+}
+
+// Titled shelves of songs and cards, without the ones left empty.
+const toSections = (sections) =>
+  sections
+    .map((section) => ({
+      title: String(section.header?.title ?? section.title ?? ""),
+      items: [...(section.contents ?? [])].map(toEntry).filter(Boolean),
+    }))
+    .filter((section) => section.title && section.items.length)
 
 async function allTracks(page) {
   const tracks = []
@@ -129,13 +147,7 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
     asGuest(async (yt) => {
       const feeds = await Promise.allSettled([yt.music.getHomeFeed(), yt.music.getExplore()])
       if (feeds.every((f) => f.status === "rejected")) throw feeds[0].reason
-      return feeds
-        .flatMap((f) => f.value?.sections ?? [])
-        .map((section) => ({
-          title: String(section.header?.title ?? ""),
-          items: [...(section.contents ?? [])].map(toEntry).filter(Boolean),
-        }))
-        .filter((section) => section.title && section.items.length)
+      return toSections(feeds.flatMap((f) => f.value?.sections ?? []))
     })
 
   // A public album or playlist from explore.
@@ -192,5 +204,89 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
     throw failure(last)
   }
 
-  return { search, resolve, playlists, playlist, explore, collection }
+  // Everything below writes to the listener's own account.
+  const account_ = (write) => asAccount(async (yt) => (await write(yt), true))
+
+  const rate = (videoId, liked) =>
+    account_((yt) => yt.actions.execute(liked ? "/like/like" : "/like/removelike", { client: "YTMUSIC", target: { videoId } }))
+  const addToPlaylist = async (id, videoIds) => account_((yt) => yt.playlist.addVideos(editable(id), videoIds))
+  const removeFromPlaylist = async (id, videoIds) => account_((yt) => yt.playlist.removeVideos(editable(id), videoIds))
+  const renamePlaylist = async (id, name) => account_((yt) => yt.playlist.setName(editable(id), String(name).trim()))
+  const deletePlaylist = async (id) => account_((yt) => yt.playlist.delete(editable(id)))
+  const createPlaylist = (title, videoIds = []) =>
+    asAccount(async (yt) => {
+      const { playlist_id } = await yt.playlist.create(String(title).trim(), videoIds)
+      return { id: `VL${playlist_id}`, title: String(title).trim() }
+    })
+  const follow = (channelId, followed) =>
+    account_((yt) => (followed ? yt.interact.subscribe(channelId) : yt.interact.unsubscribe(channelId)))
+
+  // An album is saved as the playlist behind it.
+  async function saveAlbum(albumId, saved) {
+    const list = await asGuest(async (yt) => new URL((await yt.music.getAlbum(String(albumId))).url).searchParams.get("list"))
+    return account_((yt) => (saved ? yt.playlist.addToLibrary(list) : yt.playlist.removeFromLibrary(list)))
+  }
+
+  async function reportPlay(videoId) {
+    if (!getCookie()) return false
+    return account_(async (yt) => (await yt.music.getInfo(videoId)).addToWatchHistory())
+  }
+
+  // Albums and artists sit behind the library's own filter chips.
+  const saved = () =>
+    asAccount(async (yt) => {
+      const library = await yt.music.getLibrary()
+      const read = async (filter) => {
+        if (!library.filters?.includes(filter)) return []
+        const page = await library.applyFilter(filter)
+        return [].concat(page.contents ?? []).flatMap((s) => s.items ?? s.contents ?? []).map(toEntry).filter(Boolean)
+      }
+      const [albums, artists] = [await read("Albums"), await read("Artists")]
+      return { albums: albums.filter((e) => e.kind === "album"), artists: artists.filter((e) => e.kind === "artist") }
+    })
+
+  const radio = (videoId) =>
+    asGuest(async (yt) => {
+      const panel = await yt.music.getUpNext(String(videoId), true)
+      return [...(panel.contents ?? [])]
+        .map((item) => item.primary ?? item)
+        .filter((item) => item.video_id && item.video_id !== videoId)
+        .map((item) => toTrack({ ...item, id: item.video_id, title: item.title?.toString(), album: item.album, artists: item.artists, thumbnail: item.thumbnail }))
+    })
+
+  const artist = (id) =>
+    asGuest(async (yt) => {
+      const { header, sections = [] } = await yt.music.getArtist(String(id))
+      return {
+        title: String(header?.title ?? ""),
+        cover: artwork(header?.thumbnail?.contents),
+        channelId: header?.subscription_button?.channel_id ?? String(id),
+        sections: toSections([...sections]),
+      }
+    })
+
+  const searchOthers = (query) =>
+    asGuest(async (yt) => {
+      const find = async (type) =>
+        ((await yt.music.search(String(query), { type })).contents ?? [])
+          .flatMap((shelf) => shelf.contents ?? [])
+          .map(toEntry)
+          .filter((e) => e?.kind === type)
+      const [albums, artists] = await Promise.all([find("album"), find("artist")])
+      return { albums, artists }
+    })
+
+  const suggest = (query) =>
+    asGuest(async (yt) =>
+      [...(await yt.music.getSearchSuggestions(String(query)))]
+        .flatMap((section) => [...(section.contents ?? [])])
+        .map((item) => String(item.suggestion ?? ""))
+        .filter(Boolean)
+    )
+
+  return {
+    search, resolve, playlists, playlist, explore, collection,
+    rate, addToPlaylist, removeFromPlaylist, createPlaylist, renamePlaylist, deletePlaylist,
+    follow, saveAlbum, reportPlay, saved, radio, artist, searchOthers, suggest,
+  }
 }

@@ -79,6 +79,19 @@
                 {{ t('search.showAll') }}
               </BaseButton>
             </template>
+            <Shelf v-for="shelf in youtubeShelves" :key="shelf.title" :title="shelf.title">
+              <EntityCard
+                v-for="(item, i) in shelf.items"
+                :key="item.id"
+                :index="i"
+                :title="item.title"
+                :subtitle="item.subtitle"
+                :cover="item.cover || ''"
+                :round="item.kind === 'artist'"
+                :playable="false"
+                @open="openYouTube(item)"
+              />
+            </Shelf>
           </template>
         </section>
 
@@ -204,6 +217,7 @@ import { useAppleStore } from "../store/apple.js"
 import { useAppleSearch } from "../utils/useAppleSearch.js"
 import { useYouTubeSearch } from "../utils/useYouTubeSearch.js"
 import YouTubeTrackList from "./YouTubeTrackList.vue"
+import Shelf from "./ui/Shelf.vue"
 import { playAppleCard } from "../utils/applePlay.js"
 import { usePlayerStore } from "../store/player.js"
 import { attachCoverUrl, formatDurationVerbose } from "../utils/trackFormat.js"
@@ -234,7 +248,7 @@ const {
   retry: retryApple,
 } = useAppleSearch(query)
 
-const { songs: youtubeSongs, loading: youtubeLoading, failed: youtubeFailed, retry: retryYouTube } = useYouTubeSearch(query)
+const { songs: youtubeSongs, albums: youtubeAlbums, artists: youtubeArtists, loading: youtubeLoading, failed: youtubeFailed, retry: retryYouTube } = useYouTubeSearch(query)
 
 const APPLE_PREVIEW = 5
 // Albums are not part of the local search result; the matching songs carry them.
@@ -251,7 +265,18 @@ const showAll = ref(false)
 const showAllYouTube = ref(false)
 watch(query, () => (showAll.value = showAllYouTube.value = false))
 const youtubeShown = computed(() => (showAllYouTube.value ? youtubeSongs.value : youtubeSongs.value.slice(0, APPLE_PREVIEW)))
-const showYouTube = computed(() => youtubeLoading.value || Boolean(youtubeFailed.value) || youtubeSongs.value.length > 0)
+const youtubeShelves = computed(() =>
+  [
+    { title: t("youtube.albums"), items: youtubeAlbums.value },
+    { title: t("youtube.artists"), items: youtubeArtists.value },
+  ].filter((shelf) => shelf.items.length)
+)
+const openYouTube = (item) =>
+  router.push({
+    path: "/youtube",
+    query: item.kind === "artist" ? { artist: item.id } : { list: item.id, kind: item.kind, title: item.title },
+  })
+const showYouTube = computed(() => youtubeLoading.value || Boolean(youtubeFailed.value) || youtubeSongs.value.length + youtubeShelves.value.length > 0)
 const appleSongs = computed(() => (showAll.value ? apple.value.songs : apple.value.songs.slice(0, APPLE_PREVIEW)))
 const showAppleSongs = computed(() => appleLoading.value || appleFailed.value || apple.value.songs.length > 0)
 

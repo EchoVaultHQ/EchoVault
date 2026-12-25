@@ -1329,6 +1329,25 @@
       "no-browser": "ログインには Chrome、Edge、Brave、Chromium、Firefox のいずれかが必要です。"
     },
     "library": "ライブラリ",
-    "play": "再生"
+    "play": "再生",
+    "newPlaylist": "新しいプレイリスト",
+    "rename": "名前を変更",
+    "deletePlaylist": "プレイリストを削除",
+    "deleteBody": "YouTube アカウントからこのプレイリストを削除します。",
+    "delete": "削除",
+    "save": "保存",
+    "cancel": "キャンセル",
+    "saveAlbum": "ライブラリに保存",
+    "unsaveAlbum": "ライブラリから削除",
+    "follow": "フォロー",
+    "following": "フォロー中",
+    "albums": "アルバム",
+    "artists": "アーティスト",
+    "goToArtist": "アーティストを表示",
+    "remove": "プレイリストから削除",
+    "writeFailed": "YouTube に変更を保存できませんでした。",
+    "likeFailed": "YouTube に高評価を保存できませんでした。",
+    "likedToast": "YouTube で高く評価しました",
+    "unlikedToast": "YouTube の高評価を取り消しました"
   }
 }

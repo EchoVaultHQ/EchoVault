@@ -1,9 +1,21 @@
 <template>
   <div class="youtube-view">
-    <BackLink v-if="open" @click="back">{{ t("youtube.title") }}</BackLink>
-    <PageHeader :title="open ? open.title : t('youtube.title')">
+    <BackLink v-if="open || artistId" @click="back">{{ t("youtube.title") }}</BackLink>
+    <PageHeader :title="heading">
       <template #actions>
-        <BaseButton v-if="open && tracks.length" size="sm" variant="primary" @click="play(0)">{{ t("youtube.play") }}</BaseButton>
+        <template v-if="open">
+          <BaseButton v-if="tracks.length" size="sm" variant="primary" @click="play(0)">{{ t("youtube.play") }}</BaseButton>
+          <template v-if="ownList">
+            <BaseButton size="sm" @click="dialog = 'rename'">{{ t("youtube.rename") }}</BaseButton>
+            <BaseButton size="sm" variant="ghost" @click="dialog = 'delete'">{{ t("youtube.deletePlaylist") }}</BaseButton>
+          </template>
+          <BaseButton v-if="signedIn && open.kind === 'album'" size="sm" @click="toggleSaved">
+            {{ t(albumSaved ? "youtube.unsaveAlbum" : "youtube.saveAlbum") }}
+          </BaseButton>
+        </template>
+        <BaseButton v-else-if="artistId && signedIn && artist" size="sm" :aria-pressed="followed ? 'true' : 'false'" @click="toggleFollowed">
+          {{ t(followed ? "youtube.following" : "youtube.follow") }}
+        </BaseButton>
       </template>
     </PageHeader>
 
@@ -12,37 +24,39 @@
       <p v-if="error" class="yt-note" role="alert">{{ t(`youtube.error.${error}`) }}</p>
       <p v-else-if="loading" class="yt-note" role="status">{{ t("youtube.loading") }}</p>
       <p v-else-if="!tracks.length" class="yt-note">{{ t("youtube.empty") }}</p>
-      <YouTubeTrackList v-else :tracks="tracks" @play="play" />
+      <YouTubeTrackList v-else :tracks="tracks" :removable="ownList" @play="play" @remove="removeSong" />
     </template>
 
     <template v-else>
-      <p v-if="!signedIn" class="yt-note">{{ t("youtube.hint") }}</p>
-      <p v-if="libraryError" class="yt-note" role="alert">{{ t(`youtube.error.${libraryError}`) }}</p>
+      <template v-if="!artistId">
+        <p v-if="!signedIn" class="yt-note">{{ t("youtube.hint") }}</p>
+        <p v-if="youtube.error" class="yt-note" role="alert">{{ t(`youtube.error.${errorKey(youtube.error)}`) }}</p>
 
-      <Shelf v-if="signedIn" :title="t('youtube.library')">
-        <EntityCard
-          v-for="(list, i) in library"
-          :key="list.id"
-          :index="i"
-          :title="list.title"
-          :subtitle="list.subtitle"
-          :cover="list.cover || ''"
-          :play-label="t('youtube.play')"
-          @open="show(list, 'library')"
-          @play="playAll(list, 'library')"
-        >
-          <template v-if="list.id === 'LM'" #art>
-            <span class="yt-liked"><Heart :size="44" fill="currentColor" aria-hidden="true" /></span>
-          </template>
-        </EntityCard>
-      </Shelf>
+        <Shelf v-if="signedIn" :title="t('youtube.library')" :action-label="t('youtube.newPlaylist')" @action="dialog = 'new'">
+          <EntityCard
+            v-for="(list, i) in library"
+            :key="list.id"
+            :index="i"
+            :title="list.title"
+            :subtitle="list.subtitle"
+            :cover="list.cover || ''"
+            :play-label="t('youtube.play')"
+            @open="show(list, 'library')"
+            @play="playAll(list, 'library')"
+          >
+            <template v-if="list.id === 'LM'" #art>
+              <span class="yt-liked"><Heart :size="44" fill="currentColor" aria-hidden="true" /></span>
+            </template>
+          </EntityCard>
+        </Shelf>
+      </template>
 
       <p v-if="exploring" class="yt-note" role="status">{{ t("youtube.loading") }}</p>
       <div v-else-if="exploreError" class="yt-failed" role="alert">
         <span>{{ t(`youtube.error.${exploreError}`) }}</span>
-        <BaseButton size="sm" variant="ghost" @click="loadExplore">{{ t("apple.retry") }}</BaseButton>
+        <BaseButton size="sm" variant="ghost" @click="loadPage">{{ t("apple.retry") }}</BaseButton>
       </div>
-      <Shelf v-for="section in sections" :key="section.title" :title="section.title">
+      <Shelf v-for="section in shelves" :key="section.title" :title="section.title">
         <EntityCard
           v-for="(item, i) in section.items"
           :key="item.video_id || item.id"
@@ -50,12 +64,27 @@
           :title="item.title"
           :subtitle="item.artist ?? item.subtitle"
           :cover="item.cover || ''"
+          :round="item.kind === 'artist'"
+          :playable="item.kind !== 'artist'"
           :play-label="t('youtube.play')"
-          @open="item.kind === 'song' ? playSong(section, item) : show(item, item.kind)"
+          @open="openItem(section, item)"
           @play="item.kind === 'song' ? playSong(section, item) : playAll(item, item.kind)"
         />
       </Shelf>
     </template>
+
+    <PromptDialog
+      :open="!!dialog"
+      :title="t(dialog === 'delete' ? 'youtube.deletePlaylist' : dialog === 'rename' ? 'youtube.rename' : 'youtube.newPlaylist')"
+      :message="dialog === 'delete' ? t('youtube.deleteBody') : ''"
+      :label="dialog === 'delete' ? '' : t('nav.dialogNameLabel')"
+      :initial="dialog === 'rename' ? open?.title : ''"
+      :confirm-label="t(dialog === 'delete' ? 'youtube.delete' : 'youtube.save')"
+      :cancel-label="t('youtube.cancel')"
+      :danger="dialog === 'delete'"
+      @confirm="confirmDialog"
+      @cancel="dialog = ''"
+    />
   </div>
 </template>
 
@@ -67,6 +96,8 @@ import { Heart } from "@lucide/vue"
 import PageHeader from "./ui/PageHeader.vue"
 import BaseButton from "./ui/BaseButton.vue"
 import BackLink from "./ui/BackLink.vue"
+import PromptDialog from "./ui/PromptDialog.vue"
+import { useYouTubeLibrary } from "../store/youtubeLibrary.js"
 import Shelf from "./ui/Shelf.vue"
 import EntityCard from "./ui/EntityCard.vue"
 import YouTubeTrackList from "./YouTubeTrackList.vue"
@@ -74,6 +105,7 @@ import { usePlayerStore } from "../store/player.js"
 
 const { t } = useI18n()
 const player = usePlayerStore()
+const youtube = useYouTubeLibrary()
 const route = useRoute()
 const router = useRouter()
 
@@ -106,33 +138,80 @@ async function load(list) {
   loading.value = false
   tracks.value = reply.ok ? reply.tracks : []
   error.value = reply.ok ? "" : errorKey(reply.error)
-  if (reply.error === "signed-out") signedIn.value = false
+  if (reply.error === "signed-out") youtube.signedIn = false
 }
 watch(() => `${route.query.kind}/${route.query.list}`, () => load(open.value), { immediate: true })
 
-const sections = ref([])
+const artistId = computed(() => (route.query.artist ? String(route.query.artist) : ""))
+const artist = ref(null)
+const sections = ref([]) // explore
 const exploring = ref(false)
 const exploreError = ref("")
+let pageSeq = 0
 
-async function loadExplore() {
-  exploring.value = true
+// The shelves below the library: an artist's, or explore's.
+async function loadPage() {
+  const id = artistId.value
+  const mine = ++pageSeq
+  artist.value = null
   exploreError.value = ""
-  const reply = await window.api.youtube.explore().catch(() => ({ ok: false }))
+  exploring.value = Boolean(id) || !sections.value.length
+  if (!exploring.value) return
+  const reply = await (id ? window.api.youtube.artist(id) : window.api.youtube.explore()).catch(() => ({ ok: false }))
+  if (mine !== pageSeq) return
   exploring.value = false
-  if (reply.ok) sections.value = reply.sections
-  else exploreError.value = errorKey(reply.error)
+  if (!reply.ok) exploreError.value = errorKey(reply.error)
+  else if (id) artist.value = reply.data
+  else sections.value = reply.sections
+}
+watch(artistId, loadPage, { immediate: true })
+
+const shelves = computed(() => {
+  if (artistId.value) return artist.value?.sections ?? []
+  const kept = [
+    { title: t("youtube.albums"), items: youtube.albums },
+    { title: t("youtube.artists"), items: youtube.artists },
+  ].filter((shelf) => shelf.items.length)
+  return [...kept, ...sections.value]
+})
+const heading = computed(() => open.value?.title || (artistId.value ? artist.value?.title || "" : "") || t("youtube.title"))
+
+const signedIn = computed(() => youtube.signedIn)
+const library = computed(() => [{ id: "LM", title: t("youtube.liked") }, ...youtube.playlists])
+
+const ownList = computed(() => signedIn.value && open.value?.kind === "library" && open.value.id !== "LM")
+const albumSaved = computed(() => youtube.albums.some((a) => a.id === open.value?.id))
+const followed = computed(() => youtube.artists.some((a) => a.id === artistId.value || a.id === artist.value?.channelId))
+
+async function write(action) {
+  try {
+    await action()
+    return true
+  } catch (err) {
+    window.api.warn?.(`youtube :: change failed: ${err?.message || err}`)
+    window.api.showToast?.(t("youtube.writeFailed"), "error")
+    return false
+  }
 }
 
-const signedIn = ref(false)
-const playlists = ref([])
-const libraryError = ref("")
-const library = computed(() => [{ id: "LM", title: t("youtube.liked") }, ...playlists.value])
+const toggleSaved = () => write(() => youtube.setAlbumSaved(open.value.id, !albumSaved.value))
+const toggleFollowed = () => write(() => youtube.setFollowed(artist.value.channelId, !followed.value))
 
-async function loadPlaylists() {
-  const reply = await window.api.youtube.playlists().catch(() => ({ ok: false }))
-  libraryError.value = reply.ok ? "" : errorKey(reply.error)
-  if (reply.ok) playlists.value = reply.playlists
-  if (reply.error === "signed-out") signedIn.value = false
+async function removeSong(track) {
+  if (await write(() => youtube.removeTrack(open.value.id, track)))
+    tracks.value = tracks.value.filter((t) => t.video_id !== track.video_id)
+}
+
+const dialog = ref("") // "" | "new" | "rename" | "delete"
+
+async function confirmDialog(name) {
+  const what = dialog.value
+  const id = open.value?.id
+  dialog.value = ""
+  if (what === "new") await write(() => youtube.createPlaylist(name))
+  else if (what === "rename") {
+    if (await write(() => youtube.renamePlaylist(id, name))) router.replace({ query: { ...route.query, title: name } })
+  } else if (await write(() => youtube.deletePlaylist(id))) router.replace({ query: {} })
 }
 
 // Plain copies: the queue is saved and sent across processes.
@@ -144,17 +223,19 @@ function playSong(section, item) {
   queue(songs, songs.indexOf(item))
 }
 
+function openItem(section, item) {
+  if (item.kind === "song") playSong(section, item)
+  else if (item.kind === "artist") router.push({ query: { artist: item.id } })
+  else show(item, item.kind)
+}
+
 async function playAll(item, kind) {
   const reply = await read(item.id, kind)
   if (reply.ok && reply.tracks.length) queue(reply.tracks, 0)
   else show(item, kind) // the list's own page says what went wrong
 }
 
-onMounted(async () => {
-  loadExplore()
-  signedIn.value = Boolean((await window.api.youtube.status().catch(() => null))?.signedIn)
-  if (signedIn.value) await loadPlaylists()
-})
+onMounted(() => youtube.load(true))
 </script>
 
 <style scoped>

@@ -1329,6 +1329,25 @@
       "no-browser": "Signing in needs Chrome, Edge, Brave, Chromium or Firefox."
     },
     "library": "Your library",
-    "play": "Play"
+    "play": "Play",
+    "newPlaylist": "New playlist",
+    "rename": "Rename",
+    "deletePlaylist": "Delete playlist",
+    "deleteBody": "This deletes the playlist from your YouTube account.",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saveAlbum": "Save to library",
+    "unsaveAlbum": "Remove from library",
+    "follow": "Follow",
+    "following": "Following",
+    "albums": "Albums",
+    "artists": "Artists",
+    "goToArtist": "Go to artist",
+    "remove": "Remove from playlist",
+    "writeFailed": "YouTube didn't save that change.",
+    "likeFailed": "YouTube didn't save that like.",
+    "likedToast": "Liked on YouTube",
+    "unlikedToast": "Removed from your YouTube likes"
   }
 }

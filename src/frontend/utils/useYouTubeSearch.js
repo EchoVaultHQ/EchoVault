@@ -4,6 +4,8 @@ import { ref, watch } from "vue"
 // slow or failing request never holds local results back. No account needed.
 export function useYouTubeSearch(queryRef) {
   const songs = ref([])
+  const albums = ref([])
+  const artists = ref([])
   const loading = ref(false)
   const failed = ref("") // "" | "unreachable" | "failed"
   let seq = 0
@@ -12,9 +14,20 @@ export function useYouTubeSearch(queryRef) {
     const mine = ++seq
     const q = (queryRef.value || "").trim()
     songs.value = []
+    albums.value = []
+    artists.value = []
     failed.value = ""
     loading.value = Boolean(q && window.api.youtube)
     if (!loading.value) return
+    // extras: a failure here leaves the songs alone
+    window.api.youtube
+      .searchOthers?.(q)
+      .then((reply) => {
+        if (mine !== seq || !reply?.ok) return
+        albums.value = reply.data.albums
+        artists.value = reply.data.artists
+      })
+      .catch(() => {})
     const reply = await window.api.youtube.search(q).catch(() => ({ ok: false }))
     if (mine !== seq) return
     loading.value = false
@@ -23,5 +36,5 @@ export function useYouTubeSearch(queryRef) {
   }
 
   watch(queryRef, run, { immediate: true })
-  return { songs, loading, failed, retry: run }
+  return { songs, albums, artists, loading, failed, retry: run }
 }

@@ -1,4 +1,5 @@
 import { ref, computed, watch, onMounted, onUnmounted } from "vue"
+import { useYouTubeLibrary } from "../store/youtubeLibrary.js"
 import { useAppleStore } from "../store/apple.js"
 
 export function formatTime(seconds) {
@@ -331,11 +332,32 @@ export function useTrackLike(player, t = null) {
     }
   }
 
+  // A YouTube song is liked on the listener's account, not in the database.
+  const toggleYouTubeLike = async (track) => {
+    const library = useYouTubeLibrary()
+    const liked = !library.isLiked(track)
+    const show = (value) => {
+      track.isLiked = value
+      if (player.currentTrack?.file_path === track.file_path) player.currentTrack.isLiked = value
+    }
+    show(liked)
+    try {
+      await library.setLiked(track, liked)
+    } catch (err) {
+      window.api.warn?.(`youtube :: like failed: ${err?.message || err}`)
+      show(!liked)
+      say("youtube.likeFailed", "YouTube didn't save that like.", "error")
+      return
+    }
+    say(liked ? "youtube.likedToast" : "youtube.unlikedToast", liked ? "Liked on YouTube" : "Removed from your YouTube likes", "success")
+  }
+
   // Defaults to the currently-playing track, but accepts any track object
   // (e.g. a row in a track list) so liking doesn't require playback first.
   const toggleLikedSong = async (targetTrack) => {
     const track = targetTrack ?? player.currentTrack
     if (track?.source === "apple") return toggleAppleLike(track)
+    if (track?.source === "youtube") return toggleYouTubeLike(track)
     if (!track?.id) return
 
     const newStatus = !track.isLiked

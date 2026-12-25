@@ -62,7 +62,7 @@
           <input v-model="volume" type="range" min="0" max="100" class="volume" :style="{ '--v': volume + '%' }" :aria-label="t('miniPlayer.volume')" @input="onVolumeChange" />
         </div>
         <div v-else-if="tray === 'more'" class="tray">
-          <button v-if="player.currentTrack?.source !== 'youtube'" type="button" class="btn" data-action="like" :class="{ on: player.currentTrack?.isLiked }" :aria-pressed="Boolean(player.currentTrack?.isLiked)" :title="likeLabel" :aria-label="likeLabel" @click="toggleLikedSong()">
+          <button v-if="player.currentTrack?.source !== 'youtube' || youtube.signedIn" type="button" class="btn" data-action="like" :class="{ on: player.currentTrack?.isLiked }" :aria-pressed="Boolean(player.currentTrack?.isLiked)" :title="likeLabel" :aria-label="likeLabel" @click="toggleLikedSong()">
             <Heart :size="18" :fill="player.currentTrack?.isLiked ? 'currentColor' : 'none'" />
           </button>
           <button type="button" class="btn" data-action="shuffle" :class="{ on: player.shuffleEnabled }" :aria-pressed="player.shuffleEnabled" :title="t('playerBar.shuffle')" :aria-label="t('playerBar.shuffle')" @click="player.toggleShuffle()">
@@ -111,6 +111,7 @@
 </template>
 
 <script setup>
+import { useYouTubeLibrary } from "../store/youtubeLibrary.js"
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import {
@@ -142,6 +143,7 @@ const likeLabel = computed(() => t(player.currentTrack?.isLiked ? "miniPlayer.un
 const { togglePlay, playPreviousTrack, playNextTrack } = usePlaybackControls(player)
 const { volume, onVolumeChange } = useVolumeControl(player)
 const { toggleLikedSong } = useTrackLike(player, t)
+const youtube = useYouTubeLibrary()
 const { hasLyrics, plainLyricLines, visibleWindow } = useLyricsSync(player, 3)
 const { isDragging, dragRatio, startDrag, onDragMove, onDragEnd, onDragCancel, onSeekKey } = useProgressBar(player)
 
