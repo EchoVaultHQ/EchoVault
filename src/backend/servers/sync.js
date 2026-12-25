@@ -3,7 +3,7 @@
 import log from "../../logger.js"
 import { artistResolver } from "../db/artists.js"
 import { DELETE_ARTIST_WITHOUT_TRACKS, REPOINT_PLAYLIST_TRACKS } from "../db/queries.js"
-import { markDuplicates } from "./duplicates.js"
+import { markDuplicates, songKey } from "./duplicates.js"
 import { ServerError } from "./errors.js"
 
 const running = new WeakMap()
@@ -16,8 +16,6 @@ export function syncServer(db, options) {
   if (!active.has(id)) active.set(id, run(db, options).finally(() => active.delete(id)))
   return active.get(id)
 }
-
-const moveKey = (row) => JSON.stringify([row.title, row.artist, row.album].map((v) => String(v ?? "").trim().toLowerCase()))
 
 async function run(db, { server, account, adapter, saveCover, onProgress }) {
   const resolveArtist = artistResolver(db)
@@ -38,6 +36,7 @@ async function run(db, { server, account, adapter, saveCover, onProgress }) {
   const setCover = db.prepare("UPDATE tracks SET cover = ? WHERE server_id = ? AND remote_id = ?")
   const covers = new Map()
   const seen = new Set()
+  const listed = []
 
   const write = db.transaction((page) => {
     for (const track of page) {
@@ -73,12 +72,11 @@ async function run(db, { server, account, adapter, saveCover, onProgress }) {
   }
 
   try {
+    // Pages are offsets into a live list, so nothing slow happens between them:
+    // a song deleted mid-listing would shift the next page past a live one.
     for await (const page of adapter.listTracks(account)) {
       write(page)
-      for (const track of page) {
-        const cover = await coverFor(track)
-        if (cover) setCover.run(cover, server.id, track.remoteId)
-      }
+      listed.push(...page)
       onProgress?.(seen.size)
     }
 
@@ -88,7 +86,11 @@ async function run(db, { server, account, adapter, saveCover, onProgress }) {
 
     const removed = [...existing.values()].filter((row) => !seen.has(row.remote_id))
     const added = [...seen].filter((id) => !existing.has(id))
-    removeRows(db, server.id, removed, added)
+    removeRows(db, server.id, removed, seen, new Set(added))
+    for (const track of listed) {
+      const cover = await coverFor(track)
+      if (cover) setCover.run(cover, server.id, track.remoteId)
+    }
     db.prepare(DELETE_ARTIST_WITHOUT_TRACKS).run()
     db.prepare(
       "UPDATE artists SET cover = (SELECT cover FROM tracks WHERE artist_id = artists.id AND cover IS NOT NULL LIMIT 1) WHERE cover IS NULL"
@@ -101,29 +103,37 @@ async function run(db, { server, account, adapter, saveCover, onProgress }) {
   }
 }
 
-// A song that vanished while an identical one appeared was moved or renamed on
-// the server: what the listener did to the old row follows it.
-function removeRows(db, serverId, removed, addedIds) {
-  const find = db.prepare("SELECT * FROM tracks WHERE server_id = ? AND remote_id = ?")
+// A song that vanished while an identical one is listed was moved, renamed or
+// de-duplicated on the server: what the listener did to the old row follows it.
+// Every listed row is a candidate, not only new ones, because an interrupted
+// sync may already have added the new id.
+function removeRows(db, serverId, removed, seenIds, addedIds) {
+  if (!removed.length) return
   const candidates = new Map()
-  for (const id of addedIds) {
-    const row = find.get(serverId, id)
-    candidates.set(moveKey(row), [...(candidates.get(moveKey(row)) ?? []), row])
+  for (const row of db.prepare("SELECT * FROM tracks WHERE server_id = ?").all(serverId)) {
+    const key = seenIds.has(row.remote_id) && songKey(row)
+    if (key) candidates.set(key, [...(candidates.get(key) ?? []), row])
   }
-  const carry = db.prepare("UPDATE tracks SET isLiked = ?, noOfPlays = ?, last_played_at = ? WHERE id = ?")
+  const carry = db.prepare(
+    `UPDATE tracks SET isLiked = MAX(COALESCE(isLiked, 0), ?), noOfPlays = COALESCE(noOfPlays, 0) + ?,
+       last_played_at = NULLIF(MAX(COALESCE(last_played_at, ''), ?), '') WHERE id = ?`
+  )
   const repoint = db.prepare(REPOINT_PLAYLIST_TRACKS)
   const reshadow = db.prepare("UPDATE tracks SET shadowed_by = ? WHERE shadowed_by = ?")
   const remove = db.prepare("DELETE FROM tracks WHERE id = ?")
+  const claimed = new Set()
 
   db.transaction(() => {
     for (const old of removed) {
-      const matches = candidates.get(moveKey(old)) ?? []
-      const at = matches.findIndex((row) => Math.abs(row.duration - old.duration) <= 2)
-      if (at >= 0) {
-        const [row] = matches.splice(at, 1)
-        carry.run(old.isLiked, old.noOfPlays, old.last_played_at, row.id)
-        repoint.run(row.id, old.id)
-        reshadow.run(row.id, old.id)
+      const key = old.duration > 0 && songKey(old)
+      const matches = (key ? (candidates.get(key) ?? []) : []).filter((row) => Math.abs(row.duration - old.duration) <= 2)
+      // A new id not yet claimed is the likeliest successor; any identical copy will do.
+      const next = matches.find((row) => addedIds.has(row.remote_id) && !claimed.has(row.id)) ?? matches[0]
+      if (next) {
+        claimed.add(next.id)
+        carry.run(old.isLiked || 0, old.noOfPlays || 0, old.last_played_at || "", next.id)
+        repoint.run(next.id, old.id)
+        reshadow.run(next.id, old.id)
       }
       remove.run(old.id)
     }

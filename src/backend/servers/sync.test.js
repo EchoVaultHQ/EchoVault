@@ -100,6 +100,46 @@ describe("syncServer", () => {
     expect(next).not.toBe(first)
     await next
   })
+
+  it("keeps likes when an earlier sync stopped after adding the new ids", async () => {
+    await run(adapterOf([remote("a", { title: "Same" })]))
+    like("a")
+    await expect(run(adapterOf([remote("z", { title: "Same" })], new Error("boom")))).rejects.toThrow()
+    await run(adapterOf([remote("z", { title: "Same" })]))
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toMatchObject({ remote_id: "z", isLiked: 1, noOfPlays: 5 })
+    expect(listed()).toEqual(["z"])
+  })
+
+  it("folds a deleted copy's likes and plays into the identical one that stays", async () => {
+    await run(adapterOf([remote("a", { title: "Same" }), remote("b", { title: "Same" })]))
+    like("a")
+    db.prepare("UPDATE tracks SET noOfPlays = 2 WHERE remote_id = 'b'").run()
+    await run(adapterOf([remote("b", { title: "Same" })]))
+    expect(rows()[0]).toMatchObject({ isLiked: 1, noOfPlays: 7 })
+  })
+
+  it("never hands likes to a different song that lacks tags", async () => {
+    await run(adapterOf([remote("a", { title: "", artist: "" })]))
+    like("a")
+    await run(adapterOf([remote("z", { title: "", artist: "" })]))
+    expect(rows()[0]).toMatchObject({ remote_id: "z", isLiked: 0 })
+  })
+
+  it("lists every page before fetching covers, so paging offsets stay true", async () => {
+    const order = []
+    const adapter = {
+      coverRequest: () => ({}),
+      async *listTracks() {
+        order.push("page1")
+        yield [remote("a")]
+        order.push("page2")
+        yield [remote("b", { albumId: "al2" })]
+      },
+    }
+    await run(adapter, async () => void order.push("cover"))
+    expect(order).toEqual(["page1", "page2", "cover", "cover"])
+  })
 })
 
 describe("credentials", () => {

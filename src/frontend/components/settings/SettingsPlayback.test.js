@@ -57,6 +57,15 @@ describe("SettingsPlayback.vue playback engine", () => {
     expect((await mountView("equalizer")).text()).toContain("not applied to Apple Music")
   })
 
+  it("says a server song plays through Chromium, even with the native engine chosen", async () => {
+    player.playbackEngine = "native"
+    player.currentTrack = { file_path: "server://1/x", title: "S", container: "flac" }
+    const wrapper = mountWithPlugins(SettingsPlayback)
+    expect(options(wrapper)[1].attributes("disabled")).toBeDefined()
+    expect(wrapper.text()).toContain("Server songs play through Chromium audio")
+    expect((await mountView("signal-path")).text()).not.toContain("echovault-engine")
+  })
+
   it("shows Standard while Apple Music plays, without forgetting a native choice", async () => {
     player.playbackEngine = "native"
     player.currentTrack = { source: "apple", file_path: "apple://12345" }

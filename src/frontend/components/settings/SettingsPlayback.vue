@@ -123,7 +123,7 @@
             @update:model-value="chooseEngine"
           />
           <template #below>
-            <p v-if="isAppleTrack" class="note" role="status">{{ t("settings.audio.engine.appleWebOnly") }}</p>
+            <p v-if="webOnly" class="note" role="status">{{ t(isAppleTrack ? "settings.audio.engine.appleWebOnly" : "settings.audio.engine.serverWebOnly") }}</p>
             <p v-if="engineMessage" class="note" :class="{ error: player.engineSwitch.phase === 'failed' }" role="status">
               {{ engineMessage }}
             </p>
@@ -244,6 +244,7 @@
 </template>
 
 <script setup>
+import { isServerPath } from "../../utils/sourcePath.js"
 import { useI18n } from "vue-i18n"
 import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue"
 import { RotateCcw, BookmarkPlus, Trash2 } from "@lucide/vue"
@@ -292,9 +293,11 @@ const isAppleTrack = computed(
 
 // What is making the sound now. Apple tracks always play through Chromium; the
 // saved choice stays and takes over again on the next local track.
-const activeEngine = computed(() => (isAppleTrack.value ? "web" : player.playbackEngine))
+const isServerTrack = computed(() => isServerPath(player.currentTrack?.file_path))
+const webOnly = computed(() => isAppleTrack.value || isServerTrack.value)
+const activeEngine = computed(() => (webOnly.value ? "web" : player.playbackEngine))
 function chooseEngine(mode) {
-  if (!isAppleTrack.value) player.setPlaybackEngine(mode)
+  if (!webOnly.value) player.setPlaybackEngine(mode)
 }
 
 const engineOptions = computed(() => [
@@ -304,7 +307,7 @@ const engineOptions = computed(() => [
     label: t("settings.audio.engine.native"),
     badge: t("settings.audio.engine.experimental"),
     hint: t("settings.audio.engine.nativeHint"),
-    disabled: isAppleTrack.value,
+    disabled: webOnly.value,
   },
 ])
 

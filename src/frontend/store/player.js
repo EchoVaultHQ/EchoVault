@@ -11,12 +11,18 @@ import { isRemotePath, isServerPath, needsConversion } from "../utils/sourcePath
 import { describePlaybackFailure, mediaErrorLabel } from "../utils/playbackErrors.js"
 import { filterEngineDevices } from "../utils/engineDevices.js"
 
+// A server song Chromium refused to decode as sent (a FLAC with a malformed
+// picture block, say) is asked for again converted by the server.
+let forceConvertPath = null
+
 // What the web player cannot learn from the stream itself.
 function streamOptions(filePath, track) {
   if (!isRemotePath(filePath)) return { knownDuration: undefined }
+  const forceConvert = filePath === forceConvertPath
   return {
     knownDuration: track?.duration,
-    converted: isServerPath(filePath) && needsConversion(track ?? {}),
+    converted: isServerPath(filePath) && (forceConvert || needsConversion(track ?? {})),
+    ...(forceConvert ? { forceConvert } : {}),
   }
 }
 
@@ -408,8 +414,7 @@ export const usePlayerStore = defineStore("player", {
           return false
         }
 
-        await this.handlePlaybackFailure(requestId, "load", err)
-        return false
+        return (await this.handlePlaybackFailure(requestId, "load", err)) === true
       } finally {
         // a newer request owns the flag from here on
         if (requestId === playRequestId) this.isLoading = false
@@ -554,6 +559,18 @@ export const usePlayerStore = defineStore("player", {
       const title = this.currentTrack?.title || "Unknown"
       // Capture now: starting the next track resets the backend's error.
       const mediaError = backend.getError()
+
+      // 3 = decode, 4 = source not supported: one retry, converted.
+      if (
+        isServerPath(filePath) &&
+        [3, 4].includes(mediaError?.code) &&
+        forceConvertPath !== filePath &&
+        !needsConversion(this.currentTrack)
+      ) {
+        forceConvertPath = filePath
+        window.api.warn?.(`player :: could not decode "${filePath}", asking the server to convert it`)
+        return this.playTrack(filePath)
+      }
 
       // The element reports a missing file the same way as an undecodable
       // one, so ask the main process whether the file is still readable.

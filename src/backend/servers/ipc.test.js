@@ -99,4 +99,14 @@ describe("server service", () => {
     expect(service.accountFor(server.id)).toBeNull()
     expect(send).toHaveBeenCalledWith("library:changed")
   })
+
+  it("moves an existing server to a new address instead of adding a second one", async () => {
+    const { server } = await connect()
+    db.prepare("UPDATE tracks SET isLiked = 1").run()
+    const moved = await connect({ id: server.id, url: "http://new" })
+    expect(moved.server.id).toBe(server.id)
+    expect(service.list()).toHaveLength(1)
+    expect(service.list()[0]).toMatchObject({ url: "http://new", songCount: 1 })
+    expect(db.prepare("SELECT isLiked FROM tracks").get().isLiked).toBe(1)
+  })
 })

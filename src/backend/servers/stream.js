@@ -13,7 +13,10 @@ export async function buildServerStreamResponse(url, rangeHeader, { resolve, fet
   if (!found) return new Response("Not found", { status: 404 })
 
   const { adapter, account, track } = found
-  const request = adapter.streamRequest(account, track, { timeOffset: Number(searchParams.get("t")) || 0 })
+  const request = adapter.streamRequest(account, track, {
+    timeOffset: Number(searchParams.get("t")) || 0,
+    convert: searchParams.get("convert") === "1",
+  })
   let upstream
   try {
     const headers = { ...request.headers, ...(rangeHeader ? { Range: rangeHeader } : {}) }

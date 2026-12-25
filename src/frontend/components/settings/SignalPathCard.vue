@@ -25,6 +25,7 @@
 </template>
 
 <script setup>
+import { isServerPath } from "../../utils/sourcePath.js"
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { Check, TriangleAlert } from "@lucide/vue"
@@ -51,8 +52,12 @@ const isAppleTrack = computed(
 )
 
 // "96 kHz · 24-bit · Exclusive" for what the native engine opened, else "".
+const isServerTrack = computed(() => isServerPath(player.currentTrack?.file_path))
+// The engine actually making the sound: server songs always use the web player.
+const engine = computed(() => (isServerTrack.value ? "web" : player.playbackEngine))
+
 const outputNote = computed(() => {
-  const info = player.playbackEngine === "native" ? player.outputInfo : null
+  const info = engine.value === "native" ? player.outputInfo : null
   if (!info || !info.sampleRate) return ""
   const rate = `${+(info.sampleRate / 1000).toFixed(1)} kHz`
   const depth = info.float ? "32-bit float" : `${info.bitDepth}-bit`
@@ -67,7 +72,7 @@ const stages = computed(() =>
     outputName: outputName.value,
     outputRate: player.outputSampleRate,
     outputNote: outputNote.value,
-    engine: isAppleTrack.value ? "apple-web" : player.playbackEngine,
+    engine: isAppleTrack.value ? "apple-web" : engine.value,
     engineVersion: player.engineInfo?.version,
     gain: { volumePct: volumePct.value, normalized: player.normalizationEnabled },
   }),
@@ -85,12 +90,12 @@ const alterations = computed(() => {
   return out
 })
 
-const nativeInfo = computed(() => (player.playbackEngine === "native" ? player.outputInfo : null))
+const nativeInfo = computed(() => (engine.value === "native" ? player.outputInfo : null))
 
 const integrity = computed(() => {
   const lines = []
   const base = "settings.audio.signalPath"
-  const effectiveWeb = isAppleTrack.value || player.playbackEngine === "web"
+  const effectiveWeb = isAppleTrack.value || engine.value === "web"
   if (effectiveWeb) {
     const rate = player.outputSampleRate > 0 ? +(player.outputSampleRate / 1000).toFixed(1) : 0
     lines.push({
@@ -102,7 +107,7 @@ const integrity = computed(() => {
   if (alterations.value.length) {
     const joined = alterations.value.join(t(`${base}.join`))
     lines.push({ id: "altered", tone: "warn", text: t(`${base}.altered`, { reasons: joined }) })
-  } else if (!effectiveWeb && player.playbackEngine === "native") {
+  } else if (!effectiveWeb && engine.value === "native") {
     lines.push({ id: "unaltered", tone: "ok", text: t(`${base}.unaltered`) })
   }
   const info = effectiveWeb ? null : nativeInfo.value

@@ -66,3 +66,13 @@ describe("getServerLyrics", () => {
     expect(await getServerLyrics(none, "server://1/x", { fetchOnline: false })).toMatchObject({ text: null })
   })
 })
+
+describe("a forced conversion", () => {
+  it("is passed on to the adapter", async () => {
+    const streamRequest = vi.fn(() => ({ url: "http://h/x", headers: {} }))
+    const resolve = () => ({ adapter: { streamRequest }, account: {}, track: {} })
+    const fetchImpl = async () => new Response("a", { headers: { "content-type": "audio/flac" } })
+    await buildServerStreamResponse("echovault-audio://server/1/x?convert=1", null, { resolve, fetchImpl })
+    expect(streamRequest).toHaveBeenCalledWith({}, {}, { timeOffset: 0, convert: true })
+  })
+})

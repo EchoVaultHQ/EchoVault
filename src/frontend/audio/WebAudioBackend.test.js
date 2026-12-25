@@ -84,4 +84,12 @@ describe("WebAudioBackend server streams", () => {
     backend.el.currentTime = 5
     expect(backend.currentTime).toBe(5)
   })
+
+  it("keeps asking for conversion when seeking a force-converted stream", () => {
+    const backend = create()
+    backend.load("server://2/x", { converted: true, forceConvert: true, knownDuration: 200 })
+    expect(backend.el.src).toBe("echovault-audio://server/2/x?convert=1")
+    backend.seek(30)
+    expect(backend.el.src).toBe("echovault-audio://server/2/x?convert=1&t=30")
+  })
 })

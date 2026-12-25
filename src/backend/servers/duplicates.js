@@ -1,9 +1,9 @@
 import { normalizeArtistName } from "../utils/artistName.js"
 import { REPOINT_PLAYLIST_TRACKS } from "../db/queries.js"
 
-const missing = (value) => !value || /^unknown( artist| album)?$/.test(value)
+const missing = (value) => !value || /^\[?unknown( artist| album)?\]?$/.test(value)
 
-function songKey({ title, album, artist }) {
+export function songKey({ title, album, artist }) {
   const parts = [title, album].map((v) => String(v ?? "").trim().toLowerCase())
   parts.push(normalizeArtistName(artist))
   return parts.some(missing) ? null : JSON.stringify(parts)

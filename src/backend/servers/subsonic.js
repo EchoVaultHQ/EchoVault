@@ -11,7 +11,9 @@ function normalizeUrl(raw) {
   const trimmed = String(raw ?? "").trim()
   const url = new URL(trimmed.includes("://") ? trimmed : `http://${trimmed}`)
   if (!/^https?:$/.test(url.protocol) || !url.hostname) throw new ServerError("unreachable", "not an http address")
-  return `${url.origin}${url.pathname}`.replace(/\/+$/, "")
+  const address = `${url.origin}${url.pathname}`.replace(/\/+$/, "")
+  // Copied from the browser: the web player lives under /app/#/.
+  return url.hash.startsWith("#/") ? address.replace(/\/app$/, "") : address
 }
 
 function endpoint({ url, username, secret }, name, params = {}) {
@@ -72,8 +74,8 @@ export function createSubsonic(fetchImpl = fetch) {
       }
     },
 
-    streamRequest(account, track, { timeOffset } = {}) {
-      const converted = needsConversion(track)
+    streamRequest(account, track, { timeOffset, convert } = {}) {
+      const converted = convert || needsConversion(track)
       const params = { id: track.remoteId, format: converted ? "flac" : "raw" }
       if (converted && timeOffset > 0) params.timeOffset = Math.floor(timeOffset)
       return { url: endpoint(account, "stream", params), headers: {}, converted }

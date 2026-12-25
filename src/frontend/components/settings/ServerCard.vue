@@ -21,17 +21,19 @@
       <p class="hint strong">{{ t("settings.connectors.server.connected", { name: server.name, username: server.username }) }}</p>
       <p class="hint">{{ t("settings.connectors.server.songs", { count: server.songCount }) }} · {{ lastSync }}</p>
       <p v-if="server.status === 'syncing'" class="hint" role="status">{{ t("settings.connectors.server.syncing", { count: server.progress }) }}</p>
+    </div>
 
-      <div v-if="impact" class="actions" role="alert">
+    <template v-if="server">
+      <div v-if="impact" class="actions below" role="alert">
         <span class="hint strong">{{ t("settings.connectors.server.confirmDisconnect", impact) }}</span>
         <BaseButton size="sm" variant="danger" @click="disconnect">{{ t("settings.connectors.server.disconnectYes") }}</BaseButton>
         <BaseButton size="sm" variant="ghost" @click="impact = null">{{ t("settings.connectors.server.disconnectNo") }}</BaseButton>
       </div>
-      <div v-else class="actions">
-        <BaseButton size="sm" :loading="server.status === 'syncing'" @click="store.sync(server.id)">{{ t("settings.connectors.server.syncNow") }}</BaseButton>
+      <div v-else class="actions below">
+        <BaseButton v-if="server.status !== 'signed-out'" size="sm" :loading="server.status === 'syncing'" @click="store.sync(server.id)">{{ t("settings.connectors.server.syncNow") }}</BaseButton>
         <BaseButton size="sm" variant="ghost" @click="askDisconnect">{{ t("settings.connectors.server.disconnect") }}</BaseButton>
       </div>
-    </div>
+    </template>
 
     <p v-if="error" class="hint error" role="alert">
       {{ t(`settings.connectors.server.errors.${error}`, { type: t(`settings.connectors.${type}.title`) }) }}
@@ -86,7 +88,9 @@ async function connect() {
   busy.value = true
   failed.value = null
   try {
-    const result = await store.connect({ type: props.type, url: url.value.trim(), username: username.value.trim(), password: password.value })
+    const input = { type: props.type, url: url.value.trim(), username: username.value.trim(), password: password.value }
+    if (server.value) input.id = server.value.id
+    const result = await store.connect(input)
     if (result.ok) password.value = ""
     else failed.value = result.error
   } finally {
@@ -119,6 +123,10 @@ async function disconnect() {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+}
+
+.below {
+  margin-top: var(--space-3);
 }
 
 .hint {

@@ -82,7 +82,7 @@ export function createServerService({ db, send, credentials, coverDir, adapters 
     send("library:changed")
   }
 
-  async function connect({ type, url, username, password } = {}) {
+  async function connect({ id, type, url, username, password } = {}) {
     const adapter = adapters[type]
     if (!adapter) return { ok: false, error: "failed" }
     let address
@@ -97,6 +97,13 @@ export function createServerService({ db, send, credentials, coverDir, adapters 
     } catch (err) {
       log.warn("servers :: sign-in failed ::", err.message)
       return { ok: false, error: err.code || "failed" }
+    }
+    // Signing in again from a server's card keeps its row, so songs, likes and
+    // playlists survive an address change.
+    const own = id && rowOf(id)
+    const taken = db.prepare("SELECT id FROM servers WHERE type = ? AND url = ?").get(type, address)
+    if (own && own.type === type && (!taken || taken.id === own.id)) {
+      db.prepare("UPDATE servers SET url = ? WHERE id = ?").run(address, own.id)
     }
     db.prepare(
       `INSERT INTO servers (type, url, name, user_id, username) VALUES (?, ?, ?, ?, ?)

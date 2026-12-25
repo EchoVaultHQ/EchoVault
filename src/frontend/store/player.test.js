@@ -1288,6 +1288,25 @@ describe("Apple Music routing", () => {
     expect(store.waveform).toEqual([])
   })
 
+  it("asks the server to convert a song the browser could not decode, once", async () => {
+    store.queue = [{ file_path: "server://1/bad", title: "Bad", container: "flac" }]
+    store.currentIndex = 0
+    store.currentTrack = { ...store.queue[0] }
+    await store.playTrack("server://1/bad")
+    const el = audioMocks.audioElements[0]
+    el.error = { code: 3, message: "decode" }
+    window.api.showToast.mockClear()
+
+    el.onerror()
+    await vi.waitFor(() => expect(el.src).toContain("server/1/bad?convert=1"))
+    expect(window.api.showToast).not.toHaveBeenCalled()
+
+    await vi.waitFor(() => expect(store.isLoading).toBe(false))
+    el.onerror()
+    await vi.waitFor(() => expect(window.api.showToast).toHaveBeenCalled())
+    el.error = null
+  })
+
   it("goes back to the web backend for a local file and releases the Apple one", async () => {
     store.currentTrack = catalog()
     await store.playTrack("apple://123")

@@ -96,3 +96,21 @@ describe("lyrics", () => {
     expect(await createSubsonic(fetching(ok({ lyricsList: {} }))).lyrics(account, "x")).toBeNull()
   })
 })
+
+describe("normalizeUrl with an address copied from the browser", () => {
+  const { normalizeUrl } = createSubsonic()
+  it("drops the web player's part", () => {
+    expect(normalizeUrl("http://h:4533/app/#/login")).toBe("http://h:4533")
+    expect(normalizeUrl("https://h/music/app/#/album/all")).toBe("https://h/music")
+    expect(normalizeUrl("https://h/app")).toBe("https://h/app")
+  })
+})
+
+describe("streamRequest with a forced conversion", () => {
+  it("asks for FLAC even for a format the browser normally plays", () => {
+    const account = { url: "http://h", username: "u", secret: { t: "t", s: "s" } }
+    const { url, converted } = createSubsonic().streamRequest(account, { remoteId: "1", container: "flac" }, { convert: true })
+    expect(url).toContain("format=flac")
+    expect(converted).toBe(true)
+  })
+})
