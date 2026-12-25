@@ -1,45 +1,39 @@
 <template>
-  <section class="apple-hero glow-hero glow-open has-shader" :style="heroStyle">
-    <ShaderBackground variant="aurora" :tint="tintRgb" :intensity="0.34" />
-    <Cover
-      class="hero-cover"
-      :src="coverUrl"
-      :alt="detail.name"
-      :size="232"
-      :radius="round ? 'full' : 'lg'"
-      :thumb-width="384"
-    />
-    <div class="hero-info">
-      <h1 class="hero-title">{{ detail.name }}</h1>
-      <p v-if="detail.subtitle" class="hero-sub">{{ detail.subtitle }}</p>
-      <p class="hero-meta">
-        <span>{{ kindLabel }}</span>
-        <span v-if="tracks.length">· {{ t("tracks.count", tracks.length) }}</span>
-        <span v-if="totalLength">· {{ totalLength }}</span>
-        <span v-if="tracks.length" class="quality">AAC</span>
-      </p>
-      <div v-if="tracks.length" class="hero-actions">
-        <button class="hero-play" type="button" @click="emit('play')">
-          <Play :size="18" fill="currentColor" />
-          <span>{{ t("apple.playAll") }}</span>
-        </button>
-        <button v-if="tracks.length > 1" class="hero-shuffle" type="button" @click="emit('shuffle')">
-          <Shuffle :size="18" />
-          <span>{{ t("apple.shuffle") }}</span>
-        </button>
-      </div>
-    </div>
-  </section>
+  <DetailHeader
+    class="apple-hero"
+    title-class="hero-title"
+    :title="detail.name"
+    :kicker="kindLabel"
+    :subtitle="detail.subtitle || ''"
+    :cover="detail.cover || ''"
+  >
+    <template #art>
+      <Cover :src="coverUrl" :alt="detail.name" :size="232" :radius="round ? 'full' : 'lg'" :thumb-width="384" />
+    </template>
+    <template v-if="tracks.length" #meta>
+      <span>{{ t("tracks.count", tracks.length) }}</span>
+      <span v-if="totalLength">· {{ totalLength }}</span>
+      <span class="quality">AAC</span>
+    </template>
+    <template v-if="tracks.length" #actions>
+      <BaseButton class="hero-play" variant="primary" size="lg" @click="emit('play')">
+        <Play :size="18" fill="currentColor" aria-hidden="true" />{{ t("apple.playAll") }}
+      </BaseButton>
+      <BaseButton v-if="tracks.length > 1" class="hero-shuffle" size="lg" @click="emit('shuffle')">
+        <Shuffle :size="18" aria-hidden="true" />{{ t("apple.shuffle") }}
+      </BaseButton>
+    </template>
+  </DetailHeader>
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue"
+import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { Play, Shuffle } from "@lucide/vue"
-import { extractPalette } from "../utils/palette.js"
 import { formatTotalDuration } from "../utils/playerUtils.js"
 import Cover from "./ui/Cover.vue"
-import ShaderBackground from "./ui/ShaderBackground.vue"
+import DetailHeader from "./ui/DetailHeader.vue"
+import BaseButton from "./ui/BaseButton.vue"
 
 const props = defineProps({
   detail: { type: Object, required: true },
@@ -58,89 +52,10 @@ const totalLength = computed(() => {
   const secs = props.tracks.reduce((n, x) => n + (Number(x.duration) || 0), 0)
   return secs > 0 ? formatTotalDuration(secs) : ""
 })
-
-const palette = ref(null)
-const tintRgb = computed(() => {
-  const c = palette.value?.vibrant
-  return c ? `${c.r}, ${c.g}, ${c.b}` : ""
-})
-const heroStyle = computed(() => (tintRgb.value ? { "--hero-tint": tintRgb.value } : {}))
-
-let token = 0
-watch(
-  () => props.detail.cover,
-  async (cover) => {
-    const mine = ++token
-    const p = cover ? await extractPalette(cover) : null
-    if (mine === token) palette.value = p
-  },
-  { immediate: true }
-)
 </script>
 
 <style scoped>
-.apple-hero {
-  --hero-tint: 120, 120, 120;
-  --tint: var(--hero-tint);
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-5);
-  padding: var(--space-5);
-  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(var(--hero-tint), 0.38),
-    rgba(var(--hero-tint), 0.1) 70%,
-    transparent
-  );
-  animation: fade-in var(--dur-slow) var(--ease-out) both;
-}
 
-/* No faint grid overlay behind the hero (the shared glow-hero draws one in ::after). */
-.apple-hero.glow-hero::after {
-  display: none;
-}
-
-.hero-cover {
-  flex: none;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 24px 60px rgba(0, 0, 0, 0.55);
-}
-
-.hero-info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.hero-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(2.5rem, 5vw, 4.5rem);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-
-.hero-sub {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.hero-meta {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-}
 
 .quality {
   display: inline-flex;
@@ -151,42 +66,4 @@ watch(
   font-weight: 600;
 }
 
-.hero-actions {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.hero-play,
-.hero-shuffle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 44px;
-  padding: 0 var(--space-4);
-  border-radius: 999px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-
-.hero-play {
-  background: var(--accent);
-  color: var(--accent-contrast);
-}
-
-.hero-shuffle {
-  background: var(--surface-3);
-  color: var(--text-primary);
-}
-
-.hero-play:hover,
-.hero-shuffle:hover {
-  transform: scale(1.04);
-}
-
-.hero-play:active,
-.hero-shuffle:active {
-  transform: scale(0.97);
-}
 </style>

@@ -2,7 +2,7 @@
   <Teleport to="body">
     <div
       ref="menuEl"
-      class="apple-menu"
+      class="apple-menu menu-panel"
       role="menu"
       :style="{ left: `${pos.x}px`, top: `${pos.y}px` }"
       @click.stop
@@ -15,7 +15,7 @@
           :key="item.key"
           type="button"
           role="menuitem"
-          class="item"
+          class="item menu-item"
           :class="{ divider: item.divider }"
           @click="item.run"
         >
@@ -26,7 +26,7 @@
       </template>
 
       <template v-else>
-        <button type="button" role="menuitem" class="item back" @click="view = 'main'; dupOf = null">
+        <button type="button" role="menuitem" class="item back menu-item" @click="view = 'main'; dupOf = null">
           <ArrowLeft :size="16" aria-hidden="true" />
           <span class="label">{{ t("apple.addToPlaylist") }}</span>
         </button>
@@ -49,10 +49,10 @@
           <p class="note dup-text">
             {{ t("apple.duplicate.message", { title: song.title, playlist: dupOf.name }) }}
           </p>
-          <button type="button" class="item" :disabled="busy" @click="addTo(dupOf, true)">
+          <button type="button" class="item menu-item" :disabled="busy" @click="addTo(dupOf, true)">
             <span class="label">{{ t("apple.duplicate.addAnyway") }}</span>
           </button>
-          <button type="button" class="item" :disabled="busy" @click="dupOf = null">
+          <button type="button" class="item menu-item" :disabled="busy" @click="dupOf = null">
             <span class="label">{{ t("common.cancel") }}</span>
           </button>
         </div>
@@ -66,7 +66,7 @@
             :key="pl.id"
             type="button"
             role="menuitem"
-            class="item"
+            class="item menu-item"
             :disabled="busy"
             @click="addTo(pl)"
           >
@@ -307,50 +307,19 @@ onBeforeUnmount(() => {
   z-index: 9999;
   width: 288px;
   max-height: min(420px, calc(100vh - 16px));
-  display: flex;
-  flex-direction: column;
-  padding: 6px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--shadow-float);
-  animation: rise-in var(--dur-fast) var(--ease-out);
 }
 
-.item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 10px;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  text-align: left;
-  cursor: pointer;
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .item svg {
   flex: none;
   color: var(--text-secondary);
-}
-
-.item:hover:not(:disabled),
-.item:focus-visible {
-  background: var(--hover-bg);
-  outline: none;
-}
-
-.item:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--focus-ring);
-}
-
-.item:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .item.divider {
@@ -366,14 +335,6 @@ onBeforeUnmount(() => {
   right: 6px;
   height: 1px;
   background: var(--border-subtle);
-}
-
-.label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .chev {

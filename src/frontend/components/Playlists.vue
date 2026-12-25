@@ -30,7 +30,7 @@
 
       <template v-else>
         <section v-if="showSmartLists" class="grid-section" :aria-label="t('playlist.smartLists')">
-          <h2 class="section-title">{{ t("playlist.smartLists") }}</h2>
+          <SectionHeader :title="t('playlist.smartLists')" />
           <div class="playlists-container">
             <EntityCard
               v-if="smartMatches('liked')"
@@ -64,7 +64,7 @@
         </section>
 
         <section class="grid-section" :aria-label="t('playlist.yourPlaylists')">
-          <h2 class="section-title">{{ t("playlist.yourPlaylists") }}</h2>
+          <SectionHeader :title="t('playlist.yourPlaylists')" />
           <div v-if="visiblePlaylists.length" class="playlists-container">
             <EntityCard
               v-for="(p, i) in visiblePlaylists"
@@ -97,24 +97,23 @@
 
     <!-- Playlist detail -->
     <div v-else class="playlist-view">
-      <div class="playlist-hero">
-        <div class="hero-cover">
-          <span v-if="selectedPlaylist === 'liked'" class="smart-tile smart-liked"><Heart :size="72" fill="currentColor" aria-hidden="true" /></span>
-          <span v-else-if="selectedPlaylist === 'enhanced'" class="smart-tile smart-enhanced"><Sparkles :size="72" aria-hidden="true" /></span>
-          <Cover v-else-if="currentPlaylistCover" :src="currentPlaylistCover" alt="" :size="232" radius="lg" :thumb-width="512" />
-          <span v-else class="smart-tile smart-default"><Music :size="64" aria-hidden="true" /></span>
-        </div>
-        <div class="hero-info">
-          <p class="playlist-type">{{ kicker }}</p>
-          <h1 :title="currentPlaylistName">
-            <BrandMark v-if="currentServer" :type="currentServer.type" :size="22" :title="currentServer.name" />
-            {{ currentPlaylistName }}
-          </h1>
-          <p class="playlist-meta">
-            {{ metaLine }}
-            <span v-if="playingFromHere" class="now-playing">{{ t("playlist.nowPlaying") }}</span>
-          </p>
-          <div class="hero-actions">
+      <DetailHeader class="playlist-hero" meta-class="playlist-meta" :title="currentPlaylistName" :kicker="kicker" :cover="playlistTintCover">
+        <template #art>
+          <div class="hero-cover">
+            <span v-if="selectedPlaylist === 'liked'" class="smart-tile smart-liked"><Heart :size="72" fill="currentColor" aria-hidden="true" /></span>
+            <span v-else-if="selectedPlaylist === 'enhanced'" class="smart-tile smart-enhanced"><Sparkles :size="72" aria-hidden="true" /></span>
+            <Cover v-else-if="currentPlaylistCover" :src="currentPlaylistCover" alt="" :size="232" radius="lg" :thumb-width="512" />
+            <span v-else class="smart-tile smart-default"><Music :size="64" aria-hidden="true" /></span>
+          </div>
+        </template>
+        <template v-if="currentServer" #title-prefix>
+          <BrandMark :type="currentServer.type" :size="22" :title="currentServer.name" />
+        </template>
+        <template #meta>
+          <span>{{ metaLine }}</span>
+          <span v-if="playingFromHere" class="now-playing">{{ t("playlist.nowPlaying") }}</span>
+        </template>
+        <template #actions>
             <BaseButton variant="primary" size="lg" :disabled="!currentTracks.length" @click="playFromStart">
               <Play :size="18" fill="currentColor" aria-hidden="true" />{{ t("playlist.play") }}
             </BaseButton>
@@ -142,18 +141,17 @@
               >
                 <Ellipsis :size="18" aria-hidden="true" />
               </button>
-              <div v-if="heroMenuOpen" ref="heroMenuEl" class="hero-menu" role="menu" @keydown="onHeroMenuKey">
-                <button type="button" role="menuitem" class="dropdown-item" @click="openRename">
+              <div v-if="heroMenuOpen" ref="heroMenuEl" class="hero-menu menu-panel" role="menu" @keydown="onHeroMenuKey">
+                <button type="button" role="menuitem" class="dropdown-item menu-item" @click="openRename">
                   <PencilLine :size="16" aria-hidden="true" /><span>{{ t("playlist.rename") }}</span>
                 </button>
-                <button type="button" role="menuitem" class="dropdown-item danger" @click="openDelete">
+                <button type="button" role="menuitem" class="dropdown-item danger menu-item" @click="openDelete">
                   <Trash2 :size="16" aria-hidden="true" /><span>{{ t("playlist.delete") }}</span>
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
+        </template>
+      </DetailHeader>
 
       <PlaylistSongFinder
         v-if="isRealPlaylist && trackState === 'ready' && (finderOpen || !currentTracks.length)"
@@ -232,6 +230,7 @@ let playlistsGridSeen = false
 </script>
 
 <script setup>
+import SectionHeader from "./ui/SectionHeader.vue"
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
@@ -243,6 +242,7 @@ import BrandMark from "./ui/BrandMark.vue"
 import { useEnhanceStore } from "../store/enhance.js"
 import PageHeader from "./ui/PageHeader.vue"
 import BaseButton from "./ui/BaseButton.vue"
+import DetailHeader from "./ui/DetailHeader.vue"
 import EntityCard from "./ui/EntityCard.vue"
 import Cover from "./ui/Cover.vue"
 import Select from "./ui/Select.vue"
@@ -373,6 +373,7 @@ const currentPlaylistName = computed(() => {
   if (selectedPlaylist.value === "enhanced") return t("enhancedPlaylist.title")
   return thisPlaylist.value?.name || ""
 })
+const playlistTintCover = computed(() => (isRealPlaylist.value ? thisPlaylist.value?.cover || "" : ""))
 const currentPlaylistCover = computed(() => (isRealPlaylist.value ? thisPlaylist.value?.coverUrl || null : null))
 const kicker = computed(() =>
   isRealPlaylist.value ? t("playlist.type.playlist") : t("playlist.type.smart"),
@@ -648,7 +649,7 @@ onUnmounted(() => {
 
 .grid-filter {
   width: 200px;
-  height: 36px;
+  height: var(--control-md);
   padding: 0 var(--space-3);
   border: none;
   border-radius: var(--radius-full);
@@ -665,16 +666,6 @@ onUnmounted(() => {
 
 .grid-section {
   margin-bottom: var(--space-6);
-}
-
-.section-title {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
 }
 
 .playlists-container {
@@ -755,13 +746,6 @@ onUnmounted(() => {
 }
 
 /* ---- detail ---- */
-.playlist-hero {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: var(--space-5);
-  padding: var(--space-4) 0 var(--space-5);
-}
 
 .hero-cover {
   width: 232px;
@@ -773,51 +757,9 @@ onUnmounted(() => {
   border-radius: var(--radius-lg);
 }
 
-.hero-info {
-  flex: 1 1 320px;
-  min-width: 0;
-}
-
-.playlist-type {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-
-.hero-info h1 {
-  margin: 0 0 var(--space-2);
-  max-width: 100%;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(2rem, 3.4vw, 3rem); /* the same display step as PageHeader */
-  line-height: 1.05;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.playlist-meta {
-  margin: 0 0 var(--space-4);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-}
-
 .now-playing {
   margin-left: var(--space-2);
   color: var(--accent);
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
 }
 
 .hero-more {
@@ -827,8 +769,8 @@ onUnmounted(() => {
 .more-options-btn {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--control-lg);
+  height: var(--control-lg);
   border: none;
   border-radius: var(--radius-full);
   background: transparent;
@@ -851,39 +793,6 @@ onUnmounted(() => {
   top: calc(100% + var(--space-2));
   left: 0;
   z-index: 30;
-  display: flex;
-  flex-direction: column;
-  min-width: 200px;
-  padding: var(--space-1);
-  border-radius: var(--radius-md);
-  background: var(--surface-3);
-  box-shadow: var(--shadow-float), inset 0 0 0 1px var(--border-strong);
-}
-
-.dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.dropdown-item:hover,
-.dropdown-item:focus-visible {
-  background: var(--surface-2);
-  outline: none;
-}
-
-.dropdown-item.danger {
-  color: var(--danger);
 }
 
 .playlist-tracks {

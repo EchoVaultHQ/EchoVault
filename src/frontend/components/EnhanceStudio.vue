@@ -5,16 +5,16 @@
         <span v-if="store.running" class="overall">
           {{ t("enhanceStudio.overall", { pct: Math.round(store.overallPct) }) }} · {{ t("enhanceStudio.progressOf", { done: doneCount, total: totalCount }) }}<template v-if="etaText"> · {{ t("enhanceStudio.etaAbout", { time: etaText }) }}</template>
         </span>
-        <BaseButton v-if="hasActive" variant="ghost" size="sm" data-action="cancel-all" @click="cancelAll">
+        <BaseButton v-if="hasActive" variant="ghost" data-action="cancel-all" @click="cancelAll">
           {{ t("enhanceStudio.cancelAll") }}
         </BaseButton>
-        <BaseButton v-if="failedCount" variant="ghost" size="sm" data-action="retry-failed" @click="store.retryFailed()">
+        <BaseButton v-if="failedCount" variant="ghost" data-action="retry-failed" @click="store.retryFailed()">
           {{ t("enhanceStudio.retryFailed") }} ({{ failedCount }})
         </BaseButton>
-        <BaseButton v-if="hasFinished" variant="ghost" size="sm" data-action="clear-finished" @click="store.clearFinished()">
+        <BaseButton v-if="hasFinished" variant="ghost" data-action="clear-finished" @click="store.clearFinished()">
           {{ t("enhanceStudio.clearFinished") }}
         </BaseButton>
-        <BaseButton variant="primary" size="md" data-action="start" :disabled="!canStart" @click="store.start()">
+        <BaseButton variant="primary" data-action="start" :disabled="!canStart" @click="store.start()">
           {{ t("enhanceStudio.start") }}
         </BaseButton>
       </template>
@@ -41,7 +41,7 @@
 
     <section v-if="store.rejected.length" class="rejected glass-card" data-testid="rejected">
       <div class="rejected-head">
-        <h2 class="section-title">{{ t("enhanceStudio.rejectedTitle") }}</h2>
+        <SectionHeader :title="t('enhanceStudio.rejectedTitle')" />
         <BaseButton size="sm" variant="ghost" data-action="dismiss-rejected" @click="store.dismissRejected()">
           {{ t("enhanceStudio.dismiss") }}
         </BaseButton>
@@ -56,7 +56,7 @@
     </section>
 
     <section v-if="hasQueue" class="queue">
-      <h2 class="section-title">{{ t("enhanceStudio.queueTitle") }}</h2>
+      <SectionHeader :title="t('enhanceStudio.queueTitle')" />
       <ul class="queue-list">
         <EnhanceQueueRow
           v-for="(job, i) in queueJobs"
@@ -106,6 +106,7 @@
 </template>
 
 <script setup>
+import SectionHeader from "./ui/SectionHeader.vue"
 import { ref, computed, onMounted, onBeforeUnmount, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { Check, ChevronRight } from "@lucide/vue"
@@ -255,7 +256,7 @@ const reasonText = (code) => (te(`enhanceStudio.reasons.${code}`) ? t(`enhanceSt
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-6, 24px) var(--space-8, 32px);
+  padding-bottom: var(--space-8);
   min-width: 0;
 }
 .enhance-studio :deep(.page-header) {
@@ -294,14 +295,7 @@ const reasonText = (code) => (te(`enhanceStudio.reasons.${code}`) ? t(`enhanceSt
   margin: calc(var(--space-2) * -1) 0 0;
   font-size: var(--font-size-xs);
   color: var(--text-tertiary);
-}
-.section-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: var(--font-size-xl);
-}
-.rejected {
+}.rejected {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

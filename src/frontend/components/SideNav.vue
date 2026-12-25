@@ -185,16 +185,16 @@
       <div
         v-if="menu"
         ref="menuEl"
-        class="stack-menu"
+        class="stack-menu menu-panel"
         role="menu"
         :aria-label="t('nav.menuLabel', { name: menu.entity.name })"
         :style="{ left: menu.x + 'px', top: menu.y + 'px' }"
         @keydown="onMenuKey"
       >
-        <button type="button" role="menuitem" class="stack-menu-item" @click="menuAction('open')">{{ t("nav.menuOpen") }}</button>
-        <button type="button" role="menuitem" class="stack-menu-item" @click="menuAction('play')">{{ t("playlist.play") }}</button>
-        <button v-if="!menu.entity.liked" type="button" role="menuitem" class="stack-menu-item" @click="menuAction('rename')">{{ t("playlist.rename") }}</button>
-        <button v-if="!menu.entity.liked" type="button" role="menuitem" class="stack-menu-item danger" @click="menuAction('delete')">{{ t("playlist.delete") }}</button>
+        <button type="button" role="menuitem" class="stack-menu-item menu-item" @click="menuAction('open')">{{ t("nav.menuOpen") }}</button>
+        <button type="button" role="menuitem" class="stack-menu-item menu-item" @click="menuAction('play')">{{ t("playlist.play") }}</button>
+        <button v-if="!menu.entity.liked" type="button" role="menuitem" class="stack-menu-item menu-item" @click="menuAction('rename')">{{ t("playlist.rename") }}</button>
+        <button v-if="!menu.entity.liked" type="button" role="menuitem" class="stack-menu-item danger menu-item" @click="menuAction('delete')">{{ t("playlist.delete") }}</button>
       </div>
     </Teleport>
 
@@ -1094,38 +1094,6 @@ button.nav-item {
 .stack-menu {
   position: fixed;
   z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  min-width: 200px;
-  padding: var(--space-1);
-  border-radius: var(--radius-md);
-  background: var(--surface-3);
-  box-shadow: var(--shadow-float), inset 0 0 0 1px var(--border-strong);
-}
-
-.stack-menu-item {
-  display: flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.stack-menu-item:hover,
-.stack-menu-item:focus-visible {
-  background: var(--surface-2);
-  outline: none;
-}
-
-.stack-menu-item.danger {
-  color: var(--danger);
 }
 
 /* Short windows (the app allows 634px): tighten the rail, and never let "all playlists" drop out of it */

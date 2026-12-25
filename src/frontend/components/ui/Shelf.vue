@@ -1,7 +1,7 @@
 <template>
   <section class="shelf" :aria-label="title">
-    <header class="shelf-header">
-      <h2 class="shelf-title">{{ title }}</h2>
+    <SectionHeader class="shelf-header" title-class="shelf-title" :title="title">
+      <template #actions>
       <div class="shelf-controls">
         <button v-if="playLabel" class="shelf-action" type="button" @click="emit('play')">
           <Play :size="12" fill="currentColor" />
@@ -31,7 +31,8 @@
           </button>
         </template>
       </div>
-    </header>
+      </template>
+    </SectionHeader>
     <div ref="row" class="shelf-row" :class="{ 'fade-end': overflowing && !atEnd, stacked: rows > 1 }" :style="rows > 1 ? { '--rows': rows } : null" @scroll.passive="measure">
       <slot />
     </div>
@@ -39,6 +40,7 @@
 </template>
 
 <script setup>
+import SectionHeader from "./SectionHeader.vue"
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue"
 import { ChevronLeft, ChevronRight, Play } from "@lucide/vue"
 
@@ -94,21 +96,7 @@ onBeforeUnmount(() => observer?.disconnect())
 }
 
 .shelf-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
   padding: 0 var(--space-3);
-}
-
-.shelf-title {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-weight: 600;
-  font-size: var(--font-size-lg);
-  letter-spacing: -0.01em;
-  color: var(--text-primary);
 }
 
 .shelf-controls {

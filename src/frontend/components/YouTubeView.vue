@@ -2,28 +2,27 @@
   <div class="youtube-view">
     <BackLink v-if="open || artistId" @click="back">{{ t("youtube.title") }}</BackLink>
     <!-- an artist: photo, name and what to do, together -->
-    <header v-if="artistId && artist" class="yt-hero">
-      <Cover class="yt-hero-art" :src="artist.cover || ''" :alt="artist.title" :size="180" radius="full" />
-      <div class="yt-hero-text">
-        <h1 class="yt-hero-name">{{ artist.title }}</h1>
-        <div class="yt-hero-actions">
-          <BaseButton v-if="topSongs.length" variant="primary" @click="playTop(0)">{{ t("youtube.play") }}</BaseButton>
-          <BaseButton v-if="signedIn" :aria-pressed="followed ? 'true' : 'false'" @click="toggleFollowed">
-            {{ t(followed ? "youtube.following" : "youtube.follow") }}
-          </BaseButton>
-        </div>
-      </div>
-    </header>
+    <DetailHeader v-if="artistId && artist" class="yt-hero" title-class="yt-hero-name" :title="artist.title">
+      <template #art>
+        <Cover :src="artist.cover || ''" :alt="artist.title" :size="232" radius="full" />
+      </template>
+      <template #actions>
+        <BaseButton v-if="topSongs.length" variant="primary" size="lg" @click="playTop(0)">{{ t("youtube.play") }}</BaseButton>
+        <BaseButton v-if="signedIn" size="lg" :aria-pressed="followed ? 'true' : 'false'" @click="toggleFollowed">
+          {{ t(followed ? "youtube.following" : "youtube.follow") }}
+        </BaseButton>
+      </template>
+    </DetailHeader>
 
     <PageHeader v-else :title="heading">
       <template #actions>
         <template v-if="open">
-          <BaseButton v-if="tracks.length" size="sm" variant="primary" @click="play(0)">{{ t("youtube.play") }}</BaseButton>
+          <BaseButton v-if="tracks.length" variant="primary" @click="play(0)">{{ t("youtube.play") }}</BaseButton>
           <template v-if="ownList">
-            <BaseButton size="sm" @click="dialog = 'rename'">{{ t("youtube.rename") }}</BaseButton>
-            <BaseButton size="sm" variant="ghost" @click="dialog = 'delete'">{{ t("youtube.deletePlaylist") }}</BaseButton>
+            <BaseButton @click="dialog = 'rename'">{{ t("youtube.rename") }}</BaseButton>
+            <BaseButton variant="ghost" @click="dialog = 'delete'">{{ t("youtube.deletePlaylist") }}</BaseButton>
           </template>
-          <BaseButton v-if="signedIn && open.kind === 'album'" size="sm" @click="toggleSaved">
+          <BaseButton v-if="signedIn && open.kind === 'album'" @click="toggleSaved">
             {{ t(albumSaved ? "youtube.unsaveAlbum" : "youtube.saveAlbum") }}
           </BaseButton>
         </template>
@@ -111,6 +110,7 @@
 </template>
 
 <script setup>
+import DetailHeader from "./ui/DetailHeader.vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
@@ -306,38 +306,6 @@ onMounted(() => youtube.load(true))
   align-items: center;
   gap: var(--space-3);
   color: var(--text-secondary);
-}
-
-.yt-hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-5);
-  margin-bottom: var(--space-6);
-}
-
-.yt-hero-art {
-  flex: none;
-}
-
-.yt-hero-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.yt-hero-name {
-  margin: 0;
-  font-size: clamp(2rem, 4vw, 3.5rem);
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-
-.yt-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
 }
 
 .yt-top {

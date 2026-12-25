@@ -242,7 +242,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: var(--space-2);
   width: 100%;
-  min-height: 36px;
+  min-height: var(--control-md);
   padding: 0 var(--space-3);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: 36px;
+  min-height: var(--control-md);
   padding: 0 var(--space-3);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);

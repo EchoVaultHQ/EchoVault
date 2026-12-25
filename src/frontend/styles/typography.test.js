@@ -19,6 +19,12 @@ describe("typography", () => {
     expect(m[1]).toMatch(/Iowan Old Style[\s\S]*Charter[\s\S]*Georgia/)
   })
 
+  it("display stack ends in a real serif, never system-ui (often sans or mono on Linux)", () => {
+    const m = read("tokens.css").match(/--font-display\s*:([^;]*);/)
+    expect(m[1]).not.toContain("system-ui")
+    expect(m[1]).toMatch(/Georgia[\s\S]*"Noto Serif"[\s\S]*serif$/)
+  })
+
   it("defines three font tokens that all fall back to a CJK face", () => {
     const tokens = read("tokens.css")
     for (const t of ["--font-display", "--font-ui", "--font-mono"]) {

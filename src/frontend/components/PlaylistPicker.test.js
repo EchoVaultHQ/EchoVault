@@ -132,7 +132,7 @@ describe("PlaylistPicker", () => {
     expect(usePlaylistPickerStore().isOpen).toBe(false)
 
     wrapper = await open()
-    await wrapper.find(".picker-overlay").trigger("mousedown")
+    await wrapper.find(".dialog-overlay").trigger("mousedown")
     expect(usePlaylistPickerStore().isOpen).toBe(false)
   })
 

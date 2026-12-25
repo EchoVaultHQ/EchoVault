@@ -174,7 +174,7 @@ onMounted(async () => {
   align-items: center;
   gap: var(--space-2);
   width: min(320px, 100%);
-  height: 38px;
+  height: var(--control-md);
   padding: 0 var(--space-3);
   border-radius: 999px;
   background: var(--surface-3);
@@ -284,8 +284,8 @@ onMounted(async () => {
 .finder-close {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--control-md);
+  height: var(--control-md);
   border: none;
   border-radius: var(--radius-full);
   background: none;

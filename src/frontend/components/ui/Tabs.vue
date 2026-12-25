@@ -68,7 +68,8 @@ function onKey(e, id) {
 .tab {
   position: relative;
   z-index: 1;
-  padding: 6px 14px;
+  height: calc(var(--control-md) - 2 * var(--space-1));
+  padding: 0 var(--space-3);
   border-radius: var(--radius-full);
   font-size: var(--font-size-sm);
   font-weight: 500;
