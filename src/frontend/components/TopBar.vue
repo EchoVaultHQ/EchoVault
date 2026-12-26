@@ -75,7 +75,6 @@
           :active="cmdActive"
           :title="menuTitle"
           :empty="menuEmpty"
-          :hint="t('command.hint')"
           @hover="cmdActive = $event"
           @run="runCommand"
         />
@@ -139,6 +138,7 @@ import {
   MicVocal,
   PanelRight,
   Search as SearchIcon,
+  SquareChevronRight,
 } from "@lucide/vue"
 import CommandMenu from "./ui/CommandMenu.vue"
 import { searchSettings } from "./settings/settingsSearch.js"
@@ -274,7 +274,18 @@ function submitSearch(term) {
 
 watch(suggestions, () => (cmdActive.value = -1)) // the old index points at another term
 
+// An empty box offers only the way into the commands; ">" lists them.
+const showCommands = computed(() => ({
+  id: "commands",
+  label: t("command.title"),
+  hint: ">",
+  icon: SquareChevronRight,
+  keepOpen: true,
+  run: () => (localQuery.value = ">"),
+}))
+
 const cmdItems = computed(() => {
+  if (localQuery.value === "") return [showCommands.value]
   if (!cmdMode.value) {
     if (onSettings.value) return settingCommands(localQuery.value)
     return suggestions.value.map((term) => ({ id: term, label: term, icon: SearchIcon, run: () => submitSearch(term) }))
@@ -288,6 +299,7 @@ watch([localQuery, searchFocused], () => {
 })
 function runCommand(cmd) {
   cmd.run()
+  if (cmd.keepOpen) return
   if (!cmdMode.value && !onSettings.value) return // a suggestion: the text stays in the box
   localQuery.value = ""
   cmdDismissed.value = true
