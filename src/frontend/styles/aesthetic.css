@@ -58,28 +58,20 @@
   color: var(--text-secondary);
 }
 
-/* Warm hero glow over a faint grid (editorial look). Put on a positioned
+/* Warm hero glow. Put on a positioned
    container; children sit above via z-index. */
 .glow-hero { position: relative; isolation: isolate; overflow: hidden; }
-.glow-hero::before,
-.glow-hero::after { content: ""; position: absolute; pointer-events: none; z-index: -1; }
 .glow-hero::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
   inset: -30% -10% auto -10%;
   height: 120%;
   background:
     radial-gradient(40% 50% at 28% 30%, rgba(var(--tint, 190, 110, 60), 0.28), transparent 70%),
     radial-gradient(36% 46% at 70% 24%, rgba(var(--tint, 232, 162, 74), 0.20), transparent 70%);
   filter: blur(30px);
-}
-.glow-hero::after {
-  inset: 0;
-  background-image:
-    linear-gradient(var(--border-subtle) 1px, transparent 1px),
-    linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
-  background-size: 44px 44px;
-  opacity: 0.35;
-  -webkit-mask-image: radial-gradient(70% 70% at 50% 20%, #000, transparent 80%);
-  mask-image: radial-gradient(70% 70% at 50% 20%, #000, transparent 80%);
 }
 
 :root[data-scheme="light"] .glow-hero::before { opacity: 0.5; }

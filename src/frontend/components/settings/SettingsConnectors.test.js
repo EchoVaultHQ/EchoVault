@@ -6,6 +6,13 @@ import { mountWithPlugins } from "../../test-helpers.js"
 import { createTestRouter } from "../../test-helpers.js"
 import SettingsConnectors from "./SettingsConnectors.vue"
 
+// what the top bar's arrow does; hash history answers with a popstate
+const goBack = (wrapper) =>
+  new Promise((resolve) => {
+    const stop = wrapper.vm.$router.afterEach(() => (stop(), resolve()))
+    wrapper.vm.$router.back()
+  })
+
 async function mountAt(url = "/settings?tab=connectors") {
   const router = createTestRouter()
   router.push(url)
@@ -45,7 +52,7 @@ describe("SettingsConnectors.vue", () => {
     expect(wrapper.find("#setting-lastfm").exists()).toBe(true)
     expect(wrapper.find("#connector-apple").exists()).toBe(false)
 
-    await wrapper.find(".back").trigger("click")
+    await goBack(wrapper)
     await flushPromises()
     expect(wrapper.find("#connector-apple").exists()).toBe(true)
   })
@@ -108,14 +115,14 @@ describe("SettingsConnectors.vue YouTube Music", () => {
     await flushPromises()
     await press(wrapper, "Sign in with Google")
     expect(window.api.youtube.signIn).toHaveBeenCalled()
-    await wrapper.find(".back").trigger("click")
+    await goBack(wrapper)
     await flushPromises()
     expect(tile().text()).toContain("Signed in")
 
     await tile().trigger("click")
     await flushPromises()
     await press(wrapper, "Sign out")
-    await wrapper.find(".back").trigger("click")
+    await goBack(wrapper)
     await flushPromises()
     expect(tile().text()).toContain("Guest, not signed in")
   })

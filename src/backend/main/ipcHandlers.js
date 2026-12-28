@@ -18,6 +18,7 @@ import { registerCliHandlers } from "./cliHandlers";
 import { registerAppleHandlers } from "./apple";
 import { registerServerHandlers } from "../servers/ipc";
 import { registerYouTubeHandlers } from "../youtube/ipc";
+import { registerAnalyticsHandlers } from "../analytics/ipc";
 
 export function registerAllHandlers(mainWindow, db) {
   registerArtistHandlers(db);
@@ -40,4 +41,5 @@ export function registerAllHandlers(mainWindow, db) {
   registerAppleHandlers(mainWindow);
   registerServerHandlers(mainWindow, db);
   registerYouTubeHandlers();
+  registerAnalyticsHandlers(mainWindow, db);
 }

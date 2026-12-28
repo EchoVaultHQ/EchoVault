@@ -499,8 +499,11 @@ function onMenuKeydown(event) {
   else if (event.key === "ArrowUp") items[(i - 1 + items.length) % items.length]?.focus()
   else if (event.key === "Home") items[0]?.focus()
   else if (event.key === "End") items[items.length - 1]?.focus()
-  else if (event.key === "Escape") closeMenu({ restoreFocus: true })
-  else if (event.key === "Tab") closeMenu()
+  else if (event.key === "Escape") {
+    // the menu used this Esc: the page behind it must not also act on it
+    event.stopPropagation()
+    closeMenu({ restoreFocus: true })
+  } else if (event.key === "Tab") closeMenu()
   else return
   event.preventDefault()
 }

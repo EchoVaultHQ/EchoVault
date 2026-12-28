@@ -1,7 +1,6 @@
 <template>
   <SettingsSection :title="t('settings.audio.title')" :description="t('settings.audio.description')">
     <template v-if="view">
-      <BackLink ref="backEl" @click="show('')">{{ t("settings.audio.title") }}</BackLink>
       <SignalPathCard v-if="view === 'signal-path'" />
 
       <SettingCard
@@ -259,7 +258,6 @@ import PromptDialog from "../ui/PromptDialog.vue"
 import OptionList from "../ui/OptionList.vue"
 import SettingRow from "../ui/SettingRow.vue"
 import Select from "../ui/Select.vue"
-import BackLink from "../ui/BackLink.vue"
 import { useSubView } from "./useSubView.js"
 import EqualizerPanel from "../EqualizerPanel.vue"
 import SignalPathCard from "./SignalPathCard.vue"
@@ -267,7 +265,7 @@ import SignalPathCard from "./SignalPathCard.vue"
 const { t } = useI18n()
 const player = usePlayerStore()
 const loudness = useLoudnessStore()
-const { view, show, backEl } = useSubView()
+const { view, show } = useSubView()
 
 const confirmingReset = ref(false)
 

@@ -2,7 +2,6 @@
   <SettingsSection :title="t('settings.connectors.title')" :description="t('settings.connectors.description')">
     <!-- one integration, opened from its tile -->
     <template v-if="open">
-      <BackLink ref="backEl" @click="show('')">{{ t("settings.connectors.all") }}</BackLink>
       <component :is="open.view" v-bind="open.props" />
     </template>
 
@@ -65,7 +64,6 @@ import { isMotionArtEnabled, setMotionArtEnabled } from "../../utils/motionArtPr
 import SettingsSection from "../ui/SettingsSection.vue"
 import SettingCard from "../ui/SettingCard.vue"
 import ToggleSwitch from "../ui/ToggleSwitch.vue"
-import BackLink from "../ui/BackLink.vue"
 import { useSubView } from "./useSubView.js"
 import LastfmCard from "./LastfmCard.vue"
 import AppleMusicCard from "./AppleMusicCard.vue"
@@ -76,7 +74,7 @@ import ServerCard from "./ServerCard.vue"
 import { useSourcesStore } from "../../store/sources.js"
 
 const { t } = useI18n()
-const { view, show, backEl } = useSubView()
+const { view, show } = useSubView()
 const lastfm = useLastfmStore()
 const apple = useAppleStore()
 const cli = ref(null)

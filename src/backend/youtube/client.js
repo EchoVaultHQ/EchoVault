@@ -244,6 +244,19 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
   const follow = (channelId, followed) =>
     change(followed ? "/subscription/subscribe" : "/subscription/unsubscribe", { channelIds: [channelId] })
 
+  // Songs carry no year of their own: it is on the album they are from.
+  const release = (videoId, title, artist) =>
+    asGuest(async (yt) => {
+      const result = await yt.music.search(`${title} ${artist}`, { type: "song" })
+      const songs = (result.contents ?? []).flatMap((shelf) => shelf.contents ?? [])
+      const name = String(title).toLowerCase()
+      const song = songs.find((s) => s.id === videoId) ?? songs.find((s) => String(s.title).toLowerCase() === name)
+      if (!song?.album?.id) return null
+      const { header } = await yt.music.getAlbum(song.album.id)
+      const year = String(header?.subtitle ?? "").match(/\b(19|20)\d{2}\b/)
+      return { album: song.album.name ?? "", year: year ? Number(year[0]) : null }
+    })
+
   // An album is saved as the playlist behind it.
   async function saveAlbum(albumId, saved) {
     const playlistId = await asGuest(async (yt) => new URL((await yt.music.getAlbum(String(albumId))).url).searchParams.get("list"))
@@ -315,6 +328,6 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
   return {
     search, resolve, playlists, playlist, explore, collection,
     rate, addToPlaylist, removeFromPlaylist, createPlaylist, renamePlaylist, deletePlaylist,
-    follow, saveAlbum, reportPlay, saved, radio, artist, searchOthers, suggest,
+    follow, saveAlbum, reportPlay, saved, radio, artist, searchOthers, suggest, release,
   }
 }

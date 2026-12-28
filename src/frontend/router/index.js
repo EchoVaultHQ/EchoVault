@@ -29,6 +29,9 @@ const routes = [
   { path: "/playlists", component: Playlists },
   { path: "/playlists/:id", component: Playlists },
   { path: "/search", component: SearchResults },
+  // loaded only when opened: the map carries the world shapes
+  { path: "/insights", component: () => import("../components/insights/MapView.vue") },
+  { path: "/stats", component: () => import("../components/insights/StatsView.vue") },
   { path: "/settings", component: SettingsPage },
   { path: "/apple", component: AppleMusicView },
   { path: "/youtube", component: YouTubeView },

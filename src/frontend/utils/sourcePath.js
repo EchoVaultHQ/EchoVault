@@ -37,3 +37,17 @@ export const youtubeStreamUrl = (filePath) =>
 export const isRemotePath = (filePath) =>
   typeof filePath === "string" &&
   (filePath.startsWith("apple://") || isServerPath(filePath) || isYouTubePath(filePath))
+
+// The artist a listen is credited to: the first of a list. Tags join them with
+// ";", YouTube with " • ". Commas and "&" stay, since band names contain them.
+export function creditOf(artist, filePath) {
+  const first = String(artist ?? "").split(";")[0]
+  return (isYouTubePath(filePath) ? first.split(" • ")[0] : first).trim()
+}
+
+// A stored cover is a web URL (Apple, YouTube) or a file on disk.
+export function coverSrc(cover) {
+  if (!cover) return ""
+  if (/^(https?|echovault):/.test(cover)) return cover
+  return cover.startsWith("/") ? `echovault://${cover}` : `echovault:///${cover}`
+}

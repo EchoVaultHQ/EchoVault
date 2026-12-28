@@ -9,6 +9,13 @@ import YouTubeView from "./YouTubeView.vue"
 const song = (id) => ({ file_path: `youtube://${id}`, source: "youtube", video_id: id, title: `Title ${id}`, artist: "A", album: "Al", duration: 61, cover: null })
 let player
 
+// what the top bar's arrow does; hash history answers with a popstate
+const goBack = (wrapper) =>
+  new Promise((resolve) => {
+    const stop = wrapper.vm.$router.afterEach(() => (stop(), resolve()))
+    wrapper.vm.$router.back()
+  })
+
 beforeEach(() => {
   setActivePinia(createPinia())
   window.location.hash = "#/"
@@ -79,7 +86,7 @@ describe("YouTubeView account", () => {
     window.api.youtube.playlist.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)))
     await button(wrapper, "Liked songs").trigger("click")
     await flushPromises()
-    await wrapper.find(".back").trigger("click")
+    await goBack(wrapper)
     await flushPromises()
     await button(wrapper, "Mix").trigger("click")
     await flushPromises()
@@ -131,7 +138,7 @@ describe("YouTubeView explore", () => {
     await flushPromises()
     expect(window.api.youtube.collection).toHaveBeenCalledWith("MPREb1", "album")
     expect(wrapper.findAll(".yt-row")).toHaveLength(1)
-    await wrapper.find(".back").trigger("click")
+    await goBack(wrapper)
     await flushPromises()
     expect(wrapper.text()).toContain("Trending")
   })

@@ -180,11 +180,8 @@
   },
 
   "nav": {
-
     "mainNav": "Main navigation",
-
     "browseAll": "Browse all playlists",
-
     "yourLibrary": "Playlists",
     "groupBrowse": "Browse",
     "groupTools": "Tools",
@@ -206,13 +203,9 @@
     "playlistFailed": "Couldn't update the playlist. Try again.",
     "emptyPlaylist": "“{name}” has no songs yet",
     "menuLabel": "{name} actions",
-
     "filter": {
-
       "all": "All",
-
       "playlists": "Playlists"
-
     },
     "home": "Home",
     "allSongs": "All Songs",
@@ -226,7 +219,9 @@
       "app": "EchoVault",
       "library": "Library",
       "playlists": "Playlists"
-    }
+    },
+    "map": "Map",
+    "stats": "Stats"
   },
 
   "sort": {
@@ -1348,5 +1343,72 @@
     "likeFailed": "YouTube didn't save that like.",
     "likedToast": "Liked on YouTube",
     "unlikedToast": "Removed from your YouTube likes"
+  },
+  "insights": {
+    "gone": "That item is no longer in your library.",
+    "settingTitle": "Artist countries",
+    "optIn": "To place artists on the map and fill in missing genres, EchoVault sends their names (nothing else) to Wikidata and MusicBrainz, two free open databases.",
+    "retry": "Try again",
+    "unplaced": "None of your artists could be matched to a country yet.",
+    "unplacedArtist": "Couldn't tell where {name} is from",
+    "placingArtist": "Finding where {name} is from…",
+    "playAll": "Play all",
+    "mapping": "Putting your music on the map…",
+    "listeningFrom": "Listening to music from",
+    "fromArtists": "{tracks} tracks from {artists} artists",
+    "welcomeTitle": "Welcome to map view!",
+    "welcomeText": "To use the map, your artists need a country. Look up your whole library to add them.",
+    "optInAction": "Add country data",
+    "including": "{n} artist, including | {n} artists, including",
+    "noSongs": "No songs tagged",
+    "mapType": "Map type",
+    "globeStyle": "Globe style",
+    "mesh": "Mesh",
+    "satellite": "Satellite",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "trackCount": "{n} track | {n} tracks",
+    "noGlobe": "The 3D globe needs WebGL, which isn't available.",
+    "countryList": "Play music by country",
+    "oneSec": "💿 one sec…",
+    "summary": {
+      "tracks": "Total songs",
+      "albums": "Albums",
+      "artists": "Artists",
+      "genres": "Genres",
+      "longest": "Longest track",
+      "time": "Playing time"
+    },
+    "fromSongs": "from {n} song | from {n} songs",
+    "readingTags": "Reading tags, {n} song to go | Reading tags, {n} songs to go",
+    "noGenres": "No genre data",
+    "loadFailed": "Your library couldn't be loaded.",
+    "genres": "Genres",
+    "yearRange": "Your albums run from {from} to {to}",
+    "oneYear": "All your albums are from {year}",
+    "datedAlbums": "{dated} of {total} albums have a release year",
+    "taggedSongs": "{tagged} of {total} songs have a genre",
+    "pickGenre": "Select a genre to see its songs",
+    "moreGenres": "More genres",
+    "nowPlaying": "Now playing",
+    "mostPlayed": "Most played",
+    "noPlays": "Play some songs from your library and they will show up here.",
+    "plays": "{n} play | {n} plays",
+    "formats": "Formats",
+    "formatServer": "Music server",
+    "formatStreamed": "Streamed",
+    "formatOther": "Other",
+    "hours": "{h} h {m} min",
+    "includesStreamed": "Includes {n} streamed song you've played | Includes {n} streamed songs you've played",
+    "emptyTitle": "Nothing to count yet",
+    "emptyText": "Add a music folder or connect a source and your library's figures appear here.",
+    "readingGenres": "Genres appear as your files are read.",
+    "failHint": "If this keeps happening, restart EchoVault.",
+    "back": "Stats",
+    "loading": "Loading your library",
+    "pickCover": "Select a cover to see its songs",
+    "moreAlbums": "{n} more from {range}",
+    "timeline": "Albums by release year",
+    "noYears": "No release years in your library"
   }
 }

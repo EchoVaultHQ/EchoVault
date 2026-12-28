@@ -154,6 +154,7 @@ function normalizeTrack(resource, fallbackCover = null) {
     isLibraryUpload: isLibrarySongId(id) && !isValidCatalogId(catalogId),
     contentRating: attrs.contentRating || null,
     releaseDate: attrs.releaseDate || null,
+    genres: (attrs.genreNames || []).filter((g) => g !== "Music"),
     // Only library resources fetched with extend=inFavorites carry this; for the
     // rest it stays undefined until markLiked() asks the ratings endpoint.
     isLiked: typeof attrs.inFavorites === "boolean" ? attrs.inFavorites : undefined,

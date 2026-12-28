@@ -1,4 +1,4 @@
-import { nextTick, ref, watch, computed } from "vue"
+import { nextTick, watch, computed } from "vue"
 import { useRoute, useRouter } from "vue-router"
 
 // A tab's front page and the views it opens (?view=). Openers carry
@@ -7,7 +7,6 @@ export function useSubView() {
   const route = useRoute()
   const router = useRouter()
   const view = computed(() => route.query.view || "")
-  const backEl = ref(null)
 
   function show(id) {
     const { view: _old, ...query } = route.query
@@ -16,10 +15,9 @@ export function useSubView() {
 
   watch(view, (id, previous) =>
     nextTick(() => {
-      if (id) backEl.value?.$el.focus({ preventScroll: true })
-      else if (previous) document.querySelector(`[data-view="${previous}"]`)?.focus({ preventScroll: true })
+    if (!id && previous) document.querySelector(`[data-view="${previous}"]`)?.focus({ preventScroll: true })
     }),
   )
 
-  return { view, show, backEl }
+  return { view, show }
 }

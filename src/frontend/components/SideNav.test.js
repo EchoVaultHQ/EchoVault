@@ -37,7 +37,7 @@ describe("SideNav.vue (spine)", () => {
   it("is an icon rail with an accessible name on every link", async () => {
     const { wrapper } = await mountNav()
     const items = wrapper.findAll(".nav-item")
-    expect(items.length).toBe(7) // four places, Enhance, Sources, Playlists
+    expect(items.length).toBe(9) // five places, Enhance, Sources, Playlists
     for (const item of items) expect(item.attributes("aria-label")).toBeTruthy()
     expect(items.map((i) => i.attributes("aria-label")).slice(0, 4)).toEqual(["Home", "All Songs", "Albums", "Artists"])
   })
