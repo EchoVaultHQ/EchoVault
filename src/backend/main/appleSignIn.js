@@ -1,3 +1,4 @@
+import path from "node:path"
 import log from "../../logger.js"
 
 const URL_SIGN_IN = "https://music.apple.com/login"
@@ -9,14 +10,23 @@ const isToken = (c) => c.value && /(^|\.)apple\.com$/.test(c.domain)
  * Opens Apple's own sign-in page in a throwaway session and resolves with the
  * account's media-user-token, or null if the user closed the window.
  */
-export function signInWithWindow({ BrowserWindow, session, parent, pollMs = 500 }) {
+export function signInWithWindow({ BrowserWindow, session, parent, platform = process.platform, pollMs = 500 }) {
   const ses = session.fromPartition("apple-signin")
   const win = new BrowserWindow({
     parent,
     width: 1000,
     height: 800,
     autoHideMenuBar: true,
-    webPreferences: { session: ses, sandbox: true },
+    webPreferences: {
+      session: ses,
+      sandbox: true,
+      // Windows handles passkeys in its own dialog. Apple's form is in a frame,
+      // so the preload has to run in subframes too.
+      ...(platform !== "win32" && {
+        preload: path.join(__dirname, "appleSignInPreload.cjs"),
+        nodeIntegrationInSubFrames: true,
+      }),
+    },
   })
 
   return new Promise((resolve) => {

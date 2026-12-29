@@ -40,6 +40,14 @@ describe("signInWithWindow", () => {
     expect(deps.ses.clearStorageData).toHaveBeenCalled()
   })
 
+  it("hides passkeys everywhere but Windows", async () => {
+    for (const [platform, hidden] of [["darwin", true], ["linux", true], ["win32", false]]) {
+      const deps = fakes([[cookie("AbCd==")]])
+      await signInWithWindow({ ...deps, platform })
+      expect(Boolean(deps.windows[0].options.webPreferences.preload)).toBe(hidden)
+    }
+  })
+
   it("resolves null when the window is closed", async () => {
     const deps = fakes([[]])
     const result = signInWithWindow(deps)
@@ -53,9 +61,9 @@ describe("signInWithWindow", () => {
     await expect(signInWithWindow(deps)).resolves.toBe("good")
   })
 
-  it("opens Apple's page sandboxed, in a throwaway partition, with no preload", async () => {
+  it("opens Apple's page sandboxed, in a throwaway partition", async () => {
     const deps = fakes([[cookie("x")]])
-    await signInWithWindow(deps)
+    await signInWithWindow({ ...deps, platform: "win32" })
     expect(deps.session.fromPartition).toHaveBeenCalledWith("apple-signin")
     expect(deps.windows[0].loadURL).toHaveBeenCalledWith("https://music.apple.com/login")
     expect(deps.windows[0].options.webPreferences).toEqual({ session: deps.ses, sandbox: true })
