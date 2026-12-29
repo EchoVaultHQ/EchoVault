@@ -350,7 +350,9 @@ summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--space-3);
-  width: 100%;
+  /* the hover wash hangs outside, so the text lines up with the headings */
+  width: calc(100% + 2 * var(--space-2));
+  margin-inline: calc(-1 * var(--space-2));
   padding: var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);

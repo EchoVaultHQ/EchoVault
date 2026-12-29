@@ -81,15 +81,18 @@ onMounted(() => root.value?.focus({ preventScroll: true }))
   padding: 20px 24px;
   background: var(--surface-1);
 }
-.play-all {
+.play-all,
+.shuffle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
   border: 1px solid var(--surface-3);
-  border-radius: 999px;
-  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--text-primary);
   font: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 .play-all {
@@ -133,23 +136,6 @@ button:focus-visible {
 .head > :last-child {
   flex: 1;
   min-width: 0;
-}
-.back:focus-visible,
-.shuffle:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-.shuffle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--surface-3);
-  border-radius: var(--radius-full);
-  background: none;
-  color: var(--text-primary);
-  font: inherit;
-  cursor: pointer;
 }
 /* one sticky bar here: the title and its actions, not the column names too */
 .song-list :deep(.track-table th) {
