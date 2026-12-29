@@ -51,6 +51,13 @@ export default defineConfig({
 
         copyAppIcon()
 
+        // the Apple sign-in window loads this preload via __dirname
+        const applePreload = "appleSignInPreload.cjs"
+        fs.copyFileSync(
+          resolve(import.meta.dirname, "src/backend/main", applePreload),
+          resolve(import.meta.dirname, ".vite/build", applePreload)
+        )
+
         const src = resolve(import.meta.dirname, "src/backend/db/schema.sql")
         const dest = resolve(import.meta.dirname, ".vite/build/schema.sql")
 
