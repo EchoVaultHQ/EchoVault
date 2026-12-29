@@ -8,8 +8,7 @@
     </template>
 
     <template v-else>
-      <header class="results-hero glow-hero has-shader">
-        <ShaderBackground variant="clouds" :intensity="0.28" />
+      <header class="results-hero">
         <p class="results-kicker label-mono">
           {{ t('search.resultsFor') }}
           <span class="sep">/</span>
@@ -226,7 +225,6 @@ import AppleTrackList from "./AppleTrackList.vue"
 import AppleSkeletons from "./AppleSkeletons.vue"
 import BaseButton from "./ui/BaseButton.vue"
 import EntityCard from "./ui/EntityCard.vue"
-import ShaderBackground from "./ui/ShaderBackground.vue"
 import { Search, SearchX } from "@lucide/vue"
 
 const { t } = useI18n()
@@ -426,7 +424,7 @@ function openPlaylist(playlist) {
   color: var(--text-secondary);
 }
 
-/* Header: glow hero that bleeds to the card edge */
+/* Header: bleeds to the card edge */
 .results-hero {
   margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-5);
   padding: var(--space-6) var(--space-5) var(--space-4);
