@@ -112,7 +112,7 @@ fetch("./release.json")
         if (c.dataset.osCta !== "short") c.textContent = "Download for " + osNames[osNow]
       })
       document.querySelector("[data-hero-meta]").textContent =
-        `${rel.tag} for ${osNames[osNow]}, ${mb(found[osNow].size)}. Free and open source under the MIT license.`
+        `${rel.tag} for ${osNames[osNow]}, ${mb(found[osNow].size)}. Free and open source under the GPL-3.0 license.`
     }
     $$("[data-footer-version]").forEach((el) => (el.textContent = " · " + rel.tag))
   })

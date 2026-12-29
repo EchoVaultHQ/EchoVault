@@ -708,7 +708,7 @@
       "roadmap": "ロードマップ",
       "source": "ソースコード",
       "builtBy": "開発者",
-      "legal": "EchoVaultはMITライセンスで提供される無料のソフトウェアで、無保証です。",
+      "legal": "EchoVaultはGNU一般公衆利用許諾書（GPL）バージョン3以降で提供される無料のソフトウェアで、無保証です。",
       "diagnostics": {
         "title": "診断情報",
         "engine": "エンジン",

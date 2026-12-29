@@ -708,7 +708,7 @@
       "roadmap": "Roadmap",
       "source": "Source code",
       "builtBy": "Built by",
-      "legal": "EchoVault is free software under the MIT License and comes with no warranty.",
+      "legal": "EchoVault is free software under the GNU General Public License v3 or later and comes with no warranty.",
       "diagnostics": {
         "title": "Diagnostics",
         "engine": "Engine",
