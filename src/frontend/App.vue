@@ -6,6 +6,7 @@
       <AmbientBackground />
       <SideNav />
       <main class="content-area">
+        <SourceTabs v-if="onSource" />
         <router-view v-slot="{ Component }">
           <Transition name="route" mode="out-in">
             <KeepAlive include="AppleMusicView,SearchResults">
@@ -42,6 +43,7 @@ import { ref, computed, onMounted, onUnmounted } from "vue"
 import { useRouter, useRoute } from "vue-router"
 import TopBar from "./components/TopBar.vue"
 import SideNav from "./components/SideNav.vue"
+import SourceTabs from "./components/SourceTabs.vue"
 import PlayerBar from "./components/PlayerBar.vue"
 import RightPanel from "./components/RightPanel.vue"
 import AmbientBackground from "./components/AmbientBackground.vue"
@@ -75,6 +77,7 @@ useAccentStore()
 useDynamicColorStore()
 const router = useRouter()
 const route = useRoute()
+const onSource = computed(() => /^\/(source\/|youtube$|apple$)/.test(route.path))
 // Screens that list tracks remount (and so refetch) when files change on disk.
 const libraryVersion = ref(0)
 const libraryKey = computed(() =>

@@ -2,7 +2,7 @@
   <div class="apple-page">
     <PageHeader v-if="!detail" :title="t('apple.title')" :meta="metaLine">
       <template v-if="appleStore.signedIn" #actions>
-        <Tabs :model-value="activeTab" :items="tabItems" @update:model-value="selectTab" />
+        <Tabs variant="underline" :model-value="activeTab" :items="tabItems" @update:model-value="selectTab" />
       </template>
     </PageHeader>
 

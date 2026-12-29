@@ -1,5 +1,5 @@
 <template>
-  <div class="tabs" role="tablist" :style="indicatorStyle">
+  <div class="tabs" :class="variant" role="tablist" :style="indicatorStyle">
     <button
       v-for="item in items"
       :key="item.id"
@@ -23,6 +23,7 @@ import { computed, nextTick, onMounted, ref, watch } from "vue"
 const props = defineProps({
   modelValue: { type: String, required: true },
   items: { type: Array, required: true }, // [{ id, label }]
+  variant: { type: String, default: "pill" }, // "underline" for a second row under other tabs
 })
 const emit = defineEmits(["update:modelValue"])
 
@@ -92,5 +93,25 @@ function onKey(e, id) {
   box-shadow: var(--shadow-raised);
   transform: translateX(var(--ind-x));
   transition: transform var(--dur-base) var(--ease-spring), width var(--dur-base) var(--ease-spring);
+}
+
+.tabs.underline {
+  gap: var(--space-4);
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.underline .tab {
+  padding-inline: 0;
+}
+
+.underline .indicator {
+  top: auto;
+  bottom: 0;
+  height: 2px;
+  background: var(--text-primary);
+  box-shadow: none;
 }
 </style>

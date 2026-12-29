@@ -1,12 +1,13 @@
 <template>
   <div class="source-view">
     <PageHeader :title="title" :meta="meta">
-      <template v-if="source?.capabilities.includes('sync')" #actions>
-        <BaseButton size="sm" :loading="source.status === 'syncing'" @click="sources.sync(Number(source.id))">{{ t("sources.syncNow") }}</BaseButton>
+      <template v-if="id === 'local' || source?.capabilities.includes('sync')" #actions>
+        <BaseButton v-if="id === 'local'" size="sm" @click="router.push('/media')">{{ t("nav.media") }}</BaseButton>
+        <BaseButton v-else size="sm" :loading="source.status === 'syncing'" @click="sources.sync(Number(source.id))">{{ t("sources.syncNow") }}</BaseButton>
       </template>
     </PageHeader>
 
-    <Tabs v-model="tab" :items="tabs" />
+    <Tabs v-model="tab" :items="tabs" variant="underline" class="source-sections" />
 
     <p v-if="loaded && !tracks.length" class="empty">{{ t("sources.empty") }}</p>
 
@@ -135,6 +136,10 @@ watch(
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+.source-sections {
+  align-self: flex-start;
 }
 
 .grid {
