@@ -33,10 +33,13 @@ export const isYouTubePath = (filePath) => typeof filePath === "string" && fileP
 export const youtubeStreamUrl = (filePath) =>
   `echovault-audio://youtube/${encodeURIComponent(filePath.slice("youtube://".length))}`
 
-// Apple, server and YouTube songs are not files: nothing that reads the disk applies.
+// Spotify songs are addressed by their own URI behind spotify://.
+export const isSpotifyPath = (filePath) => typeof filePath === "string" && filePath.startsWith("spotify://")
+
+// Apple, server, YouTube and Spotify songs are not files: nothing that reads the disk applies.
 export const isRemotePath = (filePath) =>
   typeof filePath === "string" &&
-  (filePath.startsWith("apple://") || isServerPath(filePath) || isYouTubePath(filePath))
+  (filePath.startsWith("apple://") || isServerPath(filePath) || isYouTubePath(filePath) || isSpotifyPath(filePath))
 
 // The artist a listen is credited to: the first of a list. Tags join them with
 // ";", YouTube with " • ". Commas and "&" stay, since band names contain them.

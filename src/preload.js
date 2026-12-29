@@ -280,6 +280,17 @@ contextBridge.exposeInMainWorld("api", {
     },
   },
 
+  // Spotify (see src/backend/spotify/ipc.js)
+  spotify: {
+    available: () => ipcRenderer.invoke("spotify:available"),
+    call: (cmd, arg) => ipcRenderer.invoke("spotify:call", cmd, arg),
+    signOut: () => ipcRenderer.invoke("spotify:sign-out"),
+    onEvent: (callback) => {
+      const listener = (_e, event) => callback(event)
+      ipcRenderer.on("spotify:event", listener)
+      return () => ipcRenderer.removeListener("spotify:event", listener)
+    },
+  },
   // YouTube Music (see src/backend/youtube/ipc.js)
   youtube: {
     search: (query) => ipcRenderer.invoke("youtube:search", query),

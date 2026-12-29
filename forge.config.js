@@ -20,7 +20,7 @@ module.exports = {
     // onnx/ is dev-only tooling + the committed model + local build binaries — the
     // AI enhancer downloads its own binary/model into userData/enhancer at runtime
     // (see downloader.js), so none of onnx/ should ship inside the packaged app.
-    ignore: [/node_modules\/(?!(better-sqlite3|bindings|file-uri-to-path)\/)/, /(^|[\\/])onnx[\\/]/],
+    ignore: [/^\/spotify\//, /node_modules\/(?!(better-sqlite3|bindings|file-uri-to-path)\/)/, /(^|[\\/])onnx[\\/]/],
     extraResource: ["./resources/engine"],
   },
   hooks: {

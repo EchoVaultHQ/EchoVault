@@ -7,8 +7,10 @@ import { useAppleStore } from "./apple.js"
 export const useSourcesStore = defineStore("sources", () => {
   const servers = ref([])
   let listening = false
+  const spotifyAvailable = ref(false)
 
   async function load() {
+    window.api.spotify?.available().then((found) => (spotifyAvailable.value = found))
     if (!window.api.servers) return
     if (!listening) {
       listening = true
@@ -47,6 +49,10 @@ export const useSourcesStore = defineStore("sources", () => {
     })),
     // Always there: searching and playing need no account.
     { id: "youtube", type: "youtube", name: "YouTube Music", icon: "youtube", status: "ok", capabilities: [], view: "/youtube" },
+    // only where the Spotify helper has been built
+    ...(spotifyAvailable.value
+      ? [{ id: "spotify", type: "spotify", name: "Spotify", icon: "spotify", status: "ok", capabilities: [], view: "/spotify" }]
+      : []),
     ...(useAppleStore().signedIn
       ? [{ id: "apple", type: "apple", name: "Apple Music", icon: "apple", status: "ok", capabilities: [], view: "/apple" }]
       : []),

@@ -6,6 +6,7 @@
   "main": ".vite/build/main.cjs",
   "scripts": {
     "prestart": "node scripts/fetch-engine.mjs",
+    "spotify:build": "cargo build --release --manifest-path spotify/Cargo.toml",
     "start": "electron-forge start",
     "package": "electron-forge package",
     "make": "electron-forge make",

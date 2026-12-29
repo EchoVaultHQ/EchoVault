@@ -321,7 +321,7 @@
         }
       },
       "title": "連携サービス",
-      "description": "オンライン検索とスクロブル。オンにするまで何も送信されません。",
+      "description": "オンライン検索、サービス、scrobblingの設定です。",
       "all": "すべてのコネクター",
       "services": "サービス",
       "tools": "ツール",
@@ -1409,5 +1409,20 @@
     "moreAlbums": "{range}の他{n}枚",
     "timeline": "発売年別のアルバム",
     "noYears": "ライブラリに発売年の情報がありません"
+  },
+  "spotify": {
+    "signIn": "Spotifyでサインイン",
+    "signOut": "サインアウト",
+    "signingIn": "ブラウザでサインインを完了してください…",
+    "hint": "SpotifyはPremiumアカウントが必要です。非公式クライアントのため、Spotifyの利用規約に反し、アカウントが停止される可能性があります。",
+    "search": "Spotifyを検索",
+    "liked": "お気に入りの曲",
+    "playlists": "プレイリスト",
+    "results": "検索結果",
+    "back": "戻る",
+    "loading": "読み込み中…",
+    "empty": "何もありません",
+    "premium": "SpotifyはPremiumアカウントでのみ再生できます。",
+    "failed": "Spotifyに接続できませんでした。もう一度お試しください。"
   }
 }

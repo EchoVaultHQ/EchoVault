@@ -161,6 +161,10 @@ Sign in under **Settings → Connectors → Apple Music**. You sign in on Apple'
 
 The Map and Stats pages also count the Apple Music and YouTube Music songs you play; that list stays on your computer, in `sonic-analytics.db`.
 
+## Spotify (experimental)
+
+Needs a Premium account and a Rust toolchain; installers don't include it yet. Run `npm run spotify:build`, then start the app: a Spotify tab appears under Sources. It is an unofficial client built on [librespot](https://github.com/librespot-org/librespot), which is against Spotify's terms, so the account could be suspended. Sound goes straight from the helper to your output device: no equalizer or output settings.
+
 ## Privacy
 
 - **Artist countries are looked up by default.** To place artists on the map, EchoVault sends artist names, and nothing else, to [Wikidata](https://www.wikidata.org) and [MusicBrainz](https://musicbrainz.org) to find their country and genres. Neither needs an account or key. You can switch this off in Settings.

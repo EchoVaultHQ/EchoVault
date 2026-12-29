@@ -53,7 +53,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from "vue"
+import { computed, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { ChevronRight, Terminal } from "@lucide/vue"
 import BrandMark from "../ui/BrandMark.vue"
@@ -69,6 +69,7 @@ import LastfmCard from "./LastfmCard.vue"
 import AppleMusicCard from "./AppleMusicCard.vue"
 import CliCard from "./CliCard.vue"
 import YouTubeCard from "./YouTubeCard.vue"
+import SpotifyCard from "./SpotifyCard.vue"
 import { useYouTubeAccount } from "../../utils/useYouTubeAccount.js"
 import ServerCard from "./ServerCard.vue"
 import { useSourcesStore } from "../../store/sources.js"
@@ -80,6 +81,8 @@ const apple = useAppleStore()
 const cli = ref(null)
 const youtube = useYouTubeAccount()
 const sourcesStore = useSourcesStore()
+// null until the helper is found; no tile without it
+const spotify = ref(null)
 
 function serverTile(type) {
   const server = sourcesStore.servers.find((s) => s.type === type)
@@ -102,9 +105,23 @@ function serverTile(type) {
   }
 }
 
+async function loadSpotify() {
+  try {
+    if (await window.api.spotify?.available()) {
+      spotify.value = { signedIn: Boolean((await window.api.spotify.call("status")).data?.signedIn) }
+    }
+  } catch (err) {
+    window.api?.warn?.(`connectors :: spotify status failed: ${err?.message || err}`)
+  }
+}
+
+// signing in or out happens on the card, so read it again on the way back
+watch(view, (now) => !now && loadSpotify())
+
 onMounted(async () => {
   lastfm.fetchStatus()
   youtube.refresh()
+  loadSpotify()
   sourcesStore.load().catch((err) => window.api?.warn?.(`connectors :: server list failed: ${err?.message || err}`))
   apple.fetchStatus().catch((err) => window.api?.warn?.(`connectors :: apple status failed: ${err?.message || err}`))
   try {
@@ -150,6 +167,16 @@ const groups = computed(() => [
         on: youtube.signedIn.value,
         status: t(youtube.signedIn.value ? "settings.connectors.youtube.signedInStatus" : "settings.connectors.youtube.guestStatus"),
       },
+      ...(spotify.value
+        ? [{
+            id: "spotify",
+            name: "Spotify",
+            brand: "spotify",
+            view: SpotifyCard,
+            on: spotify.value.signedIn,
+            status: t(spotify.value.signedIn ? "settings.connectors.youtube.signedInStatus" : "settings.connectors.notConnected"),
+          }]
+        : []),
     ],
   },
   {

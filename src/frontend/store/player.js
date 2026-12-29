@@ -7,8 +7,9 @@ import { EQ_BANDS, EQ_PRESETS, MAX_USER_PRESETS } from "../utils/eqPresets.js"
 import { WebAudioBackend } from "../audio/WebAudioBackend.js"
 import { EngineBackend } from "../audio/EngineBackend.js"
 import { AppleEmeBackend } from "../audio/AppleEmeBackend.js"
+import { SpotifyBackend } from "../audio/SpotifyBackend.js"
 import { isAppleCatalogPath } from "../utils/audioFormat.js"
-import { isRemotePath, isServerPath, isYouTubePath, needsConversion } from "../utils/sourcePath.js"
+import { isRemotePath, isServerPath, isSpotifyPath, isYouTubePath, needsConversion } from "../utils/sourcePath.js"
 import { describePlaybackFailure, mediaErrorLabel } from "../utils/playbackErrors.js"
 import { filterEngineDevices } from "../utils/engineDevices.js"
 
@@ -101,6 +102,8 @@ let backend = webBackend
 // waits here, without touching the persisted `playbackEngine` preference.
 let parkedBackend = null
 let appleBackend = null
+// Spotify's helper process makes its own sound, so it borrows playback the same way.
+let spotifyBackend = null
 // The backend that device and output-mode choices belong to: the chosen one,
 // because the list the user picks from is its own (the engine's ids mean
 // nothing to `setSinkId`).
@@ -347,6 +350,8 @@ export const usePlayerStore = defineStore("player", {
       let next = chosen
       if (isAppleCatalogPath(filePath)) {
         next = appleBackend ??= new AppleEmeBackend({ volume: this.volume })
+      } else if (isSpotifyPath(filePath)) {
+        next = spotifyBackend ??= new SpotifyBackend({ volume: this.volume })
       } else if (isRemotePath(filePath)) {
         next = webBackend
       }
@@ -355,6 +360,7 @@ export const usePlayerStore = defineStore("player", {
       backend.onError(null)
       backend.pause()
       if (backend === appleBackend) appleBackend.dispose()
+      if (backend === spotifyBackend) spotifyBackend.dispose()
       backend = next
       parkedBackend = next === chosen ? null : chosen
       this.streamOnWebBackend = parkedBackend !== null && parkedBackend !== webBackend
@@ -1131,7 +1137,9 @@ export const usePlayerStore = defineStore("player", {
         window.api.showToast?.(
           isServerPath(this.currentTrack?.file_path)
             ? "Server songs use Chromium audio only. Play a local track to switch to the native engine."
-            : isYouTubePath(this.currentTrack?.file_path)
+            : isSpotifyPath(this.currentTrack?.file_path)
+              ? "Spotify plays through its own player. Play a local track to switch to the native engine."
+              : isYouTubePath(this.currentTrack?.file_path)
               ? "YouTube Music uses Chromium audio only. Play a local track to switch to the native engine."
               : "Apple Music currently uses Chromium audio only. Play a local track to switch to the native engine.",
           "info"
@@ -1339,7 +1347,7 @@ export const usePlayerStore = defineStore("player", {
           if (lyricsId && window.api.apple?.getLyrics) {
             lyrics = await window.api.apple.getLyrics(lyricsId)
           }
-        } else if (this.currentTrack.source === "youtube") {
+        } else if (this.currentTrack.source === "youtube" || this.currentTrack.source === "spotify") {
           // No file to read: the lookup goes by name.
           const { title, artist, album, duration } = this.currentTrack
           lyrics = await window.api.youtube.lyrics({ title, artist, album, duration }, { fetchOnline })

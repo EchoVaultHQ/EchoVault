@@ -14,6 +14,7 @@ import SearchResults from "../components/SearchResults.vue"
 import EnhanceStudio from "../components/EnhanceStudio.vue"
 import SettingsPage from "../components/settings/SettingsPage.vue"
 import YouTubeView from "../components/YouTubeView.vue"
+import SpotifyView from "../components/SpotifyView.vue"
 import AppleMusicView from "../components/AppleMusicView.vue"
 import SourceView from "../components/SourceView.vue"
 
@@ -35,6 +36,7 @@ const routes = [
   { path: "/settings", component: SettingsPage },
   { path: "/apple", component: AppleMusicView },
   { path: "/youtube", component: YouTubeView },
+  { path: "/spotify", component: SpotifyView },
   { path: "/source/:id", component: SourceView },
 ]
 

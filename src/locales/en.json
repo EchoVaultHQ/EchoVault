@@ -321,7 +321,7 @@
         }
       },
       "title": "Connectors",
-      "description": "Online lookups and scrobbling. Nothing is sent until you turn it on.",
+      "description": "Online lookups, services and scrobbling.",
       "all": "All connectors",
       "services": "Services",
       "tools": "Tools",
@@ -1409,5 +1409,20 @@
     "moreAlbums": "{n} more from {range}",
     "timeline": "Albums by release year",
     "noYears": "No release years in your library"
+  },
+  "spotify": {
+    "signIn": "Sign in with Spotify",
+    "signOut": "Sign out",
+    "signingIn": "Finish signing in in your browser…",
+    "hint": "Spotify needs a Premium account. This is an unofficial client: it is against Spotify's terms and your account could be suspended.",
+    "search": "Search Spotify",
+    "liked": "Liked Songs",
+    "playlists": "Playlists",
+    "results": "Results",
+    "back": "Back",
+    "loading": "Loading…",
+    "empty": "Nothing here",
+    "premium": "Spotify only plays for Premium accounts.",
+    "failed": "Couldn't reach Spotify. Try again."
   }
 }
