@@ -470,7 +470,6 @@ onBeforeUnmount(() => clearInterval(tick))
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-6, 24px) var(--space-8, 32px);
   min-width: 0;
 }
 .media-page :deep(.page-header) {

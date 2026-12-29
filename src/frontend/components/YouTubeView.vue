@@ -1,6 +1,5 @@
 <template>
   <div class="youtube-view">
-    <BackLink v-if="open || artistId" @click="back">{{ t("youtube.title") }}</BackLink>
     <!-- an artist: photo, name and what to do, together -->
     <header v-if="artistId && artist" class="yt-hero">
       <Cover class="yt-hero-art" :src="artist.cover || ''" :alt="artist.title" :size="180" radius="full" />
@@ -118,7 +117,6 @@ import { Heart, Plus } from "@lucide/vue"
 import PageHeader from "./ui/PageHeader.vue"
 import Cover from "./ui/Cover.vue"
 import BaseButton from "./ui/BaseButton.vue"
-import BackLink from "./ui/BackLink.vue"
 import PromptDialog from "./ui/PromptDialog.vue"
 import { useYouTubeLibrary } from "../store/youtubeLibrary.js"
 import Shelf from "./ui/Shelf.vue"
@@ -139,7 +137,6 @@ const open = computed(() =>
   route.query.list ? { id: String(route.query.list), kind: String(route.query.kind), title: String(route.query.title || "") } : null
 )
 const show = (item, kind) => router.push({ query: { list: item.id, kind, title: item.title } })
-const back = () => router.push({ query: {} })
 
 const tracks = ref([])
 const loading = ref(false)

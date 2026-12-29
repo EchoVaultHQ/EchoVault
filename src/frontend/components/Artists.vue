@@ -93,7 +93,7 @@
           v-else
           :tracks="shownTracks"
           :currentTrack="player.currentTrack"
-          :formatDuration="formatDuration"
+          :formatDuration="formatTime"
           @select="playCurrentTrack"
         />
       </template>
@@ -230,7 +230,7 @@ import { useSearchStore } from "../store/search.js"
 import { usePlayerStore } from "../store/player.js"
 import { usePlaylistPickerStore } from "../store/playlistPicker.js"
 import { attachCoverUrl } from "../utils/trackFormat.js"
-import { formatTotalDuration } from "../utils/playerUtils.js"
+import { formatTime, formatTotalDuration } from "../utils/playerUtils.js"
 import {
   SORT_KEYS,
   artistFacts,
@@ -430,14 +430,6 @@ const heroMeta = computed(() => {
   if (f.tier) parts.push(t(`artists.tier.${f.tier}`))
   return parts.join(" · ")
 })
-
-function formatDuration(seconds) {
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  if (m > 0 && s > 0) return t("artists.duration.minSec", { m, s })
-  if (m > 0) return t("artists.duration.min", { m })
-  return t("artists.duration.sec", { s })
-}
 
 function clearSearch() {
   search.setQuery("")
@@ -802,6 +794,7 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
   gap: var(--space-3);
   margin: 0;
+  padding: 0;
   list-style: none;
 }
 

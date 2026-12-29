@@ -97,10 +97,6 @@ watch(
   animation: fade-in var(--dur-slow) var(--ease-out) both;
 }
 
-/* No faint grid overlay behind the hero (the shared glow-hero draws one in ::after). */
-.apple-hero.glow-hero::after {
-  display: none;
-}
 
 .hero-cover {
   flex: none;

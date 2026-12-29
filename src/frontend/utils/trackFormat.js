@@ -10,19 +10,3 @@ export function attachCoverUrl(track) {
 
   return { ...track, coverDataUrl: url }
 }
-
-export function formatDurationVerbose(seconds) {
-  const mins = Math.floor(seconds / 60)
-  const secs = Math.floor(seconds % 60)
-
-  const minLabel = mins === 1 ? "min" : "mins"
-  const secLabel = secs === 1 ? "sec" : "secs"
-
-  if (mins > 0 && secs > 0) {
-    return `${mins} ${minLabel} ${secs} ${secLabel}`
-  } else if (mins > 0) {
-    return `${mins} ${minLabel}`
-  } else {
-    return `${secs} ${secLabel}`
-  }
-}

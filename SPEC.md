@@ -152,7 +152,8 @@ EchoVault/
 - **`chokidar`** — local filesystem watching only.
 - **`echovault-cli`** — directory is an empty placeholder (`.gitkeep` only) in this repo. `docs/index.html` advertises it as a separate Python TUI published on PyPI as `EchoVault-CLI` (`pip install EchoVault-CLI`). **(assumption)**: if/when implemented, it would need to read the same `sonicbox.db` SQLite file or some other bridge — nothing in this repo defines that interface; git history references a CLI commit not present in this tree.
 - **`docs/`** — static marketing/landing page (plain HTML/CSS/JS, loads Lucide icons from a CDN), not built or served by the Electron app; appears intended for separate hosting (e.g. GitHub Pages).
-- **No auth, no remote APIs, no analytics/telemetry found.**
+- **Remote APIs** are used for features the user turns on or can turn off: update checks, online lyrics, Last.fm, Apple Music, YouTube Music, music servers, downloads for Enhance Studio and the engine, and (opt-in) artist-country lookup on Wikidata and MusicBrainz.
+- **No telemetry is sent.** The Map and Stats pages are worked out on this computer, in `userData/sonic-analytics.db`.
 
 ## Configuration & Environment
 

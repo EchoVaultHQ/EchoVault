@@ -41,6 +41,8 @@
 
 ## Recent Fixes
 
+- Added: Map page showing your library by the country of each artist, as a flat map or a 3D globe; click a country to play it. Country lookup on Wikidata and MusicBrainz is opt-in
+- Added: Stats page with a library summary, a genre map and an album timeline
 - Upgrade: Immersive Mode redesigned to match the reference mockup — new header (collapse, quick equalizer shortcut, exit), like button moved under the track title, queue/more-options controls added to the bottom bar, shuffle and repeat now flank previous/play/next, and the background now bleeds the album art toward the right edge instead of a fully blurred+vignetted fill (9a6d7aa)
 - Added: Esc key exits Immersive Mode (9a6d7aa)
 - Upgrade: Player bar redesigned into a floating rounded pill with an integrated progress bar, crisper icon set, and shuffle/repeat grouped together with previous/play/next (c8691d8)

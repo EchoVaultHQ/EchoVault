@@ -304,6 +304,12 @@ export const usePlayerStore = defineStore("player", {
     // Stats for a track that has actually started playing (first play or a
     // repeat-one replay): Last.fm now-playing and the play count.
     async reportPlayStarted(track) {
+      // Streamed songs have no library row, so the Map and Stats pages are told.
+      if (track.source === "apple" || track.source === "youtube") {
+        // a plain copy: IPC cannot send the store's proxies
+        window.api.analytics?.played(JSON.parse(JSON.stringify(track)))?.catch(() => {})
+      }
+
       // Last.fm now-playing update (fire-and-forget, no-op if not connected)
       if (track.artist && track.title) {
         window.api.lastfmNowPlaying({

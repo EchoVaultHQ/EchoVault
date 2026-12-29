@@ -21,8 +21,8 @@ export function formatTotalDuration(seconds) {
   const totalMinutes = Math.round(seconds / 60)
   const hours = Math.floor(totalMinutes / 60)
   const minutes = totalMinutes % 60
-  if (hours === 0) return `${minutes}m`
-  return `${hours}h ${minutes}m`
+  if (hours === 0) return `${minutes} min`
+  return `${hours} h ${minutes} min`
 }
 
 // Volume Control

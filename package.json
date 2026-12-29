@@ -2,7 +2,7 @@
   "name": "echovault",
   "productName": "EchoVault",
   "version": "2.10.12-beta",
-  "description": "A modern music player for lossless audio formats",
+  "description": "One music player for all your music",
   "main": ".vite/build/main.cjs",
   "scripts": {
     "prestart": "node scripts/fetch-engine.mjs",
@@ -59,6 +59,7 @@
     "electron-squirrel-startup": "^1.0.1",
     "music-metadata": "^13.5.1",
     "pinia": "^4.1.0",
+    "three": "^0.188.0",
     "vue": "^3.5.47",
     "vue-i18n": "^11.5.0",
     "vue-router": "^5.7.1",

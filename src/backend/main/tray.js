@@ -11,12 +11,19 @@ function coverIcon(coverPath) {
   return img.isEmpty() ? undefined : img.resize({ width: 16, height: 16 })
 }
 
+// a menu is as wide as its longest line, so long titles and credits are cut
+const MAX_LABEL = 36
+function clip(text) {
+  const chars = Array.from(text) // by character, so an emoji is never split
+  return chars.length > MAX_LABEL ? `${chars.slice(0, MAX_LABEL - 1).join("").trimEnd()}…` : text
+}
+
 function buildMenu(mainWindow, nowPlaying) {
   const { title, artist, isPlaying, shuffleEnabled, cover } = nowPlaying
-  const nowPlayingLabel = title ? `${title} — ${artist || "Unknown artist"}` : "Nothing playing"
 
   return Menu.buildFromTemplate([
-    { label: nowPlayingLabel, enabled: false, icon: coverIcon(cover) },
+    { label: clip(title || "Nothing playing"), enabled: false, icon: coverIcon(cover) },
+    ...(title ? [{ label: clip(artist || "Unknown artist"), enabled: false }] : []),
     { type: "separator" },
     {
       label: isPlaying ? "Pause" : "Play",

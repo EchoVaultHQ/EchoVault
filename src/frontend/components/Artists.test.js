@@ -263,7 +263,7 @@ describe("Artists.vue: detail", () => {
     expect(wrapper.find(".artist-name").text()).toBe("Nina")
     expect(window.api.getTracksByArtist).toHaveBeenCalledWith(2)
     expect(wrapper.text()).toContain("S1")
-    expect(wrapper.find(".artist-meta").text()).toBe("1 album · 1 track · 1m · Lossy")
+    expect(wrapper.find(".artist-meta").text()).toBe("1 album · 1 track · 1 min · Lossy")
   })
 
   it("lists the artist's albums above the tracks and opens one", async () => {

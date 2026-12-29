@@ -255,7 +255,6 @@ const reasonText = (code) => (te(`enhanceStudio.reasons.${code}`) ? t(`enhanceSt
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-6, 24px) var(--space-8, 32px);
   min-width: 0;
 }
 .enhance-studio :deep(.page-header) {

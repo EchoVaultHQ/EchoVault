@@ -88,6 +88,8 @@ onBeforeUnmount(() => observer?.disconnect())
 
 <style scoped>
 .shelf {
+  /* cards pad their art: bleed by that much so art and titles sit on the page's edge */
+  margin-inline: calc(-1 * var(--space-3));
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

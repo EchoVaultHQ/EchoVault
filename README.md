@@ -137,7 +137,7 @@ On a Mac, use `⌘` in place of `Ctrl`. You can change these in Settings.
 FLAC, WAV, MP3, M4A/AAC, OGG and Opus. Apple Lossless (ALAC) needs the native audio engine.
 
 **Does it need the internet?**<br>
-Not for your own music. It goes online to check for updates, to look up lyrics (you can turn this off), and for features you choose to use: Last.fm, Apple Music, and the one-time downloads for Enhance Studio and the native engine.
+Not for your own music. It goes online to check for updates, to look up lyrics (you can turn this off), and for features you choose to use: Last.fm, Apple Music, artist countries on the Map page (off until you turn it on), and the one-time downloads for Enhance Studio and the native engine.
 
 **Does it change my music files?**<br>
 No. The only things it writes are lyrics files (`.lrc`) saved next to a song, and the new FLAC copies made by Enhance Studio.
@@ -158,6 +158,12 @@ No. The only things it writes are lyrics files (`.lrc`) saved next to a song, an
 Sign in under **Settings → Connectors → Apple Music**. You sign in on Apple's own page. The first launch needs an internet connection so the Widevine component can install. EchoVault isn't affiliated with or endorsed by Apple.
 
 </details>
+
+The Map and Stats pages also count the Apple Music and YouTube Music songs you play; that list stays on your computer, in `sonic-analytics.db`.
+
+## Privacy
+
+- **Placing artists on the map is opt-in.** Only after you switch it on does EchoVault send artist names, and nothing else, to [Wikidata](https://www.wikidata.org) and [MusicBrainz](https://musicbrainz.org) to find their country and genres. Neither needs an account or key.
 
 ## Command line
 

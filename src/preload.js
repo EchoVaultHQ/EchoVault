@@ -120,6 +120,20 @@ contextBridge.exposeInMainWorld("api", {
     )
   },
 
+  // Map and Stats pages (see src/backend/analytics/ipc.js)
+  analytics: {
+    library: () => ipcRenderer.invoke("analytics:library"),
+    artistCountry: (artist, filePath) => ipcRenderer.invoke("analytics:artist-country", artist, filePath),
+    played: (track) => ipcRenderer.invoke("analytics:played", track),
+    libraryStatus: () => ipcRenderer.invoke("analytics:library-status"),
+    setLookup: (on) => ipcRenderer.invoke("analytics:set-lookup", on),
+    onUpdated: (cb) => {
+      const handler = () => cb()
+      ipcRenderer.on("analytics:updated", handler)
+      return () => ipcRenderer.removeListener("analytics:updated", handler)
+    },
+  },
+
   // Play count APIs
   incrementPlayCount: (trackId) =>
     ipcRenderer.invoke("increment-play-count", trackId),
