@@ -46,6 +46,23 @@
       <span class="rail-divider" aria-hidden="true"></span>
 
       <ul class="nav-group" role="list">
+        <li>
+          <router-link
+            :to="sourcesStore.entry"
+            class="nav-item"
+            :class="{ active: onSources }"
+            data-tour="folders"
+            :aria-label="sourcesItem.label"
+            :aria-current="onSources ? 'page' : undefined"
+            @mouseenter="hoverTip($event, sourcesItem.tip)"
+            @mouseleave="hideTip"
+            @focus="focusTip($event, sourcesItem.tip)"
+            @blur="hideTip"
+          >
+            <Layers class="nav-icon" :size="20" aria-hidden="true" />
+            <span v-if="sourcesItem.busy" class="status-dot" aria-hidden="true"></span>
+          </router-link>
+        </li>
         <li v-for="item in panelItems" :key="item.id">
           <button
             type="button"
@@ -75,34 +92,12 @@
         ref="panelEl"
         class="rail-panel"
         role="dialog"
-        :aria-label="panel === 'sources' ? t('sources.nav') : t('nav.playlists')"
+        :aria-label="t('nav.playlists')"
         :style="{ top: panelTop + 'px' }"
         @keydown="onPanelKey"
       >
-        <template v-if="panel === 'sources'">
-          <header class="panel-head"><h2>{{ t("sources.nav") }}</h2></header>
-          <ul class="panel-list" role="list">
-            <li v-for="row in sourceRows" :key="row.to" class="panel-row">
-              <router-link :to="row.to" class="source-row panel-link" @click="closePanel()">
-                <span class="panel-art">
-                  <component :is="row.icon" v-bind="row.iconProps" :size="20" aria-hidden="true" />
-                </span>
-                <span class="panel-text">
-                  <span class="panel-name">{{ row.label }}</span>
-                  <span class="panel-meta">{{ row.meta }}</span>
-                </span>
-              </router-link>
-              <router-link v-if="row.id === 'local'" to="/media" class="panel-action" :aria-label="t('nav.media')" :title="t('nav.media')" @click="closePanel()">
-                <FolderCog :size="18" aria-hidden="true" />
-              </router-link>
-            </li>
-          </ul>
-          <router-link class="panel-foot" :to="{ path: '/settings', query: { tab: 'connectors' } }" @click="closePanel()">
-            <Plus :size="16" aria-hidden="true" />{{ t("sources.connect") }}
-          </router-link>
-        </template>
 
-        <template v-else>
+        <template v-if="panel === 'playlists'">
           <header class="panel-head">
             <h2>{{ t("nav.playlists") }}</h2>
             <router-link to="/playlists" @click="closePanel()">{{ t("sources.seeAll") }}</router-link>
@@ -220,14 +215,13 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
-import { Home, Music, User, Library, ListMusic, FolderCog, Heart, Sparkles, Plus, RotateCcw, HardDrive, Cable, Globe, ChartPie } from "@lucide/vue"
+import { Home, Music, User, Library, ListMusic, Heart, Sparkles, Plus, RotateCcw, Layers, Globe, ChartPie } from "@lucide/vue"
 import { usePlaylistsStore, saveOn } from "../store/playlists.js"
 import { usePlayerStore } from "../store/player.js"
 import { useShortcutsStore } from "../store/shortcuts.js"
 import { useEnhanceQueueStore } from "../store/enhanceQueue.js"
 import { useLibraryScanStore } from "../store/libraryScan.js"
 import { useSourcesStore } from "../store/sources.js"
-import { useAppleStore } from "../store/apple.js"
 import { formatCombo } from "../utils/keyCombo.js"
 import Cover from "./ui/Cover.vue"
 import BrandMark from "./ui/BrandMark.vue"
@@ -244,8 +238,8 @@ const libraryScan = useLibraryScanStore()
 const { playlists } = storeToRefs(playlistsStore)
 
 // ---- destinations ---------------------------------------------------------------
-// The rail keeps one size however many sources and playlists there are: those two
-// open as panels beside it.
+// The rail keeps one size however many sources and playlists there are: sources are
+// tabs on their own page, and playlists open as a panel beside it.
 const browseItems = [
   { to: "/", labelKey: "nav.home", icon: Home, action: "goToHome" },
   { to: "/songs", labelKey: "nav.allSongs", icon: Music, action: "goToSongs" },
@@ -260,46 +254,17 @@ const toolItems = [
 
 const sourcesStore = useSourcesStore()
 sourcesStore.load().catch((err) => window.api?.warn?.(`side nav :: sources failed: ${err?.message || err}`))
-const appleStore = useAppleStore()
 
-const STATE_KEYS = { offline: "sources.offline", "signed-out": "sources.signedOut", syncing: "sources.syncing" }
-function sourceMeta(source) {
-  if (source.id === "local") return t("sources.onThisComputer")
-  if (source.id === "youtube") return t("youtube.meta")
-  if (STATE_KEYS[source.status]) return t(STATE_KEYS[source.status])
-  const count = sourcesStore.servers.find((s) => String(s.id) === source.id)?.songCount
-  return t("sources.count", { count: count ?? 0 })
-}
-// Apple Music is listed signed in or not: this is the way to its screen.
-const sourceRows = computed(() => [
-  ...sourcesStore.sources
-    .filter((s) => s.id !== "apple")
-    .map((s) => ({
-      id: s.id,
-      to: s.view ?? `/source/${s.id}`,
-      label: s.name || t("sources.local"),
-      meta: sourceMeta(s),
-      ...(s.id === "local" ? { icon: HardDrive } : { icon: BrandMark, iconProps: { type: s.type } }),
-    })),
-  {
-    id: "apple",
-    to: "/apple",
-    label: t("nav.apple"),
-    meta: t(appleStore.signedIn ? "sources.connected" : "settings.connectors.notConnected"),
-    icon: BrandMark,
-    iconProps: { type: "apple" },
-  },
-])
-
+const onSources = computed(() => ["/source", "/youtube", "/apple", "/media"].some(isActive))
+const sourcesItem = computed(() => {
+  const scanning = libraryScan.isScanning ? t("nav.mediaBusy") : ""
+  return {
+    busy: scanning || sourcesStore.servers.some((s) => s.status === "syncing"),
+    label: scanning ? `${t("sources.nav")}, ${scanning}` : t("sources.nav"),
+    tip: { name: t("sources.nav"), meta: scanning },
+  }
+})
 const panelItems = computed(() => [
-  {
-    id: "sources",
-    tour: "folders",
-    icon: Cable,
-    busy: libraryScan.isScanning || sourcesStore.servers.some((s) => s.status === "syncing"),
-    label: libraryScan.isScanning ? `${t("sources.nav")}, ${t("nav.mediaBusy")}` : t("sources.nav"),
-    tip: { name: t("sources.nav"), meta: libraryScan.isScanning ? t("nav.mediaBusy") : "" },
-  },
   { id: "playlists", tour: "library", icon: ListMusic, label: t("nav.playlists"), tip: { name: t("nav.playlists"), keys: keysFor("goToPlaylists") } },
 ])
 
@@ -317,7 +282,6 @@ const shownPlaylists = computed(() => {
 
 // The sliding chip follows the page; an open panel only tints its button.
 const activePanel = computed(() => {
-  if (["/source", "/youtube", "/apple", "/media"].some(isActive)) return "sources"
   return isActive("/playlists") ? "playlists" : null
 })
 
@@ -975,21 +939,6 @@ watch(() => [activePanel.value, t("nav.home")], () => nextTick(measure))
 .panel-meta {
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
-}
-
-.panel-action {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
-}
-
-.panel-action:hover {
-  background: var(--surface-3);
-  color: var(--text-primary);
 }
 
 .panel-foot {

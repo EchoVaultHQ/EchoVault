@@ -734,7 +734,7 @@
     },
     "folders": {
       "title": "Start with your folders",
-      "body": "Open Sources, then the folder button beside Local files, to point EchoVault at your collection. It picks up new files on its own."
+      "body": "Open Sources, then Library folders on the Local files tab, to point EchoVault at your collection. It picks up new files on its own."
     },
     "enhance": {
       "title": "Enhance Studio",

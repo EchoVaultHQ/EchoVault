@@ -52,5 +52,20 @@ export const useSourcesStore = defineStore("sources", () => {
       : []),
   ])
 
-  return { servers, sources, load, connect, disconnect, sync }
+  // The tabs of the Sources page. Apple Music is there signed in or not: this is the way to its screen.
+  const tabs = computed(() => [
+    ...sources.value.filter((s) => s.id !== "apple").map((s) => ({ ...s, to: s.view ?? `/source/${s.id}` })),
+    { id: "apple", type: "apple", name: "Apple Music", to: "/apple" },
+  ])
+
+  const LAST = "sources:last"
+  const last = ref(localStorage.getItem(LAST))
+  function remember(path) {
+    last.value = path
+    localStorage.setItem(LAST, path)
+  }
+  // where the rail button goes: the last source, unless it has since been removed
+  const entry = computed(() => (tabs.value.some((s) => s.to === last.value) ? last.value : "/source/local"))
+
+  return { servers, sources, tabs, entry, remember, load, connect, disconnect, sync }
 })

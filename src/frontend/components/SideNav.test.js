@@ -184,30 +184,24 @@ describe("SideNav playlists panel", () => {
   })
 })
 
-describe("SideNav sources panel", () => {
+describe("SideNav sources button", () => {
   beforeEach(() => {
     reset()
     window.api.getPlaylists.mockResolvedValue([])
   })
 
-  it("lists local files and Apple Music even with nothing connected", async () => {
+  const button = (wrapper) => wrapper.find('a[data-tour="folders"]')
+
+  it("goes straight to local files the first time", async () => {
     const { wrapper } = await mountNav()
-    await openPanel(wrapper, "sources")
-    const rows = wrapper.findAll(".source-row")
-    expect(rows.map((r) => r.attributes("href"))).toEqual(["#/source/local", "#/youtube", "#/apple"])
-    expect(rows[1].find(".brand-mark").exists()).toBe(true)
-    expect(rows[2].find(".brand-mark").exists()).toBe(true)
-    expect(wrapper.find('.rail-panel a[href="#/media"]').attributes("aria-label")).toBe("Library folders")
-    expect(wrapper.find(".rail-panel").text()).toContain("Connect a source")
+    expect(button(wrapper).attributes("href")).toBe("#/source/local")
   })
 
-  it("shows each server with its song count and state", async () => {
-    window.api.servers = { list: vi.fn(async () => [{ id: 2, type: "navidrome", name: "Home box", status: "ok", songCount: 388 }, { id: 3, type: "navidrome", name: "Away", status: "offline", songCount: 1 }]), onStatus: vi.fn() }
-    const { wrapper } = await mountNav()
-    await openPanel(wrapper, "sources")
-    const rows = wrapper.findAll(".source-row")
-    expect(rows.map((r) => r.attributes("href"))).toEqual(["#/source/local", "#/source/2", "#/source/3", "#/youtube", "#/apple"])
-    expect(rows[1].text()).toContain("388 songs")
-    expect(rows[2].text()).toContain("Offline")
+  it("comes back to the last source, unless it no longer exists", async () => {
+    localStorage.setItem("sources:last", "/youtube")
+    expect(button((await mountNav()).wrapper).attributes("href")).toBe("#/youtube")
+    setActivePinia(createPinia())
+    localStorage.setItem("sources:last", "/source/99")
+    expect(button((await mountNav()).wrapper).attributes("href")).toBe("#/source/local")
   })
 })
