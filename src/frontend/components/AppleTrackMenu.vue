@@ -26,7 +26,7 @@
       </template>
 
       <template v-else>
-        <button type="button" role="menuitem" class="item back" @click="view = 'main'; dupOf = null">
+        <button v-if="!playlistsOnly" type="button" role="menuitem" class="item back" @click="view = 'main'; dupOf = null">
           <ArrowLeft :size="16" aria-hidden="true" />
           <span class="label">{{ t("apple.addToPlaylist") }}</span>
         </button>
@@ -93,6 +93,8 @@ const props = defineProps({
   x: { type: Number, required: true },
   y: { type: Number, required: true },
   loved: { type: Boolean, default: false },
+  // Just the playlist list, opening upwards from (x, y): the player bar's button.
+  playlistsOnly: { type: Boolean, default: false },
 })
 const emit = defineEmits(["close", "queue", "love", "open-card"])
 
@@ -118,7 +120,7 @@ function clamp() {
   const h = el.offsetHeight
   pos.value = {
     x: Math.max(8, Math.min(props.x, window.innerWidth - w - 8)),
-    y: Math.max(8, Math.min(props.y, window.innerHeight - h - 8)),
+    y: Math.max(8, Math.min(props.playlistsOnly ? props.y - h : props.y, window.innerHeight - h - 8)),
   }
 }
 
@@ -264,7 +266,7 @@ async function copyLink() {
 function onKeydown(e) {
   if (e.key === "Escape") {
     e.stopPropagation()
-    if (view.value === "playlists") view.value = "main"
+    if (view.value === "playlists" && !props.playlistsOnly) view.value = "main"
     else emit("close")
     return
   }
@@ -285,6 +287,7 @@ onMounted(async () => {
   await nextTick()
   clamp()
   menuEl.value?.querySelector("[role='menuitem']")?.focus()
+  if (props.playlistsOnly) openPlaylists()
   document.addEventListener("mousedown", onOutside, true)
   document.addEventListener("scroll", onScroll, true)
   window.addEventListener("resize", onClose)

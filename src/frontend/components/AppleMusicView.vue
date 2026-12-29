@@ -317,15 +317,23 @@ const scroller = () => document.querySelector(".content-area")
 let savedScroll = 0
 let firstActivation = true
 
-function consumePending() {
+function consumePending({ fromOutside = true } = {}) {
   const card = appleStore.pendingCard
   if (!card) return
   appleStore.pendingCard = null
-  openCard(card, { fromOutside: true })
+  openCard(card, { fromOutside })
   savedScroll = 0
   const el = scroller()
   if (el) el.scrollTop = 0
 }
+
+// Asked for while already on this page (player bar): nothing re-activates it.
+watch(
+  () => appleStore.pendingCard,
+  () => {
+    if (route.path === "/apple") consumePending({ fromOutside: false })
+  }
+)
 
 onBeforeRouteLeave(() => {
   savedScroll = scroller()?.scrollTop || 0

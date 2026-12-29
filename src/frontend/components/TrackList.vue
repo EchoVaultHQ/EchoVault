@@ -189,7 +189,7 @@ import { useRouter } from "vue-router"
 import { useEnhanceStore } from "../store/enhance.js"
 import { useEnhanceQueueStore } from "../store/enhanceQueue.js"
 import { getEnhanceEligibility } from "../../shared/enhanceEligibility.js"
-import { isServerPath, parseServerPath } from "../utils/sourcePath.js"
+import { artistRoute, isServerPath, parseServerPath } from "../utils/sourcePath.js"
 import { useSourcesStore } from "../store/sources.js"
 import BrandMark from "./ui/BrandMark.vue"
 import { usePlayerStore } from "../store/player.js"
@@ -599,7 +599,7 @@ function buildMenuItems(track) {
       key: "go-artist",
       label: t("trackList.goToArtist"),
       icon: User,
-      onClick: () => goTo(`/artists/${track.artist_id}`),
+      onClick: () => goTo(artistRoute(track)),
     })
   }
   if (track.file_path && !isServerPath(track.file_path) && window.api.revealInFolder) {
