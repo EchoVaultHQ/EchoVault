@@ -87,7 +87,7 @@
 
   "media": {
     "title": "Library folders",
-    "subtitle": "Folders you add are scanned for music, up to 3 levels deep (FLAC, WAV, AIFF, MP3, M4A, OGG, Opus), and watched for changes. Your files are never moved, changed or deleted.",
+    "subtitle": "Folders you add are scanned for music, including every subfolder (FLAC, WAV, AIFF, MP3, M4A, OGG, Opus), and watched for changes. Your files are never moved, changed or deleted.",
     "folders": "{count} folder | {count} folders",
     "tracks": "{count} track | {count} tracks",
     "filter": "Filter folders",
@@ -692,7 +692,7 @@
       "title": "About",
       "description": "Version, updates and diagnostics.",
       "version": "Version {version}",
-      "appDescription": "A high-fidelity music player for your local library.",
+      "appDescription": "One music player for all your music.",
       "iconAlt": "EchoVault icon",
       "upToDate": "You're up to date",
       "checkForUpdates": "Check for updates",
@@ -1124,8 +1124,7 @@
     "filtered": "Showing {shown} of {total} tracks matching “{query}”",
     "noTrackMatch": "No tracks by this artist match “{query}”",
     "albumsShelf": "Albums",
-    "albumPlay": "Play",
-    "duration": { "minSec": "{m} min {s} sec", "min": "{m} min", "sec": "{s} sec" }
+    "albumPlay": "Play"
   },
   "playerBar": {
     "seek": "Seek",

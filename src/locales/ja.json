@@ -87,7 +87,7 @@
 
   "media": {
     "title": "ライブラリのフォルダ",
-    "subtitle": "追加したフォルダは3階層までスキャンされ(FLAC、WAV、AIFF、MP3、M4A、OGG、Opus)、変更が監視されます。ファイルが移動・変更・削除されることはありません。",
+    "subtitle": "追加したフォルダはすべてのサブフォルダを含めてスキャンされ(FLAC、WAV、AIFF、MP3、M4A、OGG、Opus)、変更が監視されます。ファイルが移動・変更・削除されることはありません。",
     "folders": "{count} フォルダ",
     "tracks": "{count} 曲",
     "filter": "フォルダを絞り込む",
@@ -692,7 +692,7 @@
       "title": "情報",
       "description": "バージョン、アップデート、診断情報。",
       "version": "バージョン {version}",
-      "appDescription": "ローカルライブラリのための、ハイファイ音楽プレーヤー。",
+      "appDescription": "すべての音楽を、ひとつのプレーヤーで。",
       "iconAlt": "EchoVaultのアイコン",
       "upToDate": "最新の状態です",
       "checkForUpdates": "アップデートを確認",
@@ -1124,8 +1124,7 @@
     "filtered": "「{query}」に一致する {total} 曲中 {shown} 曲を表示",
     "noTrackMatch": "「{query}」に一致する曲はありません",
     "albumsShelf": "アルバム",
-    "albumPlay": "再生",
-    "duration": { "minSec": "{m}分{s}秒", "min": "{m}分", "sec": "{s}秒" }
+    "albumPlay": "再生"
   },
   "playerBar": {
     "seek": "シーク",

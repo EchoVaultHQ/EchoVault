@@ -678,6 +678,7 @@ onUnmounted(() => {
 }
 
 .playlists-container {
+  margin-inline: calc(-1 * var(--space-3)); /* art lines up with the headings, as in Shelf */
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
   gap: var(--space-1);

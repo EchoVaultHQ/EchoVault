@@ -161,6 +161,7 @@ const formatDuration = (seconds) => {
 }
 const playingTime = computed(() => {
   const minutes = Math.round(totalSeconds(tracks.value) / 60)
+  if (minutes < 60) return t("songs.totalMinutes", { minutes })
   return t("insights.hours", { h: num(Math.floor(minutes / 60)), m: minutes % 60 })
 })
 const summary = computed(() =>
@@ -242,7 +243,9 @@ watch(
 
 <style scoped>
 .stats-view {
-  height: 100%;
+  /* out to the card's edges: the content card's padding is repeated inside */
+  height: calc(100% + 2 * var(--space-5));
+  margin: calc(-1 * var(--space-5));
   overflow-y: auto;
   padding: var(--space-5);
   container-type: inline-size;

@@ -407,14 +407,13 @@ onMounted(async () => {
 }
 
 .home-header {
-  padding: var(--space-3) var(--space-3) 0;
+  padding-top: var(--space-3);
 }
 
 .home-loading {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  margin: 0 var(--space-3);
 }
 
 .skeleton-row {
@@ -428,7 +427,6 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin: 0 var(--space-3);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
@@ -442,7 +440,7 @@ onMounted(async () => {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3) 0;
-  margin: 0 var(--space-3);
+  margin: 0;
 }
 
 .fact {
@@ -496,7 +494,6 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: var(--space-5);
-  margin: 0 var(--space-3); /* line up with the greeting and shelf art */
   padding: var(--space-4);
   border-radius: var(--radius-xl);
   background: var(--surface-2);

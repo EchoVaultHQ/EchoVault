@@ -71,8 +71,11 @@
       </button>
       <span class="spacer" />
       <div v-if="codes.length" class="legend">
-        <span>{{ range.min }}</span>
-        <span class="gradient" />
+        <!-- with one value there is no scale to draw -->
+        <template v-if="range.min !== range.max">
+          <span>{{ range.min }}</span>
+          <span class="gradient" />
+        </template>
         <span>{{ t("insights.trackCount", range.max) }}</span>
       </div>
     </div>

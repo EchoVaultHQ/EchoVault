@@ -35,7 +35,7 @@
             <TrackList
               :tracks="tracks"
               :currentTrack="player.currentTrack"
-              :formatDuration="formatDurationVerbose"
+              :formatDuration="formatTime"
               @select="playCurrentTrack"
             />
           </template>
@@ -219,7 +219,8 @@ import YouTubeTrackList from "./YouTubeTrackList.vue"
 import Shelf from "./ui/Shelf.vue"
 import { playAppleCard } from "../utils/applePlay.js"
 import { usePlayerStore } from "../store/player.js"
-import { attachCoverUrl, formatDurationVerbose } from "../utils/trackFormat.js"
+import { attachCoverUrl } from "../utils/trackFormat.js"
+import { formatTime } from "../utils/playerUtils.js"
 import TrackList from "./TrackList.vue"
 import AppleTrackList from "./AppleTrackList.vue"
 import AppleSkeletons from "./AppleSkeletons.vue"
@@ -388,6 +389,7 @@ function openPlaylist(playlist) {
 
 <style scoped>
 .search-results {
+  display: flow-root; /* the empty state's top margin must not push the page into scrolling */
   min-height: 100%;
 }
 
