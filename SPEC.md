@@ -46,7 +46,7 @@ flowchart LR
 
 - **Main → Renderer trust boundary**: `contextIsolation: true`, `nodeIntegration: false` — the renderer has zero direct Node/FS access; everything crosses through the `window.api` surface defined in `src/preload.js`.
 - **Custom protocol**: `echovault://` is registered privileged (standard, secure, CORS-enabled) in `src/main.js:21-32` and handled in `app.whenReady()` to stream cover-art files as buffers directly to `<img>` tags, avoiding base64 round-trips through IPC.
-- **No server layer of our own** — the library is local-file and local-DB only. The network is used only by opt-in features (synced lyrics, Last.fm, update check, enhancer download, Apple Music streaming).
+- **No server layer of our own** — the library is local-file and local-DB only. The network is used only by features such as synced lyrics and artist-country lookup (on by default, can be turned off), Last.fm, update check, enhancer download, Apple Music streaming).
 
 ## Directory Structure
 
@@ -152,7 +152,7 @@ EchoVault/
 - **`chokidar`** — local filesystem watching only.
 - **`echovault-cli`** — directory is an empty placeholder (`.gitkeep` only) in this repo. `docs/index.html` advertises it as a separate Python TUI published on PyPI as `EchoVault-CLI` (`pip install EchoVault-CLI`). **(assumption)**: if/when implemented, it would need to read the same `sonicbox.db` SQLite file or some other bridge — nothing in this repo defines that interface; git history references a CLI commit not present in this tree.
 - **`docs/`** — static marketing/landing page (plain HTML/CSS/JS, loads Lucide icons from a CDN), not built or served by the Electron app; appears intended for separate hosting (e.g. GitHub Pages).
-- **Remote APIs** are used for features the user turns on or can turn off: update checks, online lyrics, Last.fm, Apple Music, YouTube Music, music servers, downloads for Enhance Studio and the engine, and (opt-in) artist-country lookup on Wikidata and MusicBrainz.
+- **Remote APIs** are used for features the user turns on or can turn off: update checks, online lyrics, Last.fm, Apple Music, YouTube Music, music servers, downloads for Enhance Studio and the engine, and artist-country lookup on Wikidata and MusicBrainz.
 - **No telemetry is sent.** The Map and Stats pages are worked out on this computer, in `userData/sonic-analytics.db`.
 
 ## Configuration & Environment

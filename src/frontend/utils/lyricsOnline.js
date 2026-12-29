@@ -1,10 +1,10 @@
 // The online lyrics lookup sends the track's title, artist, album and length to a
-// third party, so it is opt-in: off until the user turns it on in Settings.
+// third party. On by default; the user can turn it off in Settings.
 const KEY = "fetchLyricsOnline"
 
 export function isOnlineLyricsEnabled() {
   try {
-    return localStorage.getItem(KEY) === "true"
+    return localStorage.getItem(KEY) !== "false"
   } catch {
     return false
   }

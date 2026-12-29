@@ -112,7 +112,7 @@ export function createStore(db) {
     },
 
     lookupEnabled() {
-      return db.prepare("SELECT value FROM settings WHERE key = 'lookup'").get()?.value === "1"
+      return db.prepare("SELECT value FROM settings WHERE key = 'lookup'").get()?.value !== "0"
     },
 
     setLookupEnabled(on) {

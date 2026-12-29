@@ -28,9 +28,9 @@ describe("lookup queue", () => {
     expect(store.artistGenres().get("a")).toEqual(["Pop"])
   })
 
-  it("remembers the opt-in", () => {
-    expect(store.lookupEnabled()).toBe(false)
-    store.setLookupEnabled(true)
+  it("is on until the user turns it off", () => {
     expect(store.lookupEnabled()).toBe(true)
+    store.setLookupEnabled(false)
+    expect(store.lookupEnabled()).toBe(false)
   })
 })

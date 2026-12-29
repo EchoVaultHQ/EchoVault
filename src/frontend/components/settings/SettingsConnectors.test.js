@@ -30,13 +30,13 @@ describe("SettingsConnectors.vue", () => {
     window.api.lastfmGetStatus.mockResolvedValue({ hasCredentials: true, connected: true, username: "royal", scrobblingEnabled: false })
   })
 
-  it("keeps online lyrics off until the user turns them on, and says what is sent", async () => {
+  it("has online lyrics on until the user turns them off, and says what is sent", async () => {
     const { wrapper } = await mountAt()
     const sw = wrapper.find('[aria-labelledby="lyrics-label"]')
-    expect(sw.attributes("aria-checked")).toBe("false")
+    expect(sw.attributes("aria-checked")).toBe("true")
     expect(wrapper.text()).toContain("Sends the track title, artist, album and length to lrclib.net")
     await sw.trigger("click")
-    expect(localStorage.getItem("fetchLyricsOnline")).toBe("true")
+    expect(localStorage.getItem("fetchLyricsOnline")).toBe("false")
   })
 
   it("lists each service with its state, and opens one at a time", async () => {

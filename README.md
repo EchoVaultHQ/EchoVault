@@ -163,7 +163,7 @@ The Map and Stats pages also count the Apple Music and YouTube Music songs you p
 
 ## Privacy
 
-- **Placing artists on the map is opt-in.** Only after you switch it on does EchoVault send artist names, and nothing else, to [Wikidata](https://www.wikidata.org) and [MusicBrainz](https://musicbrainz.org) to find their country and genres. Neither needs an account or key.
+- **Artist countries are looked up by default.** To place artists on the map, EchoVault sends artist names, and nothing else, to [Wikidata](https://www.wikidata.org) and [MusicBrainz](https://musicbrainz.org) to find their country and genres. Neither needs an account or key. You can switch this off in Settings.
 
 ## Command line
 
