@@ -12,7 +12,7 @@ Your files, Apple Music, YouTube Music, Jellyfin and Navidrome in one place. Win
 [![Release](https://img.shields.io/github/v/release/EchoVaultHQ/EchoVault)](https://github.com/EchoVaultHQ/EchoVault/releases)
 [![Downloads](https://img.shields.io/github/downloads/EchoVaultHQ/EchoVault/total)](https://github.com/EchoVaultHQ/EchoVault/releases)
 [![Stars](https://img.shields.io/github/stars/EchoVaultHQ/EchoVault)](https://github.com/EchoVaultHQ/EchoVault/stargazers)
-[![License](https://img.shields.io/github/license/EchoVaultHQ/EchoVault)](LICENSE)
+[![License](https://img.shields.io/github/license/EchoVaultHQ/EchoVault?v=gpl)](LICENSE)
 
 <img src="docs/assets/screenshots/home.webp" alt="EchoVault home screen with library stats, the current song and recently played albums" width="100%">
 
