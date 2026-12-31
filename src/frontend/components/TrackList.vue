@@ -187,7 +187,7 @@
 </template>
 
 <script setup>
-import { TRACKS_MIME, moveIds } from "../utils/dragTracks.js"
+import { TRACKS_MIME, moveIds, setDragChip } from "../utils/dragTracks.js"
 import { albumRoute } from "../utils/album.js"
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue"
 import { useI18n } from "vue-i18n"
@@ -423,6 +423,7 @@ function onDragStart(track, event) {
   const ids = selectedSet.value.has(track.id) ? props.selected : [track.id]
   event.dataTransfer.setData(TRACKS_MIME, JSON.stringify(ids))
   event.dataTransfer.effectAllowed = "copyMove"
+  setDragChip(event.dataTransfer, ids.length > 1 ? t("songs.selected", { count: ids.length }) : displayTitle(track))
 }
 
 function onDragOver(event) {

@@ -1,5 +1,6 @@
 <template>
   <button
+    type="button"
     class="base-button"
     :class="[`variant-${variant}`, `size-${size}`, { loading }]"
     :disabled="disabled"
@@ -12,6 +13,7 @@
 </template>
 
 <script setup>
+// type="button" unless asked: in a form, Enter presses the first submit button
 const props = defineProps({
   variant: { type: String, default: "secondary" }, // primary | secondary | ghost | danger
   size: { type: String, default: "md" }, // sm | md | lg
