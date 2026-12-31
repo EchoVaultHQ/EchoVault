@@ -23,6 +23,8 @@ import {
   GET_KNOWN_TRACKS,
   GET_UNPROBED_PATHS,
   GET_KNOWN_LOCATIONS,
+  ADOPT_TRACK,
+  ADOPT_LOCATION,
   SET_TRACK_MTIME,
   SET_LOCATION_SEEN,
   DELETE_EMPTY_FOLDER,
@@ -110,7 +112,7 @@ const writeOrder = (statement, order, filePath) =>
   order && statement.run(order.trackNo, order.discNo, order.albumArtist, filePath)
 
 /** What to record for one file the engine reported. Synchronous: it runs inside a transaction. */
-function fileWriter(db) {
+function fileWriter(db, loose) {
   const q = (sql) => db.prepare(sql)
   const getFolder = q(GET_FOLDER_ID_BY_PATH)
   const insertFolder = q(INSERT_FOLDER_IF_NOT_EXISTS)
@@ -130,12 +132,21 @@ function fileWriter(db) {
   const writeAudio = (tags, filePath) =>
     updateAudio.run(tags?.bitDepth ?? 0, tags?.sampleRate ?? 0, tags?.bitrate ?? 0, filePath)
 
+  const adoptTrack = q(ADOPT_TRACK)
+  const adoptLocation = q(ADOPT_LOCATION)
+
+  // A loose file (opened from the OS) must not turn its directory into a library folder.
+  function folderId(dir) {
+    if (!loose) insertFolder.run(dir)
+    return getFolder.get(dir)?.id ?? null
+  }
+
   function upsert({ path: filePath, dir, size, mtimeMs, hash, tags, order }) {
-    insertFolder.run(dir)
+    const folder = folderId(dir)
     const artistName = tags.artist || "Unknown Artist"
     const artistId = resolveArtist(artistName, tags.cover)
     upsertTrack.run(
-      getFolder.get(dir).id,
+      folder,
       artistId,
       filePath,
       tags.title || path.basename(filePath),
@@ -153,6 +164,13 @@ function fileWriter(db) {
 
   return function write(file) {
     const { path: filePath, dir, size, mtimeMs, unchanged, hash, tags } = file
+
+    // Opened before its folder was added: it belongs to the folder now.
+    if (!loose && (getTrackByPath.get(filePath)?.folder_id === null || getLocation.get(filePath)?.folder_id === null)) {
+      const folder = folderId(dir)
+      adoptTrack.run(folder, filePath)
+      adoptLocation.run(folder, filePath)
+    }
 
     // A secondary copy of another track (e.g. merged by mergeMetadataDuplicates)
     // must not come back as a track of its own.
@@ -191,8 +209,7 @@ function fileWriter(db) {
     const twin = getTrackByHash.get(hash)
     if (twin) {
       // Same song under another path: a location, not a duplicate track.
-      insertFolder.run(dir)
-      insertLocation.run(twin.id, getFolder.get(dir).id, filePath, size)
+      insertLocation.run(twin.id, folderId(dir), filePath, size)
       setLocationSeen.run(size, mtimeMs, filePath)
       return
     }
@@ -219,12 +236,12 @@ function knownFiles(db, roots) {
  * Run the engine over `roots` (folders or single files) and record what it
  * reports. Adds and updates only. Returns what was seen.
  */
-async function importFiles(db, roots, known, { onTotal, onFile, signal } = {}) {
+async function importFiles(db, roots, known, { onTotal, onFile, signal, loose } = {}) {
   // Rows from before audio facts or album positions were stored: read their headers, no rehash.
   const unprobed = new Set(db.prepare(GET_UNPROBED_PATHS).all().map((t) => t.file_path))
   const updateAudio = db.prepare(UPDATE_TRACK_AUDIO)
   const updateOrder = db.prepare(UPDATE_TRACK_ORDER)
-  const write = fileWriter(db)
+  const write = fileWriter(db, loose)
   const insertFolder = db.prepare(INSERT_FOLDER_IF_NOT_EXISTS)
   const seenFiles = new Set()
   const seenDirs = new Set()
@@ -252,7 +269,7 @@ async function importFiles(db, roots, known, { onTotal, onFile, signal } = {}) {
         if (message.type === "total") onTotal?.(message.total)
         else if (message.type === "dir") {
           seenDirs.add(message.path)
-          insertFolder.run(message.path)
+          if (!loose) insertFolder.run(message.path)
         } else if (message.type === "error") {
           log.warn("syncRoots :: could not read:", message.path, "::", message.message)
           unreadable.push(message.path)
@@ -279,8 +296,8 @@ async function importFiles(db, roots, known, { onTotal, onFile, signal } = {}) {
 }
 
 /** Record single files that just appeared, as one engine scan. */
-export async function syncFiles(db, files) {
-  await importFiles(db, files, knownFiles(db, files))
+export async function syncFiles(db, files, options) {
+  await importFiles(db, files, knownFiles(db, files), options)
 }
 
 /**

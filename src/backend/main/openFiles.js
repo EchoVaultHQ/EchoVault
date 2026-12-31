@@ -6,7 +6,9 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import log from "electron-log/main"
-import { GET_TRACK_BY_PATH } from "../db/queries.js"
+import { GET_OPENED_TRACK } from "../db/queries.js"
+import { syncFiles } from "./scanner.js"
+import { markDuplicates } from "../servers/duplicates.js"
 import { AUDIO_EXTENSIONS, isAudioFile } from "../utils/audioFormats.js"
 import { audioFieldsFromFormat } from "../utils/audioFields.js"
 import { parseAudioFile } from "../utils/audioMeta.js"
@@ -64,9 +66,22 @@ async function looseTrack(file) {
   return track
 }
 
+/** The files opened since the last call, as library tracks. New ones are imported first. */
 export async function takeOpenedTracks(db) {
-  const getTrack = db.prepare(GET_TRACK_BY_PATH)
-  return Promise.all(pending.splice(0).map((file) => getTrack.get(file) ?? looseTrack(file)))
+  const files = pending.splice(0)
+  const find = db.prepare(GET_OPENED_TRACK)
+  const fresh = files.filter((file) => !find.get(file, file))
+  if (fresh.length) {
+    try {
+      await syncFiles(db, fresh, { loose: true })
+      markDuplicates(db)
+      if (window && !window.isDestroyed()) window.webContents.send("library:changed")
+    } catch (err) {
+      log.warn("openFiles :: import failed ::", err.message)
+    }
+  }
+  // Whatever could not be imported still plays.
+  return Promise.all(files.map((file) => find.get(file, file) ?? looseTrack(file)))
 }
 
 export function registerOpenFileHandlers(mainWindow, db) {

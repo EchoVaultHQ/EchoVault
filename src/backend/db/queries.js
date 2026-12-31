@@ -32,8 +32,14 @@ export const GET_LAST_SCANNED_AT = `
 `
 export const DELETE_FOLDER = `DELETE FROM folders WHERE path=?`
 export const CLEAN_ORPHAN_TRACKS = `
-  DELETE FROM tracks WHERE server_id IS NULL AND folder_id NOT IN (SELECT id FROM folders)
+  DELETE FROM tracks WHERE server_id IS NULL AND folder_id IS NOT NULL AND folder_id NOT IN (SELECT id FROM folders)
 `
+// Files opened from the OS are in the library without a folder, until one is added around them.
+export const GET_OPENED_TRACK = `
+  SELECT * FROM tracks WHERE file_path = ? OR id = (SELECT track_id FROM track_locations WHERE file_path = ?)
+`
+export const ADOPT_TRACK = `UPDATE tracks SET folder_id = ? WHERE file_path = ? AND folder_id IS NULL`
+export const ADOPT_LOCATION = `UPDATE track_locations SET folder_id = ? WHERE file_path = ? AND folder_id IS NULL`
 export const GET_FOLDER_PATHS = `SELECT path FROM folders`
 export const INSERT_FOLDER_IF_NOT_EXISTS = `
   INSERT OR IGNORE INTO folders (path) VALUES (?)
@@ -162,7 +168,7 @@ export const PROMOTE_LOCATION_TO_PRIMARY = `
   UPDATE tracks SET folder_id = ?, file_path = ?, file_size = ? WHERE id = ?
 `
 export const CLEAN_ORPHAN_TRACK_LOCATIONS = `
-  DELETE FROM track_locations WHERE folder_id NOT IN (SELECT id FROM folders)
+  DELETE FROM track_locations WHERE folder_id IS NOT NULL AND folder_id NOT IN (SELECT id FROM folders)
 `
 export const REPOINT_PLAYLIST_TRACKS = `
   INSERT OR IGNORE INTO playlist_tracks (playlist_id, track_id, added_at)
