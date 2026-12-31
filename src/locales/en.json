@@ -392,6 +392,7 @@
         "guest": "Playing as a guest.",
         "signedIn": "Signed in. Your liked songs and playlists are on the YouTube Music page.",
         "guestStatus": "Guest, not signed in",
+        "signedInAs": "Signed in as {name}",
         "signedInStatus": "Signed in"
       },
       "apple": {

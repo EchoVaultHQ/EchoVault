@@ -289,6 +289,7 @@ contextBridge.exposeInMainWorld("api", {
     status: () => ipcRenderer.invoke("youtube:status"),
     signIn: () => ipcRenderer.invoke("youtube:sign-in"),
     signOut: () => ipcRenderer.invoke("youtube:sign-out"),
+    account: () => ipcRenderer.invoke("youtube:account"),
     playlists: () => ipcRenderer.invoke("youtube:playlists"),
     playlist: (id) => ipcRenderer.invoke("youtube:playlist", id),
     explore: () => ipcRenderer.invoke("youtube:explore"),

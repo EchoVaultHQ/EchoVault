@@ -392,6 +392,7 @@
         "guest": "ゲストとして利用中です。",
         "signedIn": "ログイン済みです。高く評価した曲とプレイリストは YouTube Music ページにあります。",
         "guestStatus": "ゲスト（未ログイン）",
+        "signedInAs": "{name} としてサインイン中",
         "signedInStatus": "ログイン済み"
       },
       "apple": {

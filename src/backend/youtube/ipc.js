@@ -52,6 +52,7 @@ export function registerYouTubeHandlers() {
   }
   ipcMain.handle("youtube:sign-in", () => (signingIn ??= signIn().finally(() => (signingIn = null))))
   ipcMain.handle("youtube:sign-out", () => credentials.remove("account"))
+  ipcMain.handle("youtube:account", () => reply("name", () => service.accountName()))
   ipcMain.handle("youtube:playlists", () => reply("playlists", () => service.playlists()))
   ipcMain.handle("youtube:playlist", (_e, id) => reply("tracks", () => service.playlist(id)))
   ipcMain.handle("youtube:explore", () => reply("sections", () => service.explore()))

@@ -115,6 +115,14 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
     }
   }
 
+  // who is signed in, for the Connectors page: the channel handle, else the name
+  const accountName = () =>
+    asAccount(async (yt) => {
+      const all = await yt.account.getInfo(true)
+      const current = all.find((a) => a.is_selected) ?? all[0]
+      return [current?.channel_handle, current?.account_name].map((text) => text?.toString()).find((v) => v && v !== "N/A") ?? ""
+    })
+
   const playlists = () =>
     asAccount(async (yt) => {
       // not yt.music.getLibrary(): it throws on any row it does not expect (an ItemSection), losing every playlist
@@ -331,7 +339,7 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
     )
 
   return {
-    search, resolve, playlists, playlist, explore, collection,
+    search, resolve, accountName, playlists, playlist, explore, collection,
     rate, addToPlaylist, removeFromPlaylist, createPlaylist, renamePlaylist, deletePlaylist,
     follow, saveAlbum, reportPlay, saved, radio, artist, searchOthers, suggest, release,
   }
