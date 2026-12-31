@@ -31,22 +31,28 @@
     <MiniPlayer />
     <Toast />
     <PlaylistPicker />
+    <ContextMenu />
     <UpdateBanner />
     <OnboardingTour />
   </div>
 </template>
 
 <script setup>
+import { rememberScroll } from "./utils/scrollMemory.js"
+import { bindFileDrop } from "./utils/fileDrop.js"
+import { bindOpenedFiles } from "./utils/openedFiles.js"
 import { bindMediaSession } from "./utils/mediaSession.js"
 import { restoreSession, saveSession } from "./utils/session.js"
-import { ref, computed, onMounted, onUnmounted } from "vue"
+import { ref, computed, watch, onMounted, onUnmounted } from "vue"
 import { useRouter, useRoute } from "vue-router"
+import { useI18n } from "vue-i18n"
 import TopBar from "./components/TopBar.vue"
 import SideNav from "./components/SideNav.vue"
 import SourceTabs from "./components/SourceTabs.vue"
 import PlayerBar from "./components/PlayerBar.vue"
 import RightPanel from "./components/RightPanel.vue"
 import AmbientBackground from "./components/AmbientBackground.vue"
+import ContextMenu from "./components/ContextMenu.vue"
 import Toast from "./components/Toast.vue"
 import PlaylistPicker from "./components/PlaylistPicker.vue"
 import MiniPlayer from "./components/MiniPlayer.vue"
@@ -65,6 +71,7 @@ import { useLayoutStore } from "./store/layout.js"
 import { useDynamicColorStore } from "./store/dynamicColor.js"
 import { normalizeKeyEvent, isEditableTarget } from "./utils/keyCombo.js"
 
+const { t } = useI18n()
 const updateStore = useUpdateStore()
 const playerStore = usePlayerStore()
 const shortcutsStore = useShortcutsStore()
@@ -148,7 +155,13 @@ function handleGlobalKeydown(e) {
   }
 }
 
+// Lets the main process keep the computer awake while something plays.
+watch(() => playerStore.isPlaying, (playing) => window.api.setPlaying?.(playing))
+
 let unbindMediaSession = null
+let stopScrollMemory = null
+let unbindFileDrop = null
+let unbindOpenedFiles = null
 let sessionTimer = null
 const persistSession = () => saveSession(playerStore)
 
@@ -157,7 +170,10 @@ onMounted(() => {
   useEnhanceQueueStore().init()
   playerStore.initPlaybackEngine()
   unbindMediaSession = bindMediaSession(playerStore)
+  stopScrollMemory = rememberScroll(router)
+  unbindFileDrop = bindFileDrop({ player: playerStore, route, notify: (key) => window.api.showToast?.(t(key), "info") })
   restoreSession(playerStore)
+  unbindOpenedFiles = bindOpenedFiles(playerStore) // after the restore, so an opened file wins
   sessionTimer = setInterval(persistSession, 5000)
   window.addEventListener("beforeunload", persistSession)
   unsubscribeUpdate = window.api.onUpdateAvailable((data) => updateStore.setResult(data))
@@ -166,6 +182,8 @@ onMounted(() => {
     else if (action === "next") playerStore.playNext()
     else if (action === "previous") playerStore.playPrevious()
     else if (action === "toggle-shuffle") playerStore.toggleShuffle()
+    else if (action === "toggle-repeat") playerStore.toggleRepeat()
+    else if (action === "open-settings") router.push("/settings")
     else if (action === "volume-up") playerStore.setVolume(playerStore.volume + 0.1)
     else if (action === "volume-down") playerStore.setVolume(playerStore.volume - 0.1)
   })
@@ -181,6 +199,9 @@ onUnmounted(() => {
   unsubscribeLibrary?.()
   clearTimeout(tourTimer)
   unbindMediaSession?.()
+  stopScrollMemory?.()
+  unbindFileDrop?.()
+  unbindOpenedFiles?.()
   clearInterval(sessionTimer)
   window.removeEventListener("beforeunload", persistSession)
   window.removeEventListener("keydown", handleGlobalKeydown)

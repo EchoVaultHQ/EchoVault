@@ -100,6 +100,7 @@
               :play-label="t('playlist.play')"
               :animate="animate"
               :index="i"
+              @contextmenu="openMenu($event, () => [track], { track })"
               @open="playFromShelf(s.shelf, track)"
               @play="playFromShelf(s.shelf, track)"
             />
@@ -118,6 +119,7 @@
               :subtitle="likedCount === null ? t('home.autoPlaylist') : t('tracks.count', likedCount)"
               :playable="false"
               :animate="animate"
+              @contextmenu="openMenu($event, () => songs(window.api.getLikedTracks()))"
               @open="router.push('/playlists/liked')"
             >
               <template #art>
@@ -133,6 +135,7 @@
               :playable="false"
               :animate="animate"
               :index="i + 1"
+              @contextmenu="openMenu($event, () => songs(window.api.getPlaylistTracks(playlist.id)))"
               @open="router.push(`/playlists/${playlist.id}`)"
             />
           </Shelf>
@@ -148,6 +151,8 @@ let introPlayed = false
 </script>
 
 <script setup>
+import { useCollectionMenu } from "../utils/collectionMenu.js"
+import { albumKey } from "../utils/album.js"
 import { ref, computed, onMounted } from "vue"
 import { Play, Pause, Music, Heart } from "@lucide/vue"
 import { useI18n } from "vue-i18n"
@@ -166,6 +171,8 @@ import EntityCard from "./ui/EntityCard.vue"
 import EmptyState from "./ui/EmptyState.vue"
 import BaseButton from "./ui/BaseButton.vue"
 import Skeleton from "./ui/Skeleton.vue"
+
+const openMenu = useCollectionMenu()
 
 const { t } = useI18n()
 const router = useRouter()
@@ -198,7 +205,7 @@ const jumpBackIn = ref([])
 const recentlyAdded = ref([])
 const mostPlayed = ref([])
 
-const albumCount = computed(() => new Set(allTracks.value.map((x) => x.album).filter(Boolean)).size)
+const albumCount = computed(() => new Set(allTracks.value.filter((x) => x.album).map(albumKey)).size)
 
 const statsLine = computed(() =>
   allTracks.value.length
@@ -331,6 +338,8 @@ function toast(message, action) {
 }
 
 // Playing from a shelf queues that shelf, once; later clicks just move within it.
+const songs = async (rows) => ((await rows) || []).map(attachCoverUrl)
+
 function playFromShelf(s, track) {
   const source = `home-${s.id}`
   if (player.queueSource !== source) {

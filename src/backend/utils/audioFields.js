@@ -10,3 +10,12 @@ export function audioFieldsFromFormat(format) {
     bitrate: clean(format?.bitrate),
   }
 }
+
+/** Album position and album artist from music-metadata's `common`. */
+export function orderFieldsFromCommon(common) {
+  return {
+    trackNo: clean(common?.trackNumber),
+    discNo: clean(common?.discNumber),
+    albumArtist: common?.albumArtist || "",
+  }
+}

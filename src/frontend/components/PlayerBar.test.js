@@ -4,6 +4,7 @@ import { setActivePinia, createPinia } from "pinia"
 import { flushPromises } from "@vue/test-utils"
 import { Play, Pause, Minimize2, Maximize2 } from "@lucide/vue"
 import { mountWithPlugins, createTestRouter } from "../test-helpers.js"
+import { useAppleStore } from "../store/apple.js"
 import { usePlayerStore } from "../store/player.js"
 
 vi.mock("../utils/palette.js", () => ({
@@ -178,6 +179,65 @@ describe("PlayerBar.vue", () => {
       expect(link.exists()).toBe(true)
       await link.trigger("click")
       expect(pushSpy).toHaveBeenCalledWith("/artists/7")
+    })
+
+    it("opens a YouTube artist on the YouTube page, not the library", async () => {
+      const router = createTestRouter()
+      const pushSpy = vi.spyOn(router, "push")
+      const wrapper = await mountBar({ router })
+      const player = usePlayerStore()
+      player.currentTrack = { artist: "Artist", artist_id: "UC1", file_path: "youtube://v1" }
+      await wrapper.vm.$nextTick()
+
+      await wrapper.find("button.artist-name").trigger("click")
+      expect(pushSpy).toHaveBeenCalledWith({ path: "/youtube", query: { artist: "UC1" } })
+    })
+
+    it("opens an Apple Music artist on the Apple page", async () => {
+      const router = createTestRouter()
+      const pushSpy = vi.spyOn(router, "push")
+      const wrapper = await mountBar({ router })
+      const card = { id: "a1", type: "artists", name: "Artist" }
+      window.api.apple = { getSongLinks: vi.fn().mockResolvedValue({ artist: card }) }
+      const player = usePlayerStore()
+      player.currentTrack = { artist: "Artist", source: "apple", catalog_id: "123", file_path: "apple://123" }
+      await wrapper.vm.$nextTick()
+
+      await wrapper.find("button.artist-name").trigger("click")
+      await flushPromises()
+      expect(window.api.apple.getSongLinks).toHaveBeenCalledWith("123")
+      expect(useAppleStore().pendingCard).toEqual(card)
+      expect(pushSpy).toHaveBeenCalledWith("/apple")
+    })
+
+    it("adds an Apple Music song to a playlist from the bar", async () => {
+      const wrapper = await mountBar()
+      window.api.apple = { getEditablePlaylists: vi.fn().mockResolvedValue([{ id: "p.1", name: "Mix" }]) }
+      const player = usePlayerStore()
+      player.currentTrack = { artist: "Artist", source: "apple", catalog_id: "123", file_path: "apple://123" }
+      await wrapper.vm.$nextTick()
+
+      await wrapper.find("button.add-btn").trigger("click")
+      await flushPromises()
+      expect(document.body.querySelector(".apple-menu").textContent).toContain("Mix")
+      expect(document.body.querySelector(".apple-menu .back")).toBeNull()
+      wrapper.unmount()
+    })
+
+    it("leaves the route alone when already on the Apple page", async () => {
+      const router = createTestRouter()
+      await router.push("/apple?view=detail")
+      const pushSpy = vi.spyOn(router, "push")
+      const wrapper = await mountBar({ router })
+      window.api.apple = { getSongLinks: vi.fn().mockResolvedValue({ artist: { id: "a1", type: "artists" } }) }
+      const player = usePlayerStore()
+      player.currentTrack = { artist: "Artist", source: "apple", catalog_id: "123", file_path: "apple://123" }
+      await wrapper.vm.$nextTick()
+
+      await wrapper.find("button.artist-name").trigger("click")
+      await flushPromises()
+      expect(useAppleStore().pendingCard?.id).toBe("a1")
+      expect(pushSpy).not.toHaveBeenCalled()
     })
 
     it("does nothing when there is no artist_id", async () => {

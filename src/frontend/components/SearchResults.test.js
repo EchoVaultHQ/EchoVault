@@ -246,7 +246,7 @@ describe("SearchResults.vue polish", () => {
     const cards = w.findAllComponents(EntityCard)
     expect(cards.map((c) => c.props("title"))).toEqual(["Blue Train"])
     cards[0].vm.$emit("open")
-    expect(push).toHaveBeenCalledWith("/library/album/Blue%20Train")
+    expect(push).toHaveBeenCalledWith({ path: "/library/album/Blue%20Train", query: { by: "/m/" } })
   })
 })
 

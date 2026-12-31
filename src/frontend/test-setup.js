@@ -1,3 +1,4 @@
+import { beforeEach } from "vitest"
 import { vi } from "vitest"
 
 function buildApiMock() {
@@ -183,3 +184,9 @@ export function resetApiMocks() {
 if (typeof HTMLCanvasElement !== "undefined") {
   HTMLCanvasElement.prototype.getContext = () => null
 }
+
+// shuffle and repeat are remembered, so one test must not hand them to the next
+beforeEach(() => {
+  localStorage.removeItem("shuffleEnabled")
+  localStorage.removeItem("repeatMode")
+})

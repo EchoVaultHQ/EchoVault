@@ -327,9 +327,16 @@ describe("usePlaybackControls", () => {
 })
 
 describe("useQueueManagement", () => {
+  it("drops songs already played unless the queue repeats", () => {
+    const queue = [{ file_path: "a" }, { file_path: "b" }, { file_path: "c" }]
+    const { displayedQueue } = useQueueManagement({ queue, currentTrack: queue[1], repeatMode: "off" })
+    expect(displayedQueue.value.map((t) => t.file_path)).toEqual(["b", "c"])
+  })
+
   it("displays the queue in normal order, rotated so the current track leads", () => {
     const player = fakePlayer({
       queue: [{ file_path: "a" }, { file_path: "b" }, { file_path: "c" }],
+      repeatMode: "all",
       currentTrack: { file_path: "b" },
     })
     const { displayedQueue } = useQueueManagement(player)
@@ -350,6 +357,7 @@ describe("useQueueManagement", () => {
       queue: [{ file_path: "a" }, { file_path: "b" }, { file_path: "c" }],
       shuffleEnabled: true,
       shuffleOrder: [2, 0, 1],
+      repeatMode: "all",
       currentTrack: { file_path: "a" },
     })
     const { displayedQueue } = useQueueManagement(player)

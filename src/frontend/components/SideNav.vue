@@ -78,6 +78,7 @@
             @focus="focusTip($event, item.tip)"
             @blur="hideTip"
             @click="togglePanel(item.id, $event)"
+            @dragenter="openForDrag(item.id, $event)"
           >
             <component :is="item.icon" class="nav-icon" :size="20" aria-hidden="true" />
             <span v-if="item.busy" class="status-dot" aria-hidden="true"></span>
@@ -140,6 +141,8 @@
                 @focus="rovingKey = `p-${p.id}`"
                 @click="closePanel()"
                 @contextmenu.prevent="openMenuAt($event, p)"
+                @dragover="allowTracks"
+                @drop="dropTracks($event, p)"
               >
                 <span class="panel-art">
                   <Cover v-if="p.coverUrl" class="lib-cover" :src="p.coverUrl" :size="40" radius="md" :thumb-width="96" />
@@ -211,6 +214,8 @@
 </template>
 
 <script setup>
+import { TRACKS_MIME } from "../utils/dragTracks.js"
+import { fold } from "../../shared/textMatch.js"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useI18n } from "vue-i18n"
@@ -277,7 +282,7 @@ let panelButton = null
 
 const shownPlaylists = computed(() => {
   const wanted = filter.value.trim().toLowerCase()
-  return wanted ? playlists.value.filter((p) => p.name.toLowerCase().includes(wanted)) : playlists.value
+  return wanted ? playlists.value.filter((p) => fold(p.name).includes(fold(wanted))) : playlists.value
 })
 
 // The sliding chip follows the page; an open panel only tints its button.
@@ -309,6 +314,33 @@ function onPanelKey(e) {
   if (e.key === "Escape") {
     e.preventDefault()
     closePanel(true)
+  }
+}
+
+// Songs dragged from a list: the panel opens under the pointer and takes them.
+const carriesTracks = (event) => event.dataTransfer?.types.includes(TRACKS_MIME)
+
+function openForDrag(id, event) {
+  if (carriesTracks(event) && panel.value !== id) togglePanel(id, event)
+}
+
+function allowTracks(event) {
+  if (!carriesTracks(event)) return
+  event.preventDefault()
+  event.dataTransfer.dropEffect = "copy"
+}
+
+async function dropTracks(event, playlist) {
+  if (!carriesTracks(event)) return
+  event.preventDefault()
+  const ids = JSON.parse(event.dataTransfer.getData(TRACKS_MIME))
+  closePanel()
+  try {
+    for (const id of ids) await playlistsStore.addTrack(playlist.id, { id })
+    window.api.showToast?.(t("trackList.addedToPlaylist", { count: ids.length, name: playlist.name }), "success")
+  } catch (err) {
+    window.api.error?.(`side nav :: drop failed: ${err?.message || err}`)
+    window.api.showToast?.(t("nav.playlistFailed"), "error")
   }
 }
 

@@ -41,5 +41,6 @@ export function restoreSession(player) {
   player.duration = duration
   player.progress = duration ? Math.min(1, time / duration) : 0
   player.resumeAt = time
+  player.syncShuffleOrder?.() // shuffle is remembered too
   player.getLyrics()
 }

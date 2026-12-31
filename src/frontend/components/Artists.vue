@@ -71,13 +71,14 @@
         <Shelf v-if="albums.length > 1" :title="t('artists.albumsShelf')" class="albums-shelf">
           <EntityCard
             v-for="(album, i) in albums"
-            :key="album.name"
+            :key="album.key"
             :cover="album.coverDataUrl || ''"
             :title="album.name"
             :subtitle="t('artists.tracks', album.count)"
             :play-label="t('artists.albumPlay')"
             :animate="false"
             :index="i"
+            @contextmenu="openCardMenu($event, () => album.tracks)"
             @open="openAlbum(album)"
             @play="playAlbum(album)"
           />
@@ -91,11 +92,14 @@
         <EmptyState v-if="query && allTracks.length && !shownTracks.length" :title="t('artists.noTrackMatch', { query })" />
         <TrackList
           v-else
+          selectable
+          v-model:selected="selectedIds"
           :tracks="shownTracks"
           :currentTrack="player.currentTrack"
           :formatDuration="formatTime"
           @select="playCurrentTrack"
         />
+        <SelectionBar :tracks="selectedTracks" @clear="selectedIds = []" />
       </template>
     </template>
 
@@ -222,6 +226,10 @@ let animatedOnce = false
 </script>
 
 <script setup>
+import SelectionBar from "./SelectionBar.vue"
+import { useSelection } from "../utils/useSelection.js"
+import { useCollectionMenu } from "../utils/collectionMenu.js"
+import { albumRoute } from "../utils/album.js"
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
@@ -249,6 +257,8 @@ import PageHeader from "./ui/PageHeader.vue"
 import Select from "./ui/Select.vue"
 import Shelf from "./ui/Shelf.vue"
 import Skeleton from "./ui/Skeleton.vue"
+
+const openCardMenu = useCollectionMenu()
 
 const { t } = useI18n()
 const route = useRoute()
@@ -418,6 +428,7 @@ watch(
 // ---------- detail ----------
 const shownTracks = computed(() => (query.value && searchedTracks.value ? searchedTracks.value : allTracks.value))
 const albums = computed(() => albumsFromTracks(allTracks.value))
+const { selectedIds, selected: selectedTracks } = useSelection(shownTracks)
 
 const heroMeta = computed(() => {
   const a = selectedArtist.value
@@ -441,7 +452,7 @@ function goBack() {
 }
 
 function openAlbum(album) {
-  router.push(`/library/album/${encodeURIComponent(album.name)}`)
+  router.push(albumRoute(album.tracks[0]))
 }
 
 // ---------- playback ----------
@@ -519,7 +530,7 @@ async function playArtist(artist, { shuffle = false } = {}) {
 
 function playAlbum(album) {
   if (!album.tracks.length) return
-  playList(album.tracks, album.tracks[0], `artist-album:${selectedArtist.value.id}:${album.name}`)
+  playList(album.tracks, album.tracks[0], `artist-album:${selectedArtist.value.id}:${album.key}`)
 }
 
 // ---------- context menu ----------

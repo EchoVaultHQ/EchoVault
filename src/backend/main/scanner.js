@@ -2,7 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { app } from "electron"
 import { parseAudioFile } from "../utils/audioMeta.js"
-import { audioFieldsFromFormat } from "../utils/audioFields.js"
+import { audioFieldsFromFormat, orderFieldsFromCommon } from "../utils/audioFields.js"
 import { runLibraryScan } from "./engineScan.js"
 import { artistResolver } from "../db/artists.js"
 import { promoteLocationOrDeleteTrack, mergeTrackIntoCanonical, serialized } from "./trackDedupe.js"
@@ -17,11 +17,14 @@ import {
   INSERT_TRACK_LOCATION,
   UPSERT_TRACK,
   UPDATE_TRACK_AUDIO,
+  UPDATE_TRACK_ORDER,
   UPDATE_FOLDER_LAST_SCANNED,
   GET_LOCATION_BY_PATH,
   GET_KNOWN_TRACKS,
   GET_UNPROBED_PATHS,
   GET_KNOWN_LOCATIONS,
+  ADOPT_TRACK,
+  ADOPT_LOCATION,
   SET_TRACK_MTIME,
   SET_LOCATION_SEEN,
   DELETE_EMPTY_FOLDER,
@@ -56,6 +59,7 @@ export async function extractMetadata(filePath, coverName = path.basename(filePa
       duration: format.duration || 0,
       cover: coverPath,
       audio: audioFieldsFromFormat(format),
+      order: orderFieldsFromCommon(common),
     }
   } catch (err) {
     log.warn("extractMetadata :: failed to parse", filePath, "::", err.message)
@@ -94,17 +98,21 @@ async function parseTags(filePath, hash) {
   }
 }
 
-async function probeAudio(filePath) {
+async function probeFile(filePath) {
   try {
-    return audioFieldsFromFormat((await parseAudioFile(filePath)).format)
+    const { common, format } = await parseAudioFile(filePath)
+    return { audio: audioFieldsFromFormat(format), order: orderFieldsFromCommon(common) }
   } catch (err) {
-    log.warn("syncRoots :: audio probe failed for:", filePath, "::", err.message)
-    return audioFieldsFromFormat({})
+    log.warn("syncRoots :: probe failed for:", filePath, "::", err.message)
+    return { audio: audioFieldsFromFormat({}), order: orderFieldsFromCommon({}) }
   }
 }
 
+const writeOrder = (statement, order, filePath) =>
+  order && statement.run(order.trackNo, order.discNo, order.albumArtist, filePath)
+
 /** What to record for one file the engine reported. Synchronous: it runs inside a transaction. */
-function fileWriter(db) {
+function fileWriter(db, loose) {
   const q = (sql) => db.prepare(sql)
   const getFolder = q(GET_FOLDER_ID_BY_PATH)
   const insertFolder = q(INSERT_FOLDER_IF_NOT_EXISTS)
@@ -116,6 +124,7 @@ function fileWriter(db) {
   const insertLocation = q(INSERT_TRACK_LOCATION)
   const upsertTrack = q(UPSERT_TRACK)
   const updateAudio = q(UPDATE_TRACK_AUDIO)
+  const updateOrder = q(UPDATE_TRACK_ORDER)
   const getLocation = q(GET_LOCATION_BY_PATH)
   const setTrackMtime = q(SET_TRACK_MTIME)
   const setLocationSeen = q(SET_LOCATION_SEEN)
@@ -123,12 +132,21 @@ function fileWriter(db) {
   const writeAudio = (tags, filePath) =>
     updateAudio.run(tags?.bitDepth ?? 0, tags?.sampleRate ?? 0, tags?.bitrate ?? 0, filePath)
 
-  function upsert({ path: filePath, dir, size, mtimeMs, hash, tags }) {
-    insertFolder.run(dir)
+  const adoptTrack = q(ADOPT_TRACK)
+  const adoptLocation = q(ADOPT_LOCATION)
+
+  // A loose file (opened from the OS) must not turn its directory into a library folder.
+  function folderId(dir) {
+    if (!loose) insertFolder.run(dir)
+    return getFolder.get(dir)?.id ?? null
+  }
+
+  function upsert({ path: filePath, dir, size, mtimeMs, hash, tags, order }) {
+    const folder = folderId(dir)
     const artistName = tags.artist || "Unknown Artist"
     const artistId = resolveArtist(artistName, tags.cover)
     upsertTrack.run(
-      getFolder.get(dir).id,
+      folder,
       artistId,
       filePath,
       tags.title || path.basename(filePath),
@@ -140,11 +158,19 @@ function fileWriter(db) {
       hash
     )
     writeAudio(tags, filePath)
+    writeOrder(updateOrder, order, filePath)
     setTrackMtime.run(mtimeMs, filePath)
   }
 
   return function write(file) {
     const { path: filePath, dir, size, mtimeMs, unchanged, hash, tags } = file
+
+    // Opened before its folder was added: it belongs to the folder now.
+    if (!loose && (getTrackByPath.get(filePath)?.folder_id === null || getLocation.get(filePath)?.folder_id === null)) {
+      const folder = folderId(dir)
+      adoptTrack.run(folder, filePath)
+      adoptLocation.run(folder, filePath)
+    }
 
     // A secondary copy of another track (e.g. merged by mergeMetadataDuplicates)
     // must not come back as a track of its own.
@@ -172,6 +198,7 @@ function fileWriter(db) {
         if (!existing.content_hash) updateTrackHash.run(hash, filePath)
         // Zeros when the file can't say, so it is not asked again on every scan.
         if (existing.sampleRate == null) writeAudio(tags, filePath)
+        writeOrder(updateOrder, file.order, filePath)
         setTrackMtime.run(mtimeMs, filePath)
         return
       }
@@ -182,8 +209,7 @@ function fileWriter(db) {
     const twin = getTrackByHash.get(hash)
     if (twin) {
       // Same song under another path: a location, not a duplicate track.
-      insertFolder.run(dir)
-      insertLocation.run(twin.id, getFolder.get(dir).id, filePath, size)
+      insertLocation.run(twin.id, folderId(dir), filePath, size)
       setLocationSeen.run(size, mtimeMs, filePath)
       return
     }
@@ -210,11 +236,12 @@ function knownFiles(db, roots) {
  * Run the engine over `roots` (folders or single files) and record what it
  * reports. Adds and updates only. Returns what was seen.
  */
-async function importFiles(db, roots, known, { onTotal, onFile, signal } = {}) {
-  // Rows from before audio facts were stored: read their headers, no rehash.
+async function importFiles(db, roots, known, { onTotal, onFile, signal, loose } = {}) {
+  // Rows from before audio facts or album positions were stored: read their headers, no rehash.
   const unprobed = new Set(db.prepare(GET_UNPROBED_PATHS).all().map((t) => t.file_path))
   const updateAudio = db.prepare(UPDATE_TRACK_AUDIO)
-  const write = fileWriter(db)
+  const updateOrder = db.prepare(UPDATE_TRACK_ORDER)
+  const write = fileWriter(db, loose)
   const insertFolder = db.prepare(INSERT_FOLDER_IF_NOT_EXISTS)
   const seenFiles = new Set()
   const seenDirs = new Set()
@@ -242,7 +269,7 @@ async function importFiles(db, roots, known, { onTotal, onFile, signal } = {}) {
         if (message.type === "total") onTotal?.(message.total)
         else if (message.type === "dir") {
           seenDirs.add(message.path)
-          insertFolder.run(message.path)
+          if (!loose) insertFolder.run(message.path)
         } else if (message.type === "error") {
           log.warn("syncRoots :: could not read:", message.path, "::", message.message)
           unreadable.push(message.path)
@@ -251,9 +278,11 @@ async function importFiles(db, roots, known, { onTotal, onFile, signal } = {}) {
           onFile?.({ filePath: message.path })
           if (message.unchanged && unprobed.has(message.path)) {
             // Zeros when the file can't say, so it is not asked again.
-            const audio = await probeAudio(message.path)
+            const { audio, order } = await probeFile(message.path)
             updateAudio.run(audio.bitDepth, audio.sampleRate, audio.bitrate, message.path)
+            writeOrder(updateOrder, order, message.path)
           }
+          if (!message.unchanged) message.order = (await probeFile(message.path)).order
           if (!message.unchanged && !message.tags) message.tags = await parseTags(message.path, message.hash)
           batch.push(message)
           if (batch.length >= BATCH) await flush()
@@ -267,8 +296,8 @@ async function importFiles(db, roots, known, { onTotal, onFile, signal } = {}) {
 }
 
 /** Record single files that just appeared, as one engine scan. */
-export async function syncFiles(db, files) {
-  await importFiles(db, files, knownFiles(db, files))
+export async function syncFiles(db, files, options) {
+  await importFiles(db, files, knownFiles(db, files), options)
 }
 
 /**

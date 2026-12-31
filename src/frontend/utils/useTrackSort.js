@@ -1,5 +1,6 @@
 import { ref, computed, watch } from "vue"
 import { describeFormat } from "./audioFormat.js"
+import { albumKey, albumOrder } from "./album.js"
 
 export const SORT_FIELDS = ["default", "name", "artist", "album", "duration", "format"]
 
@@ -20,7 +21,8 @@ function compareFormat(a, b) {
   return (TIER_RANK[fa.tier] - TIER_RANK[fb.tier]) || collator.compare(fa.codec, fb.codec)
 }
 
-export function useTrackSort(tracksRef, storageKey) {
+// resettable: a third click on a column goes back to the list's own order.
+export function useTrackSort(tracksRef, storageKey, { resettable = false } = {}) {
   const stored = JSON.parse(localStorage.getItem(storageKey) || "null")
   const sortField = ref(SORT_FIELDS.includes(stored?.field) ? stored.field : "default")
   const sortDirection = ref(stored?.direction ?? "asc")
@@ -45,7 +47,10 @@ export function useTrackSort(tracksRef, storageKey) {
       const ma = isMissing(a[key])
       const mb = isMissing(b[key])
       if (ma || mb) return ma === mb ? 0 : ma ? 1 : -1
-      return collator.compare(String(a[key]), String(b[key])) * dir
+      const byValue = collator.compare(String(a[key]), String(b[key])) * dir
+      if (byValue || field !== "album") return byValue
+      // inside an album the songs keep their own order, whichever way it sorts
+      return albumKey(a).localeCompare(albumKey(b)) || albumOrder(a, b)
     })
   })
 
@@ -59,7 +64,10 @@ export function useTrackSort(tracksRef, storageKey) {
 
   // Header click: a new column sorts ascending, the same column flips direction.
   function toggleSort(field) {
-    if (sortField.value === field) {
+    if (resettable && sortField.value === field && sortDirection.value === "desc") {
+      sortField.value = "default"
+      sortDirection.value = "asc"
+    } else if (sortField.value === field) {
       sortDirection.value = sortDirection.value === "asc" ? "desc" : "asc"
     } else {
       sortField.value = field

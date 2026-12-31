@@ -9,6 +9,7 @@ import {
   deletePlaylist,
   updatePlaylist,
   getPlaylistIdsForTrack,
+  reorderPlaylist,
 } from "./playlists.js"
 
 let db
@@ -134,5 +135,21 @@ describe("getPlaylistIdsForTrack", () => {
     expect(getPlaylistIdsForTrack(db, t1).sort()).toEqual([a.id, b.id].sort())
     expect(getPlaylistIdsForTrack(db, t2)).toEqual([a.id])
     expect(getPlaylistIdsForTrack(db, 9999)).toEqual([])
+  })
+})
+
+describe("reorderPlaylist", () => {
+  it("keeps the dragged order, with songs added later on top", () => {
+    const { id } = createPlaylist(db, "Mix")
+    const add = (title) => {
+      const track = db.prepare("INSERT INTO tracks (file_path, title) VALUES (?, ?)").run(`/m/${title}`, title).lastInsertRowid
+      addTrackToPlaylist(db, id, track)
+      return track
+    }
+    const [a, b] = [add("a"), add("b")]
+    reorderPlaylist(db, id, [a, b])
+    expect(getPlaylistTracks(db, id).map((t) => t.title)).toEqual(["a", "b"])
+    add("c")
+    expect(getPlaylistTracks(db, id).map((t) => t.title)).toEqual(["c", "a", "b"])
   })
 })

@@ -115,16 +115,29 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
     }
   }
 
+  // who is signed in, for the Connectors page: the channel handle, else the name
+  const accountName = () =>
+    asAccount(async (yt) => {
+      const all = await yt.account.getInfo(true)
+      const current = all.find((a) => a.is_selected) ?? all[0]
+      return [current?.channel_handle, current?.account_name].map((text) => text?.toString()).find((v) => v && v !== "N/A") ?? ""
+    })
+
   const playlists = () =>
     asAccount(async (yt) => {
-      let page = await yt.music.getLibrary()
-      const sections = []
+      // not yt.music.getLibrary(): it throws on any row it does not expect (an ItemSection), losing every playlist
+      const browse = (args) => yt.actions.execute("/browse", { client: "YTMUSIC", parse: true, ...args })
+      let page = await browse({ browseId: "FEmusic_library_landing" })
+      const items = []
       for (let n = 0; page && n < MAX_PAGES; n++) {
-        sections.push(...[].concat(page.contents ?? []))
-        page = page.has_continuation ? await page.getContinuation() : null
+        const lists = page.continuation_contents
+          ? [page.continuation_contents]
+          : (page.contents_memo?.getType(YTNodes.Grid, YTNodes.MusicShelf) ?? [])
+        items.push(...lists.flatMap((list) => list.items ?? list.contents ?? []))
+        const continuation = lists.find((list) => list.continuation)?.continuation
+        page = continuation ? await browse({ continuation }) : null
       }
-      return sections
-        .flatMap((section) => section.items ?? section.contents ?? [])
+      return items
         .filter((item) => item.item_type === "playlist" && item.id && !LIKED.test(item.id))
         .map((item) => ({
           id: item.id,
@@ -326,7 +339,7 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
     )
 
   return {
-    search, resolve, playlists, playlist, explore, collection,
+    search, resolve, accountName, playlists, playlist, explore, collection,
     rate, addToPlaylist, removeFromPlaylist, createPlaylist, renamePlaylist, deletePlaylist,
     follow, saveAlbum, reportPlay, saved, radio, artist, searchOthers, suggest, release,
   }

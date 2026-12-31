@@ -23,6 +23,13 @@ import { watchFolders } from "./backend/main/watcher.js"
 import { syncOnLaunch } from "./backend/main/library.js"
 import { mergeMetadataDuplicates } from "./backend/main/trackDedupe.js"
 import { destroyTray } from "./backend/main/tray.js"
+import { closeQuits } from "./backend/main/osIntegration.js"
+import {
+  audioArgs,
+  openPaths,
+  registerOpenFileHandlers,
+  updateWindowsAssociations,
+} from "./backend/main/openFiles.js"
 import { buildAudioResponse } from "./backend/utils/audioStream.js"
 import { readWindowState, writeWindowState } from "./backend/utils/windowState.js"
 import { debounce } from "./backend/utils/debounce.js"
@@ -46,6 +53,7 @@ log.transports.console.level = app.isPackaged ? false : "debug"
 log.transports.file.format = "[{y}-{m}-{d} {h}:{i}:{s}] [{level}] {text}"
 log.transports.file.maxSize = 5 * 1024 * 1024
 
+updateWindowsAssociations()
 if (started) app.quit()
 
 let mainWindow
@@ -61,7 +69,16 @@ if (!gotSingleInstanceLock) {
   app.quit()
 }
 
-app.on("second-instance", () => {
+// macOS delivers opened files as events, possibly before the app is ready;
+// Windows and Linux put them on the command line.
+app.on("open-file", (event, filePath) => {
+  event.preventDefault()
+  openPaths([filePath])
+})
+openPaths(audioArgs(process.argv))
+
+app.on("second-instance", (_event, argv, cwd) => {
+  openPaths(audioArgs(argv, cwd))
   if (!mainWindow) return
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.show()
@@ -134,10 +151,10 @@ function createWindow() {
   win.on("close", save)
 
   mainWindow.on("close", (event) => {
-    if (!isQuitting) {
-      event.preventDefault()
-      mainWindow.hide()
-    }
+    if (isQuitting) return
+    if (closeQuits()) return app.quit()
+    event.preventDefault()
+    mainWindow.hide()
   })
 
   // Open target="_blank" / window.open navigations in the OS browser
@@ -289,6 +306,7 @@ app.whenReady().then(() => {
   const db = initDB()
   createWindow()
   registerAllHandlers(mainWindow, db)
+  registerOpenFileHandlers(mainWindow, db)
   // Engines used to be downloaded here; the app now ships its own.
   fs.rm(path.join(app.getPath("userData"), "engine"), { recursive: true, force: true }, () => {})
   mergeMetadataDuplicates(db)

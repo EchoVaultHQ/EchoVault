@@ -1,9 +1,8 @@
 // What the Map and Stats pages work out from the library's tracks.
 import { coverSrc, creditOf } from "../../utils/sourcePath.js"
+import { albumKey } from "../../utils/album.js"
 
-const dirOf = (path) => path.slice(0, path.lastIndexOf("/") + 1)
-// Music server songs have no folder, so their albums are told apart by artist.
-export const albumKey = (t) => `${t.server_id || t.source ? creditOf(t.artist, t.file_path) : dirOf(t.file_path)}\0${t.album}`
+export { albumKey }
 export const countryOf = (countries, track) =>
   countries[creditOf(track?.artist, track?.file_path ?? "").toLowerCase()] ?? null
 

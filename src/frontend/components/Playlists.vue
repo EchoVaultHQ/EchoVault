@@ -191,6 +191,7 @@
             </BaseButton>
             <BaseButton variant="ghost" size="sm" @click="selectedIds = []">{{ t("playlist.clearSelection") }}</BaseButton>
           </div>
+          <SelectionBar v-if="!isRealPlaylist" :tracks="pickedTracks" @clear="selectedIds = []" />
           <TrackList
             v-model:selected="selectedIds"
             :tracks="sortedTracks"
@@ -201,6 +202,8 @@
             sortable
             :sort-field="sortField"
             :sort-direction="sortDirection"
+            :reorderable="isRealPlaylist && !thisPlaylist?.server_id && sortField === 'default'"
+            @reorder="reorderTracks"
             @sort="toggleSort"
             @select="playTrack"
             @remove-from-playlist="handleRemoveFromPlaylist"
@@ -232,6 +235,8 @@ let playlistsGridSeen = false
 </script>
 
 <script setup>
+import SelectionBar from "./SelectionBar.vue"
+import { fold } from "../../shared/textMatch.js"
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
@@ -294,7 +299,7 @@ const gridMeta = computed(() =>
 
 const visiblePlaylists = computed(() => {
   const q = filterText.value.trim().toLowerCase()
-  const list = q ? playlists.value.filter((p) => (p.name || "").toLowerCase().includes(q)) : [...playlists.value]
+  const list = q ? playlists.value.filter((p) => fold(p.name).includes(fold(q))) : [...playlists.value]
   if (gridSort.value === "name") return list.sort((a, b) => (a.name || "").localeCompare(b.name || "", undefined, { numeric: true, sensitivity: "base" }))
   if (gridSort.value === "tracks") return list.sort((a, b) => (b.track_count || 0) - (a.track_count || 0))
   return list.sort((a, b) => b.id - a.id)
@@ -353,7 +358,7 @@ const currentTracks = computed(() => {
 const trackState = computed(() => loadState.value[String(selectedPlaylist.value)] || "loading")
 const memberIds = computed(() => currentTracks.value.map((tr) => tr.id))
 
-const { sortField, sortDirection, sortedTracks, toggleSort } = useTrackSort(currentTracks, "echovault-sort-playlist")
+const { sortField, sortDirection, sortedTracks, toggleSort } = useTrackSort(currentTracks, "echovault-sort-playlist", { resettable: true })
 
 const selectedIds = ref([])
 watch(() => route.params.id, () => (selectedIds.value = []))
@@ -361,6 +366,8 @@ watch(currentTracks, (list) => {
   const have = new Set(list.map((tr) => tr.id))
   selectedIds.value = selectedIds.value.filter((id) => have.has(id))
 })
+
+const pickedTracks = computed(() => sortedTracks.value.filter((tr) => selectedIds.value.includes(tr.id)))
 
 function retryTracks() {
   loadTracksFor(selectedPlaylist.value)
@@ -465,6 +472,17 @@ async function handleRemoveFromPlaylist({ track, playlistId }) {
     })
   } catch (err) {
     logError("remove track", err)
+    toast(t("nav.playlistFailed"), "error")
+  }
+}
+
+async function reorderTracks(ids) {
+  const byId = new Map(currentTracks.value.map((tr) => [tr.id, tr]))
+  currentTracks.value = ids.map((id) => byId.get(id)) // show it at once; the save refetches
+  try {
+    await playlistsStore.reorder(selectedPlaylist.value, ids)
+  } catch (err) {
+    logError("reorder playlist", err)
     toast(t("nav.playlistFailed"), "error")
   }
 }

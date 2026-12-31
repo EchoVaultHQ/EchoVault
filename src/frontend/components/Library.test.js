@@ -42,7 +42,7 @@ describe("Library.vue grid", () => {
     const push = vi.spyOn(router, "push")
     const w = await mountLibrary([tr(1, "100% Hits / #1")], router)
     w.findComponent(EntityCard).vm.$emit("open")
-    expect(push).toHaveBeenCalledWith(`/library/album/${encodeURIComponent("100% Hits / #1")}`)
+    expect(push).toHaveBeenCalledWith({ path: `/library/album/${encodeURIComponent("100% Hits / #1")}`, query: { by: "/m/" } })
   })
 
   it("sort select reorders the albums and persists the choice", async () => {

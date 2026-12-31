@@ -24,15 +24,16 @@ async function run(db, { server, account, adapter, saveCover, onProgress }) {
   )
   const upsert = db.prepare(`
     INSERT INTO tracks (server_id, remote_id, file_path, title, album, artist, artist_id, duration,
-      container, codec, bitDepth, sampleRate, bitrate, file_size, isLiked, noOfPlays)
+      container, codec, bitDepth, sampleRate, bitrate, file_size, isLiked, noOfPlays, track_no, disc_no, album_artist)
     VALUES (@serverId, @remoteId, @filePath, @title, @album, @artist, @artistId, @duration,
       @container, @codec, @bitDepth, @sampleRate, @bitrate, @size, COALESCE(@liked, 0),
-      CASE WHEN @plays IS NULL THEN 0 ELSE @plays END)
+      CASE WHEN @plays IS NULL THEN 0 ELSE @plays END, @trackNo, @discNo, @albumArtist)
     ON CONFLICT(server_id, remote_id) DO UPDATE SET
       title=excluded.title, album=excluded.album, artist=excluded.artist, artist_id=excluded.artist_id,
       duration=excluded.duration, container=excluded.container, codec=excluded.codec,
       bitDepth=excluded.bitDepth, sampleRate=excluded.sampleRate, bitrate=excluded.bitrate,
       file_size=excluded.file_size,
+      track_no=excluded.track_no, disc_no=excluded.disc_no, album_artist=excluded.album_artist,
       -- the server holds likes and plays; a hidden copy's plays are on its winner
       isLiked=COALESCE(@liked, tracks.isLiked),
       noOfPlays=CASE WHEN tracks.shadowed_by IS NULL THEN MAX(COALESCE(tracks.noOfPlays, 0), COALESCE(@plays, 0))
@@ -59,6 +60,9 @@ async function run(db, { server, account, adapter, saveCover, onProgress }) {
         size: null,
         container: null,
         codec: null,
+        trackNo: 0,
+        discNo: 0,
+        albumArtist: "",
         ...track,
         serverId: server.id,
         filePath: `server://${server.id}/${track.remoteId}`,

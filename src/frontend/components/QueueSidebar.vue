@@ -14,6 +14,9 @@
           <span class="count">{{ displayedQueue.length }}</span>
           <small v-if="player.shuffleEnabled" class="shuffled-pill">{{ t('queue.shuffled') }}</small>
         </h3>
+        <button v-if="displayedQueue.length > 1" type="button" class="clear-btn" @click="player.clearUpcoming()">
+          {{ t('queue.clear') }}
+        </button>
         <button v-if="!embedded" class="close-btn icon-btn" @click="closeQueue" title="Close">
           <X :size="18" />
         </button>
@@ -27,7 +30,16 @@
           :class="{
             playing: player.currentTrack?.file_path === track.file_path,
           }"
+          tabindex="0"
+          draggable="true"
           @click="playSongFromQueue(track)"
+          @keydown.enter.self="playSongFromQueue(track)"
+          @keydown.alt.up.prevent="nudge(index, -1)"
+          @keydown.alt.down.prevent="nudge(index, 1)"
+          @dragstart="dragged = track"
+          @dragend="dragged = null"
+          @dragover.prevent
+          @drop.prevent="dropOn(track)"
         >
           <span class="index">
             <AudioLines v-if="player.currentTrack?.file_path === track.file_path" :size="14" class="playing-icon" />
@@ -90,6 +102,17 @@ const emit = defineEmits(["close"])
 const player = usePlayerStore()
 const { displayedQueue, playSongFromQueue, removeFromQueue } =
   useQueueManagement(player)
+
+let dragged = null
+const dropOn = (target) => {
+  if (dragged) player.moveInQueue(dragged, target)
+  dragged = null
+}
+// Alt+arrows: the keyboard's version of dragging.
+const nudge = (index, step) => {
+  const target = displayedQueue.value[index + step]
+  if (target) player.moveInQueue(displayedQueue.value[index], target)
+}
 
 const closeQueue = () => {
   emit("close")
@@ -163,6 +186,21 @@ watch(
   width: 100%;
   box-shadow: none;
   background: transparent;
+}
+
+.clear-btn {
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.clear-btn:hover {
+  color: var(--text-primary);
 }
 
 /* Resize handle: a quiet hairline, no accent */

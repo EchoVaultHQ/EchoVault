@@ -60,7 +60,7 @@
     </div>
       <div class="player-row">
       <!-- LEFT: Song Info -->
-      <div class="song-info">
+      <div class="song-info" @contextmenu="openSongMenu">
         <div class="art">
           <Cover
             class="song-cover"
@@ -79,7 +79,7 @@
             {{ problem }}
           </p>
           <button
-            v-else-if="player.currentTrack?.artist_id"
+            v-else-if="player.currentTrack?.artist_id || appleSongId"
             type="button"
             class="artist-name link"
             :title="t('playerBar.artistLink', { artist: artistName })"
@@ -112,6 +112,17 @@
         >
           <ListPlus :size="17" aria-hidden="true" />
         </button>
+        <button
+          v-if="appleSongId"
+          type="button"
+          class="icon-btn add-btn"
+          :aria-label="t('apple.addToPlaylist')"
+          :title="t('apple.addToPlaylist')"
+          @click="openApplePlaylists"
+        >
+          <ListPlus :size="17" aria-hidden="true" />
+        </button>
+        <AppleTrackMenu v-if="appleMenu" v-bind="appleMenu" playlists-only @close="appleMenu = null" />
       </div>
 
       <!-- CENTER: transport over the scrubber -->
@@ -318,19 +329,23 @@
 </template>
 
 <script setup>
+import { useCollectionMenu } from "../utils/collectionMenu.js"
 import { ListPlus } from "@lucide/vue"
 import { useYouTubeLibrary } from "../store/youtubeLibrary.js"
 import { usePlaylistPickerStore } from "../store/playlistPicker.js"
 import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue"
 import { usePlayerStore } from "../store/player.js"
+import { useAppleStore } from "../store/apple.js"
 import { useLayoutStore } from "../store/layout.js"
 import { useShortcutsStore } from "../store/shortcuts.js"
 import { useRouter } from "vue-router"
+import { artistRoute } from "../utils/sourcePath.js"
 import SignalChip from "./ui/SignalChip.vue"
 import SignalReadout from "./ui/SignalReadout.vue"
 import { useSignalStages } from "../utils/useSignalStages.js"
 import Popover from "./ui/Popover.vue"
 import Cover from "./ui/Cover.vue"
+import AppleTrackMenu from "./AppleTrackMenu.vue"
 import {
   Shuffle,
   SkipBack,
@@ -369,6 +384,8 @@ import {
   exitMiniPlayer,
 } from "../utils/miniPlayerState.js"
 
+const openMenu = useCollectionMenu()
+
 const { t } = useI18n()
 const emit = defineEmits([
   "toggle-queue",
@@ -377,6 +394,7 @@ const emit = defineEmits([
 ])
 
 const player = usePlayerStore()
+const appleStore = useAppleStore()
 const layout = useLayoutStore()
 const shortcuts = useShortcutsStore()
 const isPlaying = computed(() => player.isPlaying)
@@ -440,6 +458,9 @@ const currentVolumeIcon = computed(() =>
 const hasTrack = computed(() => !!player.currentTrack?.file_path)
 const hasDuration = computed(() => player.duration > 0 && Number.isFinite(player.duration))
 const trackTitle = computed(() => player.currentTrack?.title || t("labels.noTrackSelected"))
+const appleSongId = computed(() =>
+  player.currentTrack?.source === "apple" ? appleStore.catalogIdOf(player.currentTrack) : null,
+)
 const artistName = computed(() => player.currentTrack?.artist || t("labels.unknownArtist"))
 
 const safeProgress = computed(() => {
@@ -587,10 +608,40 @@ const menu = (fn) => {
   fn()
 }
 
-const openArtistFromPlayer = () => {
+// streamed songs have no library row, so there is nothing to offer for them
+const openSongMenu = (event) => {
+  const track = player.currentTrack
+  if (track?.id) openMenu(event, () => [track], { track, playing: true })
+}
+
+const openArtistFromPlayer = async () => {
+  if (appleSongId.value) return openAppleArtist(appleSongId.value)
   if (!player.currentTrack?.artist_id) return
 
-  router.push(`/artists/${player.currentTrack.artist_id}`)
+  router.push(artistRoute(player.currentTrack))
+}
+
+// Holds the song as clicked, so a track change doesn't retarget the open list.
+const appleMenu = ref(null)
+const openApplePlaylists = (event) => {
+  const { left, top } = event.currentTarget.getBoundingClientRect()
+  appleMenu.value = { song: player.currentTrack, x: left, y: top - 8 }
+}
+
+// Apple songs carry no artist id: ask the catalog, then let the Apple page open the card.
+async function openAppleArtist(songId) {
+  try {
+    const card = (await window.api.apple.getSongLinks(songId))?.artist
+    if (!card?.id) throw new Error("no link")
+    appleStore.pendingCard = card
+    // Already there: the page sees pendingCard, and a push would drop its ?view=detail and close it.
+    if (router.currentRoute.value.path !== "/apple") router.push("/apple")
+  } catch (err) {
+    window.api?.warn?.(`player bar :: go to artist failed: ${err?.message || err}`)
+    document.dispatchEvent(
+      new CustomEvent("show-toast", { detail: { message: t("apple.errors.open"), type: "error" } }),
+    )
+  }
 }
 </script>
 

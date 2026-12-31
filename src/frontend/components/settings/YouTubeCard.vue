@@ -5,6 +5,7 @@
     :description="t('settings.connectors.youtube.description')"
   >
     <div class="stack">
+      <p v-if="signedIn && name" class="hint strong">{{ t("settings.connectors.youtube.signedInAs", { name }) }}</p>
       <p class="hint">{{ t(signedIn ? "settings.connectors.youtube.signedIn" : "settings.connectors.youtube.guest") }}</p>
       <p v-if="signingIn" class="hint" role="status">{{ t("youtube.signingIn") }}</p>
       <div class="actions">
@@ -24,7 +25,7 @@ import SettingCard from "../ui/SettingCard.vue"
 import BaseButton from "../ui/BaseButton.vue"
 
 const { t } = useI18n()
-const { signedIn, signingIn, error, refresh, signIn, signOut } = useYouTubeAccount()
+const { name, signedIn, signingIn, error, refresh, signIn, signOut } = useYouTubeAccount()
 
 onMounted(refresh)
 </script>
@@ -44,6 +45,10 @@ onMounted(refresh)
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
+}
+
+.hint.strong {
+  color: var(--text-primary);
 }
 
 .hint.error {

@@ -36,6 +36,15 @@ export const MTIME_COLUMNS = [
   "ALTER TABLE track_locations ADD COLUMN file_mtime INTEGER",
 ]
 
+// NULL = never read; 0 or "" = read, the tags don't say.
+export const ORDER_COLUMNS = [
+  "ALTER TABLE tracks ADD COLUMN track_no INTEGER",
+  "ALTER TABLE tracks ADD COLUMN disc_no INTEGER",
+  "ALTER TABLE tracks ADD COLUMN album_artist TEXT",
+  // the order the listener dragged a playlist into; NULL = added since, shown first
+  "ALTER TABLE playlist_tracks ADD COLUMN position INTEGER",
+]
+
 // A song on a music server has server_id set and no file. shadowed_by points at
 // the copy of the same song (from another source) that is shown in its place.
 export const SERVER_COLUMNS = [

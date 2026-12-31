@@ -12,6 +12,7 @@ import { registerLastfmHandlers } from "./lastfm";
 import { registerUpdateHandlers } from "./update";
 import { registerProfileHandlers } from "./profile";
 import { registerCoverHandlers } from "./covers";
+import { registerOsIntegration } from "./osIntegration.js";
 import { registerEngineHandlers } from "./engineHandlers";
 import { registerLoudnessHandlers } from "./loudnessHandlers";
 import { registerCliHandlers } from "./cliHandlers";
@@ -28,6 +29,7 @@ export function registerAllHandlers(mainWindow, db) {
   registerSearchHandlers(mainWindow, db);
   registerWindowHandlers(mainWindow);
   registerTrayHandlers(mainWindow);
+  registerOsIntegration(mainWindow);
   registerPlaylistHandlers(mainWindow, db);
   registerEnhanceHandlers(mainWindow, db);
   registerEnhanceQueueHandlers(mainWindow, db);

@@ -32,8 +32,14 @@ export const GET_LAST_SCANNED_AT = `
 `
 export const DELETE_FOLDER = `DELETE FROM folders WHERE path=?`
 export const CLEAN_ORPHAN_TRACKS = `
-  DELETE FROM tracks WHERE server_id IS NULL AND folder_id NOT IN (SELECT id FROM folders)
+  DELETE FROM tracks WHERE server_id IS NULL AND folder_id IS NOT NULL AND folder_id NOT IN (SELECT id FROM folders)
 `
+// Files opened from the OS are in the library without a folder, until one is added around them.
+export const GET_OPENED_TRACK = `
+  SELECT * FROM tracks WHERE file_path = ? OR id = (SELECT track_id FROM track_locations WHERE file_path = ?)
+`
+export const ADOPT_TRACK = `UPDATE tracks SET folder_id = ? WHERE file_path = ? AND folder_id IS NULL`
+export const ADOPT_LOCATION = `UPDATE track_locations SET folder_id = ? WHERE file_path = ? AND folder_id IS NULL`
 export const GET_FOLDER_PATHS = `SELECT path FROM folders`
 export const INSERT_FOLDER_IF_NOT_EXISTS = `
   INSERT OR IGNORE INTO folders (path) VALUES (?)
@@ -79,6 +85,11 @@ export const UPSERT_TRACK = `
 // UPSERT_TRACK so that statement's positional callers stay unchanged.
 export const UPDATE_TRACK_AUDIO = `
   UPDATE tracks SET bitDepth = ?, sampleRate = ?, bitrate = ? WHERE file_path = ?
+`
+
+// Album position and album artist, which the engine does not report.
+export const UPDATE_TRACK_ORDER = `
+  UPDATE tracks SET track_no = ?, disc_no = ?, album_artist = ? WHERE file_path = ?
 `
 
 // Loudness scan (see LOUDNESS_COLUMNS in migrations.js)
@@ -157,7 +168,7 @@ export const PROMOTE_LOCATION_TO_PRIMARY = `
   UPDATE tracks SET folder_id = ?, file_path = ?, file_size = ? WHERE id = ?
 `
 export const CLEAN_ORPHAN_TRACK_LOCATIONS = `
-  DELETE FROM track_locations WHERE folder_id NOT IN (SELECT id FROM folders)
+  DELETE FROM track_locations WHERE folder_id IS NOT NULL AND folder_id NOT IN (SELECT id FROM folders)
 `
 export const REPOINT_PLAYLIST_TRACKS = `
   INSERT OR IGNORE INTO playlist_tracks (playlist_id, track_id, added_at)
@@ -180,40 +191,6 @@ export const GET_ORDERED_TRACKS = `
   WHERE shadowed_by IS NULL
   ORDER BY title ASC
   LIMIT ?
-`
-export const SEARCH_TRACKS = `
-  SELECT *
-  FROM tracks
-  WHERE shadowed_by IS NULL
-    AND (LOWER(title) LIKE ?
-     OR LOWER(artist) LIKE ?
-     OR LOWER(album) LIKE ?)
-  ORDER BY LOWER(title)
-`
-export const SEARCH_TRACKS_BY_ARTIST = `
-  SELECT *
-  FROM tracks
-  WHERE artist_id = ? AND shadowed_by IS NULL
-    AND (
-      LOWER(title) LIKE ?
-      OR LOWER(artist) LIKE ?
-      OR LOWER(album) LIKE ?
-    )
-  ORDER BY LOWER(title)
-`
-export const SEARCH_ARTISTS = `
-  SELECT *
-  FROM artists
-  WHERE LOWER(name) LIKE ?
-  ORDER BY LOWER(name)
-`
-export const SEARCH_PLAYLISTS = `
-  SELECT p.*, COUNT(pt.track_id) as track_count
-  FROM playlists p
-  LEFT JOIN playlist_tracks pt ON p.id = pt.playlist_id
-  WHERE LOWER(p.name) LIKE ?
-  GROUP BY p.id
-  ORDER BY p.created_at DESC
 `
 
 //  Artists
@@ -322,4 +299,13 @@ export const DELETE_EMPTY_FOLDER = `
     AND NOT EXISTS (SELECT 1 FROM track_locations WHERE folder_id = folders.id)
 `
 export const DELETE_TRACK_LOCATIONS_BY_FOLDER = `DELETE FROM track_locations WHERE folder_id = ?`
-export const GET_UNPROBED_PATHS = `SELECT file_path FROM tracks WHERE sampleRate IS NULL AND server_id IS NULL`
+export const GET_UNPROBED_PATHS = `SELECT file_path FROM tracks WHERE (sampleRate IS NULL OR track_no IS NULL) AND server_id IS NULL`
+
+export const GET_ALL_ARTISTS = `SELECT * FROM artists ORDER BY LOWER(name)`
+export const GET_PLAYLISTS_WITH_COUNT = `
+  SELECT p.*, COUNT(pt.track_id) as track_count
+  FROM playlists p
+  LEFT JOIN playlist_tracks pt ON p.id = pt.playlist_id
+  GROUP BY p.id
+  ORDER BY p.created_at DESC
+`

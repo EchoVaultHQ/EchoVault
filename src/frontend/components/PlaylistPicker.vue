@@ -95,6 +95,7 @@
 </template>
 
 <script setup>
+import { fold } from "../../shared/textMatch.js"
 import { ref, computed, watch, nextTick } from "vue"
 import { useI18n } from "vue-i18n"
 import { Search, Plus, Heart, Check } from "@lucide/vue"
@@ -139,7 +140,7 @@ const songCover = computed(() => {
 const visible = computed(() => {
   const q = query.value.trim().toLowerCase()
   const all = lists.value
-  return q ? all.filter((p) => p.name.toLowerCase().includes(q)) : all
+  return q ? all.filter((p) => fold(p.name).includes(fold(q))) : all
 })
 
 const showLiked = computed(() => {

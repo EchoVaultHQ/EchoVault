@@ -12,7 +12,7 @@
           :size="232"
           radius="lg"
           :thumb-width="384"
-          :shared-name="`cover-album-${albumName}`"
+          :shared-name="`cover-album-${albumName}-${albumBy}`"
         />
         <div class="album-info">
           <p class="album-kicker">{{ t("albumPage.label") }}</p>
@@ -37,16 +37,22 @@
       </section>
 
       <TrackList
+        selectable
+        v-model:selected="selectedIds"
         :tracks="albumTracks"
         :currentTrack="player.currentTrack"
         :formatDuration="formatTime"
         @select="playAlbumTrack"
       />
+      <SelectionBar :tracks="selectedTracks" @clear="selectedIds = []" />
     </template>
   </div>
 </template>
 
 <script setup>
+import SelectionBar from "./SelectionBar.vue"
+import { useSelection } from "../utils/useSelection.js"
+import { albumOwner, albumOrder } from "../utils/album.js"
 import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, watch, onMounted } from "vue"
 import { useI18n } from "vue-i18n"
@@ -72,13 +78,21 @@ const palette = ref(null)
 // vue-router already decodes params; decoding again would corrupt names containing "%".
 const albumName = computed(() => String(route.params.name ?? ""))
 
-const albumTracks = computed(() => allTracks.value.filter((x) => x.album === albumName.value))
+// Without ?by= (an old link) every album of that name is shown.
+const albumBy = computed(() => (route.query.by == null ? null : String(route.query.by)))
+const albumTracks = computed(() =>
+  allTracks.value
+    .filter((x) => x.album === albumName.value && (albumBy.value === null || albumOwner(x) === albumBy.value))
+    .sort(albumOrder)
+)
 const albumArtist = computed(() => albumTracks.value[0]?.artist || t("labels.unknownArtist"))
 const rawCover = computed(() => albumTracks.value.find((x) => x.cover)?.cover || "")
 const coverUrl = computed(() => albumTracks.value.find((x) => x.coverDataUrl)?.coverDataUrl || "")
 const totalLength = computed(() =>
   formatTotalDuration(albumTracks.value.reduce((n, x) => n + (Number(x.duration) || 0), 0))
 )
+
+const { selectedIds, selected: selectedTracks } = useSelection(albumTracks)
 
 const tintRgb = computed(() => {
   const c = palette.value?.vibrant
@@ -98,7 +112,7 @@ watch(rawCover, async (cover) => {
 })
 
 function playAlbumTrack(track) {
-  const source = `library-album-${albumName.value}`
+  const source = `library-album-${albumName.value}${albumBy.value === null ? "" : `-${albumBy.value}`}`
   if (player.queueSource !== source) {
     player.clearQueue()
     player.queue = albumTracks.value.map((x) => ({ ...x }))

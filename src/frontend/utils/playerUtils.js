@@ -220,8 +220,9 @@ export function useQueueManagement(player) {
 
     if (currentIndex <= 0) return baseList
 
-    //current track is always at top
-    return [...baseList.slice(currentIndex), ...baseList.slice(0, currentIndex)]
+    // current track is always at top; played songs only come round again on repeat all
+    const played = player.repeatMode === "all" ? baseList.slice(0, currentIndex) : []
+    return [...baseList.slice(currentIndex), ...played]
   })
 
   const playSongFromQueue = async (track) => {

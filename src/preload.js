@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("api", {
   platform: process.platform,
 
   // library
+  dropPaths: (paths) => ipcRenderer.invoke("library:drop-paths", paths),
   addFolder: () => ipcRenderer.invoke("library:add-folder"),
   getFolders: () => ipcRenderer.invoke("library:get-folders"),
   removeFolder: (path) => ipcRenderer.invoke("library:remove-folder", path),
@@ -33,6 +34,14 @@ contextBridge.exposeInMainWorld("api", {
     const handler = (_e, data) => cb(data)
     ipcRenderer.on("library:scan-progress", handler)
     return () => ipcRenderer.removeListener("library:scan-progress", handler)
+  },
+
+  // files opened from the OS
+  takeOpenedFiles: () => ipcRenderer.invoke("files:take-opened"),
+  onFilesOpened: (cb) => {
+    const handler = () => cb()
+    ipcRenderer.on("files:opened", handler)
+    return () => ipcRenderer.removeListener("files:opened", handler)
   },
 
   // tracks
@@ -177,6 +186,8 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.invoke("add-track-to-playlist", playlistId, trackId),
   removeTrackFromPlaylist: (playlistId, trackId) =>
     ipcRenderer.invoke("remove-track-from-playlist", playlistId, trackId),
+  reorderPlaylist: (playlistId, trackIds) =>
+    ipcRenderer.invoke("reorder-playlist", playlistId, trackIds),
   deletePlaylist: (playlistId) =>
     ipcRenderer.invoke("delete-playlist", playlistId),
   updatePlaylist: (playlistId, name) =>
@@ -201,6 +212,11 @@ contextBridge.exposeInMainWorld("api", {
     return () => ipcRenderer.removeListener("tray:control", handler)
   },
 
+  // menu, close button and sleep (see src/backend/main/osIntegration.js)
+  setPlaying: (playing) => ipcRenderer.send("player:playing", playing),
+  getCloseQuits: () => ipcRenderer.invoke("app:get-close-quits"),
+  setCloseQuits: (on) => ipcRenderer.invoke("app:set-close-quits", on),
+
   // app updates
   onUpdateAvailable: (cb) => {
     const handler = (_e, data) => cb(data)
@@ -214,6 +230,7 @@ contextBridge.exposeInMainWorld("api", {
 
   // covers
   getCoverPixels: (coverPath) => ipcRenderer.invoke("cover:pixels", coverPath),
+  getCoverDataUrl: (coverPath) => ipcRenderer.invoke("cover:data-url", coverPath),
 
   // native audio engine (see src/backend/main/engineHandlers.js)
   engine: {
@@ -286,6 +303,7 @@ contextBridge.exposeInMainWorld("api", {
     status: () => ipcRenderer.invoke("youtube:status"),
     signIn: () => ipcRenderer.invoke("youtube:sign-in"),
     signOut: () => ipcRenderer.invoke("youtube:sign-out"),
+    account: () => ipcRenderer.invoke("youtube:account"),
     playlists: () => ipcRenderer.invoke("youtube:playlists"),
     playlist: (id) => ipcRenderer.invoke("youtube:playlist", id),
     explore: () => ipcRenderer.invoke("youtube:explore"),

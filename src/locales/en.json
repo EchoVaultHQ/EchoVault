@@ -174,6 +174,7 @@
   },
 
   "queue": {
+    "clear": "Clear",
     "title": "Play Queue",
     "shuffled": "Shuffled",
     "empty": "Queue is empty"
@@ -391,6 +392,7 @@
         "guest": "Playing as a guest.",
         "signedIn": "Signed in. Your liked songs and playlists are on the YouTube Music page.",
         "guestStatus": "Guest, not signed in",
+        "signedInAs": "Signed in as {name}",
         "signedInStatus": "Signed in"
       },
       "apple": {
@@ -613,6 +615,10 @@
     "general": {
       "title": "General",
       "description": "Your name, picture and display language. Changes apply immediately.",
+      "close": {
+        "title": "Quit when the window is closed",
+        "description": "When off, closing the window keeps EchoVault running in the tray or Dock."
+      },
       "tour": {
         "title": "Welcome tour",
         "description": "A short walkthrough of the main parts of EchoVault.",
@@ -822,6 +828,10 @@
     "close": "Close"
   },
   "trackList": {
+    "dropFolderInstead": "To add new files, drop their folder instead",
+    "addedToPlaylist": "Added {count} to {name}",
+    "addToQueue": "Add to queue",
+    "playNext": "Play next",
     "number": "#",
     "title": "Title",
     "format": "Format",

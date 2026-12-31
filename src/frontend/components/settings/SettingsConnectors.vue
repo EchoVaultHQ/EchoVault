@@ -148,7 +148,10 @@ const groups = computed(() => [
         brand: "youtube",
         view: YouTubeCard,
         on: youtube.signedIn.value,
-        status: t(youtube.signedIn.value ? "settings.connectors.youtube.signedInStatus" : "settings.connectors.youtube.guestStatus"),
+        status:
+          youtube.signedIn.value && youtube.name.value
+            ? t("settings.connectors.youtube.signedInAs", { name: youtube.name.value })
+            : t(youtube.signedIn.value ? "settings.connectors.youtube.signedInStatus" : "settings.connectors.youtube.guestStatus"),
       },
     ],
   },

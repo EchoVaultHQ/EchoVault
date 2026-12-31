@@ -38,6 +38,10 @@ export const isRemotePath = (filePath) =>
   typeof filePath === "string" &&
   (filePath.startsWith("apple://") || isServerPath(filePath) || isYouTubePath(filePath))
 
+// A YouTube artist_id is a channel id, not a row in the library's artists table.
+export const artistRoute = ({ artist_id, file_path }) =>
+  isYouTubePath(file_path) ? { path: "/youtube", query: { artist: artist_id } } : `/artists/${artist_id}`
+
 // The artist a listen is credited to: the first of a list. Tags join them with
 // ";", YouTube with " • ". Commas and "&" stay, since band names contain them.
 export function creditOf(artist, filePath) {
