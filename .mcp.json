@@ -1,22 +1,13 @@
 {
-<<<<<<< HEAD
   "mcpServers": {
     "code-review-graph": {
       "command": "uvx",
-      "args": ["code-review-graph", "serve"],
-      "cwd": "/home/rohan-prasen/Code/EchoVault",
+      "args": [
+        "code-review-graph==2.4.0.1",
+        "serve"
+      ],
+      "cwd": ".",
       "type": "stdio"
-=======
-    "mcpServers": {
-        "code-review-graph": {
-            "command": "uvx",
-            "args": [
-                "code-review-graph",
-                "serve"
-            ],
-            "cwd": "/home/rohan-prasen/Code/EchoVault",
-            "type": "stdio"
-        }
->>>>>>> 3094019 (chore: adding context for ai-assisted coding)
     }
+  }
 }
