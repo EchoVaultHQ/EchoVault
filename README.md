@@ -5,7 +5,7 @@
 # EchoVault
 
 **One music player for all your music. Free and open source.**<br>
-Your own files and Apple Music today, more sources in progress. Windows, macOS and Linux. No ads, no tracking.
+Your files, Apple Music, YouTube Music, Jellyfin and Navidrome in one place. Windows, macOS and Linux. No ads, no tracking.
 
 [**⬇ Download**](https://github.com/EchoVaultHQ/EchoVault/releases/latest) · [Website](https://echovaulthq.github.io/EchoVault/) · [What's new](https://echovaulthq.github.io/EchoVault/changelog/) · [Roadmap](https://echovaulthq.github.io/EchoVault/roadmap/) · [Report a problem](https://github.com/EchoVaultHQ/EchoVault/issues)
 
@@ -18,7 +18,7 @@ Your own files and Apple Music today, more sources in progress. Windows, macOS a
 
 </div>
 
-Point EchoVault at your music folders and it builds a library with cover art, artists, albums and playlists. Your files stay on your computer. Connect Apple Music to play your subscription alongside them.
+Point EchoVault at your music folders and it builds a library with cover art, artists, albums and playlists. Your files stay on your computer. Add YouTube Music, Apple Music or your own music server to play them alongside.
 
 ## Install
 
@@ -84,9 +84,6 @@ chmod +x EchoVault-*.AppImage
 2. **Wait for the scan.** Songs, artists, albums and covers appear on their own. New files are picked up automatically.
 3. **Press play.** Press `Ctrl+K` (`⌘K` on Mac) any time to search or jump to a page.
 
-> [!TIP]
-> EchoVault looks up to 3 folders deep. If songs are missing, add the folder closer to them.
-
 ## What you can do
 
 **Listen your way**
@@ -99,14 +96,22 @@ chmod +x EchoVault-*.AppImage
 - Playlists and Liked Songs
 - Full-screen Now Playing with lyrics that scroll with the song
 - Recently played and most played
+- A Stats page with a library summary, genre map and album timeline
+- A Map page showing your music by each artist's country, flat or as a globe
 - Six themes, including one that takes its colors from the album cover
 - English and Japanese
+
+**More sources**
+- **YouTube Music:** search and play without an account. Sign in to see your liked songs and playlists. Playing it this way is against YouTube's Terms of Service and can stop working without notice.
+- **Jellyfin and Navidrome:** stream your server's library alongside your local files.
+- **Apple Music:** stream your subscription in AAC 256 kbps ([requirements](#apple-music)).
+
+Set these up under **Settings → Connectors**.
 
 **Optional extras**
 - **Enhance Studio:** converts MP3s to FLAC with an AI model that runs on your computer. It rebuilds some of the high frequencies MP3 removes, but it can't recover the original recording. Your MP3s are left untouched.
 - **Last.fm:** scrobble what you play.
-- **Apple Music:** stream your subscription in AAC 256 kbps on Linux and Windows ([requirements](#apple-music)).
-- **Native audio engine** (experimental): gapless playback, Apple Lossless (ALAC), and exclusive or bit-perfect output. Turn it on in **Settings → Audio**.
+- **Native audio engine** (experimental): gapless playback, Apple Lossless (ALAC), and exclusive or bit-perfect output. It works with your local files; turn it on in **Settings → Playback**.
 
 ## Screenshots
 
@@ -137,7 +142,7 @@ On a Mac, use `⌘` in place of `Ctrl`. You can change these in Settings.
 FLAC, WAV, MP3, M4A/AAC, OGG and Opus. Apple Lossless (ALAC) needs the native audio engine.
 
 **Does it need the internet?**<br>
-Not for your own music. It goes online to check for updates, to look up lyrics (you can turn this off), and for features you choose to use: Last.fm, Apple Music, artist countries on the Map page (off until you turn it on), and the one-time downloads for Enhance Studio and the native engine.
+Not to play your own files. It goes online for the things listed under [Privacy](#privacy), and for the streaming sources you use.
 
 **Does it change my music files?**<br>
 No. The only things it writes are lyrics files (`.lrc`) saved next to a song, and the new FLAC copies made by Enhance Studio.
@@ -159,11 +164,17 @@ Sign in under **Settings → Connectors → Apple Music**. You sign in on Apple'
 
 </details>
 
-The Map and Stats pages also count the Apple Music and YouTube Music songs you play; that list stays on your computer, in `sonic-analytics.db`.
-
 ## Privacy
 
-- **Artist countries are looked up by default.** To place artists on the map, EchoVault sends artist names, and nothing else, to [Wikidata](https://www.wikidata.org) and [MusicBrainz](https://musicbrainz.org) to find their country and genres. Neither needs an account or key. You can switch this off in Settings.
+No ads, no tracking. EchoVault goes online for these:
+
+- **Update check:** asks GitHub for the latest release.
+- **Lyrics (on by default):** when a song has none, sends its title, artist, album and length to [lrclib.net](https://lrclib.net).
+- **Artist countries (on by default):** sends artist names, and nothing else, to [Wikidata](https://www.wikidata.org) and [MusicBrainz](https://musicbrainz.org) to place them on the map and find their genres.
+- **Sources and services you use:** YouTube Music, Apple Music, your music server, Last.fm.
+- **Enhance Studio:** a one-time download of its AI model.
+
+You can turn off both lookups in **Settings**. The Map and Stats pages also count the Apple Music and YouTube Music songs you play; that list stays on your computer, in `sonic-analytics.db`.
 
 ## Command line
 
