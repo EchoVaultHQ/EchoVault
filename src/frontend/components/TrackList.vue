@@ -61,6 +61,10 @@
           :aria-rowindex="windowStart + offset + 2"
           :aria-selected="selectable ? isSelected(track) : undefined"
           :tabindex="windowStart + offset === activeIndex ? 0 : -1"
+          :draggable="track.id != null"
+          @dragstart="onDragStart(track, $event)"
+          @dragover="onDragOver($event)"
+          @drop="onDrop(track, $event)"
           @click="onRowClick(track, windowStart + offset, $event)"
           @focus="activeIndex = windowStart + offset"
           @contextmenu.prevent="openContextMenu(track, $event)"
@@ -183,6 +187,7 @@
 </template>
 
 <script setup>
+import { TRACKS_MIME, moveIds } from "../utils/dragTracks.js"
 import { albumRoute } from "../utils/album.js"
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue"
 import { useI18n } from "vue-i18n"
@@ -227,6 +232,7 @@ const picker = usePlaylistPickerStore()
 const { toggleLikedSong } = useTrackLike(player)
 
 const props = defineProps({
+  reorderable: { type: Boolean, default: false },
   tracks: { type: Array, default: () => [] },
   currentTrack: Object,
   formatDuration: Function,
@@ -245,7 +251,7 @@ const props = defineProps({
   selected: { type: Array, default: () => [] },
 })
 
-const emit = defineEmits(["select", "remove-from-playlist", "sort", "update:selected"])
+const emit = defineEmits(["reorder", "select", "remove-from-playlist", "sort", "update:selected"])
 
 /* === Windowing: only the rows near the viewport exist in the DOM === */
 
@@ -411,6 +417,31 @@ async function focusRow(index) {
   rootEl.value?.querySelector(`tr.track-row[data-index="${i}"]`)?.focus({ preventScroll: true })
 }
 
+/* === Dragging rows: onto a playlist, or within one to reorder === */
+
+function onDragStart(track, event) {
+  const ids = selectedSet.value.has(track.id) ? props.selected : [track.id]
+  event.dataTransfer.setData(TRACKS_MIME, JSON.stringify(ids))
+  event.dataTransfer.effectAllowed = "copyMove"
+}
+
+function onDragOver(event) {
+  if (props.reorderable && event.dataTransfer.types.includes(TRACKS_MIME)) event.preventDefault()
+}
+
+function reorder(moving, target) {
+  const ids = props.tracks.map((x) => x.id)
+  const next = moveIds(ids, moving, target)
+  if (next.some((id, i) => id !== ids[i])) emit("reorder", next)
+}
+
+function onDrop(track, event) {
+  const data = props.reorderable && event.dataTransfer.getData(TRACKS_MIME)
+  if (!data) return
+  event.preventDefault()
+  reorder(JSON.parse(data), track.id)
+}
+
 function onRowsKeydown(event) {
   const rowEl = event.target.closest?.("tr.track-row")
   if (!rowEl || event.target.closest(".more-btn")) return
@@ -423,6 +454,17 @@ function onRowsKeydown(event) {
     if (props.selectable && event.shiftKey) {
       focusRow(to).then(() => selectRange(activeIndex.value))
     } else focusRow(to)
+  }
+  // Alt+arrows: the keyboard's version of dragging
+  if (props.reorderable && event.altKey && (key === "ArrowUp" || key === "ArrowDown")) {
+    event.preventDefault()
+    const to = index + (key === "ArrowUp" ? -1 : 1)
+    const other = props.tracks[to]
+    if (other) {
+      reorder([track.id], other.id)
+      focusRow(to)
+    }
+    return
   }
   if (key === "ArrowDown") move(index + 1)
   else if (key === "ArrowUp") move(index - 1)

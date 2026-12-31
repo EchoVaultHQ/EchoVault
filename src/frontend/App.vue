@@ -37,6 +37,7 @@
 </template>
 
 <script setup>
+import { rememberScroll } from "./utils/scrollMemory.js"
 import { bindMediaSession } from "./utils/mediaSession.js"
 import { restoreSession, saveSession } from "./utils/session.js"
 import { ref, computed, onMounted, onUnmounted } from "vue"
@@ -149,6 +150,7 @@ function handleGlobalKeydown(e) {
 }
 
 let unbindMediaSession = null
+let stopScrollMemory = null
 let sessionTimer = null
 const persistSession = () => saveSession(playerStore)
 
@@ -157,6 +159,7 @@ onMounted(() => {
   useEnhanceQueueStore().init()
   playerStore.initPlaybackEngine()
   unbindMediaSession = bindMediaSession(playerStore)
+  stopScrollMemory = rememberScroll(router)
   restoreSession(playerStore)
   sessionTimer = setInterval(persistSession, 5000)
   window.addEventListener("beforeunload", persistSession)
@@ -181,6 +184,7 @@ onUnmounted(() => {
   unsubscribeLibrary?.()
   clearTimeout(tourTimer)
   unbindMediaSession?.()
+  stopScrollMemory?.()
   clearInterval(sessionTimer)
   window.removeEventListener("beforeunload", persistSession)
   window.removeEventListener("keydown", handleGlobalKeydown)

@@ -21,7 +21,8 @@ function compareFormat(a, b) {
   return (TIER_RANK[fa.tier] - TIER_RANK[fb.tier]) || collator.compare(fa.codec, fb.codec)
 }
 
-export function useTrackSort(tracksRef, storageKey) {
+// resettable: a third click on a column goes back to the list's own order.
+export function useTrackSort(tracksRef, storageKey, { resettable = false } = {}) {
   const stored = JSON.parse(localStorage.getItem(storageKey) || "null")
   const sortField = ref(SORT_FIELDS.includes(stored?.field) ? stored.field : "default")
   const sortDirection = ref(stored?.direction ?? "asc")
@@ -63,7 +64,10 @@ export function useTrackSort(tracksRef, storageKey) {
 
   // Header click: a new column sorts ascending, the same column flips direction.
   function toggleSort(field) {
-    if (sortField.value === field) {
+    if (resettable && sortField.value === field && sortDirection.value === "desc") {
+      sortField.value = "default"
+      sortDirection.value = "asc"
+    } else if (sortField.value === field) {
       sortDirection.value = sortDirection.value === "asc" ? "desc" : "asc"
     } else {
       sortField.value = field

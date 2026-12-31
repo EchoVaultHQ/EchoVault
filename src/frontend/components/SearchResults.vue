@@ -208,6 +208,7 @@
 </template>
 
 <script setup>
+import { fold } from "../../shared/textMatch.js"
 import { albumKey, albumRoute } from "../utils/album.js"
 import { ref, computed, nextTick, onActivated, watch } from "vue"
 import { useI18n } from "vue-i18n"
@@ -253,10 +254,10 @@ const { songs: youtubeSongs, albums: youtubeAlbums, artists: youtubeArtists, loa
 const APPLE_PREVIEW = 5
 // Albums are not part of the local search result; the matching songs carry them.
 const localAlbums = computed(() => {
-  const q = query.value.trim().toLowerCase()
+  const q = fold(query.value).trim()
   const byName = new Map()
   for (const song of tracks.value) {
-    if (song.album?.toLowerCase().includes(q) && !byName.has(albumKey(song))) byName.set(albumKey(song), song)
+    if (song.album && fold(song.album).includes(q) && !byName.has(albumKey(song))) byName.set(albumKey(song), song)
   }
   return [...byName.values()]
 })

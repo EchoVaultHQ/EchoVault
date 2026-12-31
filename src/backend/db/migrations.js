@@ -41,6 +41,8 @@ export const ORDER_COLUMNS = [
   "ALTER TABLE tracks ADD COLUMN track_no INTEGER",
   "ALTER TABLE tracks ADD COLUMN disc_no INTEGER",
   "ALTER TABLE tracks ADD COLUMN album_artist TEXT",
+  // the order the listener dragged a playlist into; NULL = added since, shown first
+  "ALTER TABLE playlist_tracks ADD COLUMN position INTEGER",
 ]
 
 // A song on a music server has server_id set and no file. shadowed_by points at

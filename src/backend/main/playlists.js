@@ -56,7 +56,7 @@ export function getPlaylistTracks(db, playlistId) {
       FROM tracks t
       INNER JOIN playlist_tracks pt ON t.id = pt.track_id
       WHERE pt.playlist_id = ?
-      ORDER BY pt.added_at DESC
+      ORDER BY pt.position IS NOT NULL, pt.position, pt.added_at DESC
     `
       )
       .all(playlistId)
@@ -110,6 +110,12 @@ export function removeTrackFromPlaylist(db, playlistId, trackId) {
   }
 }
 
+export function reorderPlaylist(db, playlistId, trackIds) {
+  const update = db.prepare("UPDATE playlist_tracks SET position = ? WHERE playlist_id = ? AND track_id = ?")
+  db.transaction(() => trackIds.forEach((trackId, position) => update.run(position, playlistId, trackId)))()
+  return { success: true }
+}
+
 export function deletePlaylist(db, playlistId) {
   try {
     db.prepare("DELETE FROM playlists WHERE id = ?").run(playlistId)
@@ -159,6 +165,10 @@ export function registerPlaylistHandlers(mainWindow, db) {
   )
   ipcMain.handle("remove-track-from-playlist", async (event, playlistId, trackId) =>
     route(playlistId, () => writer.removeTrack(playlistId, trackId), () => removeTrackFromPlaylist(db, playlistId, trackId))
+  )
+  // a server keeps its own order, so only local playlists can be rearranged
+  ipcMain.handle("reorder-playlist", async (event, playlistId, trackIds) =>
+    writer.isRemotePlaylist(playlistId) ? { success: false } : reorderPlaylist(db, playlistId, trackIds)
   )
   ipcMain.handle("delete-playlist", async (event, playlistId) =>
     route(playlistId, () => writer.deletePlaylist(playlistId), () => deletePlaylist(db, playlistId))

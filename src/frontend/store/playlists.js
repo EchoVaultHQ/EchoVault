@@ -83,6 +83,11 @@ export const usePlaylistsStore = defineStore("playlists", () => {
     version.value++
   }
 
+  async function reorder(playlistId, trackIds) {
+    await window.api.reorderPlaylist(playlistId, trackIds)
+    version.value++
+  }
+
   async function createAndAdd(name, track, serverId) {
     const created = await createPlaylist(name, serverId)
     await addTrack(created.id, track)
@@ -114,6 +119,7 @@ export const usePlaylistsStore = defineStore("playlists", () => {
     createPlaylist,
     addTrack,
     removeTrack,
+    reorder,
     createAndAdd,
     membershipFor,
     deletePlaylist,

@@ -186,40 +186,6 @@ export const GET_ORDERED_TRACKS = `
   ORDER BY title ASC
   LIMIT ?
 `
-export const SEARCH_TRACKS = `
-  SELECT *
-  FROM tracks
-  WHERE shadowed_by IS NULL
-    AND (LOWER(title) LIKE ?
-     OR LOWER(artist) LIKE ?
-     OR LOWER(album) LIKE ?)
-  ORDER BY LOWER(title)
-`
-export const SEARCH_TRACKS_BY_ARTIST = `
-  SELECT *
-  FROM tracks
-  WHERE artist_id = ? AND shadowed_by IS NULL
-    AND (
-      LOWER(title) LIKE ?
-      OR LOWER(artist) LIKE ?
-      OR LOWER(album) LIKE ?
-    )
-  ORDER BY LOWER(title)
-`
-export const SEARCH_ARTISTS = `
-  SELECT *
-  FROM artists
-  WHERE LOWER(name) LIKE ?
-  ORDER BY LOWER(name)
-`
-export const SEARCH_PLAYLISTS = `
-  SELECT p.*, COUNT(pt.track_id) as track_count
-  FROM playlists p
-  LEFT JOIN playlist_tracks pt ON p.id = pt.playlist_id
-  WHERE LOWER(p.name) LIKE ?
-  GROUP BY p.id
-  ORDER BY p.created_at DESC
-`
 
 //  Artists
 // Artists with the facts the Artists page shows on each tile. Format is judged
@@ -328,3 +294,12 @@ export const DELETE_EMPTY_FOLDER = `
 `
 export const DELETE_TRACK_LOCATIONS_BY_FOLDER = `DELETE FROM track_locations WHERE folder_id = ?`
 export const GET_UNPROBED_PATHS = `SELECT file_path FROM tracks WHERE (sampleRate IS NULL OR track_no IS NULL) AND server_id IS NULL`
+
+export const GET_ALL_ARTISTS = `SELECT * FROM artists ORDER BY LOWER(name)`
+export const GET_PLAYLISTS_WITH_COUNT = `
+  SELECT p.*, COUNT(pt.track_id) as track_count
+  FROM playlists p
+  LEFT JOIN playlist_tracks pt ON p.id = pt.playlist_id
+  GROUP BY p.id
+  ORDER BY p.created_at DESC
+`

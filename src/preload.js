@@ -177,6 +177,8 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.invoke("add-track-to-playlist", playlistId, trackId),
   removeTrackFromPlaylist: (playlistId, trackId) =>
     ipcRenderer.invoke("remove-track-from-playlist", playlistId, trackId),
+  reorderPlaylist: (playlistId, trackIds) =>
+    ipcRenderer.invoke("reorder-playlist", playlistId, trackIds),
   deletePlaylist: (playlistId) =>
     ipcRenderer.invoke("delete-playlist", playlistId),
   updatePlaylist: (playlistId, name) =>

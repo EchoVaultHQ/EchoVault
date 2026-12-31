@@ -211,6 +211,7 @@
 </template>
 
 <script setup>
+import { fold } from "../../shared/textMatch.js"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useI18n } from "vue-i18n"
@@ -277,7 +278,7 @@ let panelButton = null
 
 const shownPlaylists = computed(() => {
   const wanted = filter.value.trim().toLowerCase()
-  return wanted ? playlists.value.filter((p) => p.name.toLowerCase().includes(wanted)) : playlists.value
+  return wanted ? playlists.value.filter((p) => fold(p.name).includes(fold(wanted))) : playlists.value
 })
 
 // The sliding chip follows the page; an open panel only tints its button.

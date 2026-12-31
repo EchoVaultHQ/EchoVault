@@ -50,6 +50,7 @@
 </template>
 
 <script setup>
+import { search } from "../../shared/textMatch.js"
 import { ref, computed, onMounted, watch, nextTick } from "vue"
 import { useI18n } from "vue-i18n"
 import { Search, Plus, Check, X } from "@lucide/vue"
@@ -89,12 +90,11 @@ watch(
 )
 
 // lowercased once per library load, not on every keystroke
-const haystacks = computed(() => library.value.map((tr) => ({ tr, text: [tr.title, tr.artist, tr.album].join("\u0001").toLowerCase() })))
 
 const matches = computed(() => {
-  const q = query.value.trim().toLowerCase()
+  const q = query.value.trim()
   if (!q) return null
-  return haystacks.value.filter((h) => h.text.includes(q)).map((h) => h.tr)
+  return search(library.value, q, (tr) => [tr.title, tr.artist, tr.album].join("\n"))
 })
 
 const results = computed(() => {
