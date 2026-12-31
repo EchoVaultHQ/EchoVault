@@ -117,3 +117,6 @@ playwright/.cache/
 .github/skills/impeccable/
 .github/agents/impeccable-*.agent.md
 resources/engine/
+
+# Tmp folder for testing and plans
+tmp
