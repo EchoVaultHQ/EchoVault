@@ -114,9 +114,13 @@ describe("a session YouTube has capped", () => {
 
 describe("library", () => {
   const two = (id, title, type = "playlist") => ({ id, title: { toString: () => title }, item_type: type })
+  // a raw /browse page: the lists are found by type, whatever else is on it
+  const grid = (items, continuation) => ({ contents_memo: { getType: () => [{ items, continuation }] } })
   const signed = () => ({
+    actions: {
+      execute: vi.fn(async () => grid([two("VLLM", "Liked Music"), two("VLPL1", "Mix"), two("MPRE1", "An album", "album")])),
+    },
     music: {
-      getLibrary: vi.fn(async () => ({ contents: [{ items: [two("VLLM", "Liked Music"), two("VLPL1", "Mix"), two("MPRE1", "An album", "album")] }] })),
       getPlaylist: vi.fn(async () => ({
         items: [item()],
         has_continuation: true,
@@ -140,12 +144,10 @@ describe("library", () => {
 
   it("reads every page of the library", async () => {
     const { youtube, account } = setupSigned()
-    account.music.getLibrary.mockResolvedValue({
-      contents: [{ items: [two("VLPL1", "Mix")] }],
-      has_continuation: true,
-      // a continuation page holds one section, not a list
-      getContinuation: async () => ({ contents: { items: [two("VLPL2", "More")] }, has_continuation: false }),
-    })
+    account.actions.execute
+      .mockResolvedValueOnce(grid([two("VLPL1", "Mix")], "next"))
+      // a continuation page holds one list, not a page of them
+      .mockResolvedValueOnce({ continuation_contents: { items: [two("VLPL2", "More")] } })
     expect((await youtube.playlists()).map((p) => p.id)).toEqual(["VLPL1", "VLPL2"])
   })
 
@@ -170,7 +172,7 @@ describe("library", () => {
 
   it("reports a rejected cookie as signed out", async () => {
     const { youtube, account } = setupSigned()
-    account.music.getLibrary.mockRejectedValue(new Error("Request failed with status code 401"))
+    account.actions.execute.mockRejectedValue(new Error("Request failed with status code 401"))
     await expect(youtube.playlists()).rejects.toMatchObject({ code: "signed-out" })
   })
 })

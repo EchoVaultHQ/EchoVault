@@ -117,14 +117,19 @@ export function createYouTube({ createInnertube = createSession, getCookie = () 
 
   const playlists = () =>
     asAccount(async (yt) => {
-      let page = await yt.music.getLibrary()
-      const sections = []
+      // not yt.music.getLibrary(): it throws on any row it does not expect (an ItemSection), losing every playlist
+      const browse = (args) => yt.actions.execute("/browse", { client: "YTMUSIC", parse: true, ...args })
+      let page = await browse({ browseId: "FEmusic_library_landing" })
+      const items = []
       for (let n = 0; page && n < MAX_PAGES; n++) {
-        sections.push(...[].concat(page.contents ?? []))
-        page = page.has_continuation ? await page.getContinuation() : null
+        const lists = page.continuation_contents
+          ? [page.continuation_contents]
+          : (page.contents_memo?.getType(YTNodes.Grid, YTNodes.MusicShelf) ?? [])
+        items.push(...lists.flatMap((list) => list.items ?? list.contents ?? []))
+        const continuation = lists.find((list) => list.continuation)?.continuation
+        page = continuation ? await browse({ continuation }) : null
       }
-      return sections
-        .flatMap((section) => section.items ?? section.contents ?? [])
+      return items
         .filter((item) => item.item_type === "playlist" && item.id && !LIKED.test(item.id))
         .map((item) => ({
           id: item.id,
