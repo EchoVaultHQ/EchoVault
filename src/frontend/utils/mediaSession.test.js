@@ -35,6 +35,15 @@ describe("bindMediaSession", () => {
     expect(session.playbackState).toBe("paused")
   })
 
+  it("adds artwork: web covers as is, files as a data URL", async () => {
+    window.api.getCoverDataUrl = vi.fn().mockResolvedValue("data:image/jpeg;base64,AA")
+    player.currentTrack = { title: "Web", cover: "https://x/a.jpg" }
+    await vi.waitFor(() => expect(session.metadata.artwork).toEqual([{ src: "https://x/a.jpg" }]))
+    player.currentTrack = { title: "File", cover: "/covers/a.jpg" }
+    await vi.waitFor(() => expect(session.metadata.artwork[0].src).toBe("data:image/jpeg;base64,AA"))
+    expect(window.api.getCoverDataUrl).toHaveBeenCalledWith("/covers/a.jpg")
+  })
+
   it("routes the keys to the player", () => {
     handlers.nexttrack()
     handlers.previoustrack()

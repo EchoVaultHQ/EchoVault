@@ -23,6 +23,7 @@ import { watchFolders } from "./backend/main/watcher.js"
 import { syncOnLaunch } from "./backend/main/library.js"
 import { mergeMetadataDuplicates } from "./backend/main/trackDedupe.js"
 import { destroyTray } from "./backend/main/tray.js"
+import { closeQuits } from "./backend/main/osIntegration.js"
 import { buildAudioResponse } from "./backend/utils/audioStream.js"
 import { readWindowState, writeWindowState } from "./backend/utils/windowState.js"
 import { debounce } from "./backend/utils/debounce.js"
@@ -134,10 +135,10 @@ function createWindow() {
   win.on("close", save)
 
   mainWindow.on("close", (event) => {
-    if (!isQuitting) {
-      event.preventDefault()
-      mainWindow.hide()
-    }
+    if (isQuitting) return
+    if (closeQuits()) return app.quit()
+    event.preventDefault()
+    mainWindow.hide()
   })
 
   // Open target="_blank" / window.open navigations in the OS browser

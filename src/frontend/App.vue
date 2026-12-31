@@ -42,7 +42,7 @@ import { rememberScroll } from "./utils/scrollMemory.js"
 import { bindFileDrop } from "./utils/fileDrop.js"
 import { bindMediaSession } from "./utils/mediaSession.js"
 import { restoreSession, saveSession } from "./utils/session.js"
-import { ref, computed, onMounted, onUnmounted } from "vue"
+import { ref, computed, watch, onMounted, onUnmounted } from "vue"
 import { useRouter, useRoute } from "vue-router"
 import { useI18n } from "vue-i18n"
 import TopBar from "./components/TopBar.vue"
@@ -154,6 +154,9 @@ function handleGlobalKeydown(e) {
   }
 }
 
+// Lets the main process keep the computer awake while something plays.
+watch(() => playerStore.isPlaying, (playing) => window.api.setPlaying?.(playing))
+
 let unbindMediaSession = null
 let stopScrollMemory = null
 let unbindFileDrop = null
@@ -176,6 +179,8 @@ onMounted(() => {
     else if (action === "next") playerStore.playNext()
     else if (action === "previous") playerStore.playPrevious()
     else if (action === "toggle-shuffle") playerStore.toggleShuffle()
+    else if (action === "toggle-repeat") playerStore.toggleRepeat()
+    else if (action === "open-settings") router.push("/settings")
     else if (action === "volume-up") playerStore.setVolume(playerStore.volume + 0.1)
     else if (action === "volume-down") playerStore.setVolume(playerStore.volume - 0.1)
   })

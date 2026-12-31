@@ -3,6 +3,7 @@
     <SettingsProfile />
     <SettingsLanguage />
     <SettingsInsights />
+    <SettingsCloseButton />
     <SettingsTour />
   </SettingsSection>
 </template>
@@ -14,6 +15,7 @@ import SettingsProfile from "./SettingsProfile.vue"
 import SettingsLanguage from "./SettingsLanguage.vue"
 import SettingsTour from "./SettingsTour.vue"
 import SettingsInsights from "./SettingsInsights.vue"
+import SettingsCloseButton from "./SettingsCloseButton.vue"
 
 const { t } = useI18n()
 </script>

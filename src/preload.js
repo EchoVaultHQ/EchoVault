@@ -204,6 +204,11 @@ contextBridge.exposeInMainWorld("api", {
     return () => ipcRenderer.removeListener("tray:control", handler)
   },
 
+  // menu, close button and sleep (see src/backend/main/osIntegration.js)
+  setPlaying: (playing) => ipcRenderer.send("player:playing", playing),
+  getCloseQuits: () => ipcRenderer.invoke("app:get-close-quits"),
+  setCloseQuits: (on) => ipcRenderer.invoke("app:set-close-quits", on),
+
   // app updates
   onUpdateAvailable: (cb) => {
     const handler = (_e, data) => cb(data)
@@ -217,6 +222,7 @@ contextBridge.exposeInMainWorld("api", {
 
   // covers
   getCoverPixels: (coverPath) => ipcRenderer.invoke("cover:pixels", coverPath),
+  getCoverDataUrl: (coverPath) => ipcRenderer.invoke("cover:data-url", coverPath),
 
   // native audio engine (see src/backend/main/engineHandlers.js)
   engine: {

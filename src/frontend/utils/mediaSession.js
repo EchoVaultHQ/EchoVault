@@ -1,9 +1,9 @@
 import { watch } from "vue"
+import { coverSrc } from "./sourcePath.js"
 
 // Media keys, headset buttons and the OS "now playing" panel.
 // ponytail: Chromium only shows this while an <audio> element plays, so the
 // native engine gets none of it; that needs MPRIS/SMTC support in the engine.
-// No artwork yet: the OS cannot read echovault:// cover URLs.
 export function bindMediaSession(player, session = globalThis.navigator?.mediaSession) {
   if (!session) return () => {}
 
@@ -16,10 +16,25 @@ export function bindMediaSession(player, session = globalThis.navigator?.mediaSe
   }
   for (const [action, handler] of Object.entries(handlers)) session.setActionHandler(action, handler)
 
+  // Web covers go to the OS as they are; files on disk as a data: URL.
+  async function artworkFor(cover) {
+    const url = coverSrc(cover)
+    if (!url) return []
+    if (/^https?:/.test(url)) return [{ src: url }]
+    const data = await window.api.getCoverDataUrl?.(cover.replace(/^echovault:\/\//, ""))
+    return data ? [{ src: data, type: "image/jpeg" }] : []
+  }
+
+  let latest = 0
   const stopTrack = watch(
-    () => [player.currentTrack?.title, player.currentTrack?.artist, player.currentTrack?.album],
-    ([title, artist, album]) => {
-      session.metadata = title ? new MediaMetadata({ title, artist: artist || "", album: album || "" }) : null
+    () => [player.currentTrack?.title, player.currentTrack?.artist, player.currentTrack?.album, player.currentTrack?.cover],
+    async ([title, artist, album, cover]) => {
+      const request = ++latest
+      const info = { title, artist: artist || "", album: album || "" }
+      session.metadata = title ? new MediaMetadata(info) : null
+      if (!title) return
+      const artwork = await artworkFor(cover).catch(() => [])
+      if (request === latest && artwork.length) session.metadata = new MediaMetadata({ ...info, artwork })
     },
     { immediate: true }
   )

@@ -615,6 +615,10 @@
     "general": {
       "title": "General",
       "description": "Your name, picture and display language. Changes apply immediately.",
+      "close": {
+        "title": "Quit when the window is closed",
+        "description": "When off, closing the window keeps EchoVault running in the tray or Dock."
+      },
       "tour": {
         "title": "Welcome tour",
         "description": "A short walkthrough of the main parts of EchoVault.",

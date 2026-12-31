@@ -615,6 +615,10 @@
     "general": {
       "title": "一般",
       "description": "名前、画像、表示言語。変更はすぐに反映されます。",
+      "close": {
+        "title": "ウィンドウを閉じたら終了する",
+        "description": "オフの場合、ウィンドウを閉じてもEchoVaultはトレイまたはDockで動き続けます。"
+      },
       "tour": {
         "title": "ウェルカムツアー",
         "description": "EchoVault の主な機能を短く案内します。",
