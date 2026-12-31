@@ -1,35 +1,35 @@
 {
-  "tag": "v2.10.13-beta",
+  "tag": "v2.10.14-beta",
   "assets": [
     {
-      "name": "echovault-2.10.13-beta-full.nupkg",
-      "size": 189394789,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.13-beta/echovault-2.10.13-beta-full.nupkg"
+      "name": "echovault-2.10.14-beta-full.nupkg",
+      "size": 189431876,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.14-beta/echovault-2.10.14-beta-full.nupkg"
     },
     {
-      "name": "EchoVault-2.10.13-beta-x64.AppImage",
-      "size": 161827320,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.13-beta/EchoVault-2.10.13-beta-x64.AppImage"
+      "name": "EchoVault-2.10.14-beta-x64.AppImage",
+      "size": 161868280,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.14-beta/EchoVault-2.10.14-beta-x64.AppImage"
     },
     {
-      "name": "EchoVault-2.10.13-beta.Setup.exe",
-      "size": 190151680,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.13-beta/EchoVault-2.10.13-beta.Setup.exe"
+      "name": "EchoVault-2.10.14-beta.Setup.exe",
+      "size": 190188544,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.14-beta/EchoVault-2.10.14-beta.Setup.exe"
     },
     {
       "name": "EchoVault.dmg",
-      "size": 153489505,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.13-beta/EchoVault.dmg"
+      "size": 153604385,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.14-beta/EchoVault.dmg"
     },
     {
-      "name": "echovault_2.10.13.beta_amd64.deb",
-      "size": 123442972,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.13-beta/echovault_2.10.13.beta_amd64.deb"
+      "name": "echovault_2.10.14.beta_amd64.deb",
+      "size": 123470368,
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.14-beta/echovault_2.10.14.beta_amd64.deb"
     },
     {
       "name": "RELEASES",
       "size": 87,
-      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.13-beta/RELEASES"
+      "url": "https://github.com/EchoVaultHQ/EchoVault/releases/download/v2.10.14-beta/RELEASES"
     }
   ]
 }
