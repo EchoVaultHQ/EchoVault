@@ -1,7 +1,7 @@
 // Search that ignores case and accents, and forgives one typo when nothing matches exactly.
 
 // Only Latin-style accents are stripped: kana voicing marks change the letter.
-export const fold = (text) => String(text ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+export const fold = (text) => String(text ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().normalize("NFC")
 
 /** One letter added, dropped, changed or swapped with its neighbour. */
 function near(a, b) {
