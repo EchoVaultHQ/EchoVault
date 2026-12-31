@@ -17,7 +17,8 @@
     "test:e2e": "playwright test",
     "test:all": "npm run test:coverage && npm run test:e2e",
     "site:changelog": "node scripts/build-changelog.mjs",
-    "demo:build": "rm -rf docs/demo/assets && vite build -c demo/vite.config.mjs"
+    "demo:build": "rm -rf docs/demo/assets && vite build -c demo/vite.config.mjs",
+    "team:build": "vite build -c site/team/vite.config.mjs"
   },
   "keywords": [],
   "author": {

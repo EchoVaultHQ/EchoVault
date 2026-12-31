@@ -113,7 +113,9 @@
 .h-community .h-cell { text-align: center; padding-block: 32px; }
 .h-community .h-cell > p { margin-inline: auto; }
 .h-community .h-links { justify-content: center; }
-.h-cell ul.h-team { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.5rem; }
+.h-team-head { text-align: center; margin-bottom: 3rem; }
+.h-team-head h2 { max-width: 22ch; margin: .75rem auto 0; font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
+.h-team { list-style: none; display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.5rem; }
 .h-team li { flex: 0 0 180px; display: flex; }
 .h-team a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 1rem .5rem; border-radius: var(--radius-md); text-align: center; color: var(--text-primary); text-decoration: none; }
 .h-team img { width: 56px; height: 56px; border-radius: 50%; outline: 1px solid var(--border-strong); outline-offset: 4px; margin-bottom: .5rem; filter: grayscale(1);
