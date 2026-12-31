@@ -40,6 +40,7 @@
 <script setup>
 import { rememberScroll } from "./utils/scrollMemory.js"
 import { bindFileDrop } from "./utils/fileDrop.js"
+import { bindOpenedFiles } from "./utils/openedFiles.js"
 import { bindMediaSession } from "./utils/mediaSession.js"
 import { restoreSession, saveSession } from "./utils/session.js"
 import { ref, computed, watch, onMounted, onUnmounted } from "vue"
@@ -160,6 +161,7 @@ watch(() => playerStore.isPlaying, (playing) => window.api.setPlaying?.(playing)
 let unbindMediaSession = null
 let stopScrollMemory = null
 let unbindFileDrop = null
+let unbindOpenedFiles = null
 let sessionTimer = null
 const persistSession = () => saveSession(playerStore)
 
@@ -171,6 +173,7 @@ onMounted(() => {
   stopScrollMemory = rememberScroll(router)
   unbindFileDrop = bindFileDrop({ player: playerStore, route, notify: (key) => window.api.showToast?.(t(key), "info") })
   restoreSession(playerStore)
+  unbindOpenedFiles = bindOpenedFiles(playerStore) // after the restore, so an opened file wins
   sessionTimer = setInterval(persistSession, 5000)
   window.addEventListener("beforeunload", persistSession)
   unsubscribeUpdate = window.api.onUpdateAvailable((data) => updateStore.setResult(data))
@@ -198,6 +201,7 @@ onUnmounted(() => {
   unbindMediaSession?.()
   stopScrollMemory?.()
   unbindFileDrop?.()
+  unbindOpenedFiles?.()
   clearInterval(sessionTimer)
   window.removeEventListener("beforeunload", persistSession)
   window.removeEventListener("keydown", handleGlobalKeydown)

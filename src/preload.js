@@ -36,6 +36,14 @@ contextBridge.exposeInMainWorld("api", {
     return () => ipcRenderer.removeListener("library:scan-progress", handler)
   },
 
+  // files opened from the OS
+  takeOpenedFiles: () => ipcRenderer.invoke("files:take-opened"),
+  onFilesOpened: (cb) => {
+    const handler = () => cb()
+    ipcRenderer.on("files:opened", handler)
+    return () => ipcRenderer.removeListener("files:opened", handler)
+  },
+
   // tracks
   getTracks: () => ipcRenderer.invoke("tracks:get-tracks"),
   getSourceTracks: (sourceId) => ipcRenderer.invoke("tracks:get-by-source", sourceId),

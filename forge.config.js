@@ -2,6 +2,21 @@ const path = require("path")
 const { FusesPlugin } = require("@electron-forge/plugin-fuses")
 const { FuseV1Options, FuseVersion } = require("@electron/fuses")
 
+// Linux desktop entries: what "Open with" offers EchoVault for.
+const AUDIO_MIME_TYPES = [
+  "audio/mpeg",
+  "audio/flac",
+  "audio/x-flac",
+  "audio/mp4",
+  "audio/x-m4a",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/ogg",
+  "audio/aac",
+  "audio/opus",
+  "audio/x-opus+ogg",
+]
+
 module.exports = {
   // IMP : dont touch the packagerConfig
   packagerConfig: {
@@ -10,6 +25,17 @@ module.exports = {
     asarIntegrityDigest: false,
     icon: path.join(__dirname, "src/frontend/assets/icons/app-icon"),
     executableName: "echovault",
+    // macOS "Open With". Rank Alternate: listed, never takes over as the default.
+    extendInfo: {
+      CFBundleDocumentTypes: [
+        {
+          CFBundleTypeName: "Audio file",
+          CFBundleTypeRole: "Viewer",
+          LSHandlerRank: "Alternate",
+          CFBundleTypeExtensions: ["mp3", "flac", "m4a", "wav", "ogg", "aac", "opus"],
+        },
+      ],
+    },
     // The Widevine build of Electron is released by castlabs, not on the stock mirror.
     download: { mirrorOptions: { mirror: "https://github.com/castlabs/electron-releases/releases/download/" } },
     asar: {
@@ -72,6 +98,7 @@ module.exports = {
         options: {
           icon: path.join(__dirname, "src/frontend/assets/icons/app-icon.png"),
           categories: ["AudioVideo", "Audio", "Player"],
+          mimeType: AUDIO_MIME_TYPES,
           genericName: "Music Player",
           description: "A modern music player for lossless audio formats",
         },
@@ -88,6 +115,7 @@ module.exports = {
           genericName: "Music Player",
           description: "A modern music player for lossless audio formats",
           bin: "echovault",
+          mimeType: AUDIO_MIME_TYPES,
         },
       },
     },
