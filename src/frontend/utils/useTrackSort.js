@@ -1,5 +1,6 @@
 import { ref, computed, watch } from "vue"
 import { describeFormat } from "./audioFormat.js"
+import { albumKey, albumOrder } from "./album.js"
 
 export const SORT_FIELDS = ["default", "name", "artist", "album", "duration", "format"]
 
@@ -45,7 +46,10 @@ export function useTrackSort(tracksRef, storageKey) {
       const ma = isMissing(a[key])
       const mb = isMissing(b[key])
       if (ma || mb) return ma === mb ? 0 : ma ? 1 : -1
-      return collator.compare(String(a[key]), String(b[key])) * dir
+      const byValue = collator.compare(String(a[key]), String(b[key])) * dir
+      if (byValue || field !== "album") return byValue
+      // inside an album the songs keep their own order, whichever way it sorts
+      return albumKey(a).localeCompare(albumKey(b)) || albumOrder(a, b)
     })
   })
 

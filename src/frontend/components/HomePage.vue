@@ -148,6 +148,7 @@ let introPlayed = false
 </script>
 
 <script setup>
+import { albumKey } from "../utils/album.js"
 import { ref, computed, onMounted } from "vue"
 import { Play, Pause, Music, Heart } from "@lucide/vue"
 import { useI18n } from "vue-i18n"
@@ -198,7 +199,7 @@ const jumpBackIn = ref([])
 const recentlyAdded = ref([])
 const mostPlayed = ref([])
 
-const albumCount = computed(() => new Set(allTracks.value.map((x) => x.album).filter(Boolean)).size)
+const albumCount = computed(() => new Set(allTracks.value.filter((x) => x.album).map(albumKey)).size)
 
 const statsLine = computed(() =>
   allTracks.value.length

@@ -1,3 +1,4 @@
+import { albumKey, albumOrder } from "./album.js"
 // Pure helpers for the Artists page: per-artist facts, sorting, letter groups,
 // albums derived from a track list, and the windowing maths for the tile grid.
 
@@ -53,15 +54,12 @@ export function albumsFromTracks(tracks) {
   for (const t of tracks) {
     const name = (t.album || "").trim()
     if (!name) continue
-    const entry = map.get(name)
-    if (entry) entry.count += 1
-    else map.set(name, { name, count: 1, coverDataUrl: t.coverDataUrl || null, tracks: [] })
-  }
-  for (const t of tracks) {
-    const entry = map.get((t.album || "").trim())
+    const key = albumKey(t)
+    const entry = map.get(key)
     if (entry) entry.tracks.push(t)
+    else map.set(key, { key, name, coverDataUrl: t.coverDataUrl || null, tracks: [t] })
   }
-  return [...map.values()]
+  return [...map.values()].map((a) => ({ ...a, count: a.tracks.length, tracks: a.tracks.sort(albumOrder) }))
 }
 
 /**

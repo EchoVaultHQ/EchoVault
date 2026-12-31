@@ -201,8 +201,9 @@ export const usePlayerStore = defineStore("player", {
     volume: initialVolume, // 0 - 1 , default 0.5, persisted
     previousVolume: initialPreviousVolume, // remembered for mute/unmute, persisted
     likedUpdated: 0,
-    repeatMode: "off", // 'off', 'all', 'one'
-    shuffleEnabled: false,
+    // 'off', 'all', 'one'; kept across restarts, as shuffle is
+    repeatMode: ["all", "one"].includes(localStorage.getItem("repeatMode")) ? localStorage.getItem("repeatMode") : "off",
+    shuffleEnabled: localStorage.getItem("shuffleEnabled") === "true",
     playHistory: [], // For  shuffle
     queueSource: "all", // 'all', 'artist', 'liked'
     progress: 0, // 0–1 normalized progress
@@ -859,6 +860,29 @@ export const usePlayerStore = defineStore("player", {
       }
     },
 
+    // Move `track` to where `target` sits, in the order songs will play.
+    moveInQueue(track, target) {
+      const shuffled = this.shuffleEnabled && this.shuffleOrder?.length
+      const list = shuffled ? this.shuffleOrder : this.queue
+      const at = (t) => list.findIndex((x) => (shuffled ? this.queue[x] : x)?.file_path === t?.file_path)
+      const from = at(track)
+      const to = at(target)
+      if (from === -1 || to === -1 || from === to) return
+      list.splice(to, 0, ...list.splice(from, 1))
+      const current = at(this.currentTrack)
+      if (current !== -1) this.currentIndex = current
+      this.syncNextTrack()
+    },
+
+    // Drop everything still to come; the playing song stays.
+    clearUpcoming() {
+      const order = this.shuffleEnabled && this.shuffleOrder?.length ? this.shuffleOrder.map((i) => this.queue[i]) : this.queue
+      // on repeat all the songs already played are still to come
+      const drop = order.filter((_, i) => (this.repeatMode === "all" ? i !== this.currentIndex : i > this.currentIndex))
+      for (const track of drop) this.removeFromQueue(track)
+      this.syncNextTrack()
+    },
+
     // Put `track` in the queue: right after the current one (`next`) or at
     // the end. With nothing queued it just starts playing it.
     async enqueueTrack(track, { next = false } = {}) {
@@ -1414,6 +1438,7 @@ export const usePlayerStore = defineStore("player", {
 
     toggleShuffle() {
       this.shuffleEnabled = !this.shuffleEnabled
+      localStorage.setItem("shuffleEnabled", String(this.shuffleEnabled))
 
       if (this.shuffleEnabled) {
         window.api.info("Shuffle enabled")
@@ -1454,6 +1479,7 @@ export const usePlayerStore = defineStore("player", {
       const modes = ["off", "all", "one"]
       const currentIdx = modes.indexOf(this.repeatMode)
       this.repeatMode = modes[(currentIdx + 1) % modes.length]
+      localStorage.setItem("repeatMode", this.repeatMode)
       window.api.info("Repeat mode:", this.repeatMode)
     },
 

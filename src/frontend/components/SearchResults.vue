@@ -142,13 +142,13 @@
             <div class="playlists-grid">
               <EntityCard
                 v-for="(song, i) in localAlbums"
-                :key="song.album"
+                :key="albumKey(song)"
                 :cover="song.coverDataUrl"
                 :title="song.album"
                 :subtitle="song.artist"
                 :playable="false"
                 :index="i"
-                @open="openAlbum(song.album)"
+                @open="openAlbum(song)"
               />
             </div>
           </template>
@@ -208,6 +208,7 @@
 </template>
 
 <script setup>
+import { albumKey, albumRoute } from "../utils/album.js"
 import { ref, computed, nextTick, onActivated, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { onBeforeRouteLeave, useRouter } from "vue-router"
@@ -255,7 +256,7 @@ const localAlbums = computed(() => {
   const q = query.value.trim().toLowerCase()
   const byName = new Map()
   for (const song of tracks.value) {
-    if (song.album?.toLowerCase().includes(q) && !byName.has(song.album)) byName.set(song.album, song)
+    if (song.album?.toLowerCase().includes(q) && !byName.has(albumKey(song))) byName.set(albumKey(song), song)
   }
   return [...byName.values()]
 })
@@ -345,8 +346,8 @@ function openApple(card) {
   router.push("/apple")
 }
 
-function openAlbum(name) {
-  router.push(`/library/album/${encodeURIComponent(name)}`)
+function openAlbum(song) {
+  router.push(albumRoute(song))
 }
 
 async function playCard(card) {

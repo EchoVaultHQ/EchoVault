@@ -272,7 +272,7 @@ describe("Artists.vue: detail", () => {
     expect(cards.map((c) => c.find(".entity-title").text())).toEqual(["Blue", "Hejira"])
     const push = vi.spyOn(router, "push")
     await cards[0].trigger("click")
-    expect(push).toHaveBeenCalledWith("/library/album/Blue")
+    expect(push).toHaveBeenCalledWith({ path: "/library/album/Blue", query: { by: "/m/" } })
   })
 
   it("the Artists breadcrumb is a link back to the grid", async () => {

@@ -2,7 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { app } from "electron"
 import { parseAudioFile } from "../utils/audioMeta.js"
-import { audioFieldsFromFormat } from "../utils/audioFields.js"
+import { audioFieldsFromFormat, orderFieldsFromCommon } from "../utils/audioFields.js"
 import { runLibraryScan } from "./engineScan.js"
 import { artistResolver } from "../db/artists.js"
 import { promoteLocationOrDeleteTrack, mergeTrackIntoCanonical, serialized } from "./trackDedupe.js"
@@ -17,6 +17,7 @@ import {
   INSERT_TRACK_LOCATION,
   UPSERT_TRACK,
   UPDATE_TRACK_AUDIO,
+  UPDATE_TRACK_ORDER,
   UPDATE_FOLDER_LAST_SCANNED,
   GET_LOCATION_BY_PATH,
   GET_KNOWN_TRACKS,
@@ -56,6 +57,7 @@ export async function extractMetadata(filePath, coverName = path.basename(filePa
       duration: format.duration || 0,
       cover: coverPath,
       audio: audioFieldsFromFormat(format),
+      order: orderFieldsFromCommon(common),
     }
   } catch (err) {
     log.warn("extractMetadata :: failed to parse", filePath, "::", err.message)
@@ -94,14 +96,18 @@ async function parseTags(filePath, hash) {
   }
 }
 
-async function probeAudio(filePath) {
+async function probeFile(filePath) {
   try {
-    return audioFieldsFromFormat((await parseAudioFile(filePath)).format)
+    const { common, format } = await parseAudioFile(filePath)
+    return { audio: audioFieldsFromFormat(format), order: orderFieldsFromCommon(common) }
   } catch (err) {
-    log.warn("syncRoots :: audio probe failed for:", filePath, "::", err.message)
-    return audioFieldsFromFormat({})
+    log.warn("syncRoots :: probe failed for:", filePath, "::", err.message)
+    return { audio: audioFieldsFromFormat({}), order: orderFieldsFromCommon({}) }
   }
 }
+
+const writeOrder = (statement, order, filePath) =>
+  order && statement.run(order.trackNo, order.discNo, order.albumArtist, filePath)
 
 /** What to record for one file the engine reported. Synchronous: it runs inside a transaction. */
 function fileWriter(db) {
@@ -116,6 +122,7 @@ function fileWriter(db) {
   const insertLocation = q(INSERT_TRACK_LOCATION)
   const upsertTrack = q(UPSERT_TRACK)
   const updateAudio = q(UPDATE_TRACK_AUDIO)
+  const updateOrder = q(UPDATE_TRACK_ORDER)
   const getLocation = q(GET_LOCATION_BY_PATH)
   const setTrackMtime = q(SET_TRACK_MTIME)
   const setLocationSeen = q(SET_LOCATION_SEEN)
@@ -123,7 +130,7 @@ function fileWriter(db) {
   const writeAudio = (tags, filePath) =>
     updateAudio.run(tags?.bitDepth ?? 0, tags?.sampleRate ?? 0, tags?.bitrate ?? 0, filePath)
 
-  function upsert({ path: filePath, dir, size, mtimeMs, hash, tags }) {
+  function upsert({ path: filePath, dir, size, mtimeMs, hash, tags, order }) {
     insertFolder.run(dir)
     const artistName = tags.artist || "Unknown Artist"
     const artistId = resolveArtist(artistName, tags.cover)
@@ -140,6 +147,7 @@ function fileWriter(db) {
       hash
     )
     writeAudio(tags, filePath)
+    writeOrder(updateOrder, order, filePath)
     setTrackMtime.run(mtimeMs, filePath)
   }
 
@@ -172,6 +180,7 @@ function fileWriter(db) {
         if (!existing.content_hash) updateTrackHash.run(hash, filePath)
         // Zeros when the file can't say, so it is not asked again on every scan.
         if (existing.sampleRate == null) writeAudio(tags, filePath)
+        writeOrder(updateOrder, file.order, filePath)
         setTrackMtime.run(mtimeMs, filePath)
         return
       }
@@ -211,9 +220,10 @@ function knownFiles(db, roots) {
  * reports. Adds and updates only. Returns what was seen.
  */
 async function importFiles(db, roots, known, { onTotal, onFile, signal } = {}) {
-  // Rows from before audio facts were stored: read their headers, no rehash.
+  // Rows from before audio facts or album positions were stored: read their headers, no rehash.
   const unprobed = new Set(db.prepare(GET_UNPROBED_PATHS).all().map((t) => t.file_path))
   const updateAudio = db.prepare(UPDATE_TRACK_AUDIO)
+  const updateOrder = db.prepare(UPDATE_TRACK_ORDER)
   const write = fileWriter(db)
   const insertFolder = db.prepare(INSERT_FOLDER_IF_NOT_EXISTS)
   const seenFiles = new Set()
@@ -251,9 +261,11 @@ async function importFiles(db, roots, known, { onTotal, onFile, signal } = {}) {
           onFile?.({ filePath: message.path })
           if (message.unchanged && unprobed.has(message.path)) {
             // Zeros when the file can't say, so it is not asked again.
-            const audio = await probeAudio(message.path)
+            const { audio, order } = await probeFile(message.path)
             updateAudio.run(audio.bitDepth, audio.sampleRate, audio.bitrate, message.path)
+            writeOrder(updateOrder, order, message.path)
           }
+          if (!message.unchanged) message.order = (await probeFile(message.path)).order
           if (!message.unchanged && !message.tags) message.tags = await parseTags(message.path, message.hash)
           batch.push(message)
           if (batch.length >= BATCH) await flush()

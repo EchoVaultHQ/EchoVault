@@ -183,6 +183,7 @@
 </template>
 
 <script setup>
+import { albumRoute } from "../utils/album.js"
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
@@ -198,7 +199,7 @@ import { describeFormat } from "../utils/audioFormat.js"
 import { thumbUrl } from "../utils/thumbUrl.js"
 import defaultCover from "../assets/images/default-cover.svg"
 import {
-  Ellipsis, Heart, Sparkles, ListPlus, Trash2, AudioLines, Clock, Play, Star, Download,
+  Ellipsis, Heart, Sparkles, ListPlus, ListStart, ListEnd, Trash2, AudioLines, Clock, Play, Star, Download,
   TriangleAlert, Disc3, User, FolderOpen,
 } from "@lucide/vue"
 import FormatBadge from "./ui/FormatBadge.vue"
@@ -547,6 +548,11 @@ function goTo(path) {
   router.push(path)
 }
 
+function enqueue(track, next) {
+  closeMenu()
+  player.enqueueTrack(track, { next })
+}
+
 // Declarative menu-item list: adding a future operation means pushing one
 // object here, not writing a new template block.
 function buildMenuItems(track) {
@@ -578,6 +584,12 @@ function buildMenuItems(track) {
             onClick: () => enhanceTrack(track),
           },
         ]),
+    ...(isUnsupported(track)
+      ? []
+      : [
+          { key: "play-next", label: t("trackList.playNext"), icon: ListStart, onClick: () => enqueue(track, true) },
+          { key: "add-to-queue", label: t("trackList.addToQueue"), icon: ListEnd, onClick: () => enqueue(track, false) },
+        ]),
     {
       key: "add-to-playlist",
       label: t("playlistPicker.title"),
@@ -591,7 +603,7 @@ function buildMenuItems(track) {
       key: "go-album",
       label: t("trackList.goToAlbum"),
       icon: Disc3,
-      onClick: () => goTo(`/library/album/${encodeURIComponent(track.album)}`),
+      onClick: () => goTo(albumRoute(track)),
     })
   }
   if (track.artist_id) {

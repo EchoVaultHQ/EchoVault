@@ -66,7 +66,7 @@ describe("listTracks", () => {
     expect(pages[1][0]).toEqual({
       remoteId: "a", title: "T", artist: "X • Y", album: "Al", albumId: "al", duration: 100,
       container: "flac", codec: "flac", bitDepth: 24, sampleRate: 96000, bitrate: 900000,
-      size: 10, coverId: "al", liked: true, plays: 3,
+      size: 10, coverId: "al", liked: true, plays: 3, trackNo: 0, discNo: 0, albumArtist: "",
     })
   })
   it.each([

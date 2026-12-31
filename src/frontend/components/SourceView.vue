@@ -37,6 +37,7 @@
 </template>
 
 <script setup>
+import { albumKey, albumRoute } from "../utils/album.js"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
@@ -82,7 +83,7 @@ function group(keyOf, cardOf) {
 }
 const cards = computed(() =>
   tab.value === "albums"
-    ? group((x) => x.album, (x) => ({ title: x.album, subtitle: x.artist || "", to: `/library/album/${encodeURIComponent(x.album)}` }))
+    ? group((x) => x.album && albumKey(x), (x) => ({ title: x.album, subtitle: x.album_artist || x.artist || "", to: albumRoute(x) }))
     : group((x) => x.artist_id, (x) => ({ title: x.artist || "", subtitle: "", to: `/artists/${x.artist_id}` })),
 )
 

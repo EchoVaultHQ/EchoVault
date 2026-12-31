@@ -44,6 +44,7 @@ describe("extractMetadata", () => {
       duration: 180,
       cover: null,
       audio: { bitDepth: 0, sampleRate: 0, bitrate: 0 },
+      order: { trackNo: 0, discNo: 0, albumArtist: "" },
     })
   })
 
@@ -59,6 +60,7 @@ describe("extractMetadata", () => {
       duration: 0,
       cover: null,
       audio: { bitDepth: 0, sampleRate: 0, bitrate: 0 },
+      order: { trackNo: 0, discNo: 0, albumArtist: "" },
     })
   })
 
@@ -329,8 +331,8 @@ describe("scanFolder", () => {
 
     const db = createTestDb()
     const canonicalId = db
-      .prepare("INSERT INTO tracks (file_path, title, content_hash, file_size, sampleRate) VALUES (?, ?, ?, ?, ?)")
-      .run(path.join(musicDir, "canonical.mp3"), "Song", "hash-1", 4, 44100).lastInsertRowid
+      .prepare("INSERT INTO tracks (file_path, title, content_hash, file_size, sampleRate, track_no) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(path.join(musicDir, "canonical.mp3"), "Song", "hash-1", 4, 44100, 0).lastInsertRowid
     fs.writeFileSync(path.join(musicDir, "canonical.mp3"), "song")
     db.prepare("INSERT INTO track_locations (track_id, file_path, file_size) VALUES (?, ?, ?)").run(
       canonicalId,
@@ -404,15 +406,16 @@ describe("syncRoots", () => {
     expect(db.prepare("SELECT COUNT(*) AS n FROM folders").get().n).toBe(7)
   })
 
-  it("uses the engine's tags without parsing again", async () => {
+  it("uses the engine's tags, and reads only the album position itself", async () => {
+    parseAudioFile.mockResolvedValue({ common: { title: "other", trackNumber: 7, discNumber: 2, albumArtist: "AA" }, format: {} })
     const file = put("a.flac")
     runLibraryScan.mockImplementation(send([{
       type: "file", path: file, dir: music, size: 6, mtimeMs: 5, unchanged: false, hash: "h",
       tags: { title: "T", artist: "Ar", album: "Al", duration: 3, bitDepth: 24, sampleRate: 96000, bitrate: 1, cover: "/c/h.jpg" },
     }]))
     await syncRoots(db, [music])
-    expect(rows()[0]).toMatchObject({ title: "T", artist: "Ar", album: "Al", duration: 3, bitDepth: 24, sampleRate: 96000, cover: "/c/h.jpg", file_mtime: 5, content_hash: "h" })
-    expect(parseAudioFile).not.toHaveBeenCalled()
+    expect(rows()[0]).toMatchObject({ title: "T", artist: "Ar", album: "Al", duration: 3, bitDepth: 24, sampleRate: 96000, cover: "/c/h.jpg", file_mtime: 5, content_hash: "h", track_no: 7, disc_no: 2, album_artist: "AA" })
+    expect(parseAudioFile).toHaveBeenCalledTimes(1)
   })
 
   it("only records the mtime for a library imported by the old scanner", async () => {

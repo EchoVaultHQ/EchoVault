@@ -10,6 +10,7 @@ import {
   INSERT_ARTIST_IF_NOT_EXISTS,
   GET_ARTIST_BY_NAME,
   UPSERT_TRACK,
+  UPDATE_TRACK_ORDER,
   MARK_TRACK_ENHANCED,
 } from "../db/queries.js"
 import log from "../../logger.js"
@@ -163,6 +164,12 @@ export async function addEnhancedTrack(
       hash
     )
     db.prepare(MARK_TRACK_ENHANCED).run(flacPath)
+    db.prepare(UPDATE_TRACK_ORDER).run(
+      meta.order?.trackNo || sourceTrack?.track_no || 0,
+      meta.order?.discNo || sourceTrack?.disc_no || 0,
+      meta.order?.albumArtist || sourceTrack?.album_artist || "",
+      flacPath
+    )
 
     return db.prepare(GET_TRACK_BY_PATH).get(flacPath)
   })

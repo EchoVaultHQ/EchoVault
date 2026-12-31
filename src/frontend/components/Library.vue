@@ -44,7 +44,7 @@
     <div v-else class="albums-grid">
       <EntityCard
         v-for="(album, i) in sortedAlbums"
-        :key="album.name"
+        :key="album.key"
         :cover="album.cover"
         :title="album.name"
         :subtitle="album.artist"
@@ -59,6 +59,7 @@
 </template>
 
 <script setup>
+import { albumKey, albumOrder, albumOwner, albumRoute } from "../utils/album.js"
 import { ref, computed, watch, onMounted } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
@@ -116,22 +117,24 @@ const albums = computed(() => {
   const byName = new Map()
   for (const track of allTracks.value) {
     if (!track.album) continue
-    let entry = byName.get(track.album)
+    const key = albumKey(track)
+    let entry = byName.get(key)
     if (!entry) {
       entry = {
+        key,
         name: track.album,
         artist: track.artist || t("labels.unknownArtist"),
         cover: track.coverDataUrl,
         tracks: [],
         latestId: track.id,
       }
-      byName.set(track.album, entry)
+      byName.set(key, entry)
     }
     entry.tracks.push(track)
     if (!entry.cover && track.coverDataUrl) entry.cover = track.coverDataUrl
     if (track.id > entry.latestId) entry.latestId = track.id
   }
-  return Array.from(byName.values(), (a) => ({ ...a, format: albumFormat(a.tracks) }))
+  return Array.from(byName.values(), (a) => ({ ...a, tracks: a.tracks.sort(albumOrder), format: albumFormat(a.tracks) }))
 })
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" })
@@ -176,7 +179,7 @@ function reload() {
 }
 
 function openAlbum(album) {
-  router.push(`/library/album/${encodeURIComponent(album.name)}`)
+  router.push(albumRoute(album.tracks[0]))
 }
 
 // Hover-play: queue the whole album and start from its first track.
@@ -184,7 +187,7 @@ function playAlbum(album) {
   if (!album.tracks.length) return
   player.clearQueue()
   player.queue = album.tracks.map((x) => ({ ...x }))
-  player.queueSource = `library-album-${album.name}`
+  player.queueSource = `library-album-${album.name}-${albumOwner(album.tracks[0])}`
   player.currentIndex = 0
   player.setTrack(player.queue[0], false)
 }
