@@ -35,7 +35,7 @@
       </button>
       <button type="button" class="link-row" @click="openLink(`${REPO}/blob/main/LICENSE`)">
         <span>{{ t("settings.about.license") }}</span>
-        <span class="aside">MIT</span>
+        <span class="aside">GPL-3.0-or-later</span>
         <ExternalLink :size="16" aria-hidden="true" />
       </button>
       <button type="button" class="link-row" @click="openLink(ROADMAP)">

@@ -191,4 +191,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to help out and [docs/ARCHITECTURE.md](do
 
 If EchoVault is useful to you, **[give it a star ⭐](https://github.com/EchoVaultHQ/EchoVault)** and share it with someone who still keeps a music folder.
 
-Released under the [MIT License](LICENSE).
+Copyright (C) 2025-2026 EchoVault Contributors.
+
+EchoVault is free software, released under the [GNU General Public License version 3 or later](LICENSE).
+
+### Additional permission under GNU GPL version 3 section 7
+
+If you modify this Program, or any covered work, by linking or combining it with the Widevine Content Decryption Module (or a modified version of that library), the licensors of this Program grant you additional permission to convey the resulting work. Corresponding Source for a non-source form of such a combination need not include the source code of that module.
