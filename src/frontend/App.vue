@@ -31,6 +31,7 @@
     <MiniPlayer />
     <Toast />
     <PlaylistPicker />
+    <ContextMenu />
     <UpdateBanner />
     <OnboardingTour />
   </div>
@@ -38,16 +39,19 @@
 
 <script setup>
 import { rememberScroll } from "./utils/scrollMemory.js"
+import { bindFileDrop } from "./utils/fileDrop.js"
 import { bindMediaSession } from "./utils/mediaSession.js"
 import { restoreSession, saveSession } from "./utils/session.js"
 import { ref, computed, onMounted, onUnmounted } from "vue"
 import { useRouter, useRoute } from "vue-router"
+import { useI18n } from "vue-i18n"
 import TopBar from "./components/TopBar.vue"
 import SideNav from "./components/SideNav.vue"
 import SourceTabs from "./components/SourceTabs.vue"
 import PlayerBar from "./components/PlayerBar.vue"
 import RightPanel from "./components/RightPanel.vue"
 import AmbientBackground from "./components/AmbientBackground.vue"
+import ContextMenu from "./components/ContextMenu.vue"
 import Toast from "./components/Toast.vue"
 import PlaylistPicker from "./components/PlaylistPicker.vue"
 import MiniPlayer from "./components/MiniPlayer.vue"
@@ -66,6 +70,7 @@ import { useLayoutStore } from "./store/layout.js"
 import { useDynamicColorStore } from "./store/dynamicColor.js"
 import { normalizeKeyEvent, isEditableTarget } from "./utils/keyCombo.js"
 
+const { t } = useI18n()
 const updateStore = useUpdateStore()
 const playerStore = usePlayerStore()
 const shortcutsStore = useShortcutsStore()
@@ -151,6 +156,7 @@ function handleGlobalKeydown(e) {
 
 let unbindMediaSession = null
 let stopScrollMemory = null
+let unbindFileDrop = null
 let sessionTimer = null
 const persistSession = () => saveSession(playerStore)
 
@@ -160,6 +166,7 @@ onMounted(() => {
   playerStore.initPlaybackEngine()
   unbindMediaSession = bindMediaSession(playerStore)
   stopScrollMemory = rememberScroll(router)
+  unbindFileDrop = bindFileDrop({ player: playerStore, route, notify: (key) => window.api.showToast?.(t(key), "info") })
   restoreSession(playerStore)
   sessionTimer = setInterval(persistSession, 5000)
   window.addEventListener("beforeunload", persistSession)
@@ -185,6 +192,7 @@ onUnmounted(() => {
   clearTimeout(tourTimer)
   unbindMediaSession?.()
   stopScrollMemory?.()
+  unbindFileDrop?.()
   clearInterval(sessionTimer)
   window.removeEventListener("beforeunload", persistSession)
   window.removeEventListener("keydown", handleGlobalKeydown)

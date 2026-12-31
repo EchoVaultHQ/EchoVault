@@ -37,16 +37,21 @@
       </section>
 
       <TrackList
+        selectable
+        v-model:selected="selectedIds"
         :tracks="albumTracks"
         :currentTrack="player.currentTrack"
         :formatDuration="formatTime"
         @select="playAlbumTrack"
       />
+      <SelectionBar :tracks="selectedTracks" @clear="selectedIds = []" />
     </template>
   </div>
 </template>
 
 <script setup>
+import SelectionBar from "./SelectionBar.vue"
+import { useSelection } from "../utils/useSelection.js"
 import { albumOwner, albumOrder } from "../utils/album.js"
 import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, watch, onMounted } from "vue"
@@ -86,6 +91,8 @@ const coverUrl = computed(() => albumTracks.value.find((x) => x.coverDataUrl)?.c
 const totalLength = computed(() =>
   formatTotalDuration(albumTracks.value.reduce((n, x) => n + (Number(x.duration) || 0), 0))
 )
+
+const { selectedIds, selected: selectedTracks } = useSelection(albumTracks)
 
 const tintRgb = computed(() => {
   const c = palette.value?.vibrant

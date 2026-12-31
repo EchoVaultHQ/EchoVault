@@ -191,6 +191,7 @@
             </BaseButton>
             <BaseButton variant="ghost" size="sm" @click="selectedIds = []">{{ t("playlist.clearSelection") }}</BaseButton>
           </div>
+          <SelectionBar v-if="!isRealPlaylist" :tracks="pickedTracks" @clear="selectedIds = []" />
           <TrackList
             v-model:selected="selectedIds"
             :tracks="sortedTracks"
@@ -234,6 +235,7 @@ let playlistsGridSeen = false
 </script>
 
 <script setup>
+import SelectionBar from "./SelectionBar.vue"
 import { fold } from "../../shared/textMatch.js"
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
@@ -364,6 +366,8 @@ watch(currentTracks, (list) => {
   const have = new Set(list.map((tr) => tr.id))
   selectedIds.value = selectedIds.value.filter((id) => have.has(id))
 })
+
+const pickedTracks = computed(() => sortedTracks.value.filter((tr) => selectedIds.value.includes(tr.id)))
 
 function retryTracks() {
   loadTracksFor(selectedPlaylist.value)

@@ -78,6 +78,7 @@
             :play-label="t('artists.albumPlay')"
             :animate="false"
             :index="i"
+            @contextmenu="openCardMenu($event, () => album.tracks)"
             @open="openAlbum(album)"
             @play="playAlbum(album)"
           />
@@ -91,11 +92,14 @@
         <EmptyState v-if="query && allTracks.length && !shownTracks.length" :title="t('artists.noTrackMatch', { query })" />
         <TrackList
           v-else
+          selectable
+          v-model:selected="selectedIds"
           :tracks="shownTracks"
           :currentTrack="player.currentTrack"
           :formatDuration="formatTime"
           @select="playCurrentTrack"
         />
+        <SelectionBar :tracks="selectedTracks" @clear="selectedIds = []" />
       </template>
     </template>
 
@@ -222,6 +226,9 @@ let animatedOnce = false
 </script>
 
 <script setup>
+import SelectionBar from "./SelectionBar.vue"
+import { useSelection } from "../utils/useSelection.js"
+import { useCollectionMenu } from "../utils/collectionMenu.js"
 import { albumRoute } from "../utils/album.js"
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from "vue"
 import { useI18n } from "vue-i18n"
@@ -250,6 +257,8 @@ import PageHeader from "./ui/PageHeader.vue"
 import Select from "./ui/Select.vue"
 import Shelf from "./ui/Shelf.vue"
 import Skeleton from "./ui/Skeleton.vue"
+
+const openCardMenu = useCollectionMenu()
 
 const { t } = useI18n()
 const route = useRoute()
@@ -419,6 +428,7 @@ watch(
 // ---------- detail ----------
 const shownTracks = computed(() => (query.value && searchedTracks.value ? searchedTracks.value : allTracks.value))
 const albums = computed(() => albumsFromTracks(allTracks.value))
+const { selectedIds, selected: selectedTracks } = useSelection(shownTracks)
 
 const heroMeta = computed(() => {
   const a = selectedArtist.value

@@ -112,6 +112,7 @@
                 :round="true"
                 :playable="false"
                 :index="i"
+                @contextmenu="openMenu($event, () => artistSongs(artist))"
                 @open="openArtist(artist.id)"
               />
             </div>
@@ -148,6 +149,7 @@
                 :subtitle="song.artist"
                 :playable="false"
                 :index="i"
+                @contextmenu="openMenu($event, () => albumSongs(song))"
                 @open="openAlbum(song)"
               />
             </div>
@@ -182,6 +184,7 @@
                 :subtitle="`${playlist.track_count || 0} ${t('playlist.tracks')}`"
                 :playable="false"
                 :index="i"
+                @contextmenu="openMenu($event, () => playlistSongs(playlist))"
                 @open="openPlaylist(playlist)"
               />
             </div>
@@ -208,8 +211,9 @@
 </template>
 
 <script setup>
+import { useCollectionMenu } from "../utils/collectionMenu.js"
 import { fold } from "../../shared/textMatch.js"
-import { albumKey, albumRoute } from "../utils/album.js"
+import { albumKey, albumOrder, albumRoute } from "../utils/album.js"
 import { ref, computed, nextTick, onActivated, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { onBeforeRouteLeave, useRouter } from "vue-router"
@@ -229,6 +233,8 @@ import AppleSkeletons from "./AppleSkeletons.vue"
 import BaseButton from "./ui/BaseButton.vue"
 import EntityCard from "./ui/EntityCard.vue"
 import { Search, SearchX } from "@lucide/vue"
+
+const openMenu = useCollectionMenu()
 
 const { t } = useI18n()
 const router = useRouter()
@@ -346,6 +352,12 @@ function openApple(card) {
   appleStore.pendingCard = card
   router.push("/apple")
 }
+
+const covered = async (rows) => ((await rows) || []).map(attachCoverUrl)
+const albumSongs = async (song) =>
+  (await covered(window.api.getTracks())).filter((x) => x.album && albumKey(x) === albumKey(song)).sort(albumOrder)
+const artistSongs = (artist) => covered(window.api.getTracksByArtist(artist.id))
+const playlistSongs = (playlist) => covered(window.api.getPlaylistTracks(playlist.id))
 
 function openAlbum(song) {
   router.push(albumRoute(song))

@@ -50,4 +50,9 @@ describe("queue editing", () => {
     const next = usePlayerStore()
     expect([next.shuffleEnabled, next.repeatMode]).toEqual([true, "all"])
   })
+
+  it("adds several songs right after the current one, in their order", async () => {
+    await player.enqueueMany([{ file_path: "x" }, { file_path: "y" }], { next: true })
+    expect(paths(player)).toEqual(["a", "b", "x", "y", "c", "d"])
+  })
 })

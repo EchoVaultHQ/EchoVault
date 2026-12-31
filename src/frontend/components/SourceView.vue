@@ -13,6 +13,8 @@
 
     <TrackList
       v-else-if="tab === 'songs'"
+      selectable
+      v-model:selected="selectedIds"
       :tracks="tracks"
       :currentTrack="player.currentTrack"
       :formatDuration="formatTime"
@@ -29,15 +31,20 @@
           :round="tab === 'artists'"
           :playable="false"
           :index="i"
+          @contextmenu="openMenu($event, () => songsOf(card))"
           @open="router.push(card.to)"
         />
       </li>
     </ul>
+    <SelectionBar v-if="tab === 'songs'" :tracks="selectedTracks" @clear="selectedIds = []" />
   </div>
 </template>
 
 <script setup>
-import { albumKey, albumRoute } from "../utils/album.js"
+import SelectionBar from "./SelectionBar.vue"
+import { useSelection } from "../utils/useSelection.js"
+import { useCollectionMenu } from "../utils/collectionMenu.js"
+import { albumKey, albumOrder, albumRoute } from "../utils/album.js"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
@@ -50,6 +57,8 @@ import PageHeader from "./ui/PageHeader.vue"
 import BaseButton from "./ui/BaseButton.vue"
 import EntityCard from "./ui/EntityCard.vue"
 import Tabs from "./ui/Tabs.vue"
+
+const openMenu = useCollectionMenu()
 
 const { t } = useI18n()
 const route = useRoute()
@@ -86,6 +95,13 @@ const cards = computed(() =>
     ? group((x) => x.album && albumKey(x), (x) => ({ title: x.album, subtitle: x.album_artist || x.artist || "", to: albumRoute(x) }))
     : group((x) => x.artist_id, (x) => ({ title: x.artist || "", subtitle: "", to: `/artists/${x.artist_id}` })),
 )
+
+const { selectedIds, selected: selectedTracks } = useSelection(tracks)
+
+const songsOf = (card) =>
+  tab.value === "albums"
+    ? tracks.value.filter((x) => x.album && albumKey(x) === card.key).sort(albumOrder)
+    : tracks.value.filter((x) => x.artist_id === card.key)
 
 // A slow answer for the source you left must not replace the one you are on.
 let requestId = 0

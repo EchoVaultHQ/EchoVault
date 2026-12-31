@@ -60,7 +60,7 @@
     </div>
       <div class="player-row">
       <!-- LEFT: Song Info -->
-      <div class="song-info">
+      <div class="song-info" @contextmenu="openSongMenu">
         <div class="art">
           <Cover
             class="song-cover"
@@ -329,6 +329,7 @@
 </template>
 
 <script setup>
+import { useCollectionMenu } from "../utils/collectionMenu.js"
 import { ListPlus } from "@lucide/vue"
 import { useYouTubeLibrary } from "../store/youtubeLibrary.js"
 import { usePlaylistPickerStore } from "../store/playlistPicker.js"
@@ -382,6 +383,8 @@ import {
   enterMiniPlayer,
   exitMiniPlayer,
 } from "../utils/miniPlayerState.js"
+
+const openMenu = useCollectionMenu()
 
 const { t } = useI18n()
 const emit = defineEmits([
@@ -603,6 +606,12 @@ const toggleMiniPlayerMode = () => {
 const menu = (fn) => {
   moreOpen.value = false
   fn()
+}
+
+// streamed songs have no library row, so there is nothing to offer for them
+const openSongMenu = (event) => {
+  const track = player.currentTrack
+  if (track?.id) openMenu(event, () => [track], { track, playing: true })
 }
 
 const openArtistFromPlayer = async () => {

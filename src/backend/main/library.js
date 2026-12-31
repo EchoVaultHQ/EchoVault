@@ -14,6 +14,7 @@ import {
   DELETE_FOLDER,
   CLEAN_ORPHAN_TRACKS,
   CLEAN_ORPHAN_TRACK_LOCATIONS,
+  GET_TRACK_BY_PATH,
   GET_FOLDER_PATHS,
   GET_FOLDER_ID_BY_PATH,
   GET_TRACK_PATHS_BY_FOLDER,
@@ -158,14 +159,35 @@ export async function addFolder(mainWindow, db) {
   })
   if (result.canceled) return getFolders(db)
 
+  await addPaths(mainWindow, db, result.filePaths)
+  return getFolders(db)
+}
+
+async function addPaths(mainWindow, db, folderPaths) {
   // Exact duplicates add nothing; nested folders are still scanned but reported.
   const existing = db.prepare(GET_FOLDER_PATHS).all().map((f) => f.path)
-  const warnings = checkFolderOverlap(existing, result.filePaths)
+  const warnings = checkFolderOverlap(existing, folderPaths)
   const dupes = new Set(warnings.filter((w) => w.kind === "duplicate").map((w) => w.path))
-  const toScan = result.filePaths.filter((p) => !dupes.has(p))
+  const toScan = folderPaths.filter((p) => !dupes.has(p))
   if (warnings.length && !mainWindow.isDestroyed()) mainWindow.webContents.send("library:folder-warnings", warnings)
   if (toScan.length) await runScan(mainWindow, db, toScan, "add")
-  return getFolders(db)
+}
+
+/** Dropped onto the window: folders join the library, known songs are handed back to play. */
+export async function dropPaths(mainWindow, db, paths) {
+  const folders = []
+  const files = []
+  for (const p of paths) {
+    try {
+      ;(fs.statSync(p).isDirectory() ? folders : files).push(p)
+    } catch {
+      log.warn("library :: dropped path is not readable:", p)
+    }
+  }
+  if (folders.length) await addPaths(mainWindow, db, folders)
+  const getTrack = db.prepare(GET_TRACK_BY_PATH)
+  const tracks = files.map((file) => getTrack.get(file)).filter(Boolean)
+  return { tracks, unknown: files.length - tracks.length }
 }
 
 const ROLLED_UP = ["trackCount", "totalSize", "losslessCount", "lossyCount", "alacCount", "loudnessScanned"]
@@ -334,6 +356,7 @@ export function getArtistByName(db, name) {
 export function registerLibraryHandlers(mainWindow, db) {
   // add folder
   ipcMain.handle("library:add-folder", () => addFolder(mainWindow, db))
+  ipcMain.handle("library:drop-paths", (e, paths) => dropPaths(mainWindow, db, paths))
 
   // folders
   ipcMain.handle("library:get-folders", () => getFolders(db))

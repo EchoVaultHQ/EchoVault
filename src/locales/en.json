@@ -823,6 +823,8 @@
     "close": "Close"
   },
   "trackList": {
+    "dropFolderInstead": "To add new files, drop their folder instead",
+    "addedToPlaylist": "Added {count} to {name}",
     "addToQueue": "Add to queue",
     "playNext": "Play next",
     "number": "#",

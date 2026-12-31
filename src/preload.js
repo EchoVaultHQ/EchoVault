@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("api", {
   platform: process.platform,
 
   // library
+  dropPaths: (paths) => ipcRenderer.invoke("library:drop-paths", paths),
   addFolder: () => ipcRenderer.invoke("library:add-folder"),
   getFolders: () => ipcRenderer.invoke("library:get-folders"),
   removeFolder: (path) => ipcRenderer.invoke("library:remove-folder", path),

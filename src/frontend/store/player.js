@@ -1400,6 +1400,14 @@ export const usePlayerStore = defineStore("player", {
       await this.setTrack(this.queue[startIndex], false) // false = don't re-add to queue
     },
 
+    // Several songs at once, keeping their order.
+    async enqueueMany(tracks, { next = false } = {}) {
+      if (!tracks.length) return
+      if (!this.queue.length || !this.currentTrack?.file_path) return this.playQueue(tracks, 0)
+      // each "next" lands right after the current song, so the last one goes in first
+      for (const track of next ? [...tracks].reverse() : tracks) await this.enqueueTrack(track, { next })
+    },
+
     // Past the last YouTube song the queue carries on with similar ones.
     async extendRadio() {
       const order = this.shuffleEnabled ? this.shuffleOrder : this.queue

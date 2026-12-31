@@ -51,6 +51,7 @@
         :tag="album.format"
         :play-label="t('playlist.play')"
         :index="i"
+        @contextmenu="openMenu($event, () => album.tracks)"
         @open="openAlbum(album)"
         @play="playAlbum(album)"
       />
@@ -59,6 +60,7 @@
 </template>
 
 <script setup>
+import { useCollectionMenu } from "../utils/collectionMenu.js"
 import { albumKey, albumOrder, albumOwner, albumRoute } from "../utils/album.js"
 import { ref, computed, watch, onMounted } from "vue"
 import { useI18n } from "vue-i18n"
@@ -72,6 +74,8 @@ import EntityCard from "./ui/EntityCard.vue"
 import PageHeader from "./ui/PageHeader.vue"
 import Select from "./ui/Select.vue"
 import Skeleton from "./ui/Skeleton.vue"
+
+const openMenu = useCollectionMenu()
 
 const { t } = useI18n()
 const router = useRouter()
