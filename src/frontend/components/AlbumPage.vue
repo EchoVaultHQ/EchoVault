@@ -3,8 +3,7 @@
     <EmptyState v-if="loaded && !albumTracks.length" :title="t('albumPage.notFound')" />
 
     <template v-else-if="albumTracks.length">
-      <section class="album-hero glow-hero glow-open has-shader" :style="heroStyle">
-        <ShaderBackground variant="aurora" :tint="tintRgb" :intensity="0.34" />
+      <section class="album-hero" :style="heroStyle">
         <Cover
           class="album-cover"
           :src="coverUrl"
@@ -53,7 +52,6 @@
 import SelectionBar from "./SelectionBar.vue"
 import { useSelection } from "../utils/useSelection.js"
 import { albumOwner, albumOrder } from "../utils/album.js"
-import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, watch, onMounted } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
@@ -93,11 +91,6 @@ const totalLength = computed(() =>
 )
 
 const { selectedIds, selected: selectedTracks } = useSelection(albumTracks)
-
-const tintRgb = computed(() => {
-  const c = palette.value?.vibrant
-  return c ? `${c.r}, ${c.g}, ${c.b}` : ""
-})
 
 const heroStyle = computed(() => {
   const c = palette.value?.vibrant
@@ -153,7 +146,6 @@ onMounted(async () => {
 
 .album-hero {
   --hero-tint: 120, 120, 120;
-  --tint: var(--hero-tint);
   position: relative;
   display: flex;
   align-items: flex-end;

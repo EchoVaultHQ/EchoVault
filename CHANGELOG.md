@@ -13,6 +13,13 @@
 
 ---
 
+## Unreleased
+
+- FEAT : Import M3U playlists, and export playlists and Liked Songs as M3U8
+- FEAT : Back up playlists, likes and play counts to a file, and restore them (Settings > General)
+
+---
+
 ## Pending Tasks
 
 - Add full-screen lyrics view (linked to player)

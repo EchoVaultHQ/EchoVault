@@ -165,6 +165,9 @@
           <button type="button" class="panel-foot lib-new" data-key="new" @click="startCreate">
             <Plus :size="16" aria-hidden="true" />{{ playlists.length ? t("nav.newPlaylist") : t("nav.createFirst") }}
           </button>
+          <button type="button" class="panel-foot" data-key="import" @click="startImport">
+            <Upload :size="16" aria-hidden="true" />{{ t("transfer.import") }}
+          </button>
         </template>
       </div>
     </Transition>
@@ -199,7 +202,7 @@
     <PromptDialog
       :open="!!dialog"
       :title="dialogTitle"
-      :message="dialog?.mode === 'delete' ? t('nav.deleteBody') : ''"
+      :message="deleteMessage"
       :label="dialog?.mode === 'delete' ? '' : t('nav.dialogNameLabel')"
       :initial="dialog?.mode === 'rename' ? dialog.playlist.name : ''"
       :confirm-label="dialogConfirmLabel"
@@ -220,8 +223,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
-import { Home, Music, User, Library, ListMusic, Heart, Sparkles, Plus, RotateCcw, Layers, Globe, ChartPie } from "@lucide/vue"
+import { Home, Music, User, Library, ListMusic, Heart, Sparkles, Plus, RotateCcw, Layers, Globe, ChartPie, Upload } from "@lucide/vue"
 import { usePlaylistsStore, saveOn } from "../store/playlists.js"
+import { useTransfer } from "../utils/useTransfer.js"
 import { usePlayerStore } from "../store/player.js"
 import { useShortcutsStore } from "../store/shortcuts.js"
 import { useEnhanceQueueStore } from "../store/enhanceQueue.js"
@@ -236,6 +240,11 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const playlistsStore = usePlaylistsStore()
+const { importPlaylist } = useTransfer()
+function startImport() {
+  closePanel()
+  importPlaylist()
+}
 const player = usePlayerStore()
 const shortcuts = useShortcutsStore()
 const enhanceQueue = useEnhanceQueueStore()
@@ -573,6 +582,11 @@ const dialogTitle = computed(() => {
   if (dialog.value?.mode === "rename") return t("playlist.renameTitle")
   if (dialog.value?.mode === "delete") return t("nav.deleteTitle", { name: dialog.value.playlist.name })
   return t("playlist.createNew")
+})
+const deleteMessage = computed(() => {
+  if (dialog.value?.mode !== "delete") return ""
+  const server = sourcesStore.servers.find((s) => s.id === dialog.value.playlist.server_id)
+  return server ? t("nav.deleteServerBody", { server: server.name }) : t("nav.deleteBody")
 })
 const dialogConfirmLabel = computed(() => {
   if (dialog.value?.mode === "rename") return t("nav.dialogRename")

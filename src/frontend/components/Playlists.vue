@@ -12,6 +12,10 @@
             :aria-label="t('playlist.filter')"
           />
           <Select v-model="gridSort" pill :options="gridSortOptions" :aria-label="t('playlist.sortBy')" />
+          <BaseButton variant="secondary" data-action="import" @click="importPlaylist">
+            <Upload :size="16" aria-hidden="true" />
+            {{ t("transfer.import") }}
+          </BaseButton>
           <BaseButton variant="primary" data-action="create" @click="dialog = { mode: 'create' }">
             <Plus :size="16" aria-hidden="true" />
             {{ t("playlist.create") }}
@@ -29,9 +33,8 @@
       </div>
 
       <template v-else>
-        <section v-if="showSmartLists" class="grid-section" :aria-label="t('playlist.smartLists')">
-          <h2 class="section-title">{{ t("playlist.smartLists") }}</h2>
-          <div class="playlists-container">
+        <section class="grid-section" :aria-label="t('playlist.yourPlaylists')">
+          <div v-if="showSmartLists || visiblePlaylists.length" class="playlists-container">
             <EntityCard
               v-if="smartMatches('liked')"
               :title="t('liked.title')"
@@ -60,12 +63,6 @@
                 <span class="smart-tile smart-enhanced"><Sparkles :size="44" aria-hidden="true" /></span>
               </template>
             </EntityCard>
-          </div>
-        </section>
-
-        <section class="grid-section" :aria-label="t('playlist.yourPlaylists')">
-          <h2 class="section-title">{{ t("playlist.yourPlaylists") }}</h2>
-          <div v-if="visiblePlaylists.length" class="playlists-container">
             <EntityCard
               v-for="(p, i) in visiblePlaylists"
               :key="p.id"
@@ -79,11 +76,11 @@
               @play="playPlaylist(p)"
             />
           </div>
-          <div v-else-if="playlists.length" class="grid-state">
+          <div v-if="playlists.length && !visiblePlaylists.length && !showSmartLists" class="grid-state">
             <p>{{ t("playlist.noMatch", { q: filterText }) }}</p>
             <BaseButton variant="ghost" @click="filterText = ''">{{ t("playlist.clearFilter") }}</BaseButton>
           </div>
-          <div v-else class="grid-state">
+          <div v-else-if="!playlists.length && !filterText" class="grid-state">
             <ListMusic :size="40" class="empty-icon" aria-hidden="true" />
             <h3>{{ t("playlist.noPlaylistsTitle") }}</h3>
             <p>{{ t("playlist.noPlaylistsBody") }}</p>
@@ -101,7 +98,7 @@
         <div class="hero-cover">
           <span v-if="selectedPlaylist === 'liked'" class="smart-tile smart-liked"><Heart :size="72" fill="currentColor" aria-hidden="true" /></span>
           <span v-else-if="selectedPlaylist === 'enhanced'" class="smart-tile smart-enhanced"><Sparkles :size="72" aria-hidden="true" /></span>
-          <Cover v-else-if="currentPlaylistCover" :src="currentPlaylistCover" alt="" :size="232" radius="lg" :thumb-width="512" />
+          <Cover v-else-if="currentPlaylistCover" :src="currentPlaylistCover" alt="" size="100%" radius="lg" :thumb-width="512" />
           <span v-else class="smart-tile smart-default"><Music :size="64" aria-hidden="true" /></span>
         </div>
         <div class="hero-info">
@@ -115,22 +112,23 @@
             <span v-if="playingFromHere" class="now-playing">{{ t("playlist.nowPlaying") }}</span>
           </p>
           <div class="hero-actions">
-            <BaseButton variant="primary" size="lg" :disabled="!currentTracks.length" @click="playFromStart">
-              <Play :size="18" fill="currentColor" aria-hidden="true" />{{ t("playlist.play") }}
+            <BaseButton variant="primary" :disabled="!currentTracks.length" @click="playFromStart">
+              <Play :size="16" fill="currentColor" aria-hidden="true" />{{ t("playlist.play") }}
             </BaseButton>
-            <BaseButton variant="secondary" size="lg" :disabled="!currentTracks.length" @click="shuffleAndPlay">
-              <Shuffle :size="18" aria-hidden="true" />{{ t("playlist.shuffle") }}
-            </BaseButton>
-            <BaseButton
+            <IconButton class="hero-icon" data-action="shuffle" :label="t('playlist.shuffle')" :disabled="!currentTracks.length" @click="shuffleAndPlay">
+              <Shuffle :size="16" aria-hidden="true" />
+            </IconButton>
+            <IconButton
               v-if="isRealPlaylist"
-              variant="secondary"
-              size="lg"
+              class="hero-icon"
+              data-action="add-songs"
+              :label="t('playlistPicker.addSongs')"
               :aria-expanded="finderOpen"
               @click="toggleFinder"
             >
-              <Plus :size="18" aria-hidden="true" />{{ t("playlistPicker.addSongs") }}
-            </BaseButton>
-            <div v-if="isRealPlaylist" class="hero-more">
+              <Plus :size="16" aria-hidden="true" />
+            </IconButton>
+            <div v-if="isRealPlaylist || (selectedPlaylist === 'liked' && currentTracks.length)" class="hero-more">
               <button
                 ref="moreBtn"
                 type="button"
@@ -140,13 +138,16 @@
                 :aria-expanded="heroMenuOpen"
                 @click.stop="toggleHeroMenu"
               >
-                <Ellipsis :size="18" aria-hidden="true" />
+                <Ellipsis :size="16" aria-hidden="true" />
               </button>
               <div v-if="heroMenuOpen" ref="heroMenuEl" class="hero-menu" role="menu" @keydown="onHeroMenuKey">
-                <button type="button" role="menuitem" class="dropdown-item" @click="openRename">
+                <button type="button" role="menuitem" class="dropdown-item" data-action="export" :disabled="!currentTracks.length" @click="exportOpen">
+                  <Download :size="16" aria-hidden="true" /><span>{{ t("transfer.export") }}</span>
+                </button>
+                <button v-if="isRealPlaylist" type="button" role="menuitem" class="dropdown-item" @click="openRename">
                   <PencilLine :size="16" aria-hidden="true" /><span>{{ t("playlist.rename") }}</span>
                 </button>
-                <button type="button" role="menuitem" class="dropdown-item danger" @click="openDelete">
+                <button v-if="isRealPlaylist" type="button" role="menuitem" class="dropdown-item danger" @click="openDelete">
                   <Trash2 :size="16" aria-hidden="true" /><span>{{ t("playlist.delete") }}</span>
                 </button>
               </div>
@@ -215,7 +216,7 @@
     <PromptDialog
       :open="!!dialog"
       :title="dialogTitle"
-      :message="dialog?.mode === 'delete' ? t('nav.deleteBody') : ''"
+      :message="deleteMessage"
       :label="dialog?.mode === 'delete' ? '' : t('nav.dialogNameLabel')"
       :initial="dialog?.mode === 'rename' ? dialog.name : ''"
       :confirm-label="dialogConfirmLabel"
@@ -240,7 +241,7 @@ import { fold } from "../../shared/textMatch.js"
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
-import { Play, Shuffle, Sparkles, ListMusic, Ellipsis, PencilLine, Trash2, Plus, Heart, Music } from "@lucide/vue"
+import { Play, Shuffle, Sparkles, ListMusic, Ellipsis, PencilLine, Trash2, Plus, Heart, Music, Download, Upload } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
 import { usePlaylistsStore, saveOn } from "../store/playlists.js"
 import { useSourcesStore } from "../store/sources.js"
@@ -248,6 +249,7 @@ import BrandMark from "./ui/BrandMark.vue"
 import { useEnhanceStore } from "../store/enhance.js"
 import PageHeader from "./ui/PageHeader.vue"
 import BaseButton from "./ui/BaseButton.vue"
+import IconButton from "./ui/IconButton.vue"
 import EntityCard from "./ui/EntityCard.vue"
 import Cover from "./ui/Cover.vue"
 import Select from "./ui/Select.vue"
@@ -260,12 +262,14 @@ import { describeFormat } from "../utils/audioFormat.js"
 import { attachCoverUrl } from "../utils/trackFormat.js"
 import { formatTime, formatTotalDuration } from "../utils/playerUtils.js"
 import { useI18n } from "vue-i18n"
+import { useTransfer } from "../utils/useTransfer.js"
 
 const { t } = useI18n()
 const player = usePlayerStore()
 const route = useRoute()
 const router = useRouter()
 const playlistsStore = usePlaylistsStore()
+const { exportPlaylist, importPlaylist } = useTransfer()
 const { playlists } = storeToRefs(playlistsStore)
 const enhanceStore = useEnhanceStore()
 
@@ -463,12 +467,19 @@ async function playPlaylist(p) {
 }
 
 // ---- editing ---------------------------------------------------------------------
+// re-adding puts a song first, so the old order is saved again after it
+async function restore(playlistId, tracks, order) {
+  for (const track of tracks) await playlistsStore.addTrack(playlistId, track)
+  await playlistsStore.reorder(playlistId, order)
+}
+
 async function handleRemoveFromPlaylist({ track, playlistId }) {
+  const order = currentTracks.value.map((tr) => tr.id)
   try {
     await playlistsStore.removeTrack(playlistId, track)
     toast(t("playlist.removed", { title: track.title, name: currentPlaylistName.value }), "info", {
       label: t("home.undo"),
-      handler: () => playlistsStore.addTrack(playlistId, track).catch((err) => logError("undo remove", err)),
+      handler: () => restore(playlistId, [track], order).catch((err) => logError("undo remove", err)),
     })
   } catch (err) {
     logError("remove track", err)
@@ -492,6 +503,7 @@ async function removeSelected() {
   const targets = currentTracks.value.filter((tr) => ids.has(tr.id))
   const playlistId = selectedPlaylist.value
   if (!targets.length) return
+  const order = currentTracks.value.map((tr) => tr.id)
   try {
     for (const track of targets) await playlistsStore.removeTrack(playlistId, track)
     selectedIds.value = []
@@ -499,7 +511,7 @@ async function removeSelected() {
       label: t("home.undo"),
       handler: async () => {
         try {
-          for (const track of targets) await playlistsStore.addTrack(playlistId, track)
+          await restore(playlistId, targets, order)
         } catch (err) {
           logError("undo remove many", err)
         }
@@ -526,12 +538,22 @@ const dialogTitle = computed(() => {
   if (dialog.value?.mode === "delete") return t("nav.deleteTitle", { name: dialog.value.name })
   return t("playlist.createNew")
 })
+const deleteMessage = computed(() => {
+  if (dialog.value?.mode !== "delete") return ""
+  const server = currentServer.value
+  return server ? t("nav.deleteServerBody", { server: server.name }) : t("nav.deleteBody")
+})
 const dialogConfirmLabel = computed(() => {
   if (dialog.value?.mode === "rename") return t("nav.dialogRename")
   if (dialog.value?.mode === "delete") return t("nav.dialogDelete")
   return t("nav.dialogCreate")
 })
 
+function exportOpen() {
+  heroMenuOpen.value = false
+  moreBtn.value?.focus()
+  exportPlaylist(selectedPlaylist.value === "liked" ? "liked" : Number(selectedPlaylist.value))
+}
 function openRename() {
   heroMenuOpen.value = false
   dialog.value = { mode: "rename", id: selectedPlaylist.value, name: currentPlaylistName.value }
@@ -573,11 +595,11 @@ async function toggleHeroMenu() {
   heroMenuOpen.value = !heroMenuOpen.value
   if (heroMenuOpen.value) {
     await nextTick()
-    heroMenuEl.value?.querySelector("button")?.focus()
+    heroMenuEl.value?.querySelector("button:not(:disabled)")?.focus()
   }
 }
 function onHeroMenuKey(e) {
-  const items = [...heroMenuEl.value.querySelectorAll("button")]
+  const items = [...heroMenuEl.value.querySelectorAll("button:not(:disabled)")]
   const at = items.indexOf(document.activeElement)
   if (e.key === "Escape") {
     e.preventDefault()
@@ -779,12 +801,13 @@ onUnmounted(() => {
   align-items: flex-end;
   flex-wrap: wrap;
   gap: var(--space-5);
-  padding: var(--space-4) 0 var(--space-5);
+  padding: var(--space-2) 0 var(--space-4);
 }
 
+/* small enough that tracks show under it, smaller again on a short window */
 .hero-cover {
-  width: 232px;
-  height: 232px;
+  width: clamp(112px, 22vh, 168px);
+  aspect-ratio: 1;
   flex: none;
 }
 
@@ -793,7 +816,7 @@ onUnmounted(() => {
 }
 
 .hero-info {
-  flex: 1 1 320px;
+  flex: 1 1 280px;
   min-width: 0;
 }
 
@@ -839,6 +862,14 @@ onUnmounted(() => {
   gap: var(--space-3);
 }
 
+.hero-icon {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text-primary);
+}
+
 .hero-more {
   position: relative;
 }
@@ -846,8 +877,8 @@ onUnmounted(() => {
 .more-options-btn {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   border: none;
   border-radius: var(--radius-full);
   background: transparent;
@@ -899,6 +930,11 @@ onUnmounted(() => {
 .dropdown-item:focus-visible {
   background: var(--surface-2);
   outline: none;
+}
+
+.dropdown-item:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .dropdown-item.danger {

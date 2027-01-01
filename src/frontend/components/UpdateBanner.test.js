@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { readFileSync } from "node:fs"
 import { setActivePinia, createPinia } from "pinia"
+import { flushPromises } from "@vue/test-utils"
 import { mountWithPlugins } from "../test-helpers.js"
 import { useUpdateStore } from "../store/update.js"
 import UpdateBanner from "./UpdateBanner.vue"
@@ -36,6 +37,29 @@ describe("UpdateBanner", () => {
     const w = mount()
     await w.findAll("button")[0].trigger("click")
     expect(window.api.openExternal).toHaveBeenCalledWith("https://example.test/r")
+  })
+
+  it("downloads in the app, then restarts into the update", async () => {
+    window.api.downloadUpdate = vi.fn().mockResolvedValue({ success: true })
+    window.api.installUpdate = vi.fn()
+    update.setResult({ available: true, installable: true, version: "2.9.0-beta", url: "u" })
+    const w = mount()
+    await w.findAll("button")[0].trigger("click")
+    await flushPromises()
+    expect(w.findAll("button")[0].text()).toBe("Restart to update")
+    await w.findAll("button")[0].trigger("click")
+    expect(window.api.installUpdate).toHaveBeenCalled()
+    expect(window.api.openExternal).not.toHaveBeenCalled()
+  })
+
+  it("falls back to the release page when the download fails", async () => {
+    window.api.downloadUpdate = vi.fn().mockResolvedValue({ success: false })
+    update.setResult({ available: true, installable: true, version: "2.9.0-beta", url: "u" })
+    const w = mount()
+    await w.findAll("button")[0].trigger("click")
+    await flushPromises()
+    await w.findAll("button")[0].trigger("click")
+    expect(window.api.openExternal).toHaveBeenCalledWith("u")
   })
 
   it("hides on Dismiss and remembers that version", async () => {

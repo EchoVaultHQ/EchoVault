@@ -8,10 +8,17 @@
           <path d="M5 20h14" />
         </svg>
       </span>
-      <span class="update-banner-text">{{ t("update.available", { version }) }}</span>
+      <span class="update-banner-text">{{
+        updateStore.phase === "error" ? t("update.failed") : t("update.available", { version })
+      }}</span>
       <div class="update-banner-actions">
-        <BaseButton variant="primary" size="sm" @click="download">
-          {{ t("update.download") }}
+        <BaseButton
+          variant="primary"
+          size="sm"
+          :disabled="updateStore.phase === 'downloading'"
+          @click="primary"
+        >
+          {{ t(primaryLabel) }}
         </BaseButton>
         <BaseButton variant="ghost" size="sm" @click="dismiss">
           {{ t("update.dismiss") }}
@@ -38,8 +45,17 @@ const visible = computed(
   () => updateStore.available && version.value !== dismissedVersion.value
 )
 
-function download() {
-  window.api.openExternal(updateStore.url)
+const primaryLabel = computed(() => {
+  if (updateStore.phase === "downloading") return "update.downloading"
+  if (updateStore.phase === "ready") return "update.restart"
+  return "update.download"
+})
+
+// Where the app can't update itself, or failed to, Download opens the release page.
+function primary() {
+  if (!updateStore.installable || updateStore.phase === "error") window.api.openExternal(updateStore.url)
+  else if (updateStore.phase === "ready") window.api.installUpdate()
+  else updateStore.download()
 }
 
 function dismiss() {

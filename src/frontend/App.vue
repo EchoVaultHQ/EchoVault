@@ -3,7 +3,6 @@
     <TopBar v-if="!isImmersiveMode" />
 
     <div class="main-layout" :style="shellVars">
-      <AmbientBackground />
       <SideNav />
       <main class="content-area">
         <SourceTabs v-if="onSource" />
@@ -31,6 +30,7 @@
     <MiniPlayer />
     <Toast />
     <PlaylistPicker />
+    <TransferReport />
     <ContextMenu />
     <UpdateBanner />
     <OnboardingTour />
@@ -51,10 +51,10 @@ import SideNav from "./components/SideNav.vue"
 import SourceTabs from "./components/SourceTabs.vue"
 import PlayerBar from "./components/PlayerBar.vue"
 import RightPanel from "./components/RightPanel.vue"
-import AmbientBackground from "./components/AmbientBackground.vue"
 import ContextMenu from "./components/ContextMenu.vue"
 import Toast from "./components/Toast.vue"
 import PlaylistPicker from "./components/PlaylistPicker.vue"
+import TransferReport from "./components/TransferReport.vue"
 import MiniPlayer from "./components/MiniPlayer.vue"
 import { isMiniPlayerActive } from "./utils/miniPlayerState.js"
 import ImmersiveMode from "./components/ImmersiveMode.vue"

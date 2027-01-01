@@ -6,6 +6,7 @@ import { registerSearchHandlers } from "./search";
 import { registerWindowHandlers } from "./window";
 import { registerTrayHandlers } from "./tray";
 import { registerPlaylistHandlers } from "./playlists";
+import { registerTransferHandlers } from "./transfer";
 import { registerEnhanceHandlers } from "./enhance";
 import { registerEnhanceQueueHandlers } from "./enhanceQueueHandlers";
 import { registerLastfmHandlers } from "./lastfm";
@@ -31,6 +32,7 @@ export function registerAllHandlers(mainWindow, db) {
   registerTrayHandlers(mainWindow);
   registerOsIntegration(mainWindow);
   registerPlaylistHandlers(mainWindow, db);
+  registerTransferHandlers(mainWindow, db);
   registerEnhanceHandlers(mainWindow, db);
   registerEnhanceQueueHandlers(mainWindow, db);
   registerLastfmHandlers();

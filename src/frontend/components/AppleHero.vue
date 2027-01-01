@@ -1,6 +1,5 @@
 <template>
-  <section class="apple-hero glow-hero glow-open has-shader" :style="heroStyle">
-    <ShaderBackground variant="aurora" :tint="tintRgb" :intensity="0.34" />
+  <section class="apple-hero" :style="heroStyle">
     <Cover
       class="hero-cover"
       :src="coverUrl"
@@ -39,7 +38,6 @@ import { Play, Shuffle } from "@lucide/vue"
 import { extractPalette } from "../utils/palette.js"
 import { formatTotalDuration } from "../utils/playerUtils.js"
 import Cover from "./ui/Cover.vue"
-import ShaderBackground from "./ui/ShaderBackground.vue"
 
 const props = defineProps({
   detail: { type: Object, required: true },
@@ -60,11 +58,10 @@ const totalLength = computed(() => {
 })
 
 const palette = ref(null)
-const tintRgb = computed(() => {
+const heroStyle = computed(() => {
   const c = palette.value?.vibrant
-  return c ? `${c.r}, ${c.g}, ${c.b}` : ""
+  return c ? { "--hero-tint": `${c.r}, ${c.g}, ${c.b}` } : {}
 })
-const heroStyle = computed(() => (tintRgb.value ? { "--hero-tint": tintRgb.value } : {}))
 
 let token = 0
 watch(
@@ -81,7 +78,6 @@ watch(
 <style scoped>
 .apple-hero {
   --hero-tint: 120, 120, 120;
-  --tint: var(--hero-tint);
   position: relative;
   display: flex;
   align-items: flex-end;
