@@ -78,24 +78,6 @@
     </SettingCard>
 
     <SettingCard
-      id="setting-ambient"
-      :title="t('settings.appearance.ambient.title')"
-      :description="t('settings.appearance.ambient.description')"
-    >
-
-      <template #actions>
-        <span class="ambient-row switch-slot">
-          <span id="ambient-label" class="sr-only">{{ t("settings.appearance.ambient.toggle") }}</span>
-          <ToggleSwitch
-            labelledby="ambient-label"
-            :model-value="dynamicColor.ambientEnabled"
-            @update:model-value="dynamicColor.setAmbient"
-          />
-        </span>
-      </template>
-    </SettingCard>
-
-    <SettingCard
       id="setting-motion"
       :title="t('settings.appearance.motion.title')"
       :description="t('settings.appearance.motion.description')"

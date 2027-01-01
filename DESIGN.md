@@ -220,7 +220,7 @@ Depth in EchoVault is **Ambient Lifted**: surfaces sit dark and quiet at rest, s
 ### Shadow Vocabulary
 - **Raised Hairline (`--shadow-raised`):** `0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px -6px rgba(0, 0, 0, 0.6)` — resting state for raised cards, stat tiles, search bar, and sliding tab/rail indicators.
 - **Floating Hover (`--shadow-float`):** `0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 32px -8px rgba(0, 0, 0, 0.7)` — hovered cards, entity cards on lift, and floating tooltips.
-- **Shell Card Shadow:** `0 12px 32px -16px rgba(0, 0, 0, 0.8)` paired with `1px solid var(--border-subtle)` and `86%` translucent `--surface-1` — grounds the three primary shell modules over `AmbientBackground`.
+- **Shell Card Shadow:** `0 12px 32px -16px rgba(0, 0, 0, 0.8)` paired with `1px solid var(--border-subtle)` and `86%` translucent `--surface-1` — grounds the three primary shell modules on the canvas.
 - **Layered Elevation (`--elev-1`, `--elev-2`, `--elev-3`):** Stepped ambient shadows with a `1px` top inner highlight (`inset 0 1px 0 rgba(255, 255, 255, 0.04–0.06)`) used for glass cards in light mode, popovers, and modal surfaces.
 - **Glass Chrome (`--glass-blur`):** `blur(20px) saturate(1.2)` over `70–72%` surface tint (`--surface-glass` / `.glass-card`) for translucent player chrome and Enhance Studio cards.
 

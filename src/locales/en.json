@@ -442,11 +442,6 @@
           "cyan": "Cyan"
         }
       },
-      "ambient": {
-        "title": "Ambient tint",
-        "description": "Tint the background with colours from the playing album",
-        "toggle": "Show ambient tint"
-      },
       "motion": {
         "title": "Motion",
         "description": "Control animations and transitions",

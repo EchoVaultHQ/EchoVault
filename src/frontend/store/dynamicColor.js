@@ -6,12 +6,11 @@ import { extractPalette, albumColors } from "../utils/palette.js"
 const css = ({ r, g, b }) => `rgb(${r}, ${g}, ${b})`
 
 // Watches the playing track's cover and publishes its colours as --album-*
-// variables on <html>. The Album theme and the ambient glow consume them;
+// variables on <html>. The Album theme consumes them;
 // they are @property-registered (styles/album.css) so changes tween.
 export const useDynamicColorStore = defineStore("dynamicColor", () => {
   const player = usePlayerStore()
   const palette = ref(null)
-  const ambientEnabled = ref(localStorage.getItem("ambient") !== "0")
 
   function apply(p) {
     const style = document.documentElement.style
@@ -47,10 +46,5 @@ export const useDynamicColorStore = defineStore("dynamicColor", () => {
     { immediate: true }
   )
 
-  function setAmbient(v) {
-    ambientEnabled.value = !!v
-    localStorage.setItem("ambient", v ? "1" : "0")
-  }
-
-  return { palette, ambientEnabled, setAmbient }
+  return { palette }
 })

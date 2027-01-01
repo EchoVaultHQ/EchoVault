@@ -58,40 +58,15 @@
   color: var(--text-secondary);
 }
 
-/* Warm hero glow. Put on a positioned
-   container; children sit above via z-index. */
-.glow-hero { position: relative; isolation: isolate; overflow: hidden; }
-.glow-hero::before {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
-  inset: -30% -10% auto -10%;
-  height: 120%;
-  background:
-    radial-gradient(40% 50% at 28% 30%, rgba(var(--tint, 190, 110, 60), 0.28), transparent 70%),
-    radial-gradient(36% 46% at 70% 24%, rgba(var(--tint, 232, 162, 74), 0.20), transparent 70%);
-  filter: blur(30px);
-}
-
-:root[data-scheme="light"] .glow-hero::before { opacity: 0.5; }
 :root[data-scheme="light"] .card-raised { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.07), 0 6px 16px -8px rgba(0, 0, 0, 0.2); }
 
 /* Staggered reveal; set --i on children */
 .reveal { animation: rise-in var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
 
 @media (prefers-reduced-motion: reduce) {
-  .glow-hero::before, .live-dot { animation: none; }
+  .live-dot { animation: none; }
 }
-:root[data-motion="reduced"] .glow-hero::before,
 :root[data-motion="reduced"] .live-dot { animation: none; }
-
-/* Variant for heroes that host dropdown menus: never clip children */
-.glow-hero.glow-open { overflow: visible; }
-.glow-hero.glow-open::before { inset: 0; }
-
-/* WebGL backdrop (ui/ShaderBackground) replaces the static radial glow */
-.glow-hero.has-shader::before { display: none; }
 
 /* Hairline glass card (Enhance Studio). Set --card-i for a staggered entrance. */
 .glass-card {

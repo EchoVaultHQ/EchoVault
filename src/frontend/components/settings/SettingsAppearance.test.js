@@ -5,7 +5,6 @@ import { mountWithPlugins } from "../../test-helpers.js"
 import { useThemeStore } from "../../store/theme.js"
 import { useMotionStore } from "../../store/motion.js"
 import { useAccentStore } from "../../store/accent.js"
-import { useDynamicColorStore } from "../../store/dynamicColor.js"
 import SettingsAppearance from "./SettingsAppearance.vue"
 
 describe("SettingsAppearance.vue", () => {
@@ -35,7 +34,7 @@ describe("SettingsAppearance.vue", () => {
 
   it("toggling reduce motion updates the motion store", async () => {
     const wrapper = mountWithPlugins(SettingsAppearance)
-    await wrapper.findAll('[role="switch"]')[1].trigger("click") // [0] is ambient
+    await wrapper.find('[role="switch"]').trigger("click")
     expect(useMotionStore().reduceMotion).toBe(true)
   })
 
@@ -45,14 +44,6 @@ describe("SettingsAppearance.vue", () => {
     const wrapper = mountWithPlugins(SettingsAppearance)
     await wrapper.find(".accent-reset").trigger("click")
     expect(accent.accentColor).toBe("")
-  })
-
-  it("the ambient switch updates the dynamic colour store", async () => {
-    const wrapper = mountWithPlugins(SettingsAppearance)
-    const switches = wrapper.findAll('[role="switch"]')
-    expect(switches).toHaveLength(2)
-    await wrapper.find(".ambient-row [role='switch']").trigger("click")
-    expect(useDynamicColorStore().ambientEnabled).toBe(false)
   })
 
   it("disables the accent swatches with a note under the Album theme", async () => {

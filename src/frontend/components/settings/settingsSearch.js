@@ -6,7 +6,6 @@ export const SETTINGS_INDEX = [
   { tab: "general", anchor: "backup", title: "transfer.backup.title", desc: "transfer.backup.description" },
   { tab: "appearance", anchor: "theme", title: "settings.appearance.themeMode.title", desc: "settings.appearance.themeMode.description" },
   { tab: "appearance", anchor: "accent", title: "settings.appearance.accent.title", desc: "settings.appearance.accent.description" },
-  { tab: "appearance", anchor: "ambient", title: "settings.appearance.ambient.title", desc: "settings.appearance.ambient.description" },
   { tab: "appearance", anchor: "motion", title: "settings.appearance.motion.title", desc: "settings.appearance.motion.description" },
   { tab: "playback", anchor: "signal-path", view: "signal-path", title: "settings.audio.signalPath.title", desc: "settings.audio.signalPath.description" },
   { tab: "playback", anchor: "engine", title: "settings.audio.engine.title", desc: "settings.audio.engine.description" },

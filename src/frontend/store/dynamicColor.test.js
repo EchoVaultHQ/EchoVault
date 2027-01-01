@@ -84,13 +84,4 @@ describe("useDynamicColorStore", () => {
     await flushPromises()
     expect(store.palette).toEqual(blue)
   })
-
-  it("ambient defaults on, persists, and restores", () => {
-    const store = useDynamicColorStore()
-    expect(store.ambientEnabled).toBe(true)
-    store.setAmbient(false)
-    expect(localStorage.getItem("ambient")).toBe("0")
-    setActivePinia(createPinia())
-    expect(useDynamicColorStore().ambientEnabled).toBe(false)
-  })
 })
