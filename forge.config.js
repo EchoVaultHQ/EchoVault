@@ -62,11 +62,19 @@ module.exports = {
     // EVS account. Linux has no VMP. On macOS this must stay before code signing.
     postPackage: async (_config, { platform, outputPaths }) => {
       if (platform === "linux") return
-      require("node:child_process").execFileSync(
+      const { execFileSync } = require("node:child_process")
+      execFileSync(
         process.platform === "win32" ? "python" : "python3",
         ["-m", "castlabs_evs.vmp", "--no-ask", "sign-pkg", ...outputPaths],
         { stdio: "inherit" }
       )
+      // Packaging and fuses change the bundle after Electron's own signature, and macOS
+      // calls a broken signature "damaged". Re-sign ad-hoc, after VMP.
+      if (platform === "darwin") {
+        const app = path.join(outputPaths[0], "EchoVault.app")
+        execFileSync("codesign", ["--force", "--deep", "--sign", "-", app], { stdio: "inherit" })
+        execFileSync("codesign", ["--verify", "--deep", "--strict", app], { stdio: "inherit" })
+      }
     },
   },
   rebuildConfig: {
