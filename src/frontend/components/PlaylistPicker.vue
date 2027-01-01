@@ -79,7 +79,7 @@
               <BrandMark v-if="p.server_id" :type="serverType(p.server_id)" :size="12" />
               {{ p.name }}
             </span>
-            <span v-if="p.track_count != null" class="row-meta t-mono">{{ p.track_count }} {{ t("playlist.tracks") }}</span>
+            <span v-if="p.track_count != null" class="row-meta t-mono">{{ t("artists.tracks", p.track_count) }}</span>
           </span>
           <span class="row-check" aria-hidden="true"><Check :size="14" /></span>
         </button>

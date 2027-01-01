@@ -83,7 +83,7 @@ describe("AlbumPage", () => {
     const name = "100% #1 / Greatest"
     const w = await mountAlbum(name, [tr(1, name)])
     expect(w.find(".album-title").text()).toBe(name)
-    expect(w.find(".album-meta").text()).toContain("1 tracks")
+    expect(w.find(".album-meta").text()).toContain("1 track")
   })
 
   it("tints the header from the cover palette", async () => {

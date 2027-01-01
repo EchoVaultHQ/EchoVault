@@ -329,6 +329,7 @@
 </template>
 
 <script setup>
+import { formatCombo } from "../utils/keyCombo.js"
 import { useCollectionMenu } from "../utils/collectionMenu.js"
 import { ListPlus } from "@lucide/vue"
 import { useYouTubeLibrary } from "../store/youtubeLibrary.js"
@@ -528,12 +529,10 @@ const seekText = computed(() =>
 )
 
 // "Play (Space)": the label plus the user's own binding for it
-const KEY_NAMES = { Mod: "Ctrl", ArrowRight: "→", ArrowLeft: "←", ArrowUp: "↑", ArrowDown: "↓" }
 function hint(label, action) {
   const combo = shortcuts.keymap?.[action]
   if (!combo) return label
-  const key = combo.split("+").map((k) => KEY_NAMES[k] ?? k).join("+")
-  return `${label} (${key})`
+  return `${label} (${formatCombo(combo)})`
 }
 
 const repeatLabel = computed(() =>

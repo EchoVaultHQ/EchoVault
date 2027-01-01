@@ -19,7 +19,7 @@
           <h1 class="album-title">{{ albumName }}</h1>
           <p class="album-artist">{{ albumArtist }}</p>
           <p class="album-meta">
-            <span>{{ albumTracks.length }} {{ t("playlist.tracks") }}</span>
+            <span>{{ t("artists.tracks", albumTracks.length) }}</span>
             <span>· {{ totalLength }}</span>
             <span v-if="year">· {{ year }}</span>
             <span v-if="genre">· {{ genre }}</span>

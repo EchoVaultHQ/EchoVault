@@ -181,7 +181,7 @@
                 :key="playlist.id"
                 :cover="playlist.coverDataUrl || playlist.coverUrl"
                 :title="playlist.name"
-                :subtitle="`${playlist.track_count || 0} ${t('playlist.tracks')}`"
+                :subtitle="t('artists.tracks', playlist.track_count || 0)"
                 :playable="false"
                 :index="i"
                 @contextmenu="openMenu($event, () => playlistSongs(playlist))"
