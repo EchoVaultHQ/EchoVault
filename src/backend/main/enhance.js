@@ -7,12 +7,12 @@ import { serialized } from "./trackDedupe.js"
 import { checkReady, sha256File, enhancerSupport } from "./downloader.js"
 import {
   GET_TRACK_BY_PATH,
-  INSERT_ARTIST_IF_NOT_EXISTS,
-  GET_ARTIST_BY_NAME,
+  LINK_ENHANCED_ORIGINS,
   UPSERT_TRACK,
   UPDATE_TRACK_ORDER,
   MARK_TRACK_ENHANCED,
 } from "../db/queries.js"
+import { artistResolver } from "../db/artists.js"
 import log from "../../logger.js"
 
 const OUTPUT_FILENAME_SUFFIX = "_reconstructed"
@@ -147,9 +147,7 @@ export async function addEnhancedTrack(
   // Same process-wide queue the scanner/watcher use: the watched output folder
   // can otherwise race this insert into a duplicate row.
   return serialized(async () => {
-    db.prepare(INSERT_ARTIST_IF_NOT_EXISTS).run(artistName)
-    const artistRow = db.prepare(GET_ARTIST_BY_NAME).get(artistName)
-    const artistId = artistRow?.id || null
+    const artistId = artistResolver(db)(artistName)
 
     db.prepare(UPSERT_TRACK).run(
       folderId,
@@ -172,6 +170,8 @@ export async function addEnhancedTrack(
       meta.order?.year || sourceTrack?.year || 0,
       flacPath
     )
+
+    db.prepare(LINK_ENHANCED_ORIGINS).run()
 
     return db.prepare(GET_TRACK_BY_PATH).get(flacPath)
   })

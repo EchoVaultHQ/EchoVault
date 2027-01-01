@@ -20,7 +20,7 @@
           <p class="picker-song-title">
             {{ multi ? t("playlistPicker.manySongs", { count: picker.count }) : picker.track.title }}
           </p>
-          <p v-if="!multi && picker.track.artist" class="picker-song-artist">{{ picker.track.artist }}</p>
+          <p v-if="!multi && picker.track.artist" class="picker-song-artist">{{ showArtists(picker.track.artist) }}</p>
         </div>
       </header>
 
@@ -79,7 +79,7 @@
               <BrandMark v-if="p.server_id" :type="serverType(p.server_id)" :size="12" />
               {{ p.name }}
             </span>
-            <span v-if="p.track_count != null" class="row-meta t-mono">{{ p.track_count }} {{ t("playlist.tracks") }}</span>
+            <span v-if="p.track_count != null" class="row-meta t-mono">{{ t("artists.tracks", p.track_count) }}</span>
           </span>
           <span class="row-check" aria-hidden="true"><Check :size="14" /></span>
         </button>
@@ -95,6 +95,7 @@
 </template>
 
 <script setup>
+import { showArtists } from "../utils/artistLinks.js"
 import { fold } from "../../shared/textMatch.js"
 import { ref, computed, watch, nextTick } from "vue"
 import { useI18n } from "vue-i18n"

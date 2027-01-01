@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from "vitest"
 import { createTestDb } from "../db/testDb.js"
 import { getArtists, getTracksByArtist } from "./artists.js"
+import { LINK_ENHANCED_ORIGINS } from "../db/queries.js"
+import { albumKey } from "../../frontend/utils/album.js"
 
 let db
 
@@ -41,6 +43,32 @@ describe("getArtists facts", () => {
     db.prepare("INSERT INTO artists (name) VALUES (?)").run("Empty")
     const [row] = getArtists(db)
     expect(row).toMatchObject({ name: "Empty", track_count: 0, album_count: 0, total_duration: 0, lossy_count: 0 })
+  })
+})
+
+describe("several artists in one tag", () => {
+  it("lists the song under each and drops the combined artist", () => {
+    const combined = db.prepare("INSERT INTO artists (name) VALUES ('The Weeknd;Anitta')").run().lastInsertRowid
+    db.prepare("INSERT INTO tracks (artist_id, file_path, title, artist) VALUES (?, '/a.mp3', 'S', 'The Weeknd;Anitta')").run(combined)
+
+    const artists = getArtists(db)
+
+    expect(artists.map((a) => [a.name, a.track_count])).toEqual([["Anitta", 1], ["The Weeknd", 1]])
+    for (const a of artists) expect(getTracksByArtist(db, a.id)).toHaveLength(1)
+    expect(getArtists(db)).toHaveLength(2)
+  })
+})
+
+describe("enhanced copies", () => {
+  it("share the original's album", () => {
+    const add = db.prepare("INSERT INTO tracks (file_path, title, album, artist) VALUES (?, ?, 'X', 'A')")
+    add.run("/music/a.mp3", "S")
+    add.run("/enhanced/a.flac", "S (Enhanced)")
+    db.prepare(LINK_ENHANCED_ORIGINS).run()
+
+    const [original, enhanced] = db.prepare("SELECT * FROM tracks ORDER BY id").all()
+
+    expect(albumKey(enhanced)).toBe(albumKey(original))
   })
 })
 

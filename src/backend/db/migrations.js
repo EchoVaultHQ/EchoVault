@@ -51,6 +51,9 @@ export const ORDER_COLUMNS = [
 // rules: a smart playlist's JSON spec (see smartRules.js); NULL = a normal one.
 export const SMART_COLUMNS = ["ALTER TABLE playlists ADD COLUMN rules TEXT"]
 
+// The file an enhanced copy was made from.
+export const ORIGIN_COLUMNS = ["ALTER TABLE tracks ADD COLUMN origin_path TEXT"]
+
 // A song on a music server has server_id set and no file. shadowed_by points at
 // the copy of the same song (from another source) that is shown in its place.
 export const SERVER_COLUMNS = [

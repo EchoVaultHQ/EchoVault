@@ -3,7 +3,8 @@ import fs from "fs"
 import path from "path"
 import Database from "better-sqlite3"
 import log from "../../logger"
-import { addColumnIfMissing, AUDIO_COLUMNS, LOUDNESS_COLUMNS, MTIME_COLUMNS, ORDER_COLUMNS, SERVER_COLUMNS, SMART_COLUMNS } from "./migrations.js"
+import { LINK_ENHANCED_ORIGINS } from "./queries.js"
+import { addColumnIfMissing, AUDIO_COLUMNS, LOUDNESS_COLUMNS, MTIME_COLUMNS, ORDER_COLUMNS, SERVER_COLUMNS, SMART_COLUMNS, ORIGIN_COLUMNS } from "./migrations.js"
 
 export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db")) {
   log.info("InitDB :: Start")
@@ -151,6 +152,17 @@ export function initDB(dbPath = path.join(app.getPath("userData"), "sonicbox.db"
   for (const ddl of SERVER_COLUMNS) addColumnIfMissing(db, ddl)
   for (const ddl of ORDER_COLUMNS) addColumnIfMissing(db, ddl)
   for (const ddl of SMART_COLUMNS) addColumnIfMissing(db, ddl)
+  for (const ddl of ORIGIN_COLUMNS) addColumnIfMissing(db, ddl)
+  db.prepare(LINK_ENHANCED_ORIGINS).run()
+
+  // Extra artists of songs credited to several; filled by linkArtists()
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS track_artists (
+      track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+      artist_id INTEGER NOT NULL REFERENCES artists(id) ON DELETE CASCADE,
+      PRIMARY KEY (track_id, artist_id)
+    )
+  `)
 
   const indexStatements = [
     `CREATE UNIQUE INDEX IF NOT EXISTS idx_tracks_server ON tracks(server_id, remote_id);`,

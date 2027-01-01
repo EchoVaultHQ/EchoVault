@@ -64,7 +64,7 @@
           />
           <div class="featured-info">
             <h2 class="featured-title t-display-lg">{{ featured.track.title }}</h2>
-            <p class="featured-artist">{{ featured.track.artist || t("labels.unknownArtist") }}</p>
+            <p class="featured-artist">{{ showArtists(featured.track.artist) || t("labels.unknownArtist") }}</p>
             <div class="featured-actions">
               <button class="featured-play" type="button" @click="onFeaturedClick">
                 <Pause v-if="featuredIsPlaying" :size="18" fill="currentColor" />
@@ -96,7 +96,7 @@
               :key="track.id"
               :cover="track.coverDataUrl"
               :title="track.title"
-              :subtitle="track.artist || t('labels.unknownArtist')"
+              :subtitle="showArtists(track.artist) || t('labels.unknownArtist')"
               :tag="formatTag(track)"
               :play-label="t('playlist.play')"
               :animate="animate"
@@ -152,6 +152,7 @@ let introPlayed = false
 </script>
 
 <script setup>
+import { showArtists } from "../utils/artistLinks.js"
 import { useCollectionMenu } from "../utils/collectionMenu.js"
 import { albumKey } from "../utils/album.js"
 import { ref, computed, onMounted } from "vue"

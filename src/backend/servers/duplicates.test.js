@@ -105,7 +105,7 @@ describe("markDuplicates", () => {
     expect(searchTracks(db, "")).toHaveLength(1)
     expect(searchTracks(db, { query: "", artistId: 1 })).toHaveLength(1)
     expect(db.prepare(q.GET_ARTISTS).all()[0].track_count).toBe(1)
-    expect(db.prepare(q.GET_TRACKS_BY_ARTIST).all(1)).toHaveLength(1)
+    expect(db.prepare(q.GET_TRACKS_BY_ARTIST).all({ id: 1 })).toHaveLength(1)
     expect(db.prepare(q.GET_TOTAL_TRACK_COUNT).get().total).toBe(1)
   })
 })

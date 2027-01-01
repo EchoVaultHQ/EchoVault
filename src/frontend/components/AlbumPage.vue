@@ -17,13 +17,14 @@
         <div class="album-info">
           <p class="album-kicker">{{ t("albumPage.label") }}</p>
           <h1 class="album-title">{{ albumName }}</h1>
-          <p class="album-artist">{{ albumArtist }}</p>
+          <p class="album-artist">{{ showArtists(albumArtist) }}</p>
           <p class="album-meta">
-            <span>{{ albumTracks.length }} {{ t("playlist.tracks") }}</span>
+            <span>{{ t("artists.tracks", albumTracks.length) }}</span>
             <span>· {{ totalLength }}</span>
             <span v-if="year">· {{ year }}</span>
             <span v-if="genre">· {{ genre }}</span>
-            <FormatBadge :track="albumTracks[0]" />
+            <FormatBadge v-if="sameFormat" :track="albumTracks[0]" />
+            <span v-else>· {{ albumFormat(albumTracks, t("library.mixedFormats")) }}</span>
           </p>
           <div class="album-actions">
             <button class="album-play" type="button" @click="playAlbumFromStart">
@@ -54,7 +55,9 @@
 <script setup>
 import SelectionBar from "./SelectionBar.vue"
 import { useSelection } from "../utils/useSelection.js"
-import { albumOwner, albumOrder } from "../utils/album.js"
+import { describeFormat } from "../utils/audioFormat.js"
+import { showArtists } from "../utils/artistLinks.js"
+import { albumFormat, albumOwner, albumOrder } from "../utils/album.js"
 import ShaderBackground from "./ui/ShaderBackground.vue"
 import { ref, computed, watch, onMounted } from "vue"
 import { useI18n } from "vue-i18n"
@@ -87,6 +90,11 @@ const albumTracks = computed(() =>
     .filter((x) => x.album === albumName.value && (albumBy.value === null || albumOwner(x) === albumBy.value))
     .sort(albumOrder)
 )
+// The badge speaks for the whole album only when every song reads the same
+const sameFormat = computed(
+  () => new Set(albumTracks.value.map(describeFormat).map((i) => `${i.codec} ${i.detail}`)).size === 1
+)
+
 const albumArtist = computed(
   () => albumTracks.value[0]?.album_artist || albumTracks.value[0]?.artist || t("labels.unknownArtist")
 )

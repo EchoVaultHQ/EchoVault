@@ -501,9 +501,10 @@ async function openMenuAt(event, entity) {
   menu.value = {
     entity,
     x: Math.min(event.clientX || 0, window.innerWidth - 220),
-    y: Math.min(event.clientY || 0, window.innerHeight - 190),
+    y: event.clientY || 0,
   }
   await nextTick()
+  if (menu.value) menu.value.y = Math.max(8, Math.min(menu.value.y, window.innerHeight - (menuEl.value?.offsetHeight ?? 0) - 8))
   menuEl.value?.querySelector("button")?.focus()
 }
 

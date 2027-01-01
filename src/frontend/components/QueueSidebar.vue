@@ -57,7 +57,7 @@
 
           <div class="track-details">
             <div class="track-title">{{ track.title }}</div>
-            <div class="track-artist">{{ track.artist }}</div>
+            <div class="track-artist">{{ showArtists(track.artist) }}</div>
           </div>
 
           <span class="duration">{{ formatTime(track.duration) }}</span>
@@ -80,6 +80,7 @@
 </template>
 
 <script setup>
+import { showArtists } from "../utils/artistLinks.js"
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from "vue"
 import { usePlayerStore } from "../store/player.js"
 import { X, ListMusic, AudioLines } from "@lucide/vue"

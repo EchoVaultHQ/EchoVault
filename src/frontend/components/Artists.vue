@@ -540,8 +540,9 @@ const menuEl = ref(null)
 async function openMenu(artist, event) {
   const x = event.clientX || 0
   const y = event.clientY || 0
-  menu.value = { artist, x: Math.min(x, window.innerWidth - 220), y: Math.min(y, window.innerHeight - 190) }
+  menu.value = { artist, x: Math.min(x, window.innerWidth - 220), y }
   await nextTick()
+  if (menu.value) menu.value.y = Math.max(8, Math.min(y, window.innerHeight - (menuEl.value?.offsetHeight ?? 0) - 8))
   menuEl.value?.querySelector("button")?.focus()
 }
 
@@ -587,7 +588,7 @@ function onOutside(event) {
 // ---------- windowed grid ----------
 const WINDOW_AFTER = 150 // below this many tiles, just render them all
 const MIN_TILE = 176
-const TEXT_H = 72 // fixed height of the name + facts block under each cover
+const TEXT_H = 88 // fixed height of the name + facts block under each cover
 
 const gridEl = ref(null)
 const cols = ref(4)
@@ -868,7 +869,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  height: var(--text-h, 72px);
+  height: var(--text-h, 88px);
   padding: var(--space-2) 2px 0;
   color: var(--text-primary);
   text-decoration: none;
@@ -898,9 +899,11 @@ onBeforeUnmount(() => {
 }
 
 .tile-facts {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   letter-spacing: 0.02em;

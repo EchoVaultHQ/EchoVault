@@ -32,7 +32,7 @@
         <div class="meta">
           <h1 class="track-title">{{ player.currentTrack?.title || t("labels.unknownTrack") }}</h1>
           <p class="track-artist">
-            {{ player.currentTrack?.artist || t("labels.unknownArtist") }}
+            {{ showArtists(player.currentTrack?.artist) || t("labels.unknownArtist") }}
             <span v-if="player.currentTrack?.album" class="track-album">{{ player.currentTrack.album }}</span>
           </p>
           <div class="badges">
@@ -89,6 +89,7 @@
 </template>
 
 <script setup>
+import { showArtists } from "../utils/artistLinks.js"
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { ChevronDown, Heart, MicVocal, X } from "@lucide/vue"

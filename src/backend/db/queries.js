@@ -181,7 +181,9 @@ export const GET_METADATA_DUPLICATE_GROUPS = `
   SELECT GROUP_CONCAT(id) as ids
   FROM tracks
   WHERE server_id IS NULL
-  GROUP BY LOWER(TRIM(title)), LOWER(TRIM(album)), artist_id
+  GROUP BY LOWER(TRIM(title)), LOWER(TRIM(album)), artist_id,
+    -- "A;B" and "A;C" share a primary artist but are not the same song
+    CASE WHEN instr(artist, ';') > 0 THEN LOWER(artist) ELSE '' END
   HAVING COUNT(*) > 1
 `
 // queries
@@ -212,14 +214,19 @@ export const GET_ARTISTS = `
     ), 0) AS lossy_count,
     COALESCE(MAX(t.id), 0) AS last_track_id
   FROM artists a
-  LEFT JOIN tracks t ON t.artist_id = a.id AND t.shadowed_by IS NULL
+  LEFT JOIN (
+    SELECT id AS track_id, artist_id FROM tracks
+    UNION SELECT track_id, artist_id FROM track_artists
+  ) c ON c.artist_id = a.id
+  LEFT JOIN tracks t ON t.id = c.track_id AND t.shadowed_by IS NULL
   GROUP BY a.id
-  HAVING COUNT(t.id) > 0 OR NOT EXISTS (SELECT 1 FROM tracks h WHERE h.artist_id = a.id)
+  HAVING COUNT(t.id) > 0 OR COUNT(c.track_id) = 0
   ORDER BY a.name
 `
 export const GET_TRACKS_BY_ARTIST = `
   SELECT * FROM tracks
-  WHERE artist_id = ? AND shadowed_by IS NULL
+  WHERE (artist_id = @id OR id IN (SELECT track_id FROM track_artists WHERE artist_id = @id))
+    AND shadowed_by IS NULL
   ORDER BY album, title
 `
 export const INSERT_ARTIST_IF_NOT_EXISTS = `
@@ -235,12 +242,29 @@ export const GET_ARTIST_BY_NORMALIZED_NAME = `
   WHERE trim(replace(replace(replace(replace(replace(lower(name), '.', ' '), '  ', ' '), '  ', ' '), '  ', ' '), '  ', ' ')) = ?
   ORDER BY id LIMIT 1
 `
+// A row for "A;B" left over from before artists were split
+export const DELETE_COMBINED_ARTISTS = `
+  DELETE FROM artists
+  WHERE instr(name, ';') > 0
+    AND id NOT IN (SELECT artist_id FROM tracks WHERE artist_id IS NOT NULL)
+`
+// An enhanced copy is saved in another folder; it belongs to its original's album
+export const LINK_ENHANCED_ORIGINS = `
+  UPDATE tracks SET origin_path = (
+    SELECT o.file_path FROM tracks o
+    WHERE o.server_id IS NULL AND o.title || ' (Enhanced)' = tracks.title
+      AND o.album = tracks.album AND o.artist = tracks.artist
+    ORDER BY o.id LIMIT 1
+  )
+  WHERE origin_path IS NULL AND title LIKE '% (Enhanced)'
+`
 export const UPDATE_ARTIST_COVER = `
   UPDATE artists SET cover=? WHERE id=?
 `
 export const DELETE_ARTIST_WITHOUT_TRACKS = `
   DELETE FROM artists
   WHERE id NOT IN (SELECT DISTINCT artist_id FROM tracks WHERE artist_id IS NOT NULL)
+    AND id NOT IN (SELECT artist_id FROM track_artists)
 `
 // Play Count
 export const INCREMENT_PLAY_COUNT = `

@@ -195,7 +195,8 @@ import { useRouter } from "vue-router"
 import { useEnhanceStore } from "../store/enhance.js"
 import { useEnhanceQueueStore } from "../store/enhanceQueue.js"
 import { getEnhanceEligibility } from "../../shared/enhanceEligibility.js"
-import { artistRoute, isServerPath, parseServerPath } from "../utils/sourcePath.js"
+import { artistEntries, showArtists } from "../utils/artistLinks.js"
+import { isServerPath, parseServerPath } from "../utils/sourcePath.js"
 import { useSourcesStore } from "../store/sources.js"
 import BrandMark from "./ui/BrandMark.vue"
 import { usePlayerStore } from "../store/player.js"
@@ -349,7 +350,7 @@ function baseName(path) {
 }
 
 const displayTitle = (track) => track.title || baseName(track.file_path) || t("labels.noTrackSelected")
-const displayArtist = (track) => track.artist || t("labels.unknownArtist")
+const displayArtist = (track) => showArtists(track.artist) || t("labels.unknownArtist")
 const displayAlbum = (track) => track.album || t("labels.unknownAlbum")
 const coverSrc = (track) => thumbUrl(track.coverDataUrl, 64) || defaultCover
 
@@ -494,7 +495,7 @@ function onRowsKeydown(event) {
     const rect = rowEl.getBoundingClientRect()
     openMenuFor(track, {
       x: Math.max(8, window.innerWidth - rect.left - 240),
-      y: Math.min(rect.bottom, window.innerHeight - 260),
+      y: rect.bottom,
     })
   }
 }
@@ -513,6 +514,7 @@ async function openMenuFor(track, pos) {
   menuPos.value = pos
   menuReturnIndex = props.tracks.indexOf(track)
   await nextTick()
+  menuPos.value = { ...pos, y: Math.max(8, Math.min(pos.y, window.innerHeight - (menuEl.value?.offsetHeight ?? 0) - 8)) }
   menuEl.value?.querySelector("[role='menuitem']:not([aria-disabled='true'])")?.focus()
 }
 
@@ -530,7 +532,7 @@ function openContextMenu(track, event) {
   openMenuFor(track, {
     // menu is positioned by its right edge: put its left edge (~210px wide) at the cursor
     x: Math.max(8, window.innerWidth - event.clientX - 210),
-    y: Math.min(event.clientY, window.innerHeight - 260),
+    y: event.clientY,
   })
 }
 
@@ -665,12 +667,9 @@ function buildMenuItems(track) {
     })
   }
   if (track.artist_id) {
-    items.push({
-      key: "go-artist",
-      label: t("trackList.goToArtist"),
-      icon: User,
-      onClick: () => goTo(artistRoute(track)),
-    })
+    for (const { key, label, run } of artistEntries(t, router, track)) {
+      items.push({ key, label, icon: User, onClick: () => (closeMenu(), run()) })
+    }
   }
   if (track.file_path && !isServerPath(track.file_path) && window.api.revealInFolder) {
     items.push({
@@ -872,7 +871,7 @@ th.duration-col {
 }
 
 .format-col {
-  width: 16%;
+  width: 216px;
   overflow: hidden;
   white-space: nowrap;
 }
@@ -884,6 +883,16 @@ th.duration-col {
 }
 
 /* Narrow containers drop the least important columns first: album, then artist and format */
+@container (max-width: 1000px) {
+  .format-col {
+    width: 96px;
+  }
+
+  .format-col :deep(.detail) {
+    display: none;
+  }
+}
+
 @container (max-width: 820px) {
   .album-col {
     display: none;
@@ -1051,6 +1060,8 @@ th.duration-col {
   -webkit-backdrop-filter: var(--glass-blur);
   border-radius: var(--radius-md);
   padding: 6px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
   box-shadow: var(--shadow-float);
   z-index: 9999;
   animation: rise-in var(--dur-fast) var(--ease-out);

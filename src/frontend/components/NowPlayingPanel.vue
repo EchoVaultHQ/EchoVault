@@ -11,7 +11,7 @@
       <h2 class="np-title t-display-lg">
         {{ player.currentTrack?.title || t("labels.noTrackSelected") }}
       </h2>
-      <p class="np-artist">{{ player.currentTrack?.artist || t("labels.unknownArtist") }}</p>
+      <p class="np-artist">{{ showArtists(player.currentTrack?.artist) || t("labels.unknownArtist") }}</p>
       <div class="np-badges">
         <FormatBadge :track="player.currentTrack" />
         <SignalChip />
@@ -30,7 +30,7 @@
         <Cover :src="track.coverDataUrl || ''" :size="40" radius="sm" :thumb-width="96" />
         <span class="row-text">
           <span class="row-title">{{ track.title }}</span>
-          <span class="row-artist">{{ track.artist }}</span>
+          <span class="row-artist">{{ showArtists(track.artist) }}</span>
         </span>
       </button>
     </section>
@@ -38,6 +38,7 @@
 </template>
 
 <script setup>
+import { showArtists } from "../utils/artistLinks.js"
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { usePlayerStore } from "../store/player.js"

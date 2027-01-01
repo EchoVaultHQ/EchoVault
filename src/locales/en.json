@@ -840,6 +840,7 @@
     "sortBy": "Sort by {column}",
     "goToAlbum": "Go to album",
     "goToArtist": "Go to artist",
+    "goToNamedArtist": "Go to {name}",
     "showInFolder": "Show in folder",
     "removeFromPlaylist": "Remove from this playlist",
     "trackRemoved": "\"{title}\" has been removed from the playlist.",
