@@ -1,11 +1,10 @@
-// The whole library as the Map and Stats pages see it: every track, with the
-// genre and year the library database does not keep, and each artist's country.
+// The whole library as the Map and Stats pages see it: every track, with its
+// genres and year, and each artist's country.
 import { creditOf } from "../../frontend/utils/sourcePath.js"
 
 const UNNAMED = new Set(["", "unknown", "unknown artist"])
-const BATCH = 25
 
-export function createLibrary({ libraryDb, store, parse, releaseOf, onChange = () => {}, log }) {
+export function createLibrary({ libraryDb, store, releaseOf, onChange = () => {}, log }) {
   const { db } = store
   const libraryTracks = () =>
     libraryDb
@@ -14,27 +13,6 @@ export function createLibrary({ libraryDb, store, parse, releaseOf, onChange = (
          WHERE t.shadowed_by IS NULL`
       )
       .all()
-  let reading = null
-  let tagsLeft = 0
-
-  // Music server songs have no file to open, so they carry no genre or year.
-  async function readTags(tracks) {
-    const read = new Map(db.prepare("SELECT file_path, mtime FROM track_tags WHERE track IS NOT NULL").all().map((r) => [r.file_path, r.mtime]))
-    const todo = tracks.filter((t) => !t.server_id && read.get(t.file_path) !== (t.file_mtime ?? 0))
-    const save = db.prepare("INSERT OR REPLACE INTO track_tags (file_path, mtime, genre, year, disc, track) VALUES (?, ?, ?, ?, ?, ?)")
-    tagsLeft = todo.length
-    for (const track of todo) {
-      let common = {}
-      try {
-        common = (await parse(track.file_path)).common
-      } catch (err) {
-        log?.warn(`analytics :: tags unreadable: ${err.message}`)
-      }
-      const genres = (common.genre ?? []).flatMap((g) => g.split(";")).map((g) => g.trim()).filter(Boolean)
-      save.run(track.file_path, track.file_mtime ?? 0, JSON.stringify([...new Set(genres)]), common.year ?? null, common.disk?.no ?? 0, common.track?.no ?? 0)
-      if (--tagsLeft % BATCH === 0) onChange()
-    }
-  }
 
   const setArtists = (tracks) => {
     const insert = db.prepare("INSERT OR IGNORE INTO library_artists (name) VALUES (?)")
@@ -98,18 +76,17 @@ export function createLibrary({ libraryDb, store, parse, releaseOf, onChange = (
         db.exec("ROLLBACK")
         throw err
       }
-      reading ??= readTags(local)
-        .catch((err) => log?.warn(`analytics :: reading tags stopped: ${err.message}`))
-        .finally(() => {
-          reading = null
-        })
-      const tags = new Map(db.prepare("SELECT * FROM track_tags").all().map((r) => [r.file_path, r]))
       const artistGenres = store.artistGenres()
       return tracks.map((track) => {
-        const row = tags.get(track.file_path)
         const song = track.source
           ? track
-          : { ...track, genres: row ? JSON.parse(row.genre) : [], year: row?.year ?? null, disc: row?.disc ?? 0, track: row?.track ?? 0 }
+          : {
+              ...track,
+              genres: track.genre ? track.genre.split("; ") : [],
+              year: track.year || null,
+              disc: track.disc_no ?? 0,
+              track: track.track_no ?? 0,
+            }
         // whatever the source: its own genre first, else its artist's
         if (song.genres.length) return song
         return { ...song, genres: artistGenres.get(creditOf(song.artist, song.file_path).toLowerCase()) ?? [] }
@@ -124,13 +101,9 @@ export function createLibrary({ libraryDb, store, parse, releaseOf, onChange = (
         countries: Object.fromEntries(rows.filter((r) => r.country).map((r) => [r.name.toLowerCase(), r.country])),
         artists: rows.length,
         checked: rows.filter((r) => r.status).length,
-        tagsLeft,
         // artists' genres arriving also change what the tracks carry
         revision: revision + store.artistGenres().size,
       }
     },
-
-    // for tests
-    settled: () => reading,
   }
 }

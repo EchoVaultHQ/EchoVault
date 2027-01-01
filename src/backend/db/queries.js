@@ -87,9 +87,9 @@ export const UPDATE_TRACK_AUDIO = `
   UPDATE tracks SET bitDepth = ?, sampleRate = ?, bitrate = ? WHERE file_path = ?
 `
 
-// Album position and album artist, which the engine does not report.
+// Album position, album artist, genre and year, which the engine does not report.
 export const UPDATE_TRACK_ORDER = `
-  UPDATE tracks SET track_no = ?, disc_no = ?, album_artist = ? WHERE file_path = ?
+  UPDATE tracks SET track_no = ?, disc_no = ?, album_artist = ?, genre = ?, year = ? WHERE file_path = ?
 `
 
 // Loudness scan (see LOUDNESS_COLUMNS in migrations.js)
@@ -299,7 +299,7 @@ export const DELETE_EMPTY_FOLDER = `
     AND NOT EXISTS (SELECT 1 FROM track_locations WHERE folder_id = folders.id)
 `
 export const DELETE_TRACK_LOCATIONS_BY_FOLDER = `DELETE FROM track_locations WHERE folder_id = ?`
-export const GET_UNPROBED_PATHS = `SELECT file_path FROM tracks WHERE (sampleRate IS NULL OR track_no IS NULL) AND server_id IS NULL`
+export const GET_UNPROBED_PATHS = `SELECT file_path FROM tracks WHERE (sampleRate IS NULL OR track_no IS NULL OR genre IS NULL) AND server_id IS NULL`
 
 export const GET_ALL_ARTISTS = `SELECT * FROM artists ORDER BY LOWER(name)`
 export const GET_PLAYLISTS_WITH_COUNT = `

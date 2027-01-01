@@ -109,7 +109,7 @@ async function probeFile(filePath) {
 }
 
 const writeOrder = (statement, order, filePath) =>
-  order && statement.run(order.trackNo, order.discNo, order.albumArtist, filePath)
+  order && statement.run(order.trackNo, order.discNo, order.albumArtist, order.genre, order.year, filePath)
 
 /** What to record for one file the engine reported. Synchronous: it runs inside a transaction. */
 function fileWriter(db, loose) {
@@ -237,7 +237,7 @@ function knownFiles(db, roots) {
  * reports. Adds and updates only. Returns what was seen.
  */
 async function importFiles(db, roots, known, { onTotal, onFile, signal, loose } = {}) {
-  // Rows from before audio facts or album positions were stored: read their headers, no rehash.
+  // Rows from before audio facts, album positions or genre and year were stored: read their headers, no rehash.
   const unprobed = new Set(db.prepare(GET_UNPROBED_PATHS).all().map((t) => t.file_path))
   const updateAudio = db.prepare(UPDATE_TRACK_AUDIO)
   const updateOrder = db.prepare(UPDATE_TRACK_ORDER)

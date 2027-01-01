@@ -3,30 +3,26 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { createLibrary } from "./library.js"
 import { createStore, SCHEMA } from "./store.js"
 
-let db, libraryDb, store, parse, library
+let db, libraryDb, store, library
 beforeEach(() => {
   db = new DatabaseSync(":memory:")
   db.exec(SCHEMA)
   store = createStore(db)
   libraryDb = new DatabaseSync(":memory:")
-  libraryDb.exec("CREATE TABLE tracks (file_path TEXT, artist TEXT, server_id INTEGER, shadowed_by INTEGER, file_mtime INTEGER, artist_id INTEGER)")
+  libraryDb.exec("CREATE TABLE tracks (file_path TEXT, artist TEXT, server_id INTEGER, shadowed_by INTEGER, file_mtime INTEGER, artist_id INTEGER, genre TEXT, year INTEGER)")
   libraryDb.exec("CREATE TABLE artists (id INTEGER, cover TEXT); INSERT INTO artists VALUES (1, 'echovault://bjork.jpg')")
-  const add = libraryDb.prepare("INSERT INTO tracks VALUES (?, ?, ?, ?, 1, ?)")
-  add.run("/a.flac", "Björk;Guest", null, null, 1)
-  add.run("server://1/x", "Unknown Artist", 1, null, null)
-  add.run("/hidden.flac", "Hidden", null, 1, null)
-  parse = vi.fn(async () => ({ common: { genre: ["Pop; Art Pop"], year: 1997 } }))
-  library = createLibrary({ libraryDb, store, parse })
+  const add = libraryDb.prepare("INSERT INTO tracks VALUES (?, ?, ?, ?, 1, ?, ?, ?)")
+  add.run("/a.flac", "Björk;Guest", null, null, 1, "Pop; Art Pop", 1997)
+  add.run("server://1/x", "Unknown Artist", 1, null, null, "", 0)
+  add.run("/hidden.flac", "Hidden", null, 1, null, null, null)
+  library = createLibrary({ libraryDb, store })
 })
 
 describe("library", () => {
-  it("reads genre and year from local files, once", async () => {
-    library.tracks()
-    await library.settled()
+  it("gives local songs their genres and year", () => {
     const [track, server] = library.tracks()
     expect(track).toMatchObject({ genres: ["Pop", "Art Pop"], year: 1997, artist_cover: "echovault://bjork.jpg" })
     expect(server).toMatchObject({ genres: [], year: null })
-    expect(parse).toHaveBeenCalledTimes(1)
   })
 
   it("places a playing artist from any source, ahead of the library queue", () => {
@@ -40,7 +36,7 @@ describe("library", () => {
 
   it("counts streamed songs, asking YouTube for the year once", async () => {
     const releaseOf = vi.fn(async () => ({ album: "Bad Newz", year: 2024 }))
-    library = createLibrary({ libraryDb, store, parse, releaseOf })
+    library = createLibrary({ libraryDb, store, releaseOf })
     const song = { file_path: "youtube://x", source: "youtube", video_id: "x", title: "Tauba", artist: "Karan", album: "", coverDataUrl: "https://c" }
     await library.played(song)
     await library.played(song)
@@ -60,9 +56,7 @@ describe("library", () => {
     await library.played({ file_path: "youtube://x", source: "youtube", title: "T", artist: "Karan • Other" })
     await library.played({ file_path: "apple://1", source: "apple", title: "A", artist: "Karan", genres: ["Pop"] })
     const genres = () => library.tracks().map((t) => t.genres)
-    expect(genres()).toEqual([["Art Pop"], [], ["Bhangra"], ["Pop"]])
-    await library.settled()
-    expect(genres()[0]).toEqual(["Pop", "Art Pop"]) // its own tags, once read
+    expect(genres()).toEqual([["Pop", "Art Pop"], [], ["Bhangra"], ["Pop"]])
   })
 
   it("queues library artists for lookup and maps their countries", () => {

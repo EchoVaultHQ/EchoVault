@@ -78,6 +78,7 @@
         </section>
 
         <div class="home-body">
+          <MixShelf />
           <Shelf
             v-for="s in displayShelves"
             :key="s.id"
@@ -171,6 +172,7 @@ import EntityCard from "./ui/EntityCard.vue"
 import EmptyState from "./ui/EmptyState.vue"
 import BaseButton from "./ui/BaseButton.vue"
 import Skeleton from "./ui/Skeleton.vue"
+import MixShelf from "./MixShelf.vue"
 
 const openMenu = useCollectionMenu()
 

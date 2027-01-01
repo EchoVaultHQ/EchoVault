@@ -19,8 +19,8 @@ function flacWith(comments) {
 
 describe("orderFieldsFromCommon", () => {
   it("reads what music-metadata reports for a tagged file", async () => {
-    const file = flacWith(["TRACKNUMBER=3", "DISCNUMBER=2", "ALBUMARTIST=AA"])
+    const file = flacWith(["TRACKNUMBER=3", "DISCNUMBER=2", "ALBUMARTIST=AA", "GENRE=Pop; Rock", "GENRE=Pop", "DATE=1997-03-01"])
     const { common } = await parseBuffer(file, { mimeType: "audio/flac" })
-    expect(orderFieldsFromCommon(common)).toEqual({ trackNo: 3, discNo: 2, albumArtist: "AA" })
+    expect(orderFieldsFromCommon(common)).toEqual({ trackNo: 3, discNo: 2, albumArtist: "AA", genre: "Pop; Rock", year: 1997 })
   })
 })

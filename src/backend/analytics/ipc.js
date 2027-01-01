@@ -6,7 +6,6 @@ import { createStore, SCHEMA } from "./store.js"
 import { createLookup } from "./lookup.js"
 import { createLibrary } from "./library.js"
 import { youtubeService } from "../youtube/ipc.js"
-import { parseAudioFile } from "../utils/audioMeta.js"
 
 const PROJECT_URL = "https://github.com/ACS-lessgo/EchoVault"
 // Lookups resolve one a second; the view does not need to redraw that often.
@@ -46,7 +45,6 @@ export function registerAnalyticsHandlers(mainWindow, libraryDb, dbPath) {
   const library = createLibrary({
     libraryDb,
     store,
-    parse: parseAudioFile,
     releaseOf: (...args) => youtubeService()?.release(...args),
     onChange: notify,
     log,

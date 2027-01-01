@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest"
 import { createTestDb } from "../db/testDb.js"
 import {
   getPlaylists,
+  saveSmartPlaylist,
   createPlaylist,
   getPlaylistTracks,
   addTrackToPlaylist,
@@ -151,5 +152,22 @@ describe("reorderPlaylist", () => {
     expect(getPlaylistTracks(db, id).map((t) => t.title)).toEqual(["a", "b"])
     add("c")
     expect(getPlaylistTracks(db, id).map((t) => t.title)).toEqual(["c", "a", "b"])
+  })
+})
+
+describe("smart playlists", () => {
+  it("counts and lists what the rules match, and takes no hand-added songs", () => {
+    const db = createTestDb()
+    const trackId = db.prepare("INSERT INTO tracks (file_path, title, genre) VALUES ('/a', 'a', 'Jazz')").run().lastInsertRowid
+    const rules = { rules: [{ field: "genre", op: "is", value: "Jazz" }] }
+    const { id } = saveSmartPlaylist(db, { name: " Jazz ", rules })
+
+    expect(getPlaylists(db)).toMatchObject([{ id, name: "Jazz", track_count: 1 }])
+    expect(getPlaylistTracks(db, id).map((t) => t.title)).toEqual(["a"])
+    expect(() => addTrackToPlaylist(db, id, trackId)).toThrow()
+
+    saveSmartPlaylist(db, { id, name: "None", rules: { rules: [{ field: "year", op: "gte", value: 2000 }] } })
+    expect(getPlaylists(db)).toMatchObject([{ id, name: "None", track_count: 0 }])
+    expect(() => saveSmartPlaylist(db, { name: "x", rules: { rules: [{ field: "nope" }] } })).toThrow()
   })
 })

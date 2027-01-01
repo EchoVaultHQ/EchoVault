@@ -41,9 +41,15 @@ export const ORDER_COLUMNS = [
   "ALTER TABLE tracks ADD COLUMN track_no INTEGER",
   "ALTER TABLE tracks ADD COLUMN disc_no INTEGER",
   "ALTER TABLE tracks ADD COLUMN album_artist TEXT",
+  // genres joined with "; "
+  "ALTER TABLE tracks ADD COLUMN genre TEXT",
+  "ALTER TABLE tracks ADD COLUMN year INTEGER",
   // the order the listener dragged a playlist into; NULL = added since, shown first
   "ALTER TABLE playlist_tracks ADD COLUMN position INTEGER",
 ]
+
+// rules: a smart playlist's JSON spec (see smartRules.js); NULL = a normal one.
+export const SMART_COLUMNS = ["ALTER TABLE playlists ADD COLUMN rules TEXT"]
 
 // A song on a music server has server_id set and no file. shadowed_by points at
 // the copy of the same song (from another source) that is shown in its place.

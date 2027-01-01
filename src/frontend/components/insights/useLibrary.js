@@ -4,7 +4,7 @@ import { usePlayerStore } from "../../store/player.js"
 export function useLibrary() {
   const player = usePlayerStore()
   const tracks = shallowRef([])
-  const status = ref({ countries: {}, artists: 0, checked: 0, tagsLeft: 0, lookupEnabled: false })
+  const status = ref({ countries: {}, artists: 0, checked: 0, lookupEnabled: false })
   const loaded = ref(false)
   const failed = ref(false)
 
@@ -43,12 +43,11 @@ export function useLibrary() {
     load()
     stop = window.api.analytics.onUpdated(() =>
       run(async () => {
-        const reading = status.value.tagsLeft
         const revision = status.value.revision
         await loadStatus()
         await placePlaying()
         // genres and years arrived: fetch the tracks that now carry them
-        if ((reading && !status.value.tagsLeft) || status.value.revision !== revision) await load()
+        if (status.value.revision !== revision) await load()
       })
     )
   })

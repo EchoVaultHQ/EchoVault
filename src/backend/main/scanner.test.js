@@ -44,7 +44,7 @@ describe("extractMetadata", () => {
       duration: 180,
       cover: null,
       audio: { bitDepth: 0, sampleRate: 0, bitrate: 0 },
-      order: { trackNo: 0, discNo: 0, albumArtist: "" },
+      order: { trackNo: 0, discNo: 0, albumArtist: "", genre: "", year: 0 },
     })
   })
 
@@ -60,7 +60,7 @@ describe("extractMetadata", () => {
       duration: 0,
       cover: null,
       audio: { bitDepth: 0, sampleRate: 0, bitrate: 0 },
-      order: { trackNo: 0, discNo: 0, albumArtist: "" },
+      order: { trackNo: 0, discNo: 0, albumArtist: "", genre: "", year: 0 },
     })
   })
 
@@ -331,8 +331,8 @@ describe("scanFolder", () => {
 
     const db = createTestDb()
     const canonicalId = db
-      .prepare("INSERT INTO tracks (file_path, title, content_hash, file_size, sampleRate, track_no) VALUES (?, ?, ?, ?, ?, ?)")
-      .run(path.join(musicDir, "canonical.mp3"), "Song", "hash-1", 4, 44100, 0).lastInsertRowid
+      .prepare("INSERT INTO tracks (file_path, title, content_hash, file_size, sampleRate, track_no, genre) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(path.join(musicDir, "canonical.mp3"), "Song", "hash-1", 4, 44100, 0, "").lastInsertRowid
     fs.writeFileSync(path.join(musicDir, "canonical.mp3"), "song")
     db.prepare("INSERT INTO track_locations (track_id, file_path, file_size) VALUES (?, ?, ?)").run(
       canonicalId,

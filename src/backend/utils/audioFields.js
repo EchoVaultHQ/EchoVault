@@ -11,11 +11,17 @@ export function audioFieldsFromFormat(format) {
   }
 }
 
-/** Album position and album artist from music-metadata's `common`. */
+/** One "; "-separated string, whether genres come as a list or joined in one tag. */
+export const joinGenres = (genres) =>
+  [...new Set((genres ?? []).flatMap((g) => String(g ?? "").split(";")).map((g) => g.trim()).filter(Boolean))].join("; ")
+
+/** Album position, album artist, genre and year from music-metadata's `common`. */
 export function orderFieldsFromCommon(common) {
   return {
     trackNo: clean(common?.trackNumber),
     discNo: clean(common?.discNumber),
     albumArtist: common?.albumArtist || "",
+    genre: joinGenres(common?.genres),
+    year: clean(common?.year),
   }
 }

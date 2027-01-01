@@ -19,11 +19,13 @@ import { registerCliHandlers } from "./cliHandlers";
 import { registerAppleHandlers } from "./apple";
 import { registerServerHandlers } from "../servers/ipc";
 import { registerYouTubeHandlers } from "../youtube/ipc";
+import { registerTrackEditorHandlers } from "./trackEditor.js";
 import { registerAnalyticsHandlers } from "../analytics/ipc";
 
 export function registerAllHandlers(mainWindow, db) {
   registerArtistHandlers(db);
   registerTrackHandlers(mainWindow, db);
+  registerTrackEditorHandlers(db);
   registerLibraryHandlers(mainWindow, db);
   registerPlayerHandlers(mainWindow, db);
   registerSearchHandlers(mainWindow, db);

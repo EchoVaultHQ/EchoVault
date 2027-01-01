@@ -12,6 +12,10 @@
             :aria-label="t('playlist.filter')"
           />
           <Select v-model="gridSort" pill :options="gridSortOptions" :aria-label="t('playlist.sortBy')" />
+          <BaseButton variant="secondary" data-action="create-smart" @click="smartDialog = {}">
+            <Wand2 :size="16" aria-hidden="true" />
+            {{ t("smart.new") }}
+          </BaseButton>
           <BaseButton variant="primary" data-action="create" @click="dialog = { mode: 'create' }">
             <Plus :size="16" aria-hidden="true" />
             {{ t("playlist.create") }}
@@ -101,6 +105,7 @@
         <div class="hero-cover">
           <span v-if="selectedPlaylist === 'liked'" class="smart-tile smart-liked"><Heart :size="72" fill="currentColor" aria-hidden="true" /></span>
           <span v-else-if="selectedPlaylist === 'enhanced'" class="smart-tile smart-enhanced"><Sparkles :size="72" aria-hidden="true" /></span>
+          <span v-else-if="isMix || smartRules" class="smart-tile smart-default"><Wand2 :size="64" aria-hidden="true" /></span>
           <Cover v-else-if="currentPlaylistCover" :src="currentPlaylistCover" alt="" :size="232" radius="lg" :thumb-width="512" />
           <span v-else class="smart-tile smart-default"><Music :size="64" aria-hidden="true" /></span>
         </div>
@@ -122,7 +127,7 @@
               <Shuffle :size="18" aria-hidden="true" />{{ t("playlist.shuffle") }}
             </BaseButton>
             <BaseButton
-              v-if="isRealPlaylist"
+              v-if="isManual"
               variant="secondary"
               size="lg"
               :aria-expanded="finderOpen"
@@ -143,6 +148,9 @@
                 <Ellipsis :size="18" aria-hidden="true" />
               </button>
               <div v-if="heroMenuOpen" ref="heroMenuEl" class="hero-menu" role="menu" @keydown="onHeroMenuKey">
+                <button v-if="smartRules" type="button" role="menuitem" class="dropdown-item" @click="openRules">
+                  <Wand2 :size="16" aria-hidden="true" /><span>{{ t("smart.edit") }}</span>
+                </button>
                 <button type="button" role="menuitem" class="dropdown-item" @click="openRename">
                   <PencilLine :size="16" aria-hidden="true" /><span>{{ t("playlist.rename") }}</span>
                 </button>
@@ -156,7 +164,7 @@
       </div>
 
       <PlaylistSongFinder
-        v-if="isRealPlaylist && trackState === 'ready' && (finderOpen || !currentTracks.length)"
+        v-if="isManual && trackState === 'ready' && (finderOpen || !currentTracks.length)"
         ref="finderEl"
         :playlist-id="selectedPlaylist"
         :member-ids="memberIds"
@@ -174,6 +182,11 @@
           <BaseButton variant="secondary" @click="retryTracks">{{ t("playlist.retry") }}</BaseButton>
         </div>
 
+        <div v-else-if="!sortedTracks.length && (isMix || smartRules)" class="grid-state">
+          <ListMusic :size="40" class="empty-icon" aria-hidden="true" />
+          <h2>{{ t("smart.empty") }}</h2>
+        </div>
+
         <div v-else-if="!sortedTracks.length && !isRealPlaylist" class="grid-state">
           <ListMusic :size="40" class="empty-icon" aria-hidden="true" />
           <h2>{{ emptyTitle }}</h2>
@@ -184,25 +197,25 @@
         </div>
 
         <template v-else-if="sortedTracks.length">
-          <div v-if="selectedIds.length && isRealPlaylist" class="selection-bar" role="region" :aria-label="t('playlist.selected', { count: selectedIds.length })">
+          <div v-if="selectedIds.length && isManual" class="selection-bar" role="region" :aria-label="t('playlist.selected', { count: selectedIds.length })">
             <span class="selection-count">{{ t("playlist.selected", { count: selectedIds.length }) }}</span>
             <BaseButton variant="danger" size="sm" @click="removeSelected">
               <Trash2 :size="14" aria-hidden="true" />{{ t("playlist.removeSelected") }}
             </BaseButton>
             <BaseButton variant="ghost" size="sm" @click="selectedIds = []">{{ t("playlist.clearSelection") }}</BaseButton>
           </div>
-          <SelectionBar v-if="!isRealPlaylist" :tracks="pickedTracks" @clear="selectedIds = []" />
+          <SelectionBar v-if="!isManual" :tracks="pickedTracks" @clear="selectedIds = []" />
           <TrackList
             v-model:selected="selectedIds"
             :tracks="sortedTracks"
             :currentTrack="player.currentTrack"
             :formatDuration="formatTime"
-            :currentPlaylistId="isRealPlaylist ? selectedPlaylist : null"
+            :currentPlaylistId="isManual ? selectedPlaylist : null"
             selectable
             sortable
             :sort-field="sortField"
             :sort-direction="sortDirection"
-            :reorderable="isRealPlaylist && !thisPlaylist?.server_id && sortField === 'default'"
+            :reorderable="isManual && !thisPlaylist?.server_id && sortField === 'default'"
             @reorder="reorderTracks"
             @sort="toggleSort"
             @select="playTrack"
@@ -226,6 +239,12 @@
       @confirm="onDialogConfirm"
       @cancel="dialog = null"
     />
+    <SmartPlaylistDialog
+      :open="!!smartDialog"
+      :initial="smartDialog"
+      @save="saveSmart"
+      @cancel="smartDialog = null"
+    />
   </div>
 </template>
 
@@ -240,7 +259,7 @@ import { fold } from "../../shared/textMatch.js"
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
-import { Play, Shuffle, Sparkles, ListMusic, Ellipsis, PencilLine, Trash2, Plus, Heart, Music } from "@lucide/vue"
+import { Play, Shuffle, Sparkles, ListMusic, Ellipsis, PencilLine, Trash2, Plus, Heart, Music, Wand2 } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
 import { usePlaylistsStore, saveOn } from "../store/playlists.js"
 import { useSourcesStore } from "../store/sources.js"
@@ -255,6 +274,8 @@ import Skeleton from "./ui/Skeleton.vue"
 import PromptDialog from "./ui/PromptDialog.vue"
 import PlaylistSongFinder from "./PlaylistSongFinder.vue"
 import TrackList from "./TrackList.vue"
+import SmartPlaylistDialog from "./SmartPlaylistDialog.vue"
+import { isMixId, mixTitle } from "../utils/mixes.js"
 import { useTrackSort } from "../utils/useTrackSort.js"
 import { describeFormat } from "../utils/audioFormat.js"
 import { attachCoverUrl } from "../utils/trackFormat.js"
@@ -270,8 +291,9 @@ const { playlists } = storeToRefs(playlistsStore)
 const enhanceStore = useEnhanceStore()
 
 const selectedPlaylist = computed(() => route.params.id ?? null)
+const isMix = computed(() => isMixId(selectedPlaylist.value))
 const isRealPlaylist = computed(
-  () => !!selectedPlaylist.value && !["liked", "enhanced"].includes(String(selectedPlaylist.value)),
+  () => !!selectedPlaylist.value && !isMix.value && !["liked", "enhanced"].includes(String(selectedPlaylist.value)),
 )
 
 // The cards animate in once per session; coming back from a playlist doesn't replay it.
@@ -327,6 +349,7 @@ async function fetchTracks(kind, id) {
   const raw =
     kind === "liked" ? await window.api.getLikedTracks()
     : kind === "enhanced" ? await window.api.getEnhancedTracks()
+    : kind === "mix" ? await window.api.getMixTracks(id)
     : await window.api.getPlaylistTracks(id)
   return (raw || []).map(attachCoverUrl)
 }
@@ -335,7 +358,8 @@ async function loadTracksFor(id, { quiet = false } = {}) {
   const key = String(id)
   if (!quiet) loadState.value = { ...loadState.value, [key]: "loading" }
   try {
-    const tracks = await fetchTracks(key === "liked" || key === "enhanced" ? key : "playlist", id)
+    const kind = key === "liked" || key === "enhanced" ? key : isMixId(key) ? "mix" : "playlist"
+    const tracks = await fetchTracks(kind, id)
     if (key === "liked") likedTracks.value = tracks
     else if (key === "enhanced") {
       enhancedTracks.value = tracks
@@ -375,15 +399,21 @@ function retryTracks() {
 
 // ---- hero info -----------------------------------------------------------------
 const thisPlaylist = computed(() => playlists.value.find((p) => String(p.id) === String(selectedPlaylist.value)) || null)
+// the spec of the open smart playlist; null for every other kind
+const smartRules = computed(() => (thisPlaylist.value?.rules ? JSON.parse(thisPlaylist.value.rules) : null))
+// songs are added, removed and reordered by hand only in a normal playlist
+const isManual = computed(() => isRealPlaylist.value && !smartRules.value)
 const currentPlaylistName = computed(() => {
+  if (isMix.value) return mixTitle(t, selectedPlaylist.value)
   if (selectedPlaylist.value === "liked") return t("liked.title")
   if (selectedPlaylist.value === "enhanced") return t("enhancedPlaylist.title")
   return thisPlaylist.value?.name || ""
 })
 const currentPlaylistCover = computed(() => (isRealPlaylist.value ? thisPlaylist.value?.coverUrl || null : null))
-const kicker = computed(() =>
-  isRealPlaylist.value ? t("playlist.type.playlist") : t("playlist.type.smart"),
-)
+const kicker = computed(() => {
+  if (isMix.value) return t("smart.mix")
+  return isManual.value ? t("playlist.type.playlist") : t("playlist.type.smart")
+})
 
 // "38 FLAC · 6 MP3": the honest format mix of what is in the playlist
 const formatMix = computed(() => {
@@ -560,6 +590,25 @@ async function onDialogConfirm(value, serverId) {
     }
   } catch (err) {
     logError(`${d.mode} playlist`, err)
+    toast(t("nav.playlistFailed"), "error")
+  }
+}
+
+// ---- smart playlists ----------------------------------------------------------------
+const smartDialog = ref(null) // {} for a new one, { id, name, rules } when editing
+
+function openRules() {
+  heroMenuOpen.value = false
+  smartDialog.value = { id: thisPlaylist.value.id, name: thisPlaylist.value.name, rules: smartRules.value }
+}
+
+async function saveSmart(playlist) {
+  try {
+    const { id } = await playlistsStore.saveSmart(playlist)
+    smartDialog.value = null
+    if (String(selectedPlaylist.value) !== String(id)) router.push(`/playlists/${id}`)
+  } catch (err) {
+    logError("save smart playlist", err)
     toast(t("nav.playlistFailed"), "error")
   }
 }

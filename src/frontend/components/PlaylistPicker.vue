@@ -117,7 +117,8 @@ const youtube = useYouTubeLibrary()
 // YouTube songs go to the playlists on the listener's YouTube account.
 const remote = computed(() => picker.tracks.length > 0 && picker.tracks.every((s) => s.source === "youtube"))
 const store = computed(() => (remote.value ? youtube : playlistsStore))
-const lists = computed(() => (remote.value ? youtube.pickable : playlistsStore.playlists))
+// smart playlists pick their own songs
+const lists = computed(() => (remote.value ? youtube.pickable : playlistsStore.playlists.filter((p) => !p.rules)))
 const player = usePlayerStore()
 const { toggleLikedSong } = useTrackLike(player)
 

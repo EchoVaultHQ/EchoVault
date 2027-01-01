@@ -1379,7 +1379,6 @@
     "trackCount": "{n} track | {n} tracks",
     "noGlobe": "The 3D globe needs WebGL, which isn't available.",
     "countryList": "Play music by country",
-    "oneSec": "💿 one sec…",
     "summary": {
       "tracks": "Total songs",
       "albums": "Albums",
@@ -1389,7 +1388,6 @@
       "time": "Playing time"
     },
     "fromSongs": "from {n} song | from {n} songs",
-    "readingTags": "Reading tags, {n} song to go | Reading tags, {n} songs to go",
     "noGenres": "No genre data",
     "loadFailed": "Your library couldn't be loaded.",
     "genres": "Genres",
@@ -1411,7 +1409,6 @@
     "includesStreamed": "Includes {n} streamed song you've played | Includes {n} streamed songs you've played",
     "emptyTitle": "Nothing to count yet",
     "emptyText": "Add a music folder or connect a source and your library's figures appear here.",
-    "readingGenres": "Genres appear as your files are read.",
     "failHint": "If this keeps happening, restart EchoVault.",
     "back": "Stats",
     "loading": "Loading your library",
@@ -1419,5 +1416,74 @@
     "moreAlbums": "{n} more from {range}",
     "timeline": "Albums by release year",
     "noYears": "No release years in your library"
+  },
+  "tagEditor": {
+    "heading": "Edit info",
+    "title": "Title",
+    "manySongs": "{count} songs: only the fields you change are written",
+    "artist": "Artist",
+    "album": "Album",
+    "albumArtist": "Album artist",
+    "genre": "Genre",
+    "year": "Year",
+    "trackNo": "Track",
+    "discNo": "Disc",
+    "mixed": "Multiple values",
+    "genreHint": "Separate several genres with ;",
+    "saved": "Updated {count} song | Updated {count} songs",
+    "failed": "{count} could not be saved: {reason}"
+  },
+  "smart": {
+    "new": "New smart playlist",
+    "edit": "Edit rules",
+    "name": "Name",
+    "match": "Songs must match",
+    "all": "All rules",
+    "any": "Any rule",
+    "addRule": "Add rule",
+    "removeRule": "Remove rule",
+    "sort": "Order by",
+    "limit": "Limit (0 = none)",
+    "empty": "No songs match these rules",
+    "mix": "Mix",
+    "mixes": "Your mixes",
+    "field": "Field",
+    "operator": "Condition",
+    "value": "Value",
+    "yes": "Yes",
+    "no": "No",
+    "fields": {
+      "genre": "Genre",
+      "year": "Year",
+      "artist": "Artist",
+      "albumArtist": "Album artist",
+      "liked": "Liked",
+      "plays": "Play count",
+      "lastPlayed": "Last played"
+    },
+    "ops": {
+      "is": "is",
+      "isNot": "is not",
+      "contains": "contains",
+      "gte": "at least",
+      "lte": "at most",
+      "within": "in the last (days)",
+      "notWithin": "not in the last (days)"
+    },
+    "sorts": {
+      "title": "Title",
+      "artist": "Artist",
+      "year": "Newest first",
+      "plays": "Most played",
+      "lastPlayed": "Longest unplayed",
+      "random": "Daily shuffle"
+    },
+    "mixNames": {
+      "not-played-6-months": "Not played in 6 months",
+      "rediscover": "Rediscover",
+      "most-played": "Most played",
+      "never-played": "Never played",
+      "genre": "{genre} mix"
+    }
   }
 }
