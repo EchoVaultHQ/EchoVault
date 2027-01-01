@@ -93,7 +93,8 @@ chmod +x EchoVault-*.AppImage
 - A mini player and a system tray menu
 
 **Enjoy your collection**
-- Playlists and Liked Songs
+- Playlists and Liked Songs, with M3U import and export
+- Backup and restore of playlists, likes and play counts to a file you keep
 - Full-screen Now Playing with lyrics that scroll with the song
 - Recently played and most played
 - A Stats page with a library summary, genre map and album timeline
