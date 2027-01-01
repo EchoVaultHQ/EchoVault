@@ -1422,5 +1422,33 @@
     "moreAlbums": "{n} more from {range}",
     "timeline": "Albums by release year",
     "noYears": "No release years in your library"
+  },
+  "transfer": {
+    "export": "Export M3U",
+    "import": "Import playlist",
+    "done": "Done",
+    "exported": "Songs exported: {written}.",
+    "exportedSkipped": "Songs exported: {written}. Not on this computer: {skipped}.",
+    "importTitle": "Playlist import",
+    "imported": "Created “{name}”. Songs added: {added}. Not found: {unmatched}.",
+    "nothingImported": "No songs from this file are in your library, so no playlist was created.",
+    "backedUp": "Backup saved. Songs: {songs}. Playlists: {playlists}.",
+    "restoreTitle": "Backup restore",
+    "restored": "Likes added: {likes}. Playlists created: {playlists}. Playlist songs added: {added}. Not found: {unmatched}.",
+    "failedLikes": "Likes a server did not accept: {failedLikes}.",
+    "missingFolders": "These folders are not in your library. Add them, then restore again:",
+    "notFound": "Not found in your library:",
+    "backup": {
+      "title": "Backup",
+      "description": "Save your playlists, likes and play counts to a file. Music files are not included. Restoring only adds and never removes.",
+      "export": "Export backup",
+      "restore": "Restore backup"
+    },
+    "errors": {
+      "newer": "This backup is from a newer version of EchoVault. Update the app first.",
+      "notBackup": "This is not an EchoVault backup file.",
+      "tooLarge": "This file is too large.",
+      "failed": "That did not work. See the log for details."
+    }
   }
 }

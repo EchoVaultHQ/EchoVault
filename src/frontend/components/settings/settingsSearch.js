@@ -3,6 +3,7 @@ export const SETTINGS_INDEX = [
   { tab: "general", anchor: "profile", title: "settings.profile.title", desc: "settings.profile.description" },
   { tab: "general", anchor: "language", title: "settings.language.displayLanguage.title", desc: "settings.language.displayLanguage.description" },
   { tab: "general", anchor: "close-button", title: "settings.general.close.title", desc: "settings.general.close.description" },
+  { tab: "general", anchor: "backup", title: "transfer.backup.title", desc: "transfer.backup.description" },
   { tab: "appearance", anchor: "theme", title: "settings.appearance.themeMode.title", desc: "settings.appearance.themeMode.description" },
   { tab: "appearance", anchor: "accent", title: "settings.appearance.accent.title", desc: "settings.appearance.accent.description" },
   { tab: "appearance", anchor: "ambient", title: "settings.appearance.ambient.title", desc: "settings.appearance.ambient.description" },

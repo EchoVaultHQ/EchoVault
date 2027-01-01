@@ -166,6 +166,14 @@ function buildApiMock() {
       onProgress: vi.fn(() => () => {}),
     },
 
+    // playlist files and backup
+    transfer: {
+      exportPlaylist: vi.fn(() => Promise.resolve({ canceled: true })),
+      importPlaylist: vi.fn(() => Promise.resolve({ canceled: true })),
+      exportBackup: vi.fn(() => Promise.resolve({ canceled: true })),
+      restoreBackup: vi.fn(() => Promise.resolve({ canceled: true })),
+    },
+
     // profile
     profile: {
       get: vi.fn(),

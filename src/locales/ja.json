@@ -1422,5 +1422,33 @@
     "moreAlbums": "{range}の他{n}枚",
     "timeline": "発売年別のアルバム",
     "noYears": "ライブラリに発売年の情報がありません"
+  },
+  "transfer": {
+    "export": "M3Uを書き出す",
+    "import": "プレイリストを読み込む",
+    "done": "完了",
+    "exported": "{written}曲を書き出しました。",
+    "exportedSkipped": "{written}曲を書き出しました。このコンピュータにない曲: {skipped}曲。",
+    "importTitle": "プレイリストの読み込み",
+    "imported": "「{name}」を作成しました。追加: {added}曲。見つからない曲: {unmatched}曲。",
+    "nothingImported": "このファイルの曲はライブラリにないため、プレイリストは作成されませんでした。",
+    "backedUp": "バックアップを保存しました。曲: {songs}、プレイリスト: {playlists}。",
+    "restoreTitle": "バックアップの復元",
+    "restored": "追加したお気に入り: {likes}。作成したプレイリスト: {playlists}。プレイリストに追加した曲: {added}。見つからない曲: {unmatched}。",
+    "failedLikes": "サーバーが受け付けなかったお気に入り: {failedLikes}。",
+    "missingFolders": "次のフォルダーはライブラリにありません。追加してから、もう一度復元してください:",
+    "notFound": "ライブラリに見つからない曲:",
+    "backup": {
+      "title": "バックアップ",
+      "description": "プレイリスト、お気に入り、再生回数をファイルに保存します。音楽ファイルは含まれません。復元は追加のみで、削除はしません。",
+      "export": "バックアップを書き出す",
+      "restore": "バックアップから復元"
+    },
+    "errors": {
+      "newer": "このバックアップは新しいバージョンのEchoVaultで作成されています。先にアプリを更新してください。",
+      "notBackup": "EchoVaultのバックアップファイルではありません。",
+      "tooLarge": "ファイルが大きすぎます。",
+      "failed": "失敗しました。詳しくはログを確認してください。"
+    }
   }
 }

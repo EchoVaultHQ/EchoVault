@@ -3,6 +3,7 @@
     <SettingsProfile />
     <SettingsLanguage />
     <SettingsInsights />
+    <SettingsBackup />
     <SettingsCloseButton />
     <SettingsTour />
   </SettingsSection>
@@ -14,6 +15,7 @@ import SettingsSection from "../ui/SettingsSection.vue"
 import SettingsProfile from "./SettingsProfile.vue"
 import SettingsLanguage from "./SettingsLanguage.vue"
 import SettingsTour from "./SettingsTour.vue"
+import SettingsBackup from "./SettingsBackup.vue"
 import SettingsInsights from "./SettingsInsights.vue"
 import SettingsCloseButton from "./SettingsCloseButton.vue"
 

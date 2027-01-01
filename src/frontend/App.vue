@@ -31,6 +31,7 @@
     <MiniPlayer />
     <Toast />
     <PlaylistPicker />
+    <TransferReport />
     <ContextMenu />
     <UpdateBanner />
     <OnboardingTour />
@@ -55,6 +56,7 @@ import AmbientBackground from "./components/AmbientBackground.vue"
 import ContextMenu from "./components/ContextMenu.vue"
 import Toast from "./components/Toast.vue"
 import PlaylistPicker from "./components/PlaylistPicker.vue"
+import TransferReport from "./components/TransferReport.vue"
 import MiniPlayer from "./components/MiniPlayer.vue"
 import { isMiniPlayerActive } from "./utils/miniPlayerState.js"
 import ImmersiveMode from "./components/ImmersiveMode.vue"

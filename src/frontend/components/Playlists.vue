@@ -130,6 +130,16 @@
             >
               <Plus :size="18" aria-hidden="true" />{{ t("playlistPicker.addSongs") }}
             </BaseButton>
+            <BaseButton
+              v-if="selectedPlaylist !== 'enhanced'"
+              variant="secondary"
+              size="lg"
+              data-action="export"
+              :disabled="!currentTracks.length"
+              @click="exportPlaylist(selectedPlaylist === 'liked' ? 'liked' : Number(selectedPlaylist))"
+            >
+              <Download :size="18" aria-hidden="true" />{{ t("transfer.export") }}
+            </BaseButton>
             <div v-if="isRealPlaylist" class="hero-more">
               <button
                 ref="moreBtn"
@@ -240,7 +250,7 @@ import { fold } from "../../shared/textMatch.js"
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
-import { Play, Shuffle, Sparkles, ListMusic, Ellipsis, PencilLine, Trash2, Plus, Heart, Music } from "@lucide/vue"
+import { Play, Shuffle, Sparkles, ListMusic, Ellipsis, PencilLine, Trash2, Plus, Heart, Music, Download } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
 import { usePlaylistsStore, saveOn } from "../store/playlists.js"
 import { useSourcesStore } from "../store/sources.js"
@@ -260,12 +270,14 @@ import { describeFormat } from "../utils/audioFormat.js"
 import { attachCoverUrl } from "../utils/trackFormat.js"
 import { formatTime, formatTotalDuration } from "../utils/playerUtils.js"
 import { useI18n } from "vue-i18n"
+import { useTransfer } from "../utils/useTransfer.js"
 
 const { t } = useI18n()
 const player = usePlayerStore()
 const route = useRoute()
 const router = useRouter()
 const playlistsStore = usePlaylistsStore()
+const { exportPlaylist } = useTransfer()
 const { playlists } = storeToRefs(playlistsStore)
 const enhanceStore = useEnhanceStore()
 

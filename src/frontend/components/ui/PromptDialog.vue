@@ -12,6 +12,7 @@
       >
         <h2 :id="titleId" class="prompt-title">{{ title }}</h2>
         <p v-if="message" :id="bodyId" class="prompt-body">{{ message }}</p>
+        <slot />
         <form @submit.prevent="submit">
           <input
             v-if="label"
@@ -31,7 +32,7 @@
             </label>
           </fieldset>
           <div class="prompt-actions">
-            <BaseButton variant="ghost" @click="$emit('cancel')">{{ cancelLabel }}</BaseButton>
+            <BaseButton v-if="cancelLabel" variant="ghost" @click="$emit('cancel')">{{ cancelLabel }}</BaseButton>
             <BaseButton type="submit" :variant="danger ? 'danger' : 'primary'" :disabled="!!label && !value.trim()">
               {{ confirmLabel }}
             </BaseButton>
@@ -53,7 +54,7 @@ const props = defineProps({
   label: { type: String, default: "" }, // when set, shows a text field with this label
   initial: { type: String, default: "" },
   confirmLabel: { type: String, required: true },
-  cancelLabel: { type: String, required: true },
+  cancelLabel: { type: String, default: "" },
   danger: { type: Boolean, default: false },
   choices: { type: Array, default: () => [] }, // [{ value, label }]; the first is preselected
   choiceLabel: { type: String, default: "" },
