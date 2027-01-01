@@ -227,6 +227,16 @@ describe("Playlist detail", () => {
     expect(document.body.querySelector("[role=dialog]").textContent).toContain("also deleted from Attic")
   })
 
+  it("keeps export in the more menu, for Liked Songs too", async () => {
+    window.api.getLikedTracks.mockResolvedValue([track()])
+    const { wrapper } = await mountPlaylists("/playlists/liked")
+    expect(wrapper.find(".hero-actions").text()).toBe("Play")
+    await wrapper.find(".more-options-btn").trigger("click")
+    expect(wrapper.findAll(".dropdown-item").map((n) => n.text())).toEqual(["Export M3U"])
+    await wrapper.find("[data-action=export]").trigger("click")
+    expect(window.api.transfer.exportPlaylist).toHaveBeenCalledWith("liked")
+  })
+
   it("toasts and logs when removing fails, instead of failing silently", async () => {
     window.api.getPlaylists.mockResolvedValue([{ id: 42, name: "Roadtrip" }])
     window.api.getPlaylistTracks.mockResolvedValue([track({ id: 1 })])

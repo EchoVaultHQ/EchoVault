@@ -112,32 +112,23 @@
             <span v-if="playingFromHere" class="now-playing">{{ t("playlist.nowPlaying") }}</span>
           </p>
           <div class="hero-actions">
-            <BaseButton variant="primary" size="lg" :disabled="!currentTracks.length" @click="playFromStart">
-              <Play :size="18" fill="currentColor" aria-hidden="true" />{{ t("playlist.play") }}
+            <BaseButton variant="primary" :disabled="!currentTracks.length" @click="playFromStart">
+              <Play :size="16" fill="currentColor" aria-hidden="true" />{{ t("playlist.play") }}
             </BaseButton>
-            <BaseButton variant="secondary" size="lg" :disabled="!currentTracks.length" @click="shuffleAndPlay">
-              <Shuffle :size="18" aria-hidden="true" />{{ t("playlist.shuffle") }}
-            </BaseButton>
-            <BaseButton
+            <IconButton class="hero-icon" data-action="shuffle" :label="t('playlist.shuffle')" :disabled="!currentTracks.length" @click="shuffleAndPlay">
+              <Shuffle :size="16" aria-hidden="true" />
+            </IconButton>
+            <IconButton
               v-if="isRealPlaylist"
-              variant="secondary"
-              size="lg"
+              class="hero-icon"
+              data-action="add-songs"
+              :label="t('playlistPicker.addSongs')"
               :aria-expanded="finderOpen"
               @click="toggleFinder"
             >
-              <Plus :size="18" aria-hidden="true" />{{ t("playlistPicker.addSongs") }}
-            </BaseButton>
-            <BaseButton
-              v-if="selectedPlaylist !== 'enhanced'"
-              variant="secondary"
-              size="lg"
-              data-action="export"
-              :disabled="!currentTracks.length"
-              @click="exportPlaylist(selectedPlaylist === 'liked' ? 'liked' : Number(selectedPlaylist))"
-            >
-              <Download :size="18" aria-hidden="true" />{{ t("transfer.export") }}
-            </BaseButton>
-            <div v-if="isRealPlaylist" class="hero-more">
+              <Plus :size="16" aria-hidden="true" />
+            </IconButton>
+            <div v-if="isRealPlaylist || (selectedPlaylist === 'liked' && currentTracks.length)" class="hero-more">
               <button
                 ref="moreBtn"
                 type="button"
@@ -147,13 +138,16 @@
                 :aria-expanded="heroMenuOpen"
                 @click.stop="toggleHeroMenu"
               >
-                <Ellipsis :size="18" aria-hidden="true" />
+                <Ellipsis :size="16" aria-hidden="true" />
               </button>
               <div v-if="heroMenuOpen" ref="heroMenuEl" class="hero-menu" role="menu" @keydown="onHeroMenuKey">
-                <button type="button" role="menuitem" class="dropdown-item" @click="openRename">
+                <button type="button" role="menuitem" class="dropdown-item" data-action="export" :disabled="!currentTracks.length" @click="exportOpen">
+                  <Download :size="16" aria-hidden="true" /><span>{{ t("transfer.export") }}</span>
+                </button>
+                <button v-if="isRealPlaylist" type="button" role="menuitem" class="dropdown-item" @click="openRename">
                   <PencilLine :size="16" aria-hidden="true" /><span>{{ t("playlist.rename") }}</span>
                 </button>
-                <button type="button" role="menuitem" class="dropdown-item danger" @click="openDelete">
+                <button v-if="isRealPlaylist" type="button" role="menuitem" class="dropdown-item danger" @click="openDelete">
                   <Trash2 :size="16" aria-hidden="true" /><span>{{ t("playlist.delete") }}</span>
                 </button>
               </div>
@@ -255,6 +249,7 @@ import BrandMark from "./ui/BrandMark.vue"
 import { useEnhanceStore } from "../store/enhance.js"
 import PageHeader from "./ui/PageHeader.vue"
 import BaseButton from "./ui/BaseButton.vue"
+import IconButton from "./ui/IconButton.vue"
 import EntityCard from "./ui/EntityCard.vue"
 import Cover from "./ui/Cover.vue"
 import Select from "./ui/Select.vue"
@@ -554,6 +549,11 @@ const dialogConfirmLabel = computed(() => {
   return t("nav.dialogCreate")
 })
 
+function exportOpen() {
+  heroMenuOpen.value = false
+  moreBtn.value?.focus()
+  exportPlaylist(selectedPlaylist.value === "liked" ? "liked" : Number(selectedPlaylist.value))
+}
 function openRename() {
   heroMenuOpen.value = false
   dialog.value = { mode: "rename", id: selectedPlaylist.value, name: currentPlaylistName.value }
@@ -595,11 +595,11 @@ async function toggleHeroMenu() {
   heroMenuOpen.value = !heroMenuOpen.value
   if (heroMenuOpen.value) {
     await nextTick()
-    heroMenuEl.value?.querySelector("button")?.focus()
+    heroMenuEl.value?.querySelector("button:not(:disabled)")?.focus()
   }
 }
 function onHeroMenuKey(e) {
-  const items = [...heroMenuEl.value.querySelectorAll("button")]
+  const items = [...heroMenuEl.value.querySelectorAll("button:not(:disabled)")]
   const at = items.indexOf(document.activeElement)
   if (e.key === "Escape") {
     e.preventDefault()
@@ -862,6 +862,14 @@ onUnmounted(() => {
   gap: var(--space-3);
 }
 
+.hero-icon {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text-primary);
+}
+
 .hero-more {
   position: relative;
 }
@@ -869,8 +877,8 @@ onUnmounted(() => {
 .more-options-btn {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   border: none;
   border-radius: var(--radius-full);
   background: transparent;
@@ -922,6 +930,11 @@ onUnmounted(() => {
 .dropdown-item:focus-visible {
   background: var(--surface-2);
   outline: none;
+}
+
+.dropdown-item:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .dropdown-item.danger {
