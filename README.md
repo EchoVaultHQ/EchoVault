@@ -203,7 +203,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to help out and [docs/ARCHITECTURE.md](do
 
 If EchoVault is useful to you, **[give it a star ⭐](https://github.com/EchoVaultHQ/EchoVault)** and share it with someone who still keeps a music folder.
 
-Copyright (C) 2025-2027 EchoVault Contributors.
+Copyright (C) 2025-present EchoVault Contributors.
 
 EchoVault is free software, released under the [GNU General Public License version 3 or later](LICENSE).
 

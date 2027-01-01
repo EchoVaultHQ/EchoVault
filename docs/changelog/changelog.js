@@ -45,3 +45,6 @@ if (railLinks.size && "IntersectionObserver" in window) {
   articles.forEach((a) => io.observe(a))
   setCurrent(articles[0].id)
 }
+
+// the copyright line follows the calendar
+document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = String(new Date().getFullYear())))
