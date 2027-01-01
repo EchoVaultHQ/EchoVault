@@ -41,6 +41,12 @@ beforeEach(() => {
 })
 
 describe("Playlists grid", () => {
+  it("imports a playlist file from the header", async () => {
+    const { wrapper } = await mountPlaylists()
+    await wrapper.get('[data-action="import"]').trigger("click")
+    expect(window.api.transfer.importPlaylist).toHaveBeenCalled()
+  })
+
   it("titles the page and counts playlists once loaded", async () => {
     window.api.getPlaylists.mockResolvedValue([{ id: 1, name: "A", track_count: 1 }, { id: 2, name: "B", track_count: 2 }])
     const { wrapper } = await mountPlaylists()

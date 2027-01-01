@@ -12,6 +12,10 @@
             :aria-label="t('playlist.filter')"
           />
           <Select v-model="gridSort" pill :options="gridSortOptions" :aria-label="t('playlist.sortBy')" />
+          <BaseButton variant="secondary" data-action="import" @click="importPlaylist">
+            <Upload :size="16" aria-hidden="true" />
+            {{ t("transfer.import") }}
+          </BaseButton>
           <BaseButton variant="primary" data-action="create" @click="dialog = { mode: 'create' }">
             <Plus :size="16" aria-hidden="true" />
             {{ t("playlist.create") }}
@@ -250,7 +254,7 @@ import { fold } from "../../shared/textMatch.js"
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { storeToRefs } from "pinia"
-import { Play, Shuffle, Sparkles, ListMusic, Ellipsis, PencilLine, Trash2, Plus, Heart, Music, Download } from "@lucide/vue"
+import { Play, Shuffle, Sparkles, ListMusic, Ellipsis, PencilLine, Trash2, Plus, Heart, Music, Download, Upload } from "@lucide/vue"
 import { usePlayerStore } from "../store/player.js"
 import { usePlaylistsStore, saveOn } from "../store/playlists.js"
 import { useSourcesStore } from "../store/sources.js"
@@ -277,7 +281,7 @@ const player = usePlayerStore()
 const route = useRoute()
 const router = useRouter()
 const playlistsStore = usePlaylistsStore()
-const { exportPlaylist } = useTransfer()
+const { exportPlaylist, importPlaylist } = useTransfer()
 const { playlists } = storeToRefs(playlistsStore)
 const enhanceStore = useEnhanceStore()
 
