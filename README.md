@@ -98,6 +98,7 @@ chmod +x EchoVault-*.AppImage
 - Recently played and most played
 - A Stats page with a library summary, genre map and album timeline
 - A Map page showing your music by each artist's country, flat or as a globe
+- Edit a song's tags, make smart playlists from rules, and play mixes on the home screen (coming in the next release)
 - Six themes, including one that takes its colors from the album cover
 - English and Japanese
 
@@ -139,13 +140,13 @@ On a Mac, use `⌘` in place of `Ctrl`. You can change these in Settings.
 ## Questions
 
 **Which files can it play?**<br>
-FLAC, WAV, MP3, M4A/AAC, OGG and Opus. Apple Lossless (ALAC) needs the native audio engine.
+FLAC, WAV, MP3, M4A/AAC, OGG and Opus. Apple Lossless (ALAC) and DSD (`.dsf`, `.dff`) need the native audio engine.
 
 **Does it need the internet?**<br>
 Not to play your own files. It goes online for the things listed under [Privacy](#privacy), and for the streaming sources you use.
 
 **Does it change my music files?**<br>
-No. The only things it writes are lyrics files (`.lrc`) saved next to a song, and the new FLAC copies made by Enhance Studio.
+Not on its own. It writes lyrics files (`.lrc`) next to a song and the new FLAC copies made by Enhance Studio. From the next release, **Edit info** also writes the tags you change into the song file.
 
 **A song won't play, or something looks wrong.**<br>
 [Open an issue](https://github.com/EchoVaultHQ/EchoVault/issues) and say which system you use, the file type, and what happened.
@@ -202,7 +203,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to help out and [docs/ARCHITECTURE.md](do
 
 If EchoVault is useful to you, **[give it a star ⭐](https://github.com/EchoVaultHQ/EchoVault)** and share it with someone who still keeps a music folder.
 
-Copyright (C) 2025-2026 EchoVault Contributors.
+Copyright (C) 2025-2027 EchoVault Contributors.
 
 EchoVault is free software, released under the [GNU General Public License version 3 or later](LICENSE).
 
