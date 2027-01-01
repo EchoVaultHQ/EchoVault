@@ -1060,7 +1060,10 @@
   "update": {
     "available": "EchoVault v{version} が利用可能です",
     "download": "ダウンロード",
-    "dismiss": "閉じる"
+    "dismiss": "閉じる",
+    "downloading": "ダウンロード中…",
+    "restart": "再起動して更新",
+    "failed": "更新に失敗しました。手動でダウンロードしてください。"
   },
   "playlistPicker": {
     "notOnServer": "この曲はそのサーバーにないため、プレイリストに追加できません。",

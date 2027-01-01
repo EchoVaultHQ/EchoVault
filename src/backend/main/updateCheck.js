@@ -2,11 +2,11 @@ import https from "node:https"
 import { app } from "electron"
 import log from "../../logger.js"
 
-const RELEASES_URL = "https://api.github.com/repos/ACS-lessgo/EchoVault/releases/latest"
+export const RELEASES_URL = "https://api.github.com/repos/ACS-lessgo/EchoVault/releases/latest"
 const MAX_REDIRECTS = 5
 
 /** Fetches and JSON-parses `url`, following redirects (GitHub API requires a User-Agent). */
-function fetchJson(url, redirectsLeft = MAX_REDIRECTS) {
+export function fetchJson(url, redirectsLeft = MAX_REDIRECTS) {
   return new Promise((resolve, reject) => {
     const req = https.get(
       url,

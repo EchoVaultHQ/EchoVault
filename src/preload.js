@@ -224,6 +224,8 @@ contextBridge.exposeInMainWorld("api", {
     return () => ipcRenderer.removeListener("update:available", handler)
   },
   openExternal: (url) => ipcRenderer.invoke("update:open-external", url),
+  downloadUpdate: () => ipcRenderer.invoke("update:download"),
+  installUpdate: () => ipcRenderer.invoke("update:install"),
   checkForUpdates: () => ipcRenderer.invoke("update:check"),
   getAppVersion: () => ipcRenderer.invoke("app:get-version"),
   openLog: () => ipcRenderer.invoke("app:open-log"),

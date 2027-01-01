@@ -1060,7 +1060,10 @@
   "update": {
     "available": "EchoVault v{version} is available",
     "download": "Download",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "downloading": "Downloading…",
+    "restart": "Restart to update",
+    "failed": "Update failed. Download it instead."
   },
   "playlistPicker": {
     "notOnServer": "That song is not on that server, so it can't go in its playlist.",

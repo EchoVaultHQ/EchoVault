@@ -133,6 +133,8 @@ function buildApiMock() {
     // updates
     onUpdateAvailable: vi.fn(() => () => {}),
     openExternal: vi.fn(),
+    downloadUpdate: vi.fn(),
+    installUpdate: vi.fn(),
     checkForUpdates: vi.fn(),
     getAppVersion: vi.fn(),
 
