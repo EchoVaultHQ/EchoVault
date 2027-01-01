@@ -10,6 +10,9 @@
     <BaseButton size="sm" @click="picker.show(tracks)">
       <ListPlus :size="14" /> {{ t("songs.bulk.addToPlaylist") }}
     </BaseButton>
+    <BaseButton v-if="editable.length" size="sm" @click="tagEditor.show(editable)">
+      <Pencil :size="14" /> {{ t("tagEditor.heading") }} ({{ editable.length }})
+    </BaseButton>
     <BaseButton size="sm" @click="likeSelected">
       <Heart :size="14" /> {{ t("songs.bulk.like") }}
     </BaseButton>
@@ -30,12 +33,14 @@
 <script setup>
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
-import { ListStart, ListEnd, ListPlus, Heart, Sparkles, X } from "@lucide/vue"
+import { ListStart, ListEnd, ListPlus, Heart, Sparkles, X, Pencil } from "@lucide/vue"
 import BaseButton from "./ui/BaseButton.vue"
 import { usePlayerStore } from "../store/player.js"
 import { useEnhanceStore } from "../store/enhance.js"
 import { useEnhanceQueueStore } from "../store/enhanceQueue.js"
 import { usePlaylistPickerStore } from "../store/playlistPicker.js"
+import { useTagEditorStore } from "../store/tagEditor.js"
+import { canEditTags } from "../../shared/tagEditing.js"
 import { getEnhanceEligibility } from "../../shared/enhanceEligibility.js"
 
 const props = defineProps({ tracks: { type: Array, required: true } })
@@ -46,6 +51,8 @@ const player = usePlayerStore()
 const enhance = useEnhanceStore()
 const enhanceQueue = useEnhanceQueueStore()
 const picker = usePlaylistPickerStore()
+const tagEditor = useTagEditorStore()
+const editable = computed(() => props.tracks.filter(canEditTags))
 
 const enhanceable = computed(() =>
   props.tracks.filter(

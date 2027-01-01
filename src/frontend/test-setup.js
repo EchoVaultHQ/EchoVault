@@ -46,7 +46,7 @@ function buildApiMock() {
     onEnhanceError: vi.fn(() => () => {}),
     analytics: {
       library: vi.fn().mockResolvedValue([]),
-      libraryStatus: vi.fn().mockResolvedValue({ countries: {}, artists: 0, checked: 0, tagsLeft: 0, lookupEnabled: false }),
+      libraryStatus: vi.fn().mockResolvedValue({ countries: {}, artists: 0, checked: 0, lookupEnabled: false }),
       setLookup: vi.fn(async () => {}),
       played: vi.fn(async () => {}),
       artistCountry: vi.fn(async () => null),
@@ -78,6 +78,11 @@ function buildApiMock() {
 
     // play stats
     incrementPlayCount: vi.fn(),
+    saveSmartPlaylist: vi.fn().mockResolvedValue({ id: 1 }),
+    getGenres: vi.fn().mockResolvedValue([]),
+    getMixes: vi.fn().mockResolvedValue([]),
+    getMixTracks: vi.fn().mockResolvedValue([]),
+    editTags: vi.fn().mockResolvedValue({ updated: [], failed: [] }),
     getTopPlayedTracks: vi.fn(),
     getRecentlyPlayed: vi.fn(),
     getTopPlayedArtists: vi.fn(),

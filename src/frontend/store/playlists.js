@@ -71,6 +71,20 @@ export const usePlaylistsStore = defineStore("playlists", () => {
     return created
   }
 
+  // something a smart playlist reads has changed
+  async function refresh() {
+    await loadPlaylists(true)
+    version.value++
+  }
+
+  // creates, or with `id` rewrites, a smart playlist
+  async function saveSmart(playlist) {
+    const saved = await window.api.saveSmartPlaylist(playlist)
+    await loadPlaylists(true)
+    version.value++
+    return saved
+  }
+
   async function addTrack(playlistId, track) {
     await window.api.addTrackToPlaylist(playlistId, track.id)
     await loadPlaylists(true)
@@ -117,6 +131,8 @@ export const usePlaylistsStore = defineStore("playlists", () => {
     version,
     loadPlaylists,
     createPlaylist,
+    saveSmart,
+    refresh,
     addTrack,
     removeTrack,
     reorder,

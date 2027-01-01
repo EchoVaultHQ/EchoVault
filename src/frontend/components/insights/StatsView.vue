@@ -39,10 +39,9 @@
         <h2 v-else>{{ t("insights.timeline") }}</h2>
         <p class="note">
           {{ t("insights.datedAlbums", { dated: num(dated.length), total: num(albums.length) }) }}
-          <span v-if="status.tagsLeft" role="status"> · {{ t("insights.readingTags", status.tagsLeft) }}</span>
         </p>
         <AlbumTimeline v-if="dated.length" :albums="dated" :playing="playingAlbum" @open="openAlbum" @range="openRange" />
-        <p v-else class="note">{{ status.tagsLeft ? t("insights.oneSec") : t("insights.noYears") }}</p>
+        <p v-else class="note">{{ t("insights.noYears") }}</p>
       </section>
 
       <div class="lower">
@@ -63,7 +62,7 @@
               </ul>
             </details>
           </template>
-          <p v-else class="note">{{ status.tagsLeft ? t("insights.readingGenres") : t("insights.noGenres") }}</p>
+          <p v-else class="note">{{ t("insights.noGenres") }}</p>
         </section>
 
         <div class="side">
@@ -233,7 +232,7 @@ watch(
   [loaded, opened, () => route.query],
   () => {
     const { genre, album, years } = route.query
-    if (!loaded.value || opened.value || status.value.tagsLeft || !(genre || album || years)) return
+    if (!loaded.value || opened.value || !(genre || album || years)) return
     gone.value = true
     router.replace({ query: {} })
   },

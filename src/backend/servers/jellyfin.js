@@ -2,6 +2,7 @@
 // Authorization header, never in a URL.
 import crypto from "node:crypto"
 import os from "node:os"
+import { joinGenres } from "../utils/audioFields.js"
 import { ServerError } from "./errors.js"
 import { needsConversion } from "../../frontend/utils/sourcePath.js"
 
@@ -56,6 +57,8 @@ function toTrack(item) {
     trackNo: item.IndexNumber || 0,
     discNo: item.ParentIndexNumber || 0,
     albumArtist: item.AlbumArtist || "",
+    genre: joinGenres(item.Genres),
+    year: item.ProductionYear || 0,
     duration: (item.RunTimeTicks || 0) / TICKS,
     ...format(source, stream),
     sampleRate: stream?.SampleRate || null,
@@ -132,7 +135,7 @@ export function createJellyfin(fetchImpl = fetch) {
       for (let startIndex = 0; ; startIndex += PAGE) {
         const found = await items(account, {
           includeItemTypes: "Audio",
-          fields: "MediaSources",
+          fields: "MediaSources,Genres",
           sortBy: "DateCreated,SortName",
           startIndex,
           limit: PAGE,

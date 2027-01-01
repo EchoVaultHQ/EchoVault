@@ -1,10 +1,31 @@
 import { ipcMain } from "electron"
 import { createLibraryWriter } from "../servers/library.js"
 import { serverService } from "../servers/ipc.js"
+import { listGenres, listMixes, mixTracks, rulesToSql, runRules } from "../db/smartRules.js"
+
+const rulesOf = (db, playlistId) => {
+  const rules = db.prepare("SELECT rules FROM playlists WHERE id = ?").get(playlistId)?.rules
+  return rules ? JSON.parse(rules) : null
+}
+
+/** Creates a smart playlist, or with `id` rewrites one. Throws on rules it cannot run. */
+export function saveSmartPlaylist(db, { id, name, rules }) {
+  const title = String(name ?? "").trim()
+  if (!title) throw new Error("a playlist needs a name")
+  rulesToSql(rules)
+  const json = JSON.stringify(rules)
+  if (id) {
+    // never turns a hand-made playlist into a smart one
+    db.prepare("UPDATE playlists SET name = ?, rules = ? WHERE id = ? AND rules IS NOT NULL").run(title, json, id)
+    return { id: Number(id) }
+  }
+  const added = db.prepare("INSERT INTO playlists (name, rules, created_at) VALUES (?, ?, datetime('now'))").run(title, json)
+  return { id: Number(added.lastInsertRowid) }
+}
 
 export function getPlaylists(db) {
   try {
-    return db
+    const rows = db
       .prepare(
         `
       SELECT
@@ -17,6 +38,7 @@ export function getPlaylists(db) {
     `
       )
       .all()
+    return rows.map((p) => (p.rules ? { ...p, track_count: runRules(db, JSON.parse(p.rules)).length } : p))
   } catch (error) {
     console.error("Error getting playlists:", error)
     throw error
@@ -49,6 +71,9 @@ export function createPlaylist(db, name) {
 
 export function getPlaylistTracks(db, playlistId) {
   try {
+    const rules = rulesOf(db, playlistId)
+    if (rules) return runRules(db, rules)
+
     return db
       .prepare(
         `
@@ -68,6 +93,8 @@ export function getPlaylistTracks(db, playlistId) {
 
 export function addTrackToPlaylist(db, playlistId, trackId) {
   try {
+    if (rulesOf(db, playlistId)) throw new Error("a smart playlist picks its own songs")
+
     db.prepare(
       `
       INSERT OR IGNORE INTO playlist_tracks (playlist_id, track_id, added_at)
@@ -156,6 +183,10 @@ export function registerPlaylistHandlers(mainWindow, db) {
   ipcMain.handle("create-playlist", async (event, name, serverId) =>
     serverId ? writer.createPlaylist(serverId, name) : createPlaylist(db, name)
   )
+  ipcMain.handle("save-smart-playlist", async (event, playlist) => saveSmartPlaylist(db, playlist))
+  ipcMain.handle("get-genres", async () => listGenres(db))
+  ipcMain.handle("get-mixes", async () => listMixes(db))
+  ipcMain.handle("get-mix-tracks", async (event, id) => mixTracks(db, String(id)))
   ipcMain.handle("get-playlist-tracks", async (event, playlistId) => getPlaylistTracks(db, playlistId))
   ipcMain.handle("get-playlist-ids-for-track", async (event, trackId) =>
     getPlaylistIdsForTrack(db, trackId)

@@ -141,8 +141,8 @@
                 @focus="rovingKey = `p-${p.id}`"
                 @click="closePanel()"
                 @contextmenu.prevent="openMenuAt($event, p)"
-                @dragover="allowTracks"
-                @drop="dropTracks($event, p)"
+                @dragover="p.rules || allowTracks($event)"
+                @drop="p.rules || dropTracks($event, p)"
               >
                 <span class="panel-art">
                   <Cover v-if="p.coverUrl" class="lib-cover" :src="p.coverUrl" :size="40" radius="md" :thumb-width="96" />

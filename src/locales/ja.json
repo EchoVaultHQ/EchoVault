@@ -1379,7 +1379,6 @@
     "trackCount": "{n}曲",
     "noGlobe": "3D地球儀に必要なWebGLを利用できません。",
     "countryList": "国ごとに再生",
-    "oneSec": "💿 少々お待ちください…",
     "summary": {
       "tracks": "総曲数",
       "albums": "アルバム",
@@ -1389,7 +1388,6 @@
       "time": "再生時間"
     },
     "fromSongs": "{n}曲から",
-    "readingTags": "タグを読み込み中（残り{n}曲）",
     "noGenres": "ジャンル情報がありません",
     "loadFailed": "ライブラリを読み込めませんでした。",
     "genres": "ジャンル",
@@ -1411,7 +1409,6 @@
     "includesStreamed": "再生したストリーミング曲{n}曲を含みます",
     "emptyTitle": "まだ集計するものがありません",
     "emptyText": "音楽フォルダを追加するかソースに接続すると、ライブラリの数字がここに表示されます。",
-    "readingGenres": "ファイルを読み込むとジャンルが表示されます。",
     "failHint": "何度も起こる場合はEchoVaultを再起動してください。",
     "back": "統計",
     "loading": "ライブラリを読み込み中",
@@ -1419,5 +1416,74 @@
     "moreAlbums": "{range}の他{n}枚",
     "timeline": "発売年別のアルバム",
     "noYears": "ライブラリに発売年の情報がありません"
+  },
+  "tagEditor": {
+    "heading": "情報を編集",
+    "title": "タイトル",
+    "manySongs": "{count}曲：変更した項目だけが書き込まれます",
+    "artist": "アーティスト",
+    "album": "アルバム",
+    "albumArtist": "アルバムアーティスト",
+    "genre": "ジャンル",
+    "year": "年",
+    "trackNo": "トラック",
+    "discNo": "ディスク",
+    "mixed": "複数の値",
+    "genreHint": "複数のジャンルは ; で区切ります",
+    "saved": "{count}曲を更新しました",
+    "failed": "{count}曲を保存できませんでした：{reason}"
+  },
+  "smart": {
+    "new": "スマートプレイリストを作成",
+    "edit": "ルールを編集",
+    "name": "名前",
+    "match": "曲の条件",
+    "all": "すべてのルール",
+    "any": "いずれかのルール",
+    "addRule": "ルールを追加",
+    "removeRule": "ルールを削除",
+    "sort": "並び順",
+    "limit": "上限（0 = なし）",
+    "empty": "条件に合う曲はありません",
+    "mix": "ミックス",
+    "mixes": "あなたのミックス",
+    "field": "項目",
+    "operator": "条件",
+    "value": "値",
+    "yes": "はい",
+    "no": "いいえ",
+    "fields": {
+      "genre": "ジャンル",
+      "year": "年",
+      "artist": "アーティスト",
+      "albumArtist": "アルバムアーティスト",
+      "liked": "お気に入り",
+      "plays": "再生回数",
+      "lastPlayed": "最後の再生"
+    },
+    "ops": {
+      "is": "が次と一致",
+      "isNot": "が次と不一致",
+      "contains": "に次を含む",
+      "gte": "以上",
+      "lte": "以下",
+      "within": "直近の日数以内",
+      "notWithin": "直近の日数より前"
+    },
+    "sorts": {
+      "title": "タイトル",
+      "artist": "アーティスト",
+      "year": "新しい順",
+      "plays": "再生回数順",
+      "lastPlayed": "長く聴いていない順",
+      "random": "日替わりシャッフル"
+    },
+    "mixNames": {
+      "not-played-6-months": "半年間聴いていない曲",
+      "rediscover": "再発見",
+      "most-played": "よく聴く曲",
+      "never-played": "まだ聴いていない曲",
+      "genre": "{genre}ミックス"
+    }
   }
 }

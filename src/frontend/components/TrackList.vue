@@ -205,14 +205,17 @@ import { thumbUrl } from "../utils/thumbUrl.js"
 import defaultCover from "../assets/images/default-cover.svg"
 import {
   Ellipsis, Heart, Sparkles, ListPlus, ListStart, ListEnd, Trash2, AudioLines, Clock, Play, Star, Download,
-  TriangleAlert, Disc3, User, FolderOpen,
+  TriangleAlert, Disc3, User, FolderOpen, Pencil,
 } from "@lucide/vue"
 import FormatBadge from "./ui/FormatBadge.vue"
 import { usePlaylistPickerStore } from "../store/playlistPicker.js"
+import { useTagEditorStore } from "../store/tagEditor.js"
+import { canEditTags } from "../../shared/tagEditing.js"
 
 const { t } = useI18n()
 const router = useRouter()
 const enhanceStore = useEnhanceStore()
+const tagEditor = useTagEditorStore()
 const sourcesStore = useSourcesStore()
 
 function serverOf(track) {
@@ -640,6 +643,18 @@ function buildMenuItems(track) {
       onClick: () => openPicker(track),
     },
   ]
+
+  if (canEditTags(track)) {
+    items.push({
+      key: "edit-info",
+      label: t("tagEditor.heading"),
+      icon: Pencil,
+      onClick: () => {
+        closeMenu()
+        tagEditor.show(track)
+      },
+    })
+  }
 
   if (track.album) {
     items.push({

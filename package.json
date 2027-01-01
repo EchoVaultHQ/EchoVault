@@ -58,6 +58,7 @@
     "electron-log": "^5.4.3",
     "electron-squirrel-startup": "^1.0.1",
     "music-metadata": "^13.5.1",
+    "node-taglib-sharp": "^6.0.3",
     "pinia": "^4.1.0",
     "three": "^0.188.0",
     "vue": "^3.5.47",

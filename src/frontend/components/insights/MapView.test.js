@@ -17,7 +17,7 @@ describe("MapView", () => {
   it("shows where a streamed song is from once the lookup answers", async () => {
     let update
     window.api.analytics.onUpdated = vi.fn((cb) => ((update = cb), () => {}))
-    window.api.analytics.libraryStatus.mockResolvedValue({ countries: {}, artists: 0, checked: 0, tagsLeft: 0, lookupEnabled: true })
+    window.api.analytics.libraryStatus.mockResolvedValue({ countries: {}, artists: 0, checked: 0, lookupEnabled: true })
     window.api.analytics.artistCountry.mockResolvedValue({ name: "Ed Sheeran", country: null, checked: false })
 
     const wrapper = mount(MapView, { global: { plugins: [i18n], stubs: { SongList: true } } })

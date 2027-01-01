@@ -168,6 +168,8 @@ export async function addEnhancedTrack(
       meta.order?.trackNo || sourceTrack?.track_no || 0,
       meta.order?.discNo || sourceTrack?.disc_no || 0,
       meta.order?.albumArtist || sourceTrack?.album_artist || "",
+      meta.order?.genre || sourceTrack?.genre || "",
+      meta.order?.year || sourceTrack?.year || 0,
       flacPath
     )
 

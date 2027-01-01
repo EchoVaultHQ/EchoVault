@@ -1,6 +1,6 @@
 import { addColumnIfMissing } from "../db/migrations.js"
 
-// SQL for sonic-analytics.db (artist countries, tag cache), kept apart from sonicbox.db. Takes any handle with
+// SQL for sonic-analytics.db (artist countries, streamed songs), kept apart from sonicbox.db. Takes any handle with
 // exec and prepare().run/get/all, so tests can use node:sqlite.
 const RETRY_AFTER = 24 * 60 * 60
 
@@ -15,7 +15,6 @@ export const SCHEMA = `
   CREATE TABLE IF NOT EXISTS wikidata_asked (name TEXT PRIMARY KEY COLLATE NOCASE);
   CREATE TABLE IF NOT EXISTS heard_artists (name TEXT PRIMARY KEY COLLATE NOCASE, heard_at INTEGER);
   CREATE TABLE IF NOT EXISTS library_artists (name TEXT PRIMARY KEY COLLATE NOCASE);
-  CREATE TABLE IF NOT EXISTS track_tags (file_path TEXT PRIMARY KEY, mtime INTEGER, genre TEXT, year INTEGER);
   CREATE TABLE IF NOT EXISTS streamed (file_path TEXT PRIMARY KEY, track TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 `
@@ -23,9 +22,6 @@ export const SCHEMA = `
 export function createStore(db) {
   // NULL = looked up before genres were kept, so the artist is asked again.
   addColumnIfMissing(db, "ALTER TABLE artists ADD COLUMN genres TEXT")
-  // NULL = tags read before positions were kept, so the file is read again.
-  addColumnIfMissing(db, "ALTER TABLE track_tags ADD COLUMN disc INTEGER")
-  addColumnIfMissing(db, "ALTER TABLE track_tags ADD COLUMN track INTEGER")
 
   return {
     db,

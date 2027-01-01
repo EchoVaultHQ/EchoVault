@@ -52,6 +52,7 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.invoke("tracks:get-lyrics", filePath, options),
   toggleLike: (trackId, isLiked) =>
     ipcRenderer.invoke("tracks:updateLike", trackId, isLiked),
+  editTags: (ids, changes) => ipcRenderer.invoke("tracks:edit-tags", ids, changes),
   getLikedTracks: () => ipcRenderer.invoke("tracks:get-liked-tracks"),
   getEnhancedTracks: () => ipcRenderer.invoke("tracks:get-enhanced-tracks"),
 
@@ -177,6 +178,10 @@ contextBridge.exposeInMainWorld("api", {
 
   // playlist
   getPlaylists: () => ipcRenderer.invoke("get-playlists"),
+  saveSmartPlaylist: (playlist) => ipcRenderer.invoke("save-smart-playlist", playlist),
+  getGenres: () => ipcRenderer.invoke("get-genres"),
+  getMixes: () => ipcRenderer.invoke("get-mixes"),
+  getMixTracks: (id) => ipcRenderer.invoke("get-mix-tracks", id),
   createPlaylist: (name, serverId) => ipcRenderer.invoke("create-playlist", name, serverId),
   getPlaylistTracks: (playlistId) =>
     ipcRenderer.invoke("get-playlist-tracks", playlistId),

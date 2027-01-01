@@ -1,6 +1,7 @@
 // The only file that knows the Subsonic API (Navidrome). The query string of
 // every request carries the sign-in token, so URLs are never logged.
 import crypto from "node:crypto"
+import { joinGenres } from "../utils/audioFields.js"
 import { ServerError } from "./errors.js"
 import { needsConversion } from "../../frontend/utils/sourcePath.js"
 
@@ -32,6 +33,8 @@ const toTrack = (song) => ({
   trackNo: song.track || 0,
   discNo: song.discNumber || 0,
   albumArtist: song.displayAlbumArtist || song.albumArtists?.[0]?.name || "",
+  genre: joinGenres(song.genres?.length ? song.genres.map((g) => g.name) : [song.genre]),
+  year: song.year || 0,
   duration: song.duration || 0,
   container: song.suffix || "",
   codec: song.suffix || "",

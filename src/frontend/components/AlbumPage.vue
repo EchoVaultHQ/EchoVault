@@ -21,6 +21,8 @@
           <p class="album-meta">
             <span>{{ albumTracks.length }} {{ t("playlist.tracks") }}</span>
             <span>· {{ totalLength }}</span>
+            <span v-if="year">· {{ year }}</span>
+            <span v-if="genre">· {{ genre }}</span>
             <FormatBadge :track="albumTracks[0]" />
           </p>
           <div class="album-actions">
@@ -85,7 +87,11 @@ const albumTracks = computed(() =>
     .filter((x) => x.album === albumName.value && (albumBy.value === null || albumOwner(x) === albumBy.value))
     .sort(albumOrder)
 )
-const albumArtist = computed(() => albumTracks.value[0]?.artist || t("labels.unknownArtist"))
+const albumArtist = computed(
+  () => albumTracks.value[0]?.album_artist || albumTracks.value[0]?.artist || t("labels.unknownArtist")
+)
+const year = computed(() => albumTracks.value.find((x) => x.year)?.year)
+const genre = computed(() => albumTracks.value.find((x) => x.genre)?.genre)
 const rawCover = computed(() => albumTracks.value.find((x) => x.cover)?.cover || "")
 const coverUrl = computed(() => albumTracks.value.find((x) => x.coverDataUrl)?.coverDataUrl || "")
 const totalLength = computed(() =>
