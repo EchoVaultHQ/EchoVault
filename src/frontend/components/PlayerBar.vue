@@ -78,6 +78,19 @@
             <TriangleAlert :size="12" aria-hidden="true" />
             {{ problem }}
           </p>
+          <span v-else-if="player.currentTrack?.artist_id && credited.length > 1" class="artist-name">
+            <template v-for="(name, i) in credited" :key="name">
+              <template v-if="i">, </template>
+              <button
+                type="button"
+                class="artist-link link"
+                :title="t('playerBar.artistLink', { artist: name })"
+                @click="openArtist(router, player.currentTrack, name)"
+              >
+                {{ name }}
+              </button>
+            </template>
+          </span>
           <button
             v-else-if="player.currentTrack?.artist_id || appleSongId"
             type="button"
@@ -329,6 +342,7 @@
 </template>
 
 <script setup>
+import { artistNames, openArtist, showArtists } from "../utils/artistLinks.js"
 import { formatCombo } from "../utils/keyCombo.js"
 import { useCollectionMenu } from "../utils/collectionMenu.js"
 import { ListPlus } from "@lucide/vue"
@@ -462,7 +476,8 @@ const trackTitle = computed(() => player.currentTrack?.title || t("labels.noTrac
 const appleSongId = computed(() =>
   player.currentTrack?.source === "apple" ? appleStore.catalogIdOf(player.currentTrack) : null,
 )
-const artistName = computed(() => player.currentTrack?.artist || t("labels.unknownArtist"))
+const credited = computed(() => artistNames(player.currentTrack?.artist))
+const artistName = computed(() => showArtists(player.currentTrack?.artist) || t("labels.unknownArtist"))
 
 const safeProgress = computed(() => {
   const p = player.progress
@@ -977,16 +992,27 @@ async function openAppleArtist(songId) {
   color: var(--text-secondary);
 }
 
-.artist-name.link {
+.artist-link {
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+}
+
+.artist-name.link,
+.artist-link {
   cursor: pointer;
 }
 
-.artist-name.link:hover {
+.artist-name.link:hover,
+.artist-link:hover {
   color: var(--text-primary);
   text-decoration: underline;
 }
 
-.artist-name.link:focus-visible {
+.artist-name.link:focus-visible,
+.artist-link:focus-visible {
   outline: 2px solid var(--focus-ring, var(--accent));
   outline-offset: 2px;
   border-radius: var(--radius-sm);

@@ -195,7 +195,8 @@ import { useRouter } from "vue-router"
 import { useEnhanceStore } from "../store/enhance.js"
 import { useEnhanceQueueStore } from "../store/enhanceQueue.js"
 import { getEnhanceEligibility } from "../../shared/enhanceEligibility.js"
-import { artistRoute, isServerPath, parseServerPath } from "../utils/sourcePath.js"
+import { artistEntries, showArtists } from "../utils/artistLinks.js"
+import { isServerPath, parseServerPath } from "../utils/sourcePath.js"
 import { useSourcesStore } from "../store/sources.js"
 import BrandMark from "./ui/BrandMark.vue"
 import { usePlayerStore } from "../store/player.js"
@@ -349,7 +350,7 @@ function baseName(path) {
 }
 
 const displayTitle = (track) => track.title || baseName(track.file_path) || t("labels.noTrackSelected")
-const displayArtist = (track) => track.artist || t("labels.unknownArtist")
+const displayArtist = (track) => showArtists(track.artist) || t("labels.unknownArtist")
 const displayAlbum = (track) => track.album || t("labels.unknownAlbum")
 const coverSrc = (track) => thumbUrl(track.coverDataUrl, 64) || defaultCover
 
@@ -666,12 +667,9 @@ function buildMenuItems(track) {
     })
   }
   if (track.artist_id) {
-    items.push({
-      key: "go-artist",
-      label: t("trackList.goToArtist"),
-      icon: User,
-      onClick: () => goTo(artistRoute(track)),
-    })
+    for (const { key, label, run } of artistEntries(t, router, track)) {
+      items.push({ key, label, icon: User, onClick: () => (closeMenu(), run()) })
+    }
   }
   if (track.file_path && !isServerPath(track.file_path) && window.api.revealInFolder) {
     items.push({

@@ -146,7 +146,7 @@
                 :key="albumKey(song)"
                 :cover="song.coverDataUrl"
                 :title="song.album"
-                :subtitle="song.artist"
+                :subtitle="showArtists(song.artist)"
                 :playable="false"
                 :index="i"
                 @contextmenu="openMenu($event, () => albumSongs(song))"
@@ -211,6 +211,7 @@
 </template>
 
 <script setup>
+import { showArtists } from "../utils/artistLinks.js"
 import { useCollectionMenu } from "../utils/collectionMenu.js"
 import { fold } from "../../shared/textMatch.js"
 import { albumKey, albumOrder, albumRoute } from "../utils/album.js"

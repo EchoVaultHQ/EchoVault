@@ -29,7 +29,7 @@
         <Cover class="finder-art" :src="coverOf(track)" :alt="track.title" :size="40" :thumb-width="96" />
         <div class="finder-text">
           <span class="finder-title">{{ track.title }}</span>
-          <span class="finder-sub">{{ track.artist }}<template v-if="track.album"> · {{ track.album }}</template></span>
+          <span class="finder-sub">{{ showArtists(track.artist) }}<template v-if="track.album"> · {{ track.album }}</template></span>
         </div>
         <FormatBadge class="finder-format" :track="track" codec quiet />
         <button
@@ -50,6 +50,7 @@
 </template>
 
 <script setup>
+import { showArtists } from "../utils/artistLinks.js"
 import { search } from "../../shared/textMatch.js"
 import { ref, computed, onMounted, watch, nextTick } from "vue"
 import { useI18n } from "vue-i18n"

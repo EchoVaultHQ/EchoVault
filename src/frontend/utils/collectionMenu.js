@@ -6,7 +6,8 @@ import { useContextMenuStore } from "../store/contextMenu.js"
 import { usePlayerStore } from "../store/player.js"
 import { usePlaylistPickerStore } from "../store/playlistPicker.js"
 import { albumRoute } from "./album.js"
-import { artistRoute, isServerPath } from "./sourcePath.js"
+import { artistEntries } from "./artistLinks.js"
+import { isServerPath } from "./sourcePath.js"
 
 export function useCollectionMenu() {
   const { t } = useI18n()
@@ -35,7 +36,7 @@ export function useCollectionMenu() {
     }
     items.push(item("add-to-playlist", "playlistPicker.title", ListPlus, withSongs((songs) => picker.show(songs))))
     if (track?.album) items.push(item("go-album", "trackList.goToAlbum", Disc3, () => router.push(albumRoute(track))))
-    if (track?.artist_id) items.push(item("go-artist", "trackList.goToArtist", User, () => router.push(artistRoute(track))))
+    if (track?.artist_id) items.push(...artistEntries(t, router, track).map((entry) => ({ ...entry, icon: User })))
     if (track?.file_path && !isServerPath(track.file_path) && window.api.revealInFolder) {
       items.push(item("reveal", "trackList.showInFolder", FolderOpen, () => window.api.revealInFolder(track.file_path)))
     }

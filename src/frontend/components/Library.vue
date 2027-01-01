@@ -60,14 +60,14 @@
 </template>
 
 <script setup>
+import { showArtists } from "../utils/artistLinks.js"
 import { useCollectionMenu } from "../utils/collectionMenu.js"
-import { albumKey, albumOrder, albumOwner, albumRoute } from "../utils/album.js"
+import { albumFormat, albumKey, albumOrder, albumOwner, albumRoute } from "../utils/album.js"
 import { ref, computed, watch, onMounted } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
 import { usePlayerStore } from "../store/player.js"
 import { attachCoverUrl } from "../utils/trackFormat.js"
-import { describeFormat } from "../utils/audioFormat.js"
 import BaseButton from "./ui/BaseButton.vue"
 import EmptyState from "./ui/EmptyState.vue"
 import EntityCard from "./ui/EntityCard.vue"
@@ -104,18 +104,6 @@ const sortOptions = computed(() =>
 
 const totalTracks = computed(() => allTracks.value.length)
 
-// One-line fidelity summary for an album: the codec when uniform ("FLAC"),
-// with bit depth / sample rate when the track carries them; otherwise "Mixed formats".
-function albumFormat(tracks) {
-  const infos = tracks.map(describeFormat).filter((i) => i.tier !== "unknown")
-  if (!infos.length) return ""
-  const codecs = new Set(infos.map((i) => i.codec))
-  if (codecs.size > 1) return t("library.mixedFormats")
-  const first = infos[0]
-  const detail = infos.every((i) => i.detail === first.detail) && /bit/.test(first.detail) ? first.detail : ""
-  return detail ? `${first.codec} · ${detail}` : first.codec
-}
-
 // --- Albums grid derived client-side (no getAlbums API) ---
 const albums = computed(() => {
   const byName = new Map()
@@ -127,7 +115,7 @@ const albums = computed(() => {
       entry = {
         key,
         name: track.album,
-        artist: track.artist || t("labels.unknownArtist"),
+        artist: showArtists(track.artist) || t("labels.unknownArtist"),
         cover: track.coverDataUrl,
         tracks: [],
         latestId: track.id,
@@ -138,7 +126,7 @@ const albums = computed(() => {
     if (!entry.cover && track.coverDataUrl) entry.cover = track.coverDataUrl
     if (track.id > entry.latestId) entry.latestId = track.id
   }
-  return Array.from(byName.values(), (a) => ({ ...a, tracks: a.tracks.sort(albumOrder), format: albumFormat(a.tracks) }))
+  return Array.from(byName.values(), (a) => ({ ...a, tracks: a.tracks.sort(albumOrder), format: albumFormat(a.tracks, t("library.mixedFormats")) }))
 })
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" })
