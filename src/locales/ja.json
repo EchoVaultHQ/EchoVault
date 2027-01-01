@@ -199,6 +199,7 @@
     "dialogDelete": "削除",
     "deleteTitle": "「{name}」を削除しますか？",
     "deleteBody": "プレイリストは削除されますが、曲はライブラリに残ります。",
+    "deleteServerBody": "このプレイリストは{server}からも削除されます。元に戻せません。曲はライブラリに残ります。",
     "created": "「{name}」を作成しました",
     "deleted": "「{name}」を削除しました",
     "playlistFailed": "プレイリストを更新できませんでした。もう一度お試しください。",

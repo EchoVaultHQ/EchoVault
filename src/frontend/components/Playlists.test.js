@@ -72,6 +72,13 @@ describe("Playlists grid", () => {
     expect(again.text()).toContain("Enhanced Songs")
   })
 
+  it("shows Liked in the same grid as the playlists", async () => {
+    window.api.getPlaylists.mockResolvedValue([{ id: 1, name: "Road Trip" }])
+    const { wrapper } = await mountPlaylists()
+    expect(wrapper.findAll(".playlists-container")).toHaveLength(1)
+    expect(wrapper.findAll(".entity-title").map((n) => n.text())).toEqual(["Liked Songs", "Road Trip"])
+  })
+
   it("filters playlists by name and offers to clear the filter", async () => {
     window.api.getPlaylists.mockResolvedValue([{ id: 1, name: "Road Trip" }, { id: 2, name: "Focus" }])
     const { wrapper } = await mountPlaylists()
@@ -193,6 +200,31 @@ describe("Playlist detail", () => {
     expect(toasts.at(-1).action.label).toBe("Undo")
     toasts.at(-1).action.handler()
     expect(store.addTrack).toHaveBeenCalled()
+  })
+
+  it("puts an undone song back where it was", async () => {
+    window.api.getPlaylists.mockResolvedValue([{ id: 42, name: "Roadtrip" }])
+    window.api.getPlaylistTracks.mockResolvedValue([track({ id: 1 }), track({ id: 2 }), track({ id: 3 })])
+    const { wrapper } = await mountPlaylists("/playlists/42")
+    const store = usePlaylistsStore()
+    store.removeTrack = vi.fn().mockResolvedValue()
+    store.addTrack = vi.fn().mockResolvedValue()
+    store.reorder = vi.fn().mockResolvedValue()
+    await wrapper.findComponent({ name: "TrackList" }).vm.$emit("remove-from-playlist", { track: track({ id: 2 }), playlistId: "42" })
+    await flushPromises()
+    await toasts.at(-1).action.handler()
+    await flushPromises()
+    expect(store.reorder).toHaveBeenCalledWith("42", [1, 2, 3])
+  })
+
+  it("warns that deleting a server playlist deletes it on the server", async () => {
+    window.api.servers = { onStatus: vi.fn(), list: vi.fn().mockResolvedValue([{ id: 3, name: "Attic", type: "navidrome", status: "ok" }]) }
+    window.api.getPlaylists.mockResolvedValue([{ id: 42, name: "Roadtrip", server_id: 3 }])
+    const { wrapper } = await mountPlaylists("/playlists/42")
+    await wrapper.find(".more-options-btn").trigger("click")
+    await wrapper.find(".dropdown-item.danger").trigger("click")
+    await flushPromises()
+    expect(document.body.querySelector("[role=dialog]").textContent).toContain("also deleted from Attic")
   })
 
   it("toasts and logs when removing fails, instead of failing silently", async () => {

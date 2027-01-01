@@ -202,7 +202,7 @@
     <PromptDialog
       :open="!!dialog"
       :title="dialogTitle"
-      :message="dialog?.mode === 'delete' ? t('nav.deleteBody') : ''"
+      :message="deleteMessage"
       :label="dialog?.mode === 'delete' ? '' : t('nav.dialogNameLabel')"
       :initial="dialog?.mode === 'rename' ? dialog.playlist.name : ''"
       :confirm-label="dialogConfirmLabel"
@@ -582,6 +582,11 @@ const dialogTitle = computed(() => {
   if (dialog.value?.mode === "rename") return t("playlist.renameTitle")
   if (dialog.value?.mode === "delete") return t("nav.deleteTitle", { name: dialog.value.playlist.name })
   return t("playlist.createNew")
+})
+const deleteMessage = computed(() => {
+  if (dialog.value?.mode !== "delete") return ""
+  const server = sourcesStore.servers.find((s) => s.id === dialog.value.playlist.server_id)
+  return server ? t("nav.deleteServerBody", { server: server.name }) : t("nav.deleteBody")
 })
 const dialogConfirmLabel = computed(() => {
   if (dialog.value?.mode === "rename") return t("nav.dialogRename")

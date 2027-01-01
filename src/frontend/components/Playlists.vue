@@ -33,9 +33,8 @@
       </div>
 
       <template v-else>
-        <section v-if="showSmartLists" class="grid-section" :aria-label="t('playlist.smartLists')">
-          <h2 class="section-title">{{ t("playlist.smartLists") }}</h2>
-          <div class="playlists-container">
+        <section class="grid-section" :aria-label="t('playlist.yourPlaylists')">
+          <div v-if="showSmartLists || visiblePlaylists.length" class="playlists-container">
             <EntityCard
               v-if="smartMatches('liked')"
               :title="t('liked.title')"
@@ -64,12 +63,6 @@
                 <span class="smart-tile smart-enhanced"><Sparkles :size="44" aria-hidden="true" /></span>
               </template>
             </EntityCard>
-          </div>
-        </section>
-
-        <section class="grid-section" :aria-label="t('playlist.yourPlaylists')">
-          <h2 class="section-title">{{ t("playlist.yourPlaylists") }}</h2>
-          <div v-if="visiblePlaylists.length" class="playlists-container">
             <EntityCard
               v-for="(p, i) in visiblePlaylists"
               :key="p.id"
@@ -83,11 +76,11 @@
               @play="playPlaylist(p)"
             />
           </div>
-          <div v-else-if="playlists.length" class="grid-state">
+          <div v-if="playlists.length && !visiblePlaylists.length && !showSmartLists" class="grid-state">
             <p>{{ t("playlist.noMatch", { q: filterText }) }}</p>
             <BaseButton variant="ghost" @click="filterText = ''">{{ t("playlist.clearFilter") }}</BaseButton>
           </div>
-          <div v-else class="grid-state">
+          <div v-else-if="!playlists.length && !filterText" class="grid-state">
             <ListMusic :size="40" class="empty-icon" aria-hidden="true" />
             <h3>{{ t("playlist.noPlaylistsTitle") }}</h3>
             <p>{{ t("playlist.noPlaylistsBody") }}</p>
@@ -105,7 +98,7 @@
         <div class="hero-cover">
           <span v-if="selectedPlaylist === 'liked'" class="smart-tile smart-liked"><Heart :size="72" fill="currentColor" aria-hidden="true" /></span>
           <span v-else-if="selectedPlaylist === 'enhanced'" class="smart-tile smart-enhanced"><Sparkles :size="72" aria-hidden="true" /></span>
-          <Cover v-else-if="currentPlaylistCover" :src="currentPlaylistCover" alt="" :size="232" radius="lg" :thumb-width="512" />
+          <Cover v-else-if="currentPlaylistCover" :src="currentPlaylistCover" alt="" size="100%" radius="lg" :thumb-width="512" />
           <span v-else class="smart-tile smart-default"><Music :size="64" aria-hidden="true" /></span>
         </div>
         <div class="hero-info">
@@ -229,7 +222,7 @@
     <PromptDialog
       :open="!!dialog"
       :title="dialogTitle"
-      :message="dialog?.mode === 'delete' ? t('nav.deleteBody') : ''"
+      :message="deleteMessage"
       :label="dialog?.mode === 'delete' ? '' : t('nav.dialogNameLabel')"
       :initial="dialog?.mode === 'rename' ? dialog.name : ''"
       :confirm-label="dialogConfirmLabel"
@@ -479,12 +472,19 @@ async function playPlaylist(p) {
 }
 
 // ---- editing ---------------------------------------------------------------------
+// re-adding puts a song first, so the old order is saved again after it
+async function restore(playlistId, tracks, order) {
+  for (const track of tracks) await playlistsStore.addTrack(playlistId, track)
+  await playlistsStore.reorder(playlistId, order)
+}
+
 async function handleRemoveFromPlaylist({ track, playlistId }) {
+  const order = currentTracks.value.map((tr) => tr.id)
   try {
     await playlistsStore.removeTrack(playlistId, track)
     toast(t("playlist.removed", { title: track.title, name: currentPlaylistName.value }), "info", {
       label: t("home.undo"),
-      handler: () => playlistsStore.addTrack(playlistId, track).catch((err) => logError("undo remove", err)),
+      handler: () => restore(playlistId, [track], order).catch((err) => logError("undo remove", err)),
     })
   } catch (err) {
     logError("remove track", err)
@@ -508,6 +508,7 @@ async function removeSelected() {
   const targets = currentTracks.value.filter((tr) => ids.has(tr.id))
   const playlistId = selectedPlaylist.value
   if (!targets.length) return
+  const order = currentTracks.value.map((tr) => tr.id)
   try {
     for (const track of targets) await playlistsStore.removeTrack(playlistId, track)
     selectedIds.value = []
@@ -515,7 +516,7 @@ async function removeSelected() {
       label: t("home.undo"),
       handler: async () => {
         try {
-          for (const track of targets) await playlistsStore.addTrack(playlistId, track)
+          await restore(playlistId, targets, order)
         } catch (err) {
           logError("undo remove many", err)
         }
@@ -541,6 +542,11 @@ const dialogTitle = computed(() => {
   if (dialog.value?.mode === "rename") return t("playlist.renameTitle")
   if (dialog.value?.mode === "delete") return t("nav.deleteTitle", { name: dialog.value.name })
   return t("playlist.createNew")
+})
+const deleteMessage = computed(() => {
+  if (dialog.value?.mode !== "delete") return ""
+  const server = currentServer.value
+  return server ? t("nav.deleteServerBody", { server: server.name }) : t("nav.deleteBody")
 })
 const dialogConfirmLabel = computed(() => {
   if (dialog.value?.mode === "rename") return t("nav.dialogRename")
@@ -795,12 +801,13 @@ onUnmounted(() => {
   align-items: flex-end;
   flex-wrap: wrap;
   gap: var(--space-5);
-  padding: var(--space-4) 0 var(--space-5);
+  padding: var(--space-2) 0 var(--space-4);
 }
 
+/* small enough that tracks show under it, smaller again on a short window */
 .hero-cover {
-  width: 232px;
-  height: 232px;
+  width: clamp(112px, 22vh, 168px);
+  aspect-ratio: 1;
   flex: none;
 }
 
@@ -809,7 +816,7 @@ onUnmounted(() => {
 }
 
 .hero-info {
-  flex: 1 1 320px;
+  flex: 1 1 280px;
   min-width: 0;
 }
 

@@ -199,6 +199,7 @@
     "dialogDelete": "Delete",
     "deleteTitle": "Delete “{name}”?",
     "deleteBody": "The playlist is removed. The songs stay in your library.",
+    "deleteServerBody": "The playlist is also deleted from {server}. This cannot be undone. The songs stay in your library.",
     "created": "Created “{name}”",
     "deleted": "Deleted “{name}”",
     "playlistFailed": "Couldn't update the playlist. Try again.",
