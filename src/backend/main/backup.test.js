@@ -57,8 +57,19 @@ describe("backup", () => {
     const db = createTestDb()
     const s = db.prepare("INSERT INTO servers (type, url) VALUES ('navidrome', 'u')").run().lastInsertRowid
     db.prepare("INSERT INTO playlists (name, server_id, remote_id) VALUES ('Empty', ?, 'r')").run(s)
+    data.playlists.find((p) => p.name === "Empty").server = true
     await restoreBackup(db, data, likeIn(db))
     expect(db.prepare("SELECT COUNT(*) n FROM playlists WHERE name = 'Empty'").get().n).toBe(1)
+  })
+
+  it("still restores a local playlist that only a server playlist shares a name with", async () => {
+    const data = buildBackup(source())
+    const db = createTestDb()
+    add(db, "/m/b.mp3", "B")
+    const s = db.prepare("INSERT INTO servers (type, url) VALUES ('navidrome', 'u')").run().lastInsertRowid
+    db.prepare("INSERT INTO playlists (name, server_id, remote_id) VALUES ('Mix', ?, 'r')").run(s)
+    expect(await restoreBackup(db, data, likeIn(db))).toMatchObject({ added: 1 })
+    expect(db.prepare("SELECT COUNT(*) n FROM playlists WHERE name = 'Mix' AND server_id IS NULL").get().n).toBe(2)
   })
 
   it("counts a like that a server refuses and carries on", async () => {

@@ -92,8 +92,10 @@ export async function restoreBackup(db, data, setLike) {
     for (const playlist of data.playlists) {
       const same = named.all(playlist.name).filter((p) => !claimed.has(p.id))
       let id = same.find((p) => !p.server_id)?.id
-      if (!id && same.length) {
-        claimed.add(same[0].id)
+      // a server's own playlist is already there; a local one of that name is still restored
+      const onServer = !id && playlist.server && same[0]
+      if (onServer) {
+        claimed.add(onServer.id)
         continue
       }
       if (!id) {
