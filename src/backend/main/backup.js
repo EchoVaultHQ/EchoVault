@@ -1,7 +1,7 @@
 // Playlists, likes and play history as one readable file. Restoring only ever adds.
 import { matchTracks } from "./matchTracks.js"
 import { appendTracks, localPath } from "./playlistFiles.js"
-import { getPlaylistTracks } from "./playlists.js"
+import * as playlistsApi from "./playlists.js"
 
 const VERSION = 1
 
@@ -33,7 +33,9 @@ export function buildBackup(db) {
         name: p.name,
         server: Boolean(p.server_id),
         createdAt: p.created_at,
-        tracks: getPlaylistTracks(db, p.id).map((row) => ref(db, row)),
+        // a smart playlist's rules; its current songs are kept for a build that cannot run them
+        rules: p.rules ?? undefined,
+        tracks: playlistsApi.getPlaylistTracks(db, p.id).map((row) => ref(db, row)),
       })),
     songs: songs.map((row) => ({
       ...ref(db, row),
@@ -61,9 +63,18 @@ function validate(data) {
     data.songs.every(isRef) &&
     Array.isArray(data.playlists) &&
     data.playlists.every(
-      (p) => typeof p?.name === "string" && isText(p.createdAt) && Array.isArray(p.tracks) && p.tracks.every(isRef)
+      (p) => typeof p?.name === "string" && isText(p.createdAt) && isText(p.rules) && Array.isArray(p.tracks) && p.tracks.every(isRef)
     )
   if (!ok) throw new Error("backup-invalid")
+}
+
+// Smart playlists come with playlists.saveSmartPlaylist, which refuses rules it cannot run.
+function createSmart(db, { name, rules }) {
+  try {
+    return playlistsApi.saveSmartPlaylist?.(db, { name, rules: JSON.parse(rules) })?.id
+  } catch {
+    return undefined
+  }
 }
 
 /** setLike(trackId) also tells a music server; it may fail one song at a time. */
@@ -88,10 +99,23 @@ export async function restoreBackup(db, data, setLike) {
     for (const { ref: song, trackId } of songs) plays.run({ id: trackId, plays: song.plays || 0, at: song.lastPlayedAt || null })
 
     const claimed = new Set() // two playlists may share a name; each gets its own
-    const named = db.prepare("SELECT id, server_id FROM playlists WHERE name = ? ORDER BY id")
+    const named = db.prepare("SELECT * FROM playlists WHERE name = ? ORDER BY id")
     for (const playlist of data.playlists) {
       const same = named.all(playlist.name).filter((p) => !claimed.has(p.id))
-      let id = same.find((p) => !p.server_id)?.id
+      if (playlist.rules) {
+        const existing = same.find((p) => p.rules)
+        const smartId = existing?.id ?? createSmart(db, playlist)
+        if (smartId) {
+          claimed.add(smartId)
+          if (!existing) {
+            if (playlist.createdAt) db.prepare("UPDATE playlists SET created_at = ? WHERE id = ?").run(playlist.createdAt, smartId)
+            playlists++
+          }
+          continue
+        }
+      }
+      // a smart playlist picks its own songs, so nothing is merged into one
+      let id = same.find((p) => !p.server_id && !p.rules)?.id
       // a server's own playlist is already there; a local one of that name is still restored
       const onServer = !id && playlist.server && same[0]
       if (onServer) {

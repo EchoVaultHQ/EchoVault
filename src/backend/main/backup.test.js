@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from "vitest"
 import { createTestDb } from "../db/testDb.js"
-import { createPlaylist, addTrackToPlaylist } from "./playlists.js"
+import * as playlistsApi from "./playlists.js"
 import { buildBackup, restoreBackup } from "./backup.js"
+
+const { createPlaylist, addTrackToPlaylist, getPlaylistTracks } = playlistsApi
 
 const add = (db, file_path, title) =>
   db.prepare("INSERT INTO tracks (file_path, title, artist, duration) VALUES (?,?,'X',10)").run(file_path, title).lastInsertRowid
@@ -93,5 +95,49 @@ describe("backup", () => {
     const db = createTestDb()
     await expect(restoreBackup(db, bad, likeIn(db))).rejects.toThrow(/backup-/)
     expect(db.prepare("SELECT COUNT(*) n FROM playlists").get().n).toBe(0)
+  })
+})
+
+// runs once smart playlists are in the build
+describe.skipIf(!playlistsApi.saveSmartPlaylist)("backup of smart playlists", () => {
+  const rules = { rules: [{ field: "plays", op: "gte", value: 3 }] }
+  const smart = (db) => playlistsApi.saveSmartPlaylist(db, { name: "Often", rules })
+  const plays = (db, title) =>
+    db.prepare("UPDATE tracks SET noOfPlays = 9 WHERE id = ?").run(add(db, `/m/${title}.mp3`, title))
+
+  it("keeps the rules, so the list still updates, and does not double on a second restore", async () => {
+    const from = createTestDb()
+    smart(from)
+    const data = JSON.parse(JSON.stringify(buildBackup(from)))
+    const db = createTestDb()
+    await restoreBackup(db, data, likeIn(db))
+    expect(await restoreBackup(db, data, likeIn(db))).toMatchObject({ playlists: 0 })
+    plays(db, "B")
+    const [p, ...rest] = db.prepare("SELECT * FROM playlists").all()
+    expect(rest).toEqual([])
+    expect(getPlaylistTracks(db, p.id).map((t) => t.title)).toEqual(["B"])
+  })
+
+  it("never merges a normal playlist into a smart one", async () => {
+    const from = createTestDb()
+    addTrackToPlaylist(from, createPlaylist(from, "Often").id, add(from, "/m/a.mp3", "A"))
+    const db = createTestDb()
+    add(db, "/m/a.mp3", "A")
+    smart(db)
+    expect(await restoreBackup(db, buildBackup(from), likeIn(db))).toMatchObject({ playlists: 1, added: 1 })
+  })
+
+  it("keeps the saved songs when the rules cannot be run", async () => {
+    const data = {
+      app: "EchoVault",
+      version: 1,
+      folders: [],
+      songs: [],
+      playlists: [{ name: "Often", rules: '{"rules":[{"field":"nope"}]}', tracks: [{ path: "/m/a.mp3" }] }],
+    }
+    const db = createTestDb()
+    add(db, "/m/a.mp3", "A")
+    expect(await restoreBackup(db, data, likeIn(db))).toMatchObject({ playlists: 1, added: 1 })
+    expect(db.prepare("SELECT rules FROM playlists").get().rules).toBeNull()
   })
 })
