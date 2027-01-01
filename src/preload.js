@@ -193,6 +193,14 @@ contextBridge.exposeInMainWorld("api", {
   updatePlaylist: (playlistId, name) =>
     ipcRenderer.invoke("update-playlist", playlistId, name),
 
+  // M3U files and library backup (see src/backend/main/transfer.js)
+  transfer: {
+    exportPlaylist: (playlistId) => ipcRenderer.invoke("transfer:export-playlist", playlistId),
+    importPlaylist: () => ipcRenderer.invoke("transfer:import-playlist"),
+    exportBackup: () => ipcRenderer.invoke("transfer:export-backup"),
+    restoreBackup: () => ipcRenderer.invoke("transfer:restore-backup"),
+  },
+
   // last.fm
   lastfmGetStatus: () => ipcRenderer.invoke("lastfm:get-status"),
   lastfmSaveCredentials: (apiKey, apiSecret) =>
