@@ -93,7 +93,7 @@ function group(keyOf, cardOf) {
 const cards = computed(() =>
   tab.value === "albums"
     ? group((x) => x.album && albumKey(x), (x) => ({ title: x.album, subtitle: x.album_artist || x.artist || "", to: albumRoute(x) }))
-    : group((x) => x.artist_id, (x) => ({ title: x.artist || "", subtitle: "", to: `/artists/${x.artist_id}` })),
+    : group((x) => x.artist_id, (x) => ({ title: x.artist?.split(";")[0].trim() || "", subtitle: "", to: `/artists/${x.artist_id}` })),
 )
 
 const { selectedIds, selected: selectedTracks } = useSelection(tracks)

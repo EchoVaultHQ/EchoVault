@@ -1,5 +1,6 @@
 import { ipcMain } from "electron"
 import { GET_TRACKS, GET_ALL_ARTISTS, GET_PLAYLISTS_WITH_COUNT } from "../db/queries.js"
+import { getTracksByArtist } from "./artists.js"
 import { search } from "../../shared/textMatch.js"
 import log from "../../logger.js"
 
@@ -11,7 +12,10 @@ export function searchTracks(db, payload) {
   const artistId = payload?.artistId ?? null
   log.info("Search track ::", query, artistId ?? "")
   let rows = db.prepare(GET_TRACKS).all()
-  if (artistId) rows = rows.filter((t) => t.artist_id === artistId)
+  if (artistId) {
+    const ids = new Set(getTracksByArtist(db, artistId).map((t) => t.id))
+    rows = rows.filter((t) => ids.has(t.id))
+  }
   return search(rows, query, trackText)
 }
 

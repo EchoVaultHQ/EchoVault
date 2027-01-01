@@ -9,7 +9,7 @@ const dirOf = (path = "") => path.replace(/[^\\/]*$/, "").replace(DISC_FOLDER, "
 // that tag by folder, and by track artist for songs that have no folder.
 export const albumOwner = (t) =>
   t.album_artist?.toLowerCase() ||
-  (t.server_id || t.source ? creditOf(t.artist, t.file_path).toLowerCase() : dirOf(t.file_path))
+  (t.server_id || t.source ? creditOf(t.artist, t.file_path).toLowerCase() : dirOf(t.origin_path || t.file_path))
 
 export const albumKey = (t) => `${albumOwner(t)}\0${t.album}`
 
